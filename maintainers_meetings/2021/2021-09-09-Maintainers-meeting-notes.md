@@ -4,17 +4,17 @@
 
 - [ ] Kelvin
 - [ ] Luis
-- [ ] Damien
+- [x] Damien
 - [x] Victor
-- [ ] Slava
-- [ ] Adriaan (PO)
-- [ ] Jules (PO)
+- [x] Slava
+- [x] Adriaan (PO)
+- [x] Jules (PO)
 
 ### Community
 
 - [ ] Jordy
 - [ ] Adam
-- [ ] Diogo
+- [x] Diogo
 
 ## Current state:
 
