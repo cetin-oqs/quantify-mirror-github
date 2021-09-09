@@ -51,25 +51,44 @@
         - Version control.
         - Simple to edit, better online editor.
         - Easy to find.
-    - Agreed?
+    - Agreed? Yes.
 
 - (Requested by Adriaan) Suppress warning in load_settings_onto_instrument when trying to set parameters to None (quantify-core#232).
+    - When loading parameters from snapshots, sometimes parameters are not yet configured and are set to None. When reloadings settings, we get    warning due to setting to None.
+    - We agree that these warnings should be suppressed
 
 - (Requested by Damien) Suggestion for restructure of pulse/acquisition libraries (quantify-scheduler#159)
+    - Dataclass makes structure more clearly defined than dict
+    - Issues with validation and serialisation
+    - Issue marked as key and assigned to Slava
 
 - (Requested by Damien) Qblox control stack component produces exception when instrument is not used in experiment (quantify-scheduler#140)
+    - A workaround has been implemented
+    - Related issue: sync enable issue
 
 - (Requested by Victor) Heads up: we are not following proper process for milestones/issue triage/features implementation/etc.
     - Review this when all maintainers are back, and get back on track.
 
 ## AOB (max 5 mins):
 
--
+- Update analysis classes for calibration points
+    - Add as and optional argument
+
+- Reorganise the analysis code files into more logical structure
+    - Organise into different files per category e.g. single_qubit_timedomain
+
+- May be better for core and scheduler to be one repo
+    - Easier to merge, deal with dependencies
+    - Alternitively, reduce coupling between core and scheduler
+    - Discuss another time
 
 ## Pending topics (for next MMs):
 
 - (Suggested by Adriaan) nightly releases
 - (Requested by Slava) rename/restructure branches
+    - Suggest combining master and develop into main
+    - Maintainance branches as well
+    - Decision approved, create issue
 - (Requested by Slava) use our own CI fleet (custom runners)
 - (Requested by Victor) pending implementation: ship tests with pypi
     - Kelvin did you pick this up a while ago?
