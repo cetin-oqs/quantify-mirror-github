@@ -101,6 +101,6 @@ Other updates:
 - (Suggested by Adriaan) nightly releases
 - (Requested by Slava) rename/restructure branches
 - (Requested by Slava) use our own CI fleet (custom runners)
-- (Requested by Victor) move the meeting notes to the `quantify-os` repo to edit notes locally and version control it
+- (Requested by Victor) move the meeting notes to the `quantify-os` repo to edit notes locally and version control it, MR created: https://gitlab.com/quantify-os/quantify/-/merge_requests/1
 - (Requested by Victor) pending implementation: ship tests with pypi
     - Kelvin did you pick this up a while ago?
