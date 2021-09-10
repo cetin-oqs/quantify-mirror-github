@@ -54,12 +54,12 @@
     - Agreed? Yes.
 
 - (Requested by Adriaan) Suppress warning in load_settings_onto_instrument when trying to set parameters to None (quantify-core#232).
-    - When loading parameters from snapshots, sometimes parameters are not yet configured and are set to None. When reloadings settings, we get    warning due to setting to None.
-    - We agree that these warnings should be suppressed
+    - When loading parameters from snapshots, sometimes parameters are not yet configured and are set to None. When reloading settings, we get warning due to setting to None.
+    - We agree that these warnings should be suppressed.
 
 - (Requested by Damien) Suggestion for restructure of pulse/acquisition libraries (quantify-scheduler#159)
     - Dataclass makes structure more clearly defined than dict
-    - Issues with validation and serialisation
+    - Issues with validation and serialization
     - Issue marked as key and assigned to Slava
 
 - (Requested by Damien) Qblox control stack component produces exception when instrument is not used in experiment (quantify-scheduler#140)
@@ -79,16 +79,17 @@
 
 - May be better for core and scheduler to be one repo
     - Easier to merge, deal with dependencies
-    - Alternitively, reduce coupling between core and scheduler
+    - Alternatively, reduce coupling between core and scheduler
     - Discuss another time
+
+- (Requested by Slava) rename/restructure branches
+    - Suggest combining master and develop into main
+    - Maintenance branches as well
+    - Decision approved, create issue to follow up later
 
 ## Pending topics (for next MMs):
 
 - (Suggested by Adriaan) nightly releases
-- (Requested by Slava) rename/restructure branches
-    - Suggest combining master and develop into main
-    - Maintainance branches as well
-    - Decision approved, create issue
 - (Requested by Slava) use our own CI fleet (custom runners)
 - (Requested by Victor) pending implementation: ship tests with pypi
     - Kelvin did you pick this up a while ago?
