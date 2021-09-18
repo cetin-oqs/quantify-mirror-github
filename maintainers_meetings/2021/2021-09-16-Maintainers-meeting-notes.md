@@ -2,27 +2,28 @@
 
 ### Maintainers and Project Owners
 
-- [ ] Kelvin
-- [ ] Luis
-- [ ] Damien
-- [ ] Victor
-- [ ] Slava
-- [ ] Adriaan (PO)
+- [x] Kelvin
+- [x] Luis
+- [x] Damien
+- [x] Victor
+- [x] Slava
+- [x] Adriaan (PO)
 - [ ] Jules (PO)
 
 ### Community
 
-- [ ] Jordy
-- [ ] Adam
+- [x] Jordy
+- [x] Adam
 - [ ] Diogo
+- [x] Gijs Vermariën (OQS intern, welcome!)
 
 ## Current state:
 
-- Any new updates.
+- N/A.
 
 ### Quantify-scheduler:
 
-- Any new updates.
+- N/A.
 
 ### Quantify-core:
 
@@ -30,23 +31,44 @@
     - Timeline target: December.
     - High-level features target: Implementing and integrating the new dataset.
     - See discussion in slack and gitlab [quantify-core MR 224](https://gitlab.com/quantify-os/quantify-core/-/merge_requests/224), [quantify-core RTD MR 224](https://quantify-quantify-core--224.com.readthedocs.build/en/224/technical_notes/index.html).
+    - (From Slava) Hardcoding `dim_{i}` might be a bad idea.
+        - Victor and Slava will chat about this.
+    - (From Slava) The advanced Surface-7 example might have issues as well.
+        - To be discussed at a later point in the future since the current spec is intended mostly for simpler use-cases, while that examples was a proof of feasibility.
+
+    - (From Adriaan) We can already chop the big task down into multiple smaller issues and making the code more modular:
+        - Specification
+            - Depends on: figure out the `dim_{i}` first.
+        - MeasurementControl
+            - Includes modularization into, e.g. data manager / saver
+        - Live plotting
+        - Dataset converter (possibly two-way)
+        - Updating analysis
 
 ## Requested discussions:
 
 - (Requested by Adriaan) Suppress warning in load_settings_onto_instrument when trying to set parameters to None (quantify-core#232).
     - When loading parameters from snapshots, sometimes parameters are not yet configured and are set to None. When reloading settings, we get warning due to setting to None.
     - We agree that these warnings should be suppressed.
-    - Actionable task?
+    - Adam picked this up, MR to follow soon.
 
 - (Requested by Victor) Heads up: we are not following proper process for milestones/issue triage/features implementation/etc.
-    - Review this when all maintainers are back, and get back on track.
+    - Problem A:
+        - (Victor) We are not tackling older bugs and the backlog is growing.
+
+    - Problem B:
+        - (Victor and Adriaan) Accountability for what we have committed to is not being enforced.
+        - (Kelvin) Milestones could serve for this.
+        - (Adriaan) Milestones can help prioritize, but we are not keeping ourselves accountable, since no one is looking at the Kanban board anymore.
+
+    - Decision:
+        - Adriaan and Victor will follow up with sorting out the tasks for dataset v2.
+        - We figure out the process-related issues as we go.
 
 ## AOB (max 5 mins):
 
 - May be better for core and scheduler to be one repo
-    - Easier to merge, deal with dependencies
-    - Alternatively, reduce coupling between core and scheduler
-    - Discuss another time
+    - Leave it for later discussion (after quantify-core v1)
 
 - (Requested by Slava) rename/restructure branches
     - Suggest combining master and develop into main
@@ -54,10 +76,15 @@
     - Decision approved, create issue to follow up later
 
 - (Suggested by Adriaan) nightly releases
+    - Great idea no bandwidth to implement it now.
+
 - (Requested by Slava) use our own CI fleet (custom runners)
+    - To be addressed at later point in time.
+
 - (Requested by Victor) pending implementation: ship tests with pypi
     - Kelvin did you pick this up a while ago?
         - Yes, to be done.
 
 ## Pending topics (for next MMs):
 
+- Next meetings allocate time for external contributors/participants since the meeting is public now.
