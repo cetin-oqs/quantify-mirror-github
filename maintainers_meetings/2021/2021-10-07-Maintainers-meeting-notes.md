@@ -2,24 +2,28 @@
 
 ### Maintainers and Project Owners
 
-- [ ] Kelvin
+- [x] Kelvin
 - [ ] Luis
-- [ ] Damien
-- [ ] Victor
-- [ ] Slava
-- [ ] Adriaan (PO)
-- [ ] Jules (PO)
+- [x] Damien
+- [x] Victor
+- [x] Slava
+- [x] Adriaan (PO)
+- [x] Jules (PO)
 
 ### Community
 
 - [ ] Jordy
-- [ ] Adam
-- [ ] Diogo
-- [ ] Gijs
+- [x] Adam
+- [x] Diogo
+- [x] Gijs
+- [x] Amber
+- [x] Damaz de Jong
+- [x] Bektur Murzaliev
 
 ## Introduction new member:
 
--
+- Damaz de Jong - recently joined Qblox, experimental physics background 🎉
+- Bektur Murzaliev - new Quantify use, post doc TU Delft 🎉
 
 ## Highlights:
 
