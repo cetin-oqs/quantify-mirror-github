@@ -52,13 +52,13 @@
 - ZI Backend
     - Several hotfixes and hacks.
     - Forced by external deadlines, affects code quality and package structure.
-    - Might require review of the InstrumentCoordinator architecture (there is an isssue on redisigning this).
+    - Might require review of the InstrumentCoordinator architecture (there is an issue on redesigning this).
 
 - Qblox Backend
     - Qblox new firmware support to be merged soon (likely next week).
     - Several MR reviewed and merged into a separate branch awaiting for firmware and qcodes drivers release.
         - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/214
-    - Adriaan proposes standardised testing on hardware for major new upgrades
+    - Adriaan proposes standardized testing on real hardware for major new upgrades.
 
 ### Quantify-core:
 
@@ -93,21 +93,21 @@
     - Priority: Finish the dataset specification and as much progress as possible for the v0.6 milestone.
     - Suggestion:
         - Maybe write the docs/docstrings/sphinx/type-hinting guidelines?
-          - Agreed Victor will do this.
-          - Also issue on docs not building.
+            - Agreed Victor will do this.
+            - Also issue on docs not building.
         - Will you really read and apply it when reviewing MRs?
     - What are the knowledge transfer needs of the rest of the maintainers?
         -
 
 - (Requested by Victor) Status on the issues marked as `Critical` related to ZI backend?
     - 1 week+ old, still considered Critical?
-    - Cannot answer right now, as Kelvin not in meeting
+    - Adriaan: Cannot answer right now, as Kelvin not in meeting
     - Perhaps: 'critical' part of issue solved, but issue not fully resolved.
 
 ## AOB:
 
 - Issue with installing quantify
-- Get rid of 'stable' and 'latest' designations on docs. Refer only to numbered versions and branch names. Readthedocs to point to latest version.
+- Get rid of 'stable' and 'latest' designations on docs. Refer only to numbered versions and branch names. Readthedocs to point to latest released version by default.
 
 ## Pending topics (for next MMs):
 -
