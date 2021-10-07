@@ -30,9 +30,29 @@
 
 ### Quantify-scheduler:
 
+- All `priority::key` labels removed.
+    - To be used again when the scheduler milestones are reviewed at some later point.
+
 #### Merged MRs (highlights)
 
--
+- Add method to sample Schedule
+    - Contribution by Pieter Eendebak 🎉.
+    - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/212
+
+    - Other MR contributions from Pieter:
+        - Allow user defined axis for plotting circuit diagram (!206).
+        - Set default clock for the square pulse (!207).
+        - Add offset parameter to ramp pulse (!211).
+
+- ZI Backend
+    - Several hotfixes and hacks.
+    - Forced by external deadlines, affects code quality and package structure.
+    - Might require review of the InstrumentCoordinator architecture.
+
+- Qblox Backend
+    - Qblox new firmware support to be merged soon (likely next week).
+    - Several MR reviewed and merged into a separate branch awaiting for firmware and qcodes drivers release.
+        - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/214
 
 ### Quantify-core:
 
@@ -49,7 +69,15 @@
 
 #### Merged MRs (highlights)
 
--
+- Added lazy set functionality to measurement control (iterative loops)
+    - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/233
+    - Contribution from Harold Meerwaldt 🎉.
+    - Saves communication with instruments during experiments.
+
+- Detect calibration points automatically for single qubit time-domain experiments
+    - Failing fits due to wrong assumption about calibration points should be fixed now.
+    - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/234
+    - https://quantify-quantify-core.readthedocs-hosted.com/en/latest/api_reference.html#quantify_core.analysis.calibration.has_calibration_points
 
 
 ## Requested discussions:
@@ -61,6 +89,9 @@
         - Will you really read and apply it when reviewing MRs?
     - What are the knowledge transfer needs of the rest of the maintainers?
         -
+
+- (Requested by Victor) Status on the issues marked as `Critical` related to ZI backend?
+    - 1 week+ old, still considered Critical?
 
 ## AOB:
 -
