@@ -27,6 +27,7 @@
     - Kelvin presented some quantify-core tutorial and we made a good impression.
     - Kelvin might follow up with them on Docker images vs USB support.
     - Amber will follow up on the Quantify marketing that the Unitary Fund folks are happy to help us with. They consider it very valuable for the experimentalist to know about Quantify.
+- Adriaan gave presentation on Quantify in Zurich, quantum industry day.
 
 ### Quantify-scheduler:
 
@@ -47,12 +48,13 @@
 - ZI Backend
     - Several hotfixes and hacks.
     - Forced by external deadlines, affects code quality and package structure.
-    - Might require review of the InstrumentCoordinator architecture.
+    - Might require review of the InstrumentCoordinator architecture (there is an isssue on redisigning this).
 
 - Qblox Backend
     - Qblox new firmware support to be merged soon (likely next week).
     - Several MR reviewed and merged into a separate branch awaiting for firmware and qcodes drivers release.
         - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/214
+    - Adriaan proposes standardised testing on hardware for major new upgrades
 
 ### Quantify-core:
 
@@ -73,6 +75,7 @@
     - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/233
     - Contribution from Harold Meerwaldt 🎉.
     - Saves communication with instruments during experiments.
+    - Not working yet for batched mode (there is an issue on this)
 
 - Detect calibration points automatically for single qubit time-domain experiments
     - Failing fits due to wrong assumption about calibration points should be fixed now.
@@ -86,15 +89,21 @@
     - Priority: Finish the dataset specification and as much progress as possible for the v0.6 milestone.
     - Suggestion:
         - Maybe write the docs/docstrings/sphinx/type-hinting guidelines?
+          - Agreed Victor will do this.
+          - Also issue on docs not building.
         - Will you really read and apply it when reviewing MRs?
     - What are the knowledge transfer needs of the rest of the maintainers?
         -
 
 - (Requested by Victor) Status on the issues marked as `Critical` related to ZI backend?
     - 1 week+ old, still considered Critical?
+    - Cannot answer right now, as Kelvin not in meeting
+    - Perhaps: 'critical' part of issue solved, but issue not fully resolved.
 
 ## AOB:
--
+
+- Issue with installing quantify
+- Get rid of 'stable' and 'latest' designations on docs. Refer only to numbered versions and branch names. Readthedocs to point to latest version.
 
 ## Pending topics (for next MMs):
 -
