@@ -2,7 +2,7 @@
 
 ### Maintainers and Project Owners
 
-- [x] Kelvin
+- [ ] Kelvin
 - [ ] Luis
 - [x] Damien
 - [x] Victor
