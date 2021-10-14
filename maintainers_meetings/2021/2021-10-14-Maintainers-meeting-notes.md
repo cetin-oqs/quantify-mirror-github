@@ -2,27 +2,30 @@
 
 ### Maintainers and Project Owners
 
-- [ ] Kelvin
-- [ ] Luis
-- [ ] Damien
-- [ ] Victor
-- [ ] Slava
+- [x] Kelvin
+- [x] Luis
+- [x] Damien
+- [x] Victor
+- [x] Slava
 - [ ] Adriaan (PO)
-- [ ] Jules (PO)
+- [x] Jules (PO)
 
 ### Community
 
-- [ ] Jordy
-- [ ] Adam
-- [ ] Diogo
+- [x] Jordy
+- [x] Adam
+- [x] Diogo
 - [ ] Gijs
 - [ ] Amber
-- [ ] Damaz de Jong
-- [ ] Bektur Murzaliev
+- [x] Damaz de Jong
+
 
 ## Introduction new member:
 
+-
+
 ## Highlights:
+
 -
 
 ### Quantify-scheduler:
@@ -51,6 +54,8 @@
 - Dataset spec finished this week, Ready for review.
     - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/224
     - https://quantify-quantify-core--224.com.readthedocs.build/en/224/technical_notes/dataset_design/index.html
+    - Kelvin will try to review at least the spec on Monday.
+
 - Xarray subclass prototyping started (Luis).
     - https://gitlab.com/quantify-os/quantify-core/-/issues/254
 
@@ -61,10 +66,11 @@
 
 
 ## Requested discussions:
--
+
+- (Requested)
 
 ## AOB:
--
+- Release new version of scheduler.
 
 ## Pending topics (for next MMs):
 -
