@@ -2,30 +2,25 @@
 
 ### Maintainers and Project Owners
 
-- [x] Kelvin
-- [x] Luis
-- [x] Damien
-- [x] Victor
-- [x] Slava
+- [X] Kelvin
+- [X] Luis
+- [X] Damien
+- [X] Victor
+- [X] Slava
 - [ ] Adriaan (PO)
-- [x] Jules (PO)
+- [X] Jules (PO)
 
 ### Community
 
-- [x] Jordy
-- [x] Adam
-- [x] Diogo
+- [X] Jordy
+- [X] Adam
+- [X] Diogo
 - [ ] Gijs
-- [ ] Amber
-- [x] Damaz de Jong
-
+- [X] Damaz de Jong
 
 ## Introduction new member:
 
--
-
 ## Highlights:
-
 -
 
 ### Quantify-scheduler:
@@ -54,10 +49,10 @@
 - Dataset spec finished this week, Ready for review.
     - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/224
     - https://quantify-quantify-core--224.com.readthedocs.build/en/224/technical_notes/dataset_design/index.html
-    - Kelvin will try to review at least the spec on Monday.
-
 - Xarray subclass prototyping started (Luis).
     - https://gitlab.com/quantify-os/quantify-core/-/issues/254
+
+- Kelvin needs to review the spec by Monday.
 
 #### Merged MRs (highlights)
 
@@ -66,11 +61,13 @@
 
 
 ## Requested discussions:
+- (Requested by Victor)
+    - New quantify-scheduler release in pypi?
+    - Decision: Make a release in pypi by next week. Reason: lots of changes made to qblox and zi backends.
 
-- (Requested)
 
 ## AOB:
-- Release new version of scheduler.
+-
 
 ## Pending topics (for next MMs):
--
+- Agree on procedure for hacks. Branching practices for example.
