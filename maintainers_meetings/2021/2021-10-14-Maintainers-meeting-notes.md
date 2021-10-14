@@ -2,19 +2,19 @@
 
 ### Maintainers and Project Owners
 
-- [ ] Kelvin
-- [ ] Luis
-- [ ] Damien
-- [ ] Victor
-- [ ] Slava
+- [X] Kelvin
+- [X] Luis
+- [X] Damien
+- [X] Victor
+- [X] Slava
 - [ ] Adriaan (PO)
-- [ ] Jules (PO)
+- [X] Jules (PO)
 
 ### Community
 
-- [ ] Jordy
+- [X] Jordy
 - [ ] Adam
-- [ ] Diogo
+- [X] Diogo
 - [ ] Gijs
 - [ ] Amber
 - [ ] Damaz de Jong
@@ -54,6 +54,8 @@
 - Xarray subclass prototyping started (Luis).
     - https://gitlab.com/quantify-os/quantify-core/-/issues/254
 
+- Kelvin needs to review the spec by Monday.
+
 #### Merged MRs (highlights)
 
 - No longer using `OrderedDict`. Use `dict` instead.
@@ -61,10 +63,13 @@
 
 
 ## Requested discussions:
--
+- (Requested by Victor)
+    - New quantify-scheduler release in pypi?
+    - Decision: Make a release in pypi by next week. Reason: lots of changes made to qblox and zi backends.
+
 
 ## AOB:
 -
 
 ## Pending topics (for next MMs):
--
+- Agree on procedure for hacks. Branching practices for example.
