@@ -16,7 +16,7 @@
 - [X] Adam
 - [X] Diogo
 - [ ] Gijs
-- [X] Damaz de Jong
+- [X] Damaz
 
 ## Introduction new member:
 
