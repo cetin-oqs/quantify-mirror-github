@@ -49,6 +49,10 @@
     - https://quantify-quantify-core--224.com.readthedocs.build/en/224/technical_notes/dataset_design/index.html
 - Very important inputs required as soon as possible:
     - Dataset v2 implementation draft (https://gitlab.com/quantify-os/quantify-core/-/merge_requests/243)
+- Dataset validation might be a bit of a rabbit hole.
+    - Props to Luis for researching this.
+    - Deciding which method/package(s) to use might be difficult without actually using them.
+    - Victor will create new dedicated issue for a dataset v2 validator to allow progress on the rest of the MRs and issue.
 
 
 #### Merged MRs (highlights)
