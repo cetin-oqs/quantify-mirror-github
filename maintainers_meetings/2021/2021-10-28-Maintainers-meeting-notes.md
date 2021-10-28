@@ -2,17 +2,17 @@
 
 ### Maintainers and Project Owners
 
-- [ ] Kelvin
-- [ ] Luis
-- [ ] Damien
-- [ ] Victor
-- [ ] Slava
-- [ ] Adriaan (PO)
-- [ ] Jules (PO)
+- [x] Kelvin
+- [x] Luis
+- [x] Damien
+- [x] Victor
+- [x] Slava
+- [x] Adriaan (PO)
+- [x] Jules (PO)
 
 ### Community
 
-- [ ] Jordy
+- [x] Jordy
 - [ ] Adam
 - [ ] Diogo
 - [ ] Gijs
@@ -40,7 +40,10 @@
 - Default `init_duration` for spectroscopy schedules has been reduced from `200e-6` to `10e-6` (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/237/)
 
 - ICC for generic components (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/208, https://gitlab.com/quantify-os/quantify-scheduler/-/issues/215).
-    - Design needed.
+    - Kelvin to implement it.
+
+- Refactoring of operations etc. To be an issue raised by Adriaan.
+    - Kelvin to do the refactoring.
 
 
 #### Merged MRs (highlights)
@@ -57,6 +60,7 @@
 
 - Milestone board: https://gitlab.com/quantify-os/quantify-core/-/milestones/9
 - Target: End of October
+    - Would be missing it but Damien and Kelvin to discuss an achievable release date.
 
 - Discussion (still draft):
     - Dataset v2 implementation draft (https://gitlab.com/quantify-os/quantify-core/-/merge_requests/243)
@@ -64,15 +68,18 @@
 
 - Discussion:
     - Improvements proposal ci (https://gitlab.com/quantify-os/quantify-core/-/merge_requests/215)
+        - Suggestion to have it in codacy and only check for the differences so far.
 
 
 #### Merged MRs (highlights)
 - Plotmon refresh has been factored out of MeasurementControl (https://gitlab.com/quantify-os/quantify-core/-/merge_requests/248).
+    - Same needs to be done for Instrument Monitor following similar implementation.
 
 
 ## Requested discussions:
 
 - (Requested by Kelvin) Have formal procedure on external contributions.
+    - Kelvin to create a section for Maintainer's guidelines and workflow to formally have such procedures in quantify-core.
 
 
 ## AOB:
