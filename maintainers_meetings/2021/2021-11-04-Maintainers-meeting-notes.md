@@ -2,21 +2,21 @@
 
 ### Maintainers and Project Owners
 
-- [ ] Kelvin
-- [ ] Luis
+- [x] Kelvin
+- [x] Luis
 - [ ] Damien
 - [ ] Victor
-- [ ] Slava
-- [ ] Adriaan (PO)
-- [ ] Jules (PO)
+- [x] Slava
+- [x] Adriaan (PO)
+- [x] Jules (PO)
 
 ### Community
 
-- [ ] Jordy
-- [ ] Adam
+- [x] Jordy
+- [x] Adam
 - [ ] Diogo
 - [ ] Gijs
-- [ ] Damaz
+- [x] Damaz
 
 ## Introduction new member:
 
