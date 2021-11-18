@@ -19,7 +19,7 @@
 - [ ] Damaz
 
 ## Introduction new member:
-- Maybe Michiel and Varshiny (Interns from OQS)
+- Michiel (Interns from OQS)
 
 ## Highlights:
 - Breaking changes for `develop` branch of quantify-scheduler. `qcompile` uses `hardware_cfg` now instead of `hardware_mapping`. (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/279) 
