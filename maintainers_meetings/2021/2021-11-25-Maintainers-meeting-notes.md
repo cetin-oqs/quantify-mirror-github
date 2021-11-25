@@ -42,5 +42,6 @@
 
 
 ## AOB:
+- (Requested Kelvin) Kelvin won't be in NL from Dec 20 - Feb 20. Switch timing of MM?
 
 ## Pending topics (for next MMs):
