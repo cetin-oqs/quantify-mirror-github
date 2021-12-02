@@ -28,6 +28,8 @@
 - LO issue still tackled by Kelvin. (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/283)
 - Time for another official release. (v0.5.2)
 - (Requested by Kelvin) How about the MR for ScheduleGettableSinglechannel? (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/260)
+  - Choose Damien's second option (extra function in the interface)
+  - Assign to Damaz (finish by end of December)
 
 
 #### Merged MRs (highlights)
@@ -37,8 +39,10 @@
 - Approximately 1 month left (https://gitlab.com/quantify-os/quantify-core/-/milestones/9)\
      Still roadblocked by bandwith issues. \
      Dataset V2 is still being worked on. Work is on making the xarray subclass.
-     - Roadblocking this communication as well. (https://gitlab.com/quantify-os/quantify-core/-/merge_requests/274)     
+     - Roadblocking this communication as well. (https://gitlab.com/quantify-os/quantify-core/-/merge_requests/274)
+     - Merge Pieter's MR and replace when dataset V2 is ready 
 - New decoupled remote plotmon crashes occasionally in Windows systems. (https://gitlab.com/quantify-os/quantify-core/-/issues/285)
+  - #251  also related
 
 
 #### Merged MRs (highlights)
