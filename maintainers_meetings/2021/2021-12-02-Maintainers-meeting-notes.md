@@ -18,6 +18,7 @@
 - [ ] Damaz
 
 ## Introduction new member:
+- Vraj Patel from OrangeQS
 
 ## Highlights:
 - ZI backend has been merged. (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/263)
