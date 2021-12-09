@@ -35,6 +35,9 @@
 
 ### Quantify-core:
 - Approximately 1 month left (https://gitlab.com/quantify-os/quantify-core/-/milestones/9)\
+  - #254 more-or-less done
+  - Start on #259 and #255
+  - Slava to do #255, Kelvin #259
 
 #### Merged MRs (highlights):
 - QuantifyExperiment merged (https://gitlab.com/quantify-os/quantify-core/-/merge_requests/274)
