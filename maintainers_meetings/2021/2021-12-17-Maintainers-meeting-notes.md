@@ -21,17 +21,18 @@
 ## Introduction new member:
 
 ## Highlights:
-- Quantify-core 0.5.2
-- Quantify-scheduler 0.5.2
 
 ### Quantify-scheduler:
 - Present milestones. (https://gitlab.com/quantify-os/quantify-scheduler/-/milestones/3)
-- Multiple acquisitions for schedule gettable in progress. Verify with Adam to see if Analysis will be a problem (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/299)
-- Breaking changes (we now use `fastjsonschema` instead of `jsonschema` package) (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/293/)
+- Multiple acquisitions for schedule gettable in progress. Verify with Adam to see if Analysis will be a problem (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/299). Still pending.
+- Tutorials key: (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/241)
+- Are these still issues?
+  - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/240
+  - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/243
 
 #### Merged MRs (highlights)
-- Qblox downconverter backend support. (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/297)
-- Initial LocalOscillator common schema is implemented. (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/283)
+- Qblox backend - basic support for generic icc (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/306)
+- Trace operation fix (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/300)
 
 ### Quantify-core:
 - Approximately 1 month left (https://gitlab.com/quantify-os/quantify-core/-/milestones/9)\
@@ -40,11 +41,10 @@
   - Slava to do #255, Kelvin #259
 
 #### Merged MRs (highlights):
-- QuantifyExperiment merged (https://gitlab.com/quantify-os/quantify-core/-/merge_requests/274)
 
 ## Requested discussions:
 
 ## AOB:
-- Reminder: Next week's developers meeting is on the 17-Dec (11 am NL time).
+- (Requested by Kelvin) Christmas eve developer meeting? Pause meetings and resume on 7th Jan?
 
 ## Pending topics (for next MMs):
