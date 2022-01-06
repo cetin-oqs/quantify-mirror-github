@@ -63,4 +63,5 @@ N/A
 
 ## Pending topics (for next MMs):
 
-None
+- Rename default branch to main
+  - https://gitlab.com/quantify-os/quantify/-/issues/12
