@@ -11,10 +11,8 @@ Current product owners of Quantify are:
 - Adriaan Rol
 
 Current maintainers of Quantify are:
-- Victor Negirneac
 - Kelvin Loh
 - Damien Crielaard
-- Luis Miguens Fernandez
 - Viacheslav Ostroukh
 
 ## Meeting notes format
