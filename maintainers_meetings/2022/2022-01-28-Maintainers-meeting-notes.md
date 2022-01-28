@@ -22,7 +22,6 @@
 ## Introduction new member:
 
 ## Highlights:
-- Another external user (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/260)
 
 ## Breaking changes:
 - No breaking changes!
