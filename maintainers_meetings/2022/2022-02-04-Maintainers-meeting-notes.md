@@ -34,17 +34,10 @@
   - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/341
     
 Minor:
-- Add "operation_type" to schema
-  - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/345
-  
-- Add data argument to staircase pulse
-  - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/335
-  
-- Qblox backend - enable RF output switch at start of program
-  - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/344
-
-- Fix for deprecation pandas DataFrame.append
-  - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/347
+- Add "operation_type" to schema (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/345)
+- Add data argument to staircase pulse (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/335)
+- Qblox backend - enable RF output switch at start of program (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/344)
+- Fix for deprecation pandas DataFrame.append (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/347)
   
 ### Quantify-core:
 - Please mind we set the deadline for a 1.0 release before the 14th of March.
