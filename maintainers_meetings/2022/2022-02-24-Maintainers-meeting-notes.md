@@ -54,6 +54,7 @@
 ## Requested discussions:
 
 - Google meet access rights
+- Plan next releases `core` and `scheduler`
 
 ## AOB:
 
