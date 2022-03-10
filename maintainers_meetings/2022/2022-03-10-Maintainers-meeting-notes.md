@@ -36,7 +36,7 @@ _Edgar to do first scan, https://orangeqscom.sharepoint.com/:w:/s/MITQuantify/Ee
   - have been starting testing new zhinst-qcodes driver
   - Kelvin: in case of any zhinst backend MR for using new driver, please make sure to add in case it is tested on the zhinst hardware already - helps in review 
   - (also, Kelvin will lose access to zhinst hardware in 2 weeks) 
-- Edgar: test qcodes 0.3.3 see if it resolves RTD issue  
+- Edgar: test qcodes 0.33.0 see if it resolves RTD issue  
 _No. https://gitlab.com/quantify-os/quantify-core/-/issues/296#note_870627758_
 
 
