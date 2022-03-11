@@ -33,7 +33,8 @@ _None_
 _Edgar to do first scan, https://orangeqscom.sharepoint.com/:w:/s/MITQuantify/EeC_AaDu_H5Bs7hrIMPyGIgBwfALn-SyOcmyiEnyF03BKw?e=kHpsAY_
 - Adam: found the bug! (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/284#note_870363506) MR is out: https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/365
 - Zhihao/Xiang: 
-  - have been starting testing new zhinst-qcodes driver
+  - got the new zhinst-qcodes driver to work (for IQ mixer calibration experiment)
+  - in the future may update zhinst backend to use new driver, but no clear plan for that yet
   - Kelvin: in case of any zhinst backend MR for using new driver, please make sure to add in case it is tested on the zhinst hardware already - helps in review 
   - (also, Kelvin will lose access to zhinst hardware in 2 weeks) 
 - Edgar: test qcodes 0.33.0 see if it resolves RTD issue  
