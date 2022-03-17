@@ -25,6 +25,12 @@ _None_
 
 
 ##  Requested discussions / Any other business
-- _Edgar (not mentioned in the meeting itself): Should we start calling these Developer Meetings instead_?
+- _Edgar (not mentioned in the meeting itself): Should we start calling these Developer Meetings instead_? (Not discussed)
+- Zhihao commented that maybe we should not be in alpha stage anymore.
+    - Kelvin noted that we're still in alpha due to lack of documentation.
+- Tobias asked who would be assigned to complete the clocks bug in the qblox backend.
+    - No one yet, and to be discussed amongst the maintainers.
+- Pieter wanted to know when dataset v2 for quantify-core would be available.
+    - Practical due date would be mid-April as a lot of contributors are still busy until the end of March.
 
 ## Pending topics (for next MMs)
