@@ -26,4 +26,4 @@ _None_
 ##  Requested discussions / Any other business
 - Nested MeasurementControl, and formalizing relationships between dataset (https://gitlab.com/quantify-os/quantify-core/-/issues/303)
 
-## Pending topics (for next MMs)
+## Pending topics (for next DMs)
