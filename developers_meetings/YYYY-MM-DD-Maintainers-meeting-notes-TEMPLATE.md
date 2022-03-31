@@ -1,41 +1,39 @@
-## Present:
+## Highlights
 
-### Maintainers and Project Owners
+-
+  
 
-- [ ] Kelvin
-- [ ] Luis
-- [ ] Damien
-- [ ] Victor
-- [ ] Slava
-- [ ] Adriaan (PO)
-- [ ] Jules (PO)
+## Breaking changes
 
-### Community
+-
+    
 
-- [ ] Jordy
-- [ ] Adam
-- [ ] Diogo
+## Quantify-scheduler
 
-## Current state:
+-
+  
+
+#### Merged MRs (highlights)
+
+-
+    
+
+## Quantify-core
+
+-
+  
+
+#### Merged MRs (highlights)
+
+-
+  
+
+## Requested discussions / Any other business
 
 -
 
-### Quantify-core:
+
+## Pending topics (for next DMs)
 
 -
 
-### Quantify-scheduler:
-
--
-
-## Requested discussions:
-
--
-
-## AOB:
-
--
-
-## Pending topics (for next MMs):
-
--
