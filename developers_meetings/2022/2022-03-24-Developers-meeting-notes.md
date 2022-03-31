@@ -78,7 +78,7 @@ _None_
 
 
 - Miscellaneous
-	- Edgar: qcodes pinned because of readthedocs failures. Light at the end of the tunnel: *partial* failures with sphinx4 and zhinst0.3.
+	- Edgar: qcodes pinned because of readthedocs failures. Light at the end of the tunnel: *partial* failures with sphinx4 and qcodes 0.33.0
 	- Kelvin: zhinst opened up older version of documentation
 	- Adriaan: zhinst compatibility was (and should be) brought up from different sides
 
