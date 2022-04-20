@@ -22,9 +22,8 @@
 -   **_All attendees_**_: Please prepare your input beforehand!_
 -   We will put everyone's contribution on whiteboard, to inspire everyone during rest of the day
 
-[[quantify day 2022 strengths and weaknesses]]
+![Whiteboard_Quantify_pros_cons](./quantify_pros_cons.png)
 
-![[Pasted image 20220416185648.png]]
 
 ###  Whiteboard session `OUR IDEAL HARDWARE BACKEND.` 
   **a)**  Breaking up the problem in **small compilation "nodes"**  
@@ -34,9 +33,15 @@
   **e)**  _Other subjects?_  
 
 -   Modularity: **Only used elements** should be taken into account in the backend compilation layer (from Dev meeting)
--   Modularity: Compiling **pulse-only schedules** (requires quantum device object, feels ackward) (from Jules)
+-   Modularity: Compiling **pulse-only schedules** (requires quantum device object, feels awkward) (from Jules)
 
-[[quantify day 2022 hardware backend session]]
+<Picture of quantify day 2022 hardware backend session>
+
+During this session, we converged on a few ideas.
+
+1) Definition of a quantify-scheduler backend.
+**Definition**
+A `quantify backend` defines a directed acyclic graph (DAG) of functions ()
 
 
 ###  Classical logic 
@@ -44,7 +49,7 @@
 -   Primarily: impact of **classical logic** on the **intermediate representation**
 -   Links back to discussions of non-timeline altering feedback/logic (**fast feedback**) and timeline breaking logic (**comprehensive feedback**)
 
-[[quantify day 2022 classical logic]]
+<Picture of quantify day 2022 classical logic>
 
 Two types of logic were discussed 
 - non-timeline breaking or simple-feedback 
