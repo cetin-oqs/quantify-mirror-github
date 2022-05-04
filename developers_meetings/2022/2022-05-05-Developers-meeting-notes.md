@@ -19,16 +19,16 @@ There will not be a developer meeting this week due to the national holiday of t
    
 
 ## Quantify-core
-_None_
+- Speed up of the MeasurementControl due to improved data construction and implementation of cache. (quantify-core!333)
   
 #### Merged MRs (highlights)
-- Nice Insmon Display of bool, Enum, dict (!336)
-- Fix QHullError in PlotMonitor with two parameters in setpoints (!323)
-- [Performance] Improve MeasurementControl data construction (!333)
-- fourier guess for cosine model (!335)
-- Bump Python version support and rewrite CI (!328)
-- plot_fit customisation (!334)
-- [Dependencies] Allow matplotlib>3.5.0 (!332)
+- Nice Insmon Display of bool, Enum, dict (quantify-core!336)
+- Fix QHullError in PlotMonitor with two parameters in setpoints (quantify-core!323)
+- [Performance] Improve MeasurementControl data construction (quantify-core!333)
+- fourier guess for cosine model (quantify-core!335)
+- Bump Python version support and rewrite CI (quantify-core!328)
+- plot_fit customisation (quantify-core!334)
+- [Dependencies] Allow matplotlib>3.5.0 (quantify-core!332)
   
 
 ## Requested discussions / Any other business
