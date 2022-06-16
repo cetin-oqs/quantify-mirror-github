@@ -81,7 +81,7 @@ _None_
 
 - (Adriaan) Proposal to remove jupyter sphinx auto convert extension (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/301)
 
-  - Maintainer decision
+  - **[Follow-up]** Maintainer decision
     - ~Change nothing~
     - Keep rst
     - Convert to myst markdown (markdown on steriods that allows for jupyter-execute, https://myst-parser.readthedocs.io/en/latest/)
@@ -90,7 +90,7 @@ _None_
   - **[Follow-up]** OQS can't make a promise on when they'll be able to review right now, but will be able to update us next meeting
 
 - (Adam)
-  - acquisition indexing for multiple qubits: adam will plan a meeting for next week (add issue)
+  - **[Follow-up]** acquisition indexing for multiple qubits: adam will plan a meeting for next week (add issue)
   - Something in the backend to account for dc flux crosstalk correction (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/302), we don't have anything for it right now
     - Could handle this similarly like distortion corrections
     - Adam needs it asap, he'll try to hack something in, discuss next week in nanonisq meet to come up with approach for longer term (similar to distortion corrections)
@@ -98,8 +98,13 @@ _None_
 
 
 ## Pending topics (for next DMs)
-_None_
 
+
+**[Follow-up]**
+- Maintainers choose one from approaches listed above to omit edge naming issue (due to qcodes 0.34.x)
+- Maintainer decision on jupyter sphinx auto convert extension replacement
+- OQS to follow up on when possible to review scheduler tutorials 
+- Adam to plan meeting on acquisition indexing for multiple qubits
 
 
 
