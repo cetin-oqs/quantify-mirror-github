@@ -90,7 +90,8 @@ _None_
   - **[Follow-up]** OQS can't make a promise on when they'll be able to review right now, but will be able to update us next meeting
 
 - (Adam)
-  - **[Follow-up]** acquisition indexing for multiple qubits: adam will plan a meeting for next week (add issue)
+  - **[Follow-up]** acquisition indexing for multiple qubits: adam will plan a meeting for next week (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/192)
+    - Basically the acq_channel parameter is not user friendly because it comes up in multiple parts of the code, and the user has to manually ensure that everything is consistent, which is difficult. Ideally, the numbering of acquisition channels should be handled automatically
   - Something in the backend to account for dc flux crosstalk correction (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/302), we don't have anything for it right now
     - Could handle this similarly like distortion corrections
     - Adam needs it asap, he'll try to hack something in, discuss next week in nanonisq meet to come up with approach for longer term (similar to distortion corrections)
