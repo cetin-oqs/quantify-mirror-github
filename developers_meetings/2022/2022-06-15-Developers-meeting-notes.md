@@ -92,8 +92,8 @@ _None_
 - (Adam)
   - acquisition indexing for multiple qubits: adam will plan a meeting for next week (add issue)
   - Something in the backend to account for dc flux crosstalk correction (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/302), we don't have anything for it right now
-  - Could handle this similarly like distortion corrections
-  - Adam needs it asap, he'll try to hack something in, discuss next week in nanonisq meet to come up with approach for longer term (similar to distortion corrections)
+    - Could handle this similarly like distortion corrections
+    - Adam needs it asap, he'll try to hack something in, discuss next week in nanonisq meet to come up with approach for longer term (similar to distortion corrections)
 
 
 
