@@ -23,9 +23,77 @@ _None_
   
 
 ## Requested discussions / Any other business
-- (Maintainers) Convention for QCoDeS Instrument names. To comply with qcodes >= 0.34.x. Affects Edge, and port-clock mapping and possibly more.
+- (Maintainers) Convention for QCoDeS Instrument names. To comply with qcodes >= 0.34.x. Affects Edge, and port-clock mapping and possibly more. https://gitlab.com/quantify-os/quantify-scheduler/-/issues/300
+
+
+  Affects Edge (instrument) names, portclock key naming is not affected
+
+  Possible solutions:
+  1. Account for conversion and internally expect converted name
+  2. Change of naming of qubits: always end in number
+  3. No connector, simply q0q1
+  4. Remove use of instrument name, i.e. use of find instrument by name in quantify
+  5. No underscores! in any instrument name
+  6. Never parse back: We shouldn't use name/label to find constituents
+
+  **[Follow-up]** Maintainers need to:
+  - join Qcodes slack (email requesting access sent, see https://qcodes.github.io/Qcodes/help.html)
+  - choose one from approaches listed above
+
+
+
 - (Zhihao) Redundant `t0` in waveform? (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/410#note_992861449)
-- (Adriaan) Proposal to remove jupyter shpinx auto convert extension (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/301)
+
+  Outcome of discussion:
+  - t0 should be included in waveform directly, not in acquisition_info
+  - port & clock should not be included in waveform
+
+  ```python
+        waveform_i = {
+            "t0": t0,
+            "duration": duration,
+            "wf_func": "quantify_scheduler.waveforms.square",
+            "amp": 1,
+        }
+
+        ...
+
+        if data is None:
+            data = {
+                "name": "SSBIntegrationComplex",
+                "acquisition_info": [
+                    {
+                        "waveforms": [waveform_i, waveform_q],
+                        "clock": clock,
+                        "port": port,
+                        "duration": duration,
+                        "phase": phase,
+                        "acq_channel": acq_channel,
+                        "acq_index": acq_index,
+                        "bin_mode": bin_mode,
+                        "acq_return_type": complex,
+                        "protocol": "ssb_integration_complex",
+                    }
+                ],
+            }
+  ```
+
+
+- (Adriaan) Proposal to remove jupyter sphinx auto convert extension (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/301)
+
+  - Maintainer decision
+    - ~Change nothing~
+    - Keep rst
+    - Convert to myst markdown (markdown on steriods that allows for jupyter-execute, https://myst-parser.readthedocs.io/en/latest/)
+
+- (Damaz) Reviewing of quantify-scheduler tutorials (which do have draft in title I take it all back Fokko https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/336): 
+  - **[Follow-up]** OQS can't make a promise on when they'll be able to review right now, but will be able to update us next meeting
+
+- (Adam)
+  - acquisition indexing for multiple qubits: adam will plan a meeting for next week (add issue)
+  - Something in the backend to account for dc flux crosstalk correction (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/302), we don't have anything for it right now
+  - Could handle this similarly like distortion corrections
+  - Adam needs it asap, he'll try to hack something in, discuss next week in nanonisq meet to come up with approach for longer term (similar to distortion corrections)
 
 
 
