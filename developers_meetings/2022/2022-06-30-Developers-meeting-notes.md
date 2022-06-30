@@ -20,7 +20,22 @@
 - Convert documentation to MYST markdown [MR350](https://gitlab.com/quantify-os/quantify-core/-/merge_requests/350)
 
 ## Requested discussions / Any other business
-_None_
+
+- Qiskit
+  - in august/september, contributor joining that will be creating interface between Quantify and Qiskit
+  - Zihao: interested in joining in discussion on this topic then
+
+- quantify-scheduler!410
+  - Christian/Luc tested it but couldn't see yet if it was improvement (due to using old transmon element)
+  - Damaz is still to review
+
+- What goes into rst and what in md:
+  - docstrings are still in rst format
+  - rest in md format
+  - be sure to check quantify-core!350
+  - **for now only for core! scheduler will follow, but we need to fix API reference issue first (see below)**
+
+- API reference scheduler still broken but will cont'd on soon (Robert/Edgar): quantify-scheduler#303 quantify-scheduler!413
 
 
 ## Pending topics (for next DMs)
