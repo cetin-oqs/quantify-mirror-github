@@ -28,6 +28,48 @@ _None_
 - Koen: working on a prototype for automated hardware config file generation quantify-scheduler!421, quick intro/discussion
   - Related: notes by Slava on the same topic https://quantify-quantify-scheduler--403.com.readthedocs.build/en/403/planned/redesign.py.html (quantify-scheduler!403)
 
+```
+Damaz: 
+parallism between IC/component hierarchy (Slava working on this) and hw config
+
+IC/instrument components and hw config (json) should be interchangeable
+
+Now user has to
+- write down hardware config
+- then repeat by adding the same structure to the IC / component hierarchy
+
+Hardware config hard to write
+
+Koen working on generation of hardware config
+
+Every compiler should be able to generate it's own hardware config file
+- latency corr
+- distor corr
+- qblox backend
+
+Xiang:
+- Idea to have general methods to add and edit hardware config object
+- user should not worry about the database
+
+Koen:
+It reads the instruments that are present
+From that it dynamically generates the json object
+Per component you can update the parameters
+
+Damaz:
+Comm between components in quantify remains json, but under the hood
+
+Kelvin:
+Should be able to populate from json
+
+Damaz:
+Not supporting that for device config at this moment, but should actually be possible as well
+
+Path forward:
+- For now put the hardware config object at the same level as the quantum device object
+- Move it to new backend/graph-based compiler when it exists
+```
+
 - Edgar: GitLab 
   - Ultimate trial of one month was started by Adriaan on June 17
   - This means that by Fri July 15 we need to move to Professional paid sub
