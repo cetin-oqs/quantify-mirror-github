@@ -15,7 +15,7 @@ _None_
 #### Merged MRs (highlights)
 - Introduce basic CZ-gate (CompositeSquareEdge) and fix handling of composite pulses in Qblox backend (quantify-scheduler!411)
 - Qblox backend - Apply latency corrections from top layer of hardware config (quantify-scheduler!400)
-  - Coversion function updated (quantify-scheduler!417): https://gitlab.com/quantify-os/quantify-scheduler/-/wikis/Qblox-backend:-Dynamic-Sequencer-Allocation
+  - Conversion function updated (quantify-scheduler!417): https://gitlab.com/quantify-os/quantify-scheduler/-/wikis/Qblox-backend:-Dynamic-Sequencer-Allocation
 
 
 ## Quantify-core
@@ -34,7 +34,7 @@ _None_
   - This also means that:
     - Sadly only employees of OQS and Qblox will remain member at this point (but, there are plans to go self-hosted in the (near) future, then we will add you as developer again!)
       - Maintainers will need to prune the group (but making an export first)
-    - We need to review the [external contributing guidelines](https://gitlab.com/quantify-os/quantify-core/-/blob/main/CONTRIBUTING.rst) quick to make sure these are clear
+    - We need to review the [external contributing guidelines](https://gitlab.com/quantify-os/quantify-core/-/blob/main/CONTRIBUTING.md) quick to make sure these are clear
 
 
 ## Pending topics (for next DMs)
