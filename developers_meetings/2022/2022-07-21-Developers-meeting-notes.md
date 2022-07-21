@@ -27,6 +27,16 @@ _None_
   - Should we briefly discuss these?
   - In general, I'd like to clarify what (immediate or otherwise) follow-ups we couple to issues opened by external reporters
 
+  *Discussion:* whether it is needed to open an issue before opening a MR. We have concluded that for minor fixes it is not really
+  needed, but frequently it is useful to communicate to others that you are working on it, i.e. if the feedback on design is needed 
+  or someone is already working on it. Good way to communicate it is opening draft MR, even without new commits in it.
+
+  *Request from @haroldmeerwaldt*: if someone opens an issue, feedback from maintainers about their plans about it. *Answer from maintaniers*: Yes.
+
+  *Question from @haroldmeerwaldt*: what are the plans for dataset v2. Answer from @slavoutich: going slowly. First step is to provide dataset
+  API, offload data structure to settables and gettables, and dataset API will follow, preserving backwards compatibility 
+  for legacy gettables and settables. 
+
 ## Pending topics (for next DMs)
 _None_
 
