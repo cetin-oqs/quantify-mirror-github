@@ -29,7 +29,7 @@ On the long term we should avoid parsing labels, in other words avoid relying on
 Currently `InstrumentMonitor` displays ugly instrument names and it would be great if there was a `label` parameter that can be used instead. Konstantin asked the developers of QCoDeS about this and their reply was that they look forward to reviewing a Pull Request once we implement this functionality ourselves. Konstantin will pick this up. 
 
 ### Graph Compilation
-Adriaan apologizes, but kindly requests more people to review and comment on the open Merge Request. It is important that everyone at least looks at it and gives an okay instead of enforcing it. Most issues have been addressed. One open issue regards the naming of "backend" as it too generic. Backend refers to a software architecture, whereas functions and methods should reflect functionality instead of architecture. 
+Adriaan apologizes, but kindly requests more people to review and comment on the open Merge Request (see quantify-scheduler!407). It is important that everyone at least looks at it and gives an okay instead of enforcing it. Most issues have been addressed. One open issue regards the naming of "backend" as it too generic. Backend refers to a software architecture, whereas functions and methods should reflect functionality instead of architecture. 
 
 We agree that a compiler is a graph (or collection) of nodes, where each node is one step of the compilation. One of these nodes will be hardware specific (qblox, zhinst,..). 
 
@@ -44,7 +44,7 @@ Please read the merge request and comment :)
 ### Documentation
 Adriaan proposes that everytime a change is made/proposed to the documentation this should be briefly discussed/showcased as an agenda point. This shows appreciation and also triggers the right discussions. 
 
-There is an open merge request related to adding documentation to gates. We will add this to the agenda of next week (04/07/2022) as a discussion point. 
+There is an open merge request related to adding documentation to gates (see quantify-scheduler!349). We will add this to the agenda of next week (04/07/2022) as a discussion point. 
 
 ### Other
 Robert suggests using a code spellchecker to ensure documentation and function names don't contain spelling mistakes.
