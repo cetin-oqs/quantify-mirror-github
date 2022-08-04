@@ -27,5 +27,8 @@ We need to discuss about plans for making formal the public APIs so that we do n
 ### Documentation
 There is an open merge request related to adding documentation to gates (see quantify-scheduler!349).
 
+### Line lengths
+Requested by Damaz - A proposal to improve the way we work with Quantify styles.
+
 ## Pending topics (for next DMs)
 _None_
