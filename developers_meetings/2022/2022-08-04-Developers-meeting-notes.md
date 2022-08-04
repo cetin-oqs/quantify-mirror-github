@@ -22,9 +22,17 @@ _None_
 ## Requested discussions / Any other business
 
 ### Public API
-We need to discuss about plans for making formal the public APIs so that we do not expose everything within Quantify as a public API. This is so that any internal implementations would not break a dependent package.
+We need to discuss about plans for making formal the public APIs so that we do not expose everything within Quantify as a public API. This is so that any internal implementations would not break a dependent package. (quantify-scheduler#313)
+- What is public (and thus breaking, in need of using deprecation scheme upon change), what is private
+- Make whole modules private?
+
+Include new checkboxes on MR?
+- Changed functionality: public API so should we deprecate? => checkbox: n/a, done
+- New functionality: should it be private? => checkbox: n/a, done
+- Should be tested on hardware? => checkbox: n/a, done
 
 ### Documentation
+_Edgar: propose to move this to next week, some of the math statements aren't rendering (https://quantify-quantify-scheduler--349.com.readthedocs.build/en/349/autoapi/quantify_scheduler/operations/gate_library/index.html#quantify_scheduler.operations.gate_library.X90)_
 There is an open merge request related to adding documentation to gates (see quantify-scheduler!349).
 
 ### Line lengths
