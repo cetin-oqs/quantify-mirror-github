@@ -22,6 +22,8 @@ _None_
 ### New format of the DM
 Maintainers: We feel the meeting has to be snappier/more to the point. Please post any agenda points you want to raise in the respective slack #software-for-developers channel (https://quantify-hq.slack.com/archives/C02DE4ZENNQ) prior to the meeting instead of private messages to the maintainers. Have a desired outcome of the discussion point, and add any extra relevant information for people to understand/contribute to effectively in the meeting. In the end, you will be the owner of the discussion/task requested and if not, please raise who you would like to follow up/raise it in the meeting for us to find the group/developer to follow up on.
 
+We agree that discussions should aim to reach a conclusion after about 5 minutes. If that doesn't happen, move the discussion outside the developers meeting. 
+
 ### Implementation question
 Fokko de Vries:
 ```
@@ -34,8 +36,18 @@ Q: what is the proper way to implement this in quantify-scheduler?
 (What frequency shall we store in a clock? Where to include the optical modulator frequency? (pulse, pulse factory, clock). How to ensure the numerical oscillator is used instead of the waveform memory for all backends?)
 ```
 
-### Extra discussion
+possible solutions:
+- Treat it as a double upconversion with a second mixer. In this case a list of two frequencies to the LO
+- In the compilation an extra layer can be included with modulation frequencies that generates the correct pulse
+- Into the hardware config if you treat the new frequency as the LO frequency
+- Upconverting the signal twice, but "forget" each intermediate frequencies
 
+### Extra discussion
+Zhihao is waiting for review on his MR (!410). Kelvin agrees to take a look if Christian Dickel doesn't do so in the next few days. In this MR's description it states that this resolves issue #295, but it doesn't, so this statement will be removed.
+
+One of OQS' interns, Ksenia, is going to work on combining Qiskit with Quantify. Zhihao tried this before, but didn't get satisfactory results. Xiang is also interested in this. Let's all work together. 
+
+Fokko introduces a discussion point to be discussed next week. There are plans to include a spec pulse operation to Quantify, but he feels treating it as an operation is redundant and should be treated as a pulse instead. Think about it, we will discuss next week. 
 
 ## Pending topics (for next DMs)
 
