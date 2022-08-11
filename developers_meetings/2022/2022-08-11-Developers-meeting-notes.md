@@ -22,6 +22,18 @@ _None_
 ### New format of the DM
 Maintainers: We feel the meeting has to be snappier/more to the point. Please post any agenda points you want to raise in the respective slack #software-for-developers channel (https://quantify-hq.slack.com/archives/C02DE4ZENNQ) prior to the meeting instead of private messages to the maintainers. Have a desired outcome of the discussion point, and add any extra relevant information for people to understand/contribute to effectively in the meeting. In the end, you will be the owner of the discussion/task requested and if not, please raise who you would like to follow up/raise it in the meeting for us to find the group/developer to follow up on.
 
+### Implementation question
+Fokko de Vries:
+```
+I would like to discuss the following use-case, and how to properly implement it in quantify-scheduler:
+Qubit transitions driven by lasers have clock frequencies of order 500 THz.
+Typically these lasers are turned and off by optical modulators driven by electronic signals.
+The optical modulator works at certain frequencies, i.e. 100 MHz, not related to the 500 THz.
+Turning the laser light on/off is governed by sending a 100 MHz square pulse, where the amplitude scales the laser power.
+Q: what is the proper way to implement this in quantify-scheduler?
+(What frequency shall we store in a clock? Where to include the optical modulator frequency? (pulse, pulse factory, clock). How to ensure the numerical oscillator is used instead of the waveform memory for all backends?)
+```
+
 ### Extra discussion
 
 
