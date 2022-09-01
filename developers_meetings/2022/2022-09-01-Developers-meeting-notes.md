@@ -21,6 +21,10 @@
 ### Do we need a SpecPulse operation?
 Fokko introduces a discussion point to be discussed this week. There are plans to include a spec pulse operation to Quantify, but he feels treating it as an operation is redundant and should be treated as a pulse instead.
 
+### Edgar: Do we need to release a patch version for core (or: we probably need .. etc)? 
+**Intro**: With quantify-core!373 merged and quantify-core!375 merged soon, we have fixed the quantify-core#327 Instrument Monitor init issue occuring for (Qblox) hardware with None values in instrument params  
+**Outcome**: decision on patch release
+
 ### Extra discussion
 
 ## Pending topics (for next DMs)
