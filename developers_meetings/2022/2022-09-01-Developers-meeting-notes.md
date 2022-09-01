@@ -28,7 +28,7 @@ Fokko introduces a discussion point to be discussed this week. There are plans t
 ### External MR (No follow up yet since 2022-08-11)
 - Looks like Kelvin needs to review the MR on the zhinst backend. (quantify-scheduler!399)
 
-### Public API (No follow up yet since 2022-08-4) [Owner: @rsokolewicz (guidelines, listing), @ereehuis (checkboxes MRs)]
+### Public API (No follow up yet since 2022-08-4) [Owner: @rsokolewicz (guidelines, listing)]
 Also see https://quantify-hq.slack.com/archives/C02DE4ZENNQ/p1659630403947179?thread_ts=1659541477.414369&cid=C02DE4ZENNQ
 
 We need to discuss about plans for making formal the public APIs so that we do not expose everything within Quantify as a public API. This is so that any internal implementations would not break a dependent package. (quantify-scheduler#313)
@@ -40,7 +40,7 @@ We need to discuss about plans for making formal the public APIs so that we do n
 - Guideline: "private, unless..."
 - Process: minor changes incorporated to actual work.
 
-Include new checkboxes on MR?
+Include new checkboxes on MR? :white_check_mark: (see quantify-core!374 and quantify-scheduler!462)
 - Changed functionality: public API so should we deprecate? => checkbox: n/a, done
 - New functionality: should it be private? => checkbox: n/a, done
 - Should be tested on hardware? => checkbox: n/a, done
