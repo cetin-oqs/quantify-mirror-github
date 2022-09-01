@@ -40,7 +40,7 @@ We need to discuss about plans for making formal the public APIs so that we do n
 - Guideline: "private, unless..."
 - Process: minor changes incorporated to actual work.
 
-Include new checkboxes on MR? :white_check_mark: (see quantify-core!374 and quantify-scheduler!462)
+### Include new checkboxes on MR? :white_check_mark: (see quantify-core!374 and quantify-scheduler!462)
 - Changed functionality: public API so should we deprecate? => checkbox: n/a, done
 - New functionality: should it be private? => checkbox: n/a, done
 - Should be tested on hardware? => checkbox: n/a, done
