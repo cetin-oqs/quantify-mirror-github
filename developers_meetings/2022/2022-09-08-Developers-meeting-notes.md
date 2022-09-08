@@ -22,6 +22,11 @@
 - Required reading: https://gitlab.com/quantify-os/quantify-scheduler/-/issues/222#note_1091786144.
 - Intended outcome: is that we share some historical context and identify what needs to be done to converge (could be what questions need to be addressed or identifying what is controversial).
 
+### Adam: Hardware debugging in quantify
+- Introduce: https://gitlab.com/quantify-os/quantify-core/-/issues/328
+- Intended outcome: identify possibilities for making the debugging of hardware signals easier in quantify
+  - In particular, I would like to make it easier to get a trace of a signal using the QRM, for any given schedule that you can run
+
 ### Kelvin/Kesnia: Follow up discussions on Qiskit-Quantify available
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465
 
