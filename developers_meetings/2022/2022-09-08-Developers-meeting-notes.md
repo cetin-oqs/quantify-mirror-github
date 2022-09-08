@@ -27,6 +27,10 @@
 - Intended outcome: identify possibilities for making the debugging of hardware signals easier in quantify
   - In particular, I would like to make it easier to get a trace of a signal using the QRM, for any given schedule that you can run
 
+### Xiang/Shun: Develop a backend for the instrument of EZQ
+- Introduce: https://gitlab.com/quantify-os/quantify-scheduler/-/issues/327
+- Intended outcome: The main goal is to have a discussion on the plan Shun has made
+
 ### Kelvin/Kesnia: Follow up discussions on Qiskit-Quantify available
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465
 
