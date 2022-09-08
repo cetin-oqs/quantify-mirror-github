@@ -23,7 +23,8 @@
 - Intended outcome: is that we share some historical context and identify what needs to be done to converge (could be what questions need to be addressed or identifying what is controversial).
 - Follow-up: there will be a follow-up whiteboard session next week Tuesday
 
-#### Discussion notes
+**Discussion notes**
+
 - controversies / unconverged on:
   - where to put the mutuable elements, device config?
   - explicit split
@@ -40,7 +41,7 @@
     - but also makes it less clear, e.g. what are the allowed values
   - optional params in hardware config error prone, as when present, they override what might get set dynamically
 
-- Slava's notes post meeting: This is [my braindump](https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/403)
+- @slavoutich notes post meeting: This is [my braindump](https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/403)
   about a declarative definition of a setup and a [RTD documentation for this MR](https://quantify-quantify-scheduler--403.com.readthedocs.build/en/403/planned/redesign.py.html).
   During the developer's meeting I talked about idea of channels, but here this is exactly where I stopped.
   As usual, I may forget what I was thinking when I was writing that, but basically,
@@ -87,7 +88,8 @@
   - In particular, I would like to make it easier to get a trace of a RF signal, for any given schedule that you can run
 - Follow-ups (Adam): populate issue with user story and possible solutions
 
-```
+**Discussion notes**
+
 Run my code exactly as it is, plug my output into something, and get my signal out, specifically using a scope
 Not possible in quantify to run original schedule
 => solution: set some mode debug mode, tells QRM to do a trace acquisition
@@ -109,13 +111,13 @@ Fokko: yes, but with some manual step
   - Plz do note: there already always is some manual step included (for instance swap cable)
   - So, in this approach, a manual step should also be allowed
   - Should be fine, as long as it is not an error prone step (or a step that potentially hides an error)
-```
 
 ### Xiang/Shun: Develop a backend for the instrument of EZQ
 - Introduce: https://gitlab.com/quantify-os/quantify-scheduler/-/issues/327
 - Intended outcome: The main goal is to have a discussion on the plan Shun has made
 
-```
+**Discussion notes**
+
 Shun: First thing: write test
   - where to put
     - hardware_cfg added to mock_setup.py
@@ -129,18 +131,17 @@ Adriaan: Adding a test notebook that shows example of how the backend should run
 Create a fork
   - MR from the fork
   - Kelvin will create mirror MR so pipeline works
-```
 
 ### Kelvin/Kesnia: Follow up discussions on Qiskit-Quantify available
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465
 
-```
+**Discussion notes**
+
 - Kelvin: Brief update: we have an interface prototype
 - Please give us one week to address questions by Xiang
 
 - Should be able to run t1 relatively easily using the quantify backend (this is how qiskit sees us)
 - Does the qiskit interface provide recommendations for how to handle outcome of expirements: no, so we use xarray
-```
 
 ### Extra discussion
 
