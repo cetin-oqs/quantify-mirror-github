@@ -23,29 +23,69 @@
 - Intended outcome: is that we share some historical context and identify what needs to be done to converge (could be what questions need to be addressed or identifying what is controversial).
 - Follow-up: there will be a follow-up whiteboard session next week Tuesday
 
-```
+#### Discussion notes
 - controversies / unconverged on:
   - where to put the mutuable elements, device config?
   - explicit split
     - hardware corrections (control hardware output layer)
     - hardware map (control hardware instruction layer)
-  
+
   - Fokko worry: need to generalize shouldn't hinder performance of underlying control hardware
-  - static vs non-static params: corrections not a good name, may contain various other non-static params 
+  - static vs non-static params: corrections not a good name, may contain various other non-static params
 
 - Related: comment on https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/458
   - Adriaan: qcodes param mirroring: already have the qcodes instrument params
-    - mirrors the exisiting params in the hardware, 
-    - adds some logic to help the user (e.g. translate for complex_output I Q to the qblox qcodes params), 
+    - mirrors the exisiting params in the hardware,
+    - adds some logic to help the user (e.g. translate for complex_output I Q to the qblox qcodes params),
     - but also makes it less clear, e.g. what are the allowed values
   - optional params in hardware config error prone, as when present, they override what might get set dynamically
-```
+
+- Slava's notes post meeting: This is [my braindump](https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/403)
+  about a declarative definition of a setup and a [RTD documentation for this MR](https://quantify-quantify-scheduler--403.com.readthedocs.build/en/403/planned/redesign.py.html).
+  During the developer's meeting I talked about idea of channels, but here this is exactly where I stopped.
+  As usual, I may forget what I was thinking when I was writing that, but basically,
+  high level user experience I want to achieve, is:
+
+  ```python
+  from quantify_scheduler import QuantifySetup
+  from quantif_scheduler.devices import UHFQA, HDAWG8, SPIRack, RhodeShwarzBlah, AnapicoBlah
+  from quantif_scheduler.channels import IQMixerChannel, DirectConnection
+
+  from proprietary_user_codes import QuantumDeviceDesign, AnotherQuantumDeviceDesign
+
+  class Setup(metaclass=QuantifySetup):  # That may be needed to enable magic later
+      # We may characterize several devices simultaneiously
+      device1 = QuantumDeviceDesign()
+      device2 = AnotherQuantumDeviceDesign()
+
+      # Define all the hardware we have
+      uhfqa1 = UHFQA(address="192.168.10.1")
+      uhfqa2 = UHFQA(address="192.168.10.2")
+      hdawg1 = HDAWG8(address="192.168.10.3", channel_mode=2)
+      spi = SPIRack(address="192.168.10.4")
+      lo1 = RhodeShwarzBlah()
+      lo2 = AnapicoBlah()
+
+      q0_ro_ouptput = IQMixerChannel(lo1.ch1, uhfqa1.input1, uhfqa1.input2, device1.q0.readout_port)
+      q0_flux_dc = DirectConnection(spi.ch1, device1.q0.flux_port)
+      q0_flux_ac = DirectConnection(hdawg1.ch1, device1.q0.flux_port)
+
+      ...
+
+  setup = Setup(device1="Device1_rev10", device2="Device2_rev42")  # Perhaps we want to enable persistent storage of parameters per device ID
+
+  meas_ctrl = setup.connect()
+  meas_ctrl.settables(...)
+  meas_ctrl.setpoints(...)
+  meas_ctrl.gettables(...)
+  meas_ctrl.run()
+  ```
 
 ### Adam: Hardware debugging in quantify
 - Introduce: https://gitlab.com/quantify-os/quantify-core/-/issues/328
 - Intended outcome: identify possibilities for making the debugging of hardware signals easier in quantify
   - In particular, I would like to make it easier to get a trace of a RF signal, for any given schedule that you can run
-- Follow-ups (Adam): populate issue with user story and possible solutions 
+- Follow-ups (Adam): populate issue with user story and possible solutions
 
 ```
 Run my code exactly as it is, plug my output into something, and get my signal out, specifically using a scope
@@ -55,17 +95,17 @@ Not possible in quantify to run original schedule
 Adriaan: For Qblox hardware, can we output RF on baseband? No
 Fokko: what do you want to see?
   - signal => pico scope
-  - envelopes => ... 
+  - envelopes => ...
 
 Put it on a scope, without changing anything
 
 Debug mode: start from user story: User wants to see the envelopes of RF signal without changing anything in the schedule
 
-Fokko: created small program that uses QRM as oscilliscope 
+Fokko: created small program that uses QRM as oscilliscope
 
 Adam: Would it work with my rabi schedule
 
-Fokko: yes, but with some manual step 
+Fokko: yes, but with some manual step
   - Plz do note: there already always is some manual step included (for instance swap cable)
   - So, in this approach, a manual step should also be allowed
   - Should be fine, as long as it is not an error prone step (or a step that potentially hides an error)
@@ -109,7 +149,7 @@ Zhihao: willing to pick up formalizing the hardware config for the Zhinst backen
 - Then can turn to formalizing the hardware config
 
 
-Edgar: 
+Edgar:
 - `mock_setup` will get replaced by `mock_setup_basic_transmon` (see https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/457)
 
 
@@ -123,7 +163,7 @@ Zhihao:
 - refactor of zhinst almost done
 - How can I help reviewing
   - Will post presented slide deck (on 2022-08-25) in the issue
-- Adriaan: 
+- Adriaan:
   - explain ideas behind the refactor: explain design goal (Post slide deck in the issue)
   - can we break up the merge request into smaller MRs
     - per MR explicitly state what changed
