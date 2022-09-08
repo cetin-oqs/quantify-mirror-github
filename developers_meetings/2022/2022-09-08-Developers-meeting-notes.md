@@ -14,8 +14,17 @@
 
 ## Requested discussions / Any other business
 
-### Extra discussion
-- Follow up discussions on Qiskit-Quantify available here (https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465)
+### Fokko: Follow-up to last weeks SpecPulse intro
+- https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330
+- Intented outcome:
+
+### Adriaan: Requested discussion, what should the Hardware Config be?
+- Required reading: https://gitlab.com/quantify-os/quantify-scheduler/-/issues/222#note_1091786144.
+- Intended outcome: is that we share some historical context and identify what needs to be done to converge (could be what questions need to be addressed or identifying what is controversial).
+
+### Kelvin/Kesnia: Follow up discussions on Qiskit-Quantify available
+- https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465
+
 
 ## Pending topics (for next DMs)
 
