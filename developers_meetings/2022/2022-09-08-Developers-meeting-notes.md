@@ -14,9 +14,9 @@
 
 ## Requested discussions / Any other business
 
-### Fokko: Follow-up to last weeks SpecPulse intro
+### Fokko: (Very) Quick follow-up to last weeks SpecPulse intro
 - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330
-- Intented outcome:
+- Intented outcome: Just a shoutout to look at the issue and contribute to the online discussion. Stay tuned for conclusion next week!
 
 ### Adriaan: Requested discussion, what should the Hardware Config be?
 - Required reading: https://gitlab.com/quantify-os/quantify-scheduler/-/issues/222#note_1091786144.
