@@ -43,6 +43,7 @@ Edgar:
   - That is, current hardware config will be allowed to be inserted as a whole into Connectivity for backwards compat
 
 Konstantin: where do different compilation nodes get their info
+
 Slava: shared, HardwareOptions holds compilation options for possibly many different compilation nodes
 
 ### Kelvin/Kesnia: Follow up discussions on Qiskit-Quantify available
