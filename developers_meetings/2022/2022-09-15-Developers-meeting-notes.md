@@ -19,13 +19,19 @@
 
 ### Hardware config schema/formalization
 - Outcome from Hardware config meeting on Tuesday (13/9/2022)
-- https://gitlab.com/groups/quantify-os/-/epics/1: Formalize hardware configuration 
+- https://gitlab.com/groups/quantify-os/-/epics/1: Formalize hardware configuration
   - `CompilationConfig: {version, DeviceParameters, HardwareOptions, Connectivity}`
 - Intended outcome: how to move this forward, essentially expectations around who does what and when
 
 ### Kelvin/Kesnia: Follow up discussions on Qiskit-Quantify available
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465
 - Have a short look at the prototype interface. Ksenia to show and explain the interface.
+
+### Slava: request to remove functionality from `quanify-core`
+- There are two MRs that remove functionality, that is likely not used by anyone in practice.
+  - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/378
+  - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/379
+- *Intended outcome:* if nobody objects, merge this MRs after the meeting.
 
 ### Extra discussion
 
@@ -54,4 +60,3 @@ Zhihao: Docstrings are not formatted at all.
 ### Intermediate representation (No follow up yet since 2022-08-4) [Owner: @gtaifu]
 Xiang: we are interested in discussion on intermediate representation, especially in the context of Quingo compiler (https://dl.acm.org/doi/10.1145/3483528).
 **Decision**: Xiang will make slides about Quingo and share them in Slack, later we will schedule a slot for presentation.
-
