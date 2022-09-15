@@ -15,10 +15,13 @@
 
 ### Conclusion to the discussion on SpecPulse
 - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330
+- Intended outcome: conclusion on whether we need it and where to place the code
 
 ### Hardware config schema/formalization
 - Outcome from Hardware config meeting on Tuesday (13/9/2022)
-- https://gitlab.com/groups/quantify-os/-/epics/1
+- https://gitlab.com/groups/quantify-os/-/epics/1: Formalize hardware configuration 
+  - `CompilationConfig: {version, DeviceParameters, HardwareOptions, Connectivity}`
+- Intended outcome: how to move this forward, essentially expectations around who does what and when
 
 ### Kelvin/Kesnia: Follow up discussions on Qiskit-Quantify available
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465
