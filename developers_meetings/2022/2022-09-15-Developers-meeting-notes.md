@@ -17,11 +17,33 @@
 - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330
 - Intended outcome: conclusion on whether we need it and where to place the code
 
+Konstantin (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330#note_1101844539):
+1. rename to SpectroscopyOperation
+2. nv_library (leaving it in the circuit library): one lib for each qubit arch
+3. leave gate_library unchanged
+
+Adam: uses it too for transmon, so nv_libary not best place, new spectroscopy lib perhaps
+
+Slava: is not so important for normal user, as they interact with DeviceElement
+
+On review:
+Slava: plz insert reverse compatibilty aliases where required (e.g. `@deprecated`)
+
+Qblox SE will review before next dev meeting
+
 ### Hardware config schema/formalization
 - Outcome from Hardware config meeting on Tuesday (13/9/2022)
 - https://gitlab.com/groups/quantify-os/-/epics/1: Formalize hardware configuration
   - `CompilationConfig: {version, DeviceParameters, HardwareOptions, Connectivity}`
-- Intended outcome: how to move this forward, essentially expectations around who does what and when
+- **Intended outcome:** how to move this forward, essentially expectations around who does what and when
+
+Edgar: 
+- agreed with Adriaan he will pick up hooking up on high level into the CompilationConfig (but he's going on holiday first)
+- Qblox and OQS will then take a look at gradually moving parts to their right location, while retaining backwards compatibility
+  - That is, current hardware config will be allowed to be inserted as a whole into Connectivity for backwards compat
+
+Konstantin: where do different compilation nodes get their info
+Slava: shared, HardwareOptions holds compilation options for possibly many different compilation nodes
 
 ### Kelvin/Kesnia: Follow up discussions on Qiskit-Quantify available
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465
@@ -31,7 +53,7 @@
 - There are two MRs that remove functionality, that is likely not used by anyone in practice.
   - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/378
   - https://gitlab.com/quantify-os/quantify-core/-/merge_requests/379
-- *Intended outcome:* if nobody objects, merge this MRs after the meeting.
+- **Intended outcome:** if nobody objects, merge this MRs after the meeting.
 
 ### Extra discussion
 
