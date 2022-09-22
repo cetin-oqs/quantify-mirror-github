@@ -31,9 +31,13 @@ strongly to have this merged rather quickly. Do people here have an opinion abou
 into main, test on zhinst hardware in a few weeks, if all goes well add it to the next quantify-scheduler-release.
 If something goes wrong along the way we patch/fix/revert.
 edit: it is basically a question if it is acceptable to have code in the main branch that should ideally be tested on
-hardware but isn't. (edited)
+hardware but isn't.
 
 MR quantify-scheduler!434
+
+Outcome: we merge to `main`, and before creating a sched release we make sure this has been tested on zhinst hardware
+- Robert will make sure the zhinst test is not forgotten
+
 
 ### Conclusion to the discussion on SpecPulse
 - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330
@@ -51,12 +55,53 @@ Slava: is not so important for normal user, as they interact with DeviceElement
 On review:
 Slava: plz insert reverse compatibilty aliases where required (e.g. `@deprecated`)
 
-Qblox SE will review before next dev meeting
+Outcome: **Qblox SE will review before next dev meeting** (same promise as last week marking it bold now)
 
 ### Third-party backends (@slavoutich)
 
 - There was an internal discussion by maintainers about how we manage third-party backends.
 - *Intended outcome*: people get informed and can ask questions or give suggestions.
+
+What is a backend: turns a sched into a compiled sched (instructions for control hardware)
+
+To keep things manageable/reviewable for the maintainers:
+
+- Third-party (i.e., not managed by Quantify Consortium) backends should go into separate packages, instead of the quantify scheduler package
+
+- To be able to do so, we need a clear interface
+
+- We will link third party backend packages on the Quantify website being created
+
+- Also, the developer meeting / Slack chat is still the place to discuss or ask for help
+
+```
+Zhihao: we need a clear interface
+between sched and backend, currently it is timing table
+formally defined intermediary representation
+Xiang: internal representation, binary rep of the experiment
+Instruction based interface for quantify
+
+Currently timing table intermediary rep => into instruction based 
+Cannot parallelize it
+For e.g. 36-qubit system, scalability becomes very important
+
+Christian: also problem with qcodes
+everythng meant to run in single process
+big problem to solve
+
+Xiang: want to emph importance of the scalablitlity, need to parallelize
+
+Christian: QTlab, predecessor of qcodes, actually had master slave notion, allowing for parallelization
+datastructure needs to be parallelizeable
+```
+
+Outcome: we will need to put this on the agenda again (some people are on holiday or conferences now):
+- What are the requirements for the interface for the backend
+- What intermediary representation do we need, how is it different from current `quantify_scheduler.Schedule`
+- We best organize a separate meeting
+- Also see Xiang's listed follow-up point on IR
+
+
 
 ### Extra discussion
 
