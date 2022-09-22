@@ -3,6 +3,8 @@
 ### Breaking changes
 
 - Rarely used functionality was removed from `quantify-core` (quantify-core!378, quantify-core!379)
+- If `analysis = Analysis(tuid).run()` fails, instead of raising and exception it will return a partially complete
+  analysis. Exceptions are intercepted and logged instead. (quantify-core!379).
 
 ## Quantify-scheduler
 
