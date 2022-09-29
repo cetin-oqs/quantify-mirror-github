@@ -14,7 +14,17 @@
 - Reduce quantify-core import time (quantify-core!366)
 
 ## Requested discussions / Any other business
-*Empty*
+
+### Conclusion to the discussion on SpecPulse
+- https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330
+- Intended outcome:
+	- Get approval for spectroscopy pulse implementation below
+	- alternatively: find out how to best reach conclusion without further delay
+Latest suggestion:
+Konstantin (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330#note_1105029474):
+1. rename to SpectroscopyOperation
+2. shared_library (leaving operation on circuit level)
+3. leave gate_library unchanged
 
 ### Extra discussion
 
