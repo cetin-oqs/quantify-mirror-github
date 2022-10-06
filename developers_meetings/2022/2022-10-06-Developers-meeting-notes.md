@@ -55,6 +55,12 @@ Konstantin (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330#note_
 
 *Empty*
 
+### Review open (external) MRs
+
+Given the somewhat decreased number of open MRs, we should be able to review using:
+- https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests
+- https://gitlab.com/quantify-os/quantify-core/-/merge_requests
+
 ## Pending topics (for next DMs)
 
 ### Public API (No follow up yet since 2022-08-4) [Owner: @rsokolewicz (guidelines, listing)]
