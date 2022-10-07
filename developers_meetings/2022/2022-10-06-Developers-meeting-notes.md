@@ -50,10 +50,21 @@ Konstantin (https://gitlab.com/quantify-os/quantify-scheduler/-/issues/330#note_
   2. shared_library (leaving operation on circuit level)
   3. leave gate_library unchanged
 - **Conclusion**:
+  1. There will be 3 different kind of operations:
+     - logical (can be represented by linear transformation or reset or measurement),
+     - shared (cannot always be represented by linear transformation, but widely used, makes sense on lot of different kinds of device),
+     - native (fully defined on the device).
+     There might be a small compilation step between shared to native.
+     We split up the current native level library, it will also accomodate shared operations for now.
+  2. SpectroscopyOperation will live in the shared library.
+  3. Still did not decide how to implement the shared operation library *long-term*.
 
 ### Extra discussion
 
-*Empty*
+- Handling deprecated code suggestions:
+  - The developer who deprecates code should make sure to remove deprecated code from implementation (not interface)
+  - If implementation (not interface) uses deprecated code, automatic tests should fail
+  - We should still test with unit tests deprecated functionalities, we need to support them until removed
 
 ### Review open (external) MRs
 
