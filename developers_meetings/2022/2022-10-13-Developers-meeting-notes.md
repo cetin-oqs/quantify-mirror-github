@@ -3,6 +3,15 @@
 - Quantify-Scheduler is at 0.9.0 (quantify-scheduler!475)
 - Merged memory leak fix by Matteo Pompili (quantify-core!390, quantify-core!391)
 
+### Announcement from @ereehuis
+Related, tip for our users, to enable deprecation warnings in jupyter notebooks as there they are suppressed, please add the following code snippet in the first cell prior to importing quantify in your notebook(s):
+
+```
+import warnings
+
+warnings.simplefilter("default")
+```
+
 ### Breaking changes
 
 ## Quantify-scheduler
