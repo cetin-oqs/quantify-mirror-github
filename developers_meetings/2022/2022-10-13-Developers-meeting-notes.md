@@ -44,14 +44,30 @@ warnings.simplefilter("default")
   - Turning the AWG off and on resolves the error. If you run the exact same experiment with the exact same waveform after restarting the AWG, the error is no longer there.
   ```
 - **Desired outcome**: Kelvin hoping that some other Zhinst users (@christiandickel8 et al, @gtaifu/@r3b1r7h) are able to chip in some wisdom
+- Kelvin: Others encountering this too? 
+- Zhihao: issue not familiar
+- Kelvin: will create a proper issue then to follow up
 
 ### Issues with hardware config of Zhinst backend
 - Tim Vroomans facing issues with configuring the zhinst backend for his own setup. Potentially a fix is discussed but not tested.
 - Poor documentation of the zhinst backend led to confusion with the writing of the hardware config.
 - Poor error message also led to such confusion.
-
+- Tim: 
+  - Needed HDAWG wasn't clear from the documentation or the error
+  - Will create an issue for gathering more info and following up
 
 ### Extra discussion
+
+- Adam: two MRs in need of review: quantify-core!388 quantify-core!389  
+  @rsokolewicz will review
+
+- External MR by Pieter in need of mirror MR and review: quantify-core!376  
+  @gdenes will create mirror MR for fixing the pipeline (see steps here: https://gitlab.com/quantify-os/quantify-core/-/merge_requests/390#note_1126263056), @kel85uk available to do the actual merge
+
+- Robert: Reset clock phase MR in need of testing on Zhinst hardware quantify-scheduler!434  
+  @TimVroomans offers to test it, Robert will bring up to date with main first
+
+- Adriaan: Clear MR titles are important (for reviewing among other things), plz pay attention to that
 
 ### Review open (external) MRs
 
