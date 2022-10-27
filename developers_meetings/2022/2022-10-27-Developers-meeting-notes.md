@@ -10,9 +10,11 @@
 ### Merged MRs (highlights)
 
 - Writing pulse sequence file on disk can be disabled in Qblox backend (quantify-scheduler!438)
-- Optimization in Qblox acquisition manager: now it sends only actual data instead of the full buffer (quantify-scheduler!478)
+- Optimization/bugfix in Qblox acquisition manager (quantify-scheduler!478):
+  - It is possible te set length of scope acquisition
+  - It is possible to set different duration for each sequencer in acquisition.
 - To avoid state-dependent behaviour inconsistencies in tests, all instrruments are closed at the start of every test.
-  This, however, increases the duration of the test suite significantly (quantify-scheduler!492)
+  This, however, increases the duration of the test suite ~~significantly~~ slightly (quantify-scheduler!492)
 
 ## Quantify-core
 
@@ -22,8 +24,11 @@
 
 ## Requested discussions / Any other business
 
-*Empty*
+### @gdenes: Removing the deprecated functionality
 
+> We're going to have a small quantify-scheduler minor release in the following 1-2 weeks. I want to have a small
+> discussion whether we can remove deprecated functionality, which we already said would be removed in previous
+> versions, like 0.7.0.
 ### Extra discussion
 
 *Empty*
