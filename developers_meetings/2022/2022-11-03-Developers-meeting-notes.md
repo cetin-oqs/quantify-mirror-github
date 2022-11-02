@@ -8,14 +8,14 @@
 
 - qblox - add mixing field and update assign frequency function (quantify-scheduler!482)
 - Add Deprecation Warning for `acq_channel` Keyword in Measure (Hotfix) (quantify-scheduler!491)
-- git - change git merge strategy to union for changelog.md and authors.md to prevent recurrent merge conflicts (!495)
+- git - change git merge strategy to union for changelog.md and authors.md to prevent recurrent merge conflicts (quantify-scheduler!495)
 
 ## Quantify-core
 
 ### Merged MRs (highlights)
 
 - pytest - Disable insmon and plotmon windows popping up during Pytest runs (quantify-core!400)
-- Support qcodes >0.34 by changing requirements.txt (quantify-core!482)
+- Support qcodes >0.34 by changing requirements.txt (quantify-core!382)
 - git - change git merge strategy to union for changelog.md and authors.md to prevent recurrent merge conflicts (quantify-core!399)
 - Update docstring of multi_experiment_data_extractor (quantify-core!398)
 
