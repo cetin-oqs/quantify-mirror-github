@@ -21,13 +21,16 @@
 
 ## Requested discussions / Any other business
 
-### @fdevries: Removing the deprecated functionality
+### @fdevries: Ports and signal directions
 
 > I would like to discuss Ports and signal directions (in/out) in the upcoming dev meeting. Our ports do not have information on it being an input or output now, therefore we chose to use two different ports in the NV_element.py for 'control' and 'readout'. This choice might be paradigm breaking, that is why I think we should discuss it.
 
-### Extra discussion
+- Ports are strings for now, and we are satisfied with that. In the future we may add there port capabilities and validate them.
+- Everyone on a meeting agreed that operations should have input and output ports by default, and we will take that into account while development in future. (Before we were thinking that input and output port is the same.)
 
-### Review open (external) MRs
+## Extra discussion
+
+## Review open (external) MRs
 
 Given the somewhat decreased number of open MRs, we should be able to review using:
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests
