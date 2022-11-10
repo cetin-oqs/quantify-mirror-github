@@ -1,3 +1,9 @@
+## Epics (APSMM23 release)
+
+- https://gitlab.com/groups/quantify-os/-/epics/5 Data handling and acquisition flow
+- https://gitlab.com/groups/quantify-os/-/epics/2 Formalize hardware configuration
+- https://gitlab.com/groups/quantify-os/-/epics/1 Documentation, User Guide and add New Tutorials
+
 ## Highlights
 
 ### Breaking changes
@@ -21,6 +27,22 @@ Goal: Do we want this feature? Can we afford this?
 Christian Dickel also suggested we do regularly a livestreaming of tutorials/documentation of quantify concepts similar to qcodes youtube. He's willing to also contribute if we have a regular group to do the same.
 Goal: Do we want this? Can we afford this?
 
+### Daniel: Qblox / Zhinst schedule compatibility
+
+Given https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/509, users will want to use this asap and also will want examples. The spectroscopy schedules file seems like the natural place for that https://gitlab.com/quantify-os/quantify-scheduler/-/blob/main/quantify_scheduler/schedules/spectroscopy_schedules.py
+However, the changes do not work with zhinst backend. Their new hardware can support frequency sweeps, their old hardware cannot.
+So do we:
+- add new (mostly duplicate) functions to the file
+- add flags to the existing sweeps for slow/fast  
+
+If so, what is the default?
+
+### Reflective meeting - 2022-11-10 [organized by @rsokolewicz]
+
+Robert will host a meeting next week where we can reflect on how we develop quantify. Anything can be discussed: the role of maintainers/developers, how merge requests and issues are handled, about the use of the developer's slack channel, about the developer's meeting... It's really a moment for reflection and to see if there are some frustrations or emotions that need to be addressed and to see if we can improve our workflow/politics/
+
+MIRO board: https://miro.com/app/board/uXjVPFQm28E=/
+
 ## Extra discussion
 
 ## Review open (external) MRs
@@ -30,12 +52,6 @@ Given the somewhat decreased number of open MRs, we should be able to review usi
 - https://gitlab.com/quantify-os/quantify-core/-/merge_requests
 
 ## Pending topics (for next DMs)
-
-### Reflective meeting - 2022-11-10 [organized by @rsokolewicz]
-
-Robert will host a meeting next week where we can reflect on how we develop quantify. Anything can be discussed: the role of maintainers/developers, how merge requests and issues are handled, about the use of the developer's slack channel, about the developer's meeting... It's really a moment for reflection and to see if there are some frustrations or emotions that need to be addressed and to see if we can improve our workflow/politics/
-
-More info to come.
 
 ### Formalizing how hardware parameters are updated inside schedules [organized by @dweigand and/or @ddejong]
 
