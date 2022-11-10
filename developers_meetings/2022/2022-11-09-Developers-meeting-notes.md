@@ -23,9 +23,17 @@
 The group of Christian Dickel has a prototype gettable. Would be good to have it in quantify-scheduler.
 Goal: Do we want this feature? Can we afford this?
 
+Discussion:
+- Adriaan: We're working on StructuredGettable: returns xarray dataset, allowing to return combination of dependent (measured) and indep variables
+- Chris: Shouldn't wait with VNA gettable, where does it go, into core, show case / user contrib repo  
+- Chris will share module on slack, to facilitate discussion on where it should go
+
 ### @kel85uk: Marketing/Branding/Documentation
 Christian Dickel also suggested we do regularly a livestreaming of tutorials/documentation of quantify concepts similar to qcodes youtube. He's willing to also contribute if we have a regular group to do the same.
 Goal: Do we want this? Can we afford this?
+
+Discussion:
+- There's agreement on the added value and that this would be nice to have, but there's thinking required for the angle in which this could be framed to possibly allow people to do this under work hours. Adriaan is going to give it some thought
 
 ### Daniel: Qblox / Zhinst schedule compatibility
 
@@ -36,6 +44,11 @@ So do we:
 - add flags to the existing sweeps for slow/fast  
 
 If so, what is the default?
+
+Discussion:
+- Adriaan: actually different schedule / use case, make it NCO hetrodyne spectr sched
+- Add to docstring of old heterodyne_spec_sched, faster way of doing it can be found here
+
 
 ### Reflective meeting - 2022-11-10 [organized by @rsokolewicz]
 
