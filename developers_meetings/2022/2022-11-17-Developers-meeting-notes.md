@@ -25,7 +25,12 @@
 
 ## Requested discussions / Any other business
 
-*Empty*
+### Subscheduling and classical logic
+
+@dweigand:
+
+> If we have some time, I did prepare some notes on subscheduling and classical logic, which expand quite a bit on epic 3 (classical logic). I will not have time to upload the notes to gitlab today, but can do it tomorrow morning.
+This is a long-term thing however, most of my ideas/proposals are for after the march meeting.
 
 ## Extra discussion
 
