@@ -1,20 +1,22 @@
 ## Epics (APSMM23 release)
 
 - https://gitlab.com/groups/quantify-os/-/epics/5 Data handling and acquisition flow (spearheaded by: Slava, Gabor)
-- https://gitlab.com/groups/quantify-os/-/epics/2 Formalize hardware configuration (spearheaded by: Edgar)
-- https://gitlab.com/groups/quantify-os/-/epics/1 Documentation, User Guide and add New Tutorials (spearheaded by: Daniel)
+- https://gitlab.com/groups/quantify-os/-/epics/1 Formalize hardware configuration (spearheaded by: Edgar)
+- https://gitlab.com/groups/quantify-os/-/epics/2 Documentation, User Guide and add New Tutorials (spearheaded by: Daniel)
+- Placeholder for parallel work in Quantify that also needs to be done, Edgar to collect
 
 ## Highlights
 
 ### Breaking changes
 
-- `qblox-instruments==0.8` is required for `main` now. Not really breaking Quantify interfaces, but may cause some troubles in the real life for Qblox users.
+- ~`qblox-instruments==0.8` is required for `main` now. Not really breaking Quantify interfaces, but may cause some troubles in the real life for Qblox users.~
+Statement is false, there is no qblox-instruments==0.8 release available yet. There will be one in a couple of weeks, and we are already grouping some MRs (after proper review and testing with qblox-instruments dev release) that unlock new features into Quantify into this MR https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/512 (see quantify-scheduler!481)
 
 ## Quantify-scheduler
 
 ### Merged MRs (highlights)
 
-- Qblox backend minor tuneups (quantify-scheduler!481, quantify-scheduler!508, qblox-backend!499)
+- Qblox backend minor tuneups (quantify-scheduler!508, quantify-scheduler!499)
 
 ## Quantify-core
 
@@ -31,6 +33,23 @@
 
 > If we have some time, I did prepare some notes on subscheduling and classical logic, which expand quite a bit on epic 3 (classical logic). I will not have time to upload the notes to gitlab today, but can do it tomorrow morning.
 This is a long-term thing however, most of my ideas/proposals are for after the march meeting.
+
+```
+At first, make it easier to write a schedule by reusing parts
+Later, parameterized schedule for use in classical logic
+
+Essentially, write a schedule and allow including it in a schedulable
+
+How to implement: 
+- First unrolling step, so we can start using this
+- Long term, recognize and execute certain parts directly on hardware
+
+Should be a shared component between backends, shared compilation step/node
+
+Next steps: 
+- Daniel to write a prototype to see how complicated the unrolling is
+- Depending on that, continue with unrolling or postpone all of it after APSMM
+```
 
 ## Extra discussion
 
