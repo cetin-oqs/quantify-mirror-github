@@ -1,8 +1,8 @@
 ## Epics (APSMM23 release)
 
-- https://gitlab.com/groups/quantify-os/-/epics/5 Data handling and acquisition flow
-- https://gitlab.com/groups/quantify-os/-/epics/2 Formalize hardware configuration
-- https://gitlab.com/groups/quantify-os/-/epics/1 Documentation, User Guide and add New Tutorials
+- https://gitlab.com/groups/quantify-os/-/epics/5 Data handling and acquisition flow (spearheaded by: Slava, Gabor)
+- https://gitlab.com/groups/quantify-os/-/epics/2 Formalize hardware configuration (spearheaded by: Edgar)
+- https://gitlab.com/groups/quantify-os/-/epics/1 Documentation, User Guide and add New Tutorials (spearheaded by: Daniel)
 
 ## Highlights
 
