@@ -52,7 +52,7 @@ Not being done in some cases:
 - => In my opinion, there are 2 possible approaches for a solution and I would like to have your opinion on which implementation would work better. 
 
 ### Schedule time quantization
-@adamorangeqs
+@adamorangeqs https://gitlab.com/quantify-os/quantify-scheduler/-/issues/372
 
 Intro / Discussion:
 - We have a frequently occurring problem in the lab where we get errors due to pulses not starting on the 4 ns grid
