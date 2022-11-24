@@ -51,6 +51,15 @@ Not being done in some cases:
 - I would like to present the 2 separate issues that arise, which I believe have a mutual solution.  
 - => In my opinion, there are 2 possible approaches for a solution and I would like to have your opinion on which implementation would work better. 
 
+```
+Possible solutions:
+- remove the clock verification from compile_from_circuit_to_device, add new function for it
+- or add to other existing function that we already pass through
+
+=> Slava, Adriaan: add to separate compilation step, make it a new node, see graph compilation/SerialCompiler
+Mafalda, Damaz: essentially approach 1, great
+```
+
 ### Schedule time quantization
 @adamorangeqs https://gitlab.com/quantify-os/quantify-scheduler/-/issues/372
 
@@ -60,6 +69,18 @@ Intro / Discussion:
 - => The idea is that if an operation happens to fall outside of the grid, the scheduler could then automatically make the operation 'snap to to the grid'
   - _This functionality is similar to how a lot of graphics or music-making software works, where the user can place an element somewhere and it automatically gets fixed onto a grid._ :-)
 
+```
+Damaz: so something that auto puts back on the grid
+Two sol:
+- discretizer, move left and right 
+- approximate your pulse, resample it so it fits on the grid (don't want to mess with timing by default)
+
+Adriaan: changing things that user is not aware of, potential for major fu
+- One solution, explicit warning messages
+
+Adam: follow-up: 
+- host design meeting
+```
 
 ### Quantify Retro part deux (30 min)
 @rsokolewicz
