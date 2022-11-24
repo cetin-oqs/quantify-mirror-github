@@ -51,6 +51,16 @@ Not being done in some cases:
 - I would like to present the 2 separate issues that arise, which I believe have a mutual solution.  
 - => In my opinion, there are 2 possible approaches for a solution and I would like to have your opinion on which implementation would work better. 
 
+### Schedule time quantization
+@adamorangeqs
+
+Intro / Discussion:
+- We have a frequently occurring problem in the lab where we get errors due to pulses not starting on the 4 ns grid
+- I would like to propose we implement some automatic quantization of operation times to fix this.
+- => The idea is that if an operation happens to fall outside of the grid, the scheduler could then automatically make the operation 'snap to to the grid'
+  - _This functionality is similar to how a lot of graphics or music-making software works, where the user can place an element somewhere and it automatically gets fixed onto a grid._ :-)
+
+
 ### Quantify Retro part deux (30 min)
 @rsokolewicz
 
