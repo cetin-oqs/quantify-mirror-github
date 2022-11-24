@@ -1,6 +1,6 @@
-# Maintainers Meetings
+# Developer's Meetings
 
-In this directory we log the maintainers meeting notes where important decisions in the Quantify project.
+In this directory we log the developer's meeting notes, documenting decisions for the Quantify project.
 
 The board of the Quantify Consortium consists of:
 - Jules van Oven, CTO Qblox
