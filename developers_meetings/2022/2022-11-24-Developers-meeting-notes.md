@@ -45,7 +45,7 @@ Compiled a Quantify Deprecated Code Suggestions notebook, available via https://
 ## Requested discussions / Any other business
 
 ### Clock resource verification (and eventual addition to the schedule)
-@mafaldajg 
+@mafaldajg  https://gitlab.com/quantify-os/quantify-scheduler/-/issues/371
 
 Not being done in some cases:  
 - I would like to present the 2 separate issues that arise, which I believe have a mutual solution.  
