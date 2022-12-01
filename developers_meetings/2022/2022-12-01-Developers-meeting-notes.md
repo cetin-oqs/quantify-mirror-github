@@ -32,13 +32,23 @@
 ### Cluster naming in hardware config
 - @konstantin-orangeqs wants to gather initial opinions and make us aware. (quantify-scheduler#375)
 
+```
+We will attach to https://gitlab.com/groups/quantify-os/-/epics/1 and make sure it is taken into account in the new design for the hardware config 
+Also Konstantin will open MR to adjust the docsting, Edgar will review n merge
+```
+
 ### Adding generic_instrument component with string
 - @fdvries wants to know why we want to allow init of the generic_icc with a string instead of `InstrumentBase` of QCoDeS. (quantify-scheduler#365)
+
+```
+Kelvin: we need the string option for the InstrumentCoordinator
+Slava: will chip in a nice way to allow for choosing between string and Instrument as input to the constructor
+```
 
 ## Extra discussion
 
 ### Request for 10-15 minute demo next week
-- @kel85uk would like to reserve 15 mins for a technical demo on the new qiskit-quantify interface. (quantify-scheduler!465). Want to discuss with other developers on who can and have the motivation to pick it up in terms of making it mature.
+- @kel85uk would like to reserve ~15~ 30 mins for a technical demo on the new qiskit-quantify interface. (quantify-scheduler!465). Want to discuss with other developers on who can and have the motivation to pick it up in terms of making it mature.
 
 ## Review open (external) MRs
 
@@ -47,15 +57,9 @@ Given the somewhat decreased number of open MRs, we should be able to review usi
 - https://gitlab.com/quantify-os/quantify-core/-/merge_requests
 
 ## Pending topics (for next DMs)  
-_**Cleaned up long open topics, for previous list see [2022-11-17-Developers-meeting-notes.md](2022-11-17-Developers-meeting-notes.md)**_
 
 ### Formalizing how hardware parameters are updated inside schedules [organized by @djweigand and/or @damazdejong]
 
-### ~Public API [@rsokolewicz]~
-_As discussed/decided on the developer's meeting of 27/10/22 [2022-10-27-Developers-meeting-notes.md](https://gitlab.com/quantify-os/quantify/-/blob/main/developers_meetings/2022/2022-10-27-Developers-meeting-notes.md), making a proper overview of modules/classes/methods that should become private/public is too much work (e.g. 100 vs 600 classes in core and scheduler). We will scope it down, and follow the guidelines set here by making the internals of compilation private and leaving the rest alone. We did not yet decide how this will be made private, i.e. by prepending the module/classes with a `_`, or by explicitly stating the public interface via `__all__ = [...]` at the top of each module._
- 
-_For the rest, we continue as before, whenever new code is added to the code base the author will decide whether this should be public or private.
-(https://gitlab.com/quantify-os/quantify-scheduler/-/issues/313#note_1184261786)_
 
 
 
