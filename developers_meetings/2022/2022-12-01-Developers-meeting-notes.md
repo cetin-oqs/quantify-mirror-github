@@ -33,7 +33,7 @@
 - @konstantin-orangeqs wants to gather initial opinions and make us aware. (quantify-scheduler#375)
 
 ### Adding generic_instrument component with string
-- @fdvries wants to know why we want to add generic components with a string instead of `InstrumentBase` of QCoDeS. (quantify-scheduler#365)
+- @fdvries wants to know why we want to allow init of the generic_icc with a string instead of `InstrumentBase` of QCoDeS. (quantify-scheduler#365)
 
 ## Extra discussion
 
