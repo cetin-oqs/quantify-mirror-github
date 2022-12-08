@@ -15,6 +15,8 @@
  
 ## Highlights
 
+- Resolve "DeprecationWarnings are not visible to end users" (quantify-core!41)
+
 ### Breaking changes
 
 ## Quantify-scheduler
@@ -49,6 +51,11 @@
   ```
   COMPILER.compile(schedule, QUANTUM_DEVICE.generate_compilation_config())
   ```
+
+### Negative latencies support in Qblox backend?
+Tobias
+- I would like to bring up https://gitlab.com/quantify-os/quantify-scheduler/-/issues/379, which is about dealing with negative latencies in the compilation
+
 
 ### Qiskit-Quantify Interface
 Kesnia / Kelvin
