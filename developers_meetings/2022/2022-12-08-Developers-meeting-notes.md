@@ -16,6 +16,9 @@
 ## Highlights
 
 - Resolve "DeprecationWarnings are not visible to end users" (quantify-core!41)
+  - In the (near) future we will implement CI failing over FutureWarnings (the replacement way of indicating deprecation visible to end-users by default)
+  - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/382
+
 
 ### Breaking changes
 
@@ -44,23 +47,52 @@
   2. define new schedule functions doing the above, and leave the old functions in place
   3. provide helper functions to translate a DeviceElement to the arguments of the old schedule functions
 
+Discussion:
+- Forcing use of device element, is that okay? No
+- Optional DeviceElement param is 
+- Issue created: https://gitlab.com/quantify-os/quantify-scheduler/-/issues/380
+
 ### Streamline compiler arguments 
 @djweigand  
 - Is there a reason why `QuantifyCompiler.compile()` does not (optionally) take a `QuantumDevice` as second argument? 
-- Something like this is quite common and could be streamlined easily (see quantify-scheduler!535): 
-  ```
-  COMPILER.compile(schedule, QUANTUM_DEVICE.generate_compilation_config())
-  ```
+- Something like this is quite common and could be streamlined easily (see quantify-scheduler!535) 
+
+Outcome:
+- see MR https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/535
+- going for the following design: https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/535#note_1207180303
+
 
 ### Negative latencies support in Qblox backend?
 Tobias
 - I would like to bring up https://gitlab.com/quantify-os/quantify-scheduler/-/issues/379, which is about dealing with negative latencies in the compilation
 
+Discussion:
+- Kelvin: needed soon
+- Daniel: we could potentially use the implementation as in the zhinst backend
+- Tobias: will make sure this gets followed up on, add example to ticket and post in slack
 
 ### Qiskit-Quantify Interface
 Kesnia / Kelvin
 - 30 mins for a technical demo on the new qiskit-quantify interface. (quantify-scheduler!465)
 - Want to discuss with other developers on who can and have the motivation to pick it up in terms of making it mature.
+
+```
+Idea: allow for Qiskit schedule in ScheduleGettable
+
+We don't have a pulse simulator (Ksenia was using the OQS proprietary one)
+
+Idea: Wrapper around pulse simulator of Qiskit
+
+How about manually run the tests
+
+Mark interface as unstable
+
+Some basic tests, some mocks
+
+Just test if it is compiles
+
+Daniel: Would like to show it at the march meeting, if we can use native qiskit circuits or import them
+```
 
 ## Extra discussion
 
