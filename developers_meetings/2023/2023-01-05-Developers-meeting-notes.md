@@ -2,7 +2,7 @@
 
 - https://gitlab.com/groups/quantify-os/-/epics/5 **Data handling and acquisition flow** (spearheaded by: Slava, Gabor)
 - https://gitlab.com/groups/quantify-os/-/epics/1 **Formalize hardware configuration** (spearheaded by: Edgar)
-- https://gitlab.com/quantify-os/quantify-scheduler/-/issues/332 Update CompilationConfig with high-level structure
+  - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/332 Update CompilationConfig with high-level structure
 - https://gitlab.com/groups/quantify-os/-/epics/2 **Documentation, User Guide and add _New Tutorials_** (spearheaded by: Daniel)
 - **Parallel work**:
   1. [milestone 3](https://gitlab.com/groups/quantify-os/-/milestones/3)  Quantify Platform release aka The Website :tm: (remaining: website + RTD replacement)
@@ -41,6 +41,12 @@
 > I've a proposition, which I think we should do as part of the acquisition redesign.
 > We should rename the `acq_index`, because it's very ambiguous from the perspective of Qblox. The acquisition index on qblox-instrument loosely corresponds to `acq_channel` in quantify, and bin on `qblox-instrument` loosely corresponds to `acq_index` in quantify. This is very confusing. I'm fine with label/coordinate/tag/etc., almost anything (not bin, because there's not always a one-to-one correspondance between the hardware bin).
 https://gitlab.com/groups/quantify-os/-/epics/5#note_1169469747
+
+
+### Using objects in SimpleNodeConfig.compilation_func instead of str (@tmiddelburg)
+Suggestion to sort of move `import_python_object_from_string` functionality to higher level, allowing for improving code clarity
+See https://gitlab.com/quantify-os/quantify-scheduler/-/issues/393
+
 
 ## Extra discussion
 
