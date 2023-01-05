@@ -42,7 +42,7 @@
 > We should rename the `acq_index`, because it's very ambiguous from the perspective of Qblox. The acquisition index on qblox-instrument loosely corresponds to `acq_channel` in quantify, and bin on `qblox-instrument` loosely corresponds to `acq_index` in quantify. This is very confusing. I'm fine with label/coordinate/tag/etc., almost anything (not bin, because there's not always a one-to-one correspondance between the hardware bin).
 https://gitlab.com/groups/quantify-os/-/epics/5#note_1169469747
 
-- If you have experiment without repetitions -- `acq_index` in quantify means bin in qblox-instruments and `acq_channel` in quantify means acquisition index in qblox-instruments
+- If you have experiment without repetitions -- `acq_index` in quantify is called bin in qblox-instruments and `acq_channel` in quantify is called acquisition index in qblox-instruments
 - Historical context: at abstract level, channels == "different things", index == indicating the iteration/measure, that measures certain channels
 - We use the same names on different abstraction layers (occuts in both Qblox and ZI backends), this should be avoided
 - So, either `acq_index` in quantify or acquisition index in qblox-instruments should be renamed
