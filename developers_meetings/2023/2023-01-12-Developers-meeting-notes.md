@@ -25,9 +25,9 @@ The most work right now is going into documentation improvements.
 
 ### Merged MRs (highlights)
 
-- Schedule Functions - make experiment-related schedule functions available in `quantify_scheduler.schedules` (!572)
-- Qblox backend - support NV center-specific TriggerCount acquisition protocol in `QRMAcquisitionManager` (!556)
-- Qblox Backend - Added method for gain configuration, overriding gain now raises ValueError (!533)
+- Schedule Functions - make experiment-related schedule functions available in `quantify_scheduler.schedules` (quantify-scheduler!572)
+- Qblox backend - support NV center-specific TriggerCount acquisition protocol in `QRMAcquisitionManager` (quantify-scheduler!556)
+- Qblox Backend - Added method for gain configuration, overriding gain now raises ValueError (quantify-scheduler!533)
 
 ## Quantify-core
 
@@ -40,6 +40,21 @@ The most work right now is going into documentation improvements.
 ### Formalizing how hardware parameters are updated inside schedules (aka parametrized schedules)
 
 Discussion leader: @djweigand
+
+Main point: we'll need two new concepts, to scale up to multiple qubits and to allow for quantum error correction
+- classical logic (Daniel will update https://gitlab.com/groups/quantify-os/-/epics/3)
+- and parametrized schedules (New epic, Daniel will populate https://gitlab.com/groups/quantify-os/-/epics/6)
+
+Parametrized schedules could also be implemented via Qiskit
+Let's investigate, but note, Qiskit is not complete yet, mapping it to hardware capabilities required hacks
+
+### Weighted integrations
+@TimVroomans showing interest in https://gitlab.com/quantify-os/quantify-scheduler/-/issues/295
+
+Tim will check with @r3b1r7h on status of https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/410 and how to possibly get progress on this issue
+
+Qblox in the form of @djweigand also showing interest in the topic / design, implementing it for Qblox hw too (actually, we already have a stub ticket tracking this work it turns out)
+
 
 ## Review open (external) MRs
 
