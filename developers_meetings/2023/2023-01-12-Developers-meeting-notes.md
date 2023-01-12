@@ -37,7 +37,9 @@ The most work right now is going into documentation improvements.
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### Formalizing how hardware parameters are updated inside schedules (aka parametrized schedules)
+
+Discussion leader: @djweigand
 
 ## Review open (external) MRs
 
@@ -47,6 +49,5 @@ Given the somewhat decreased number of open MRs, we should be able to review usi
 
 ## Pending topics (for next DMs)
 
-### Formalizing how hardware parameters are updated inside schedules (aka parametrized schedules) [organized by @djweigand and/or @damazdejong]
+*(empty)*
 
-> Daniel: possibly Jan 12th intro to outline intention :-)
