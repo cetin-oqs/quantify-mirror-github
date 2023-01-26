@@ -53,6 +53,14 @@ The most work right now is going into documentation improvements.
 > at some point I would like to have ruff enabled as a pre-commit, which executes isort, pylint and a bunch of other linters/code checkers.
 > Shameless self-promotion: https://gitlab.com/quantify-os/quantify-scheduler/-/issues/395 :p
 
+@slavoutich:
+Balancing act: code quality vs ease of first use
+Therefore, in the past decision was made to only run black as pre-commit
+
+@ereehuis
+Okay, makes sense, let's do explore the Ruff option as replacement for our linters
+
+
 ## Review open (external) MRs
 
 Given the somewhat decreased number of open MRs, we should be able to review using:
