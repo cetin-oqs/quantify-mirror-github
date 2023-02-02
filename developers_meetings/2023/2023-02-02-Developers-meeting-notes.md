@@ -43,6 +43,20 @@ In order to install packages in developer mode, you will need to change from `pi
 > MR quantify-core!421 requires bumping minimal requirement of qcodes to `qcodes>=0.37`.
 > Is it safe to do or we better postpone this for compatibility reasons?
 
+Due to pyqtgraph fixed in qcodes 0.37  
+Will bumping break end user code?  
+Edgar: Let's just try to bump
+
+### @rsokolewicz: Created 3 quantify-core documentation issues
+
+**_Up for grabs, would be great if someone would take on one or more of these!_**
+
+- https://gitlab.com/quantify-os/quantify-core/-/issues/356
+- https://gitlab.com/quantify-os/quantify-core/-/issues/355
+- https://gitlab.com/quantify-os/quantify-core/-/issues/354
+
+
+
 ## Review open (external) MRs
 
 Given the somewhat decreased number of open MRs, we should be able to review using:
