@@ -18,15 +18,15 @@
 
 ### Breaking changes
 
-- Qblox backend - `"input_att"` can be the property of `"complex_input_0"` and `"complex_output_0"`, but not both at the same time for QRM-RF (!596, !597)
+- Qblox backend - `"input_att"` can be the property of `"complex_input_0"` and `"complex_output_0"`, but not both at the same time for QRM-RF (quantify-scheduler!596, quantify-scheduler!597)
 
 ## Quantify-scheduler
 
 ### Merged MRs (highlights)
 
-- Visualization - Make box separation in circuit_diagram_matplotlib always equal to one (!589)
-- Compilation - Add `determine_relative_latencies` that determines latencies for all port-clock combinations in the hardware config relative to the minimum latency (!566, #379)
-- Qblox backend - `"input_att"` can be the property of `"complex_input_0"` and `"complex_output_0"`, but not both at the same time for QRM-RF (!596, !597)
+- Visualization - Make box separation in circuit_diagram_matplotlib always equal to one (quantify-scheduler!589)
+- Compilation - Add `determine_relative_latencies` that determines latencies for all port-clock combinations in the hardware config relative to the minimum latency (quantify-scheduler!566, quantify-scheduler#379)
+- Qblox backend - `"input_att"` can be the property of `"complex_input_0"` and `"complex_output_0"`, but not both at the same time for QRM-RF (quantify-scheduler!596, quantify-scheduler!597)
 
 ## Quantify-core
 
@@ -59,6 +59,7 @@ After long deliberation, came to the conclusion that error informing the user to
 We do need to add to breaking changes in the changelog of 0.11.0, it's not there yet ([changelog](https://quantify-quantify-scheduler.readthedocs-hosted.com/en/main/changelog.html)) (@ereehuis)
 
 Create a ticket for editing the docstring of the Trace operation explaining better how to use it (@rsokolewicz)
+- quantify-scheduler#402
 
 ## Review open (external) MRs
 
