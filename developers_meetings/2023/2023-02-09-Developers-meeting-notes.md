@@ -1,17 +1,16 @@
 # Epics (APSMM23 release)
 
 - https://gitlab.com/groups/quantify-os/-/epics/5 **Data handling and acquisition flow** (spearheaded by: Slava, Gabor)
-- https://gitlab.com/groups/quantify-os/-/epics/1 **Formalize hardware configuration** (spearheaded by: Edgar)
-  - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/332 Update CompilationConfig with high-level structure
+- https://gitlab.com/groups/quantify-os/-/epics/1 **Formalize hardware configuration** (spearheaded by: Hiresh/Tobias)
+  - Tobias will come with an updated plan on what will be done first and what is aimed to finish before APSMM
 - https://gitlab.com/groups/quantify-os/-/epics/2 **Documentation, User Guide and add _New Tutorials_** (spearheaded by: Daniel)
+  - We aim to deliver a "connecting sched & core" "what is possible with Quantify" showcase depicting T1 experiment on Qblox hardware
+    - Next to that, we are adding Qblox Quantify showcases for transmon, spin, NV centers to [Qblox RTD](https://qblox-qblox-instruments.readthedocs-hosted.com/en/master/)
+  - We are going over the existing tutorials of quantify-scheduler and bringing them up-to-date/removing depr code 
 - **Parallel work**:
-  1. [milestone 3](https://gitlab.com/groups/quantify-os/-/milestones/3)  Quantify Platform release aka The Website :tm: (remaining: website + RTD replacement)
-  1. Remove deprecated code / usage
-  1. Clean up open tickets (~~256~~ **259** open and counting [board](https://gitlab.com/groups/quantify-os/-/boards))
-  1. Fast feedback in Quantify (first MRs) (Qblox)
-  1. https://gitlab.com/quantify-os/quantify-scheduler/-/issues/320 ProfiledScheduleGettable needs refactoring (Qblox)
-  1. https://gitlab.com/quantify-os/quantify-scheduler/-/compare/main...QAE-472-Draft-parallel-hardware-prepare-support (Qblox)
-  1. ...
+  1. [milestone 3](https://gitlab.com/groups/quantify-os/-/milestones/3)  Quantify Platform release aka The Website :tm: (remaining: website + RTD polish)
+  1. Clean up open tickets (~~256~~ **260** open and counting [board](https://gitlab.com/groups/quantify-os/-/boards))
+
 
 ## Highlights
 
@@ -47,6 +46,19 @@ Next step will be actually implementing new-style `ScheduleGettable` in `quantif
 
 The problem with that is that it will lead to the change of the dataset structrue and therefore we'll need to gradualy port over lots of analysis, ensure that plotmon will still work, etc.
 That will take a lot of time.
+
+### Topic of Trace and unknown clock error
+
+After error for unknown clock was added, previously working code would now fail claiming unknown clock 
+
+```python
+sched.add(Trace(duration=16e-6, port="measure", clock="measure_clock",acq_channel=5, t0=0), rel_time = 0, ref_op=reset)
+```
+After long deliberation, came to the conclusion that error informing the user to add clock to device config or sched is indeed the right approach here
+
+We do need to add to breaking changes in the changelog of 0.11.0, it's not there yet ([changelog](https://quantify-quantify-scheduler.readthedocs-hosted.com/en/main/changelog.html)) (@ereehuis)
+
+Create a ticket for editing the docstring of the Trace operation explaining better how to use it (@rsokolewicz)
 
 ## Review open (external) MRs
 
