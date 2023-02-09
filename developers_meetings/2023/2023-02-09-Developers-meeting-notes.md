@@ -37,7 +37,16 @@
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### State of the epic 5 (Data handling)
+
+@slavoutich: Current state of the data handling is following:
+- `quantify-scheduler` has [(almost) implemented](https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/550) internal machinery to return datasets out of `retrieve_acquisition()`.
+- `quantify-core` has [(almost) implemented](https://gitlab.com/quantify-os/quantify-core/-/merge_requests/408) machinery to receive structured data from gettables.
+
+Next step will be actually implementing new-style `ScheduleGettable` in `quantify-core` that returns `xarray` data instead of list of arrays (current behavior).
+
+The problem with that is that it will lead to the change of the dataset structrue and therefore we'll need to gradualy port over lots of analysis, ensure that plotmon will still work, etc.
+That will take a lot of time.
 
 ## Review open (external) MRs
 
