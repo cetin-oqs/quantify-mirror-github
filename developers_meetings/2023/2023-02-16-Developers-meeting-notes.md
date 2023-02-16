@@ -34,6 +34,16 @@
 
 ## Requested discussions / Any other business
 
+### `QuantumDevice` init order
+https://gitlab.com/quantify-os/quantify-scheduler/-/issues/403
+
+Adam: 
+- `DeviceElement` useless without hardware config
+- Hence, we always need to link to a `QuantumDevice` upon creating a `DeviceElement`  
+
+Daniel:
+- Idea for no-breaking change: add option to `QuantumDevice.add_element` of creating and returning new `DeviceElement`
+
 
 ## Review open (external) MRs
 
