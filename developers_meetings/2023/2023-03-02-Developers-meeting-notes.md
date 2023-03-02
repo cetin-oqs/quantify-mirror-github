@@ -43,6 +43,33 @@ Merge request quantify-scheduler!614 enables [`ruff`](https://beta.ruff.rs/docs/
 
 The problem with it is that files need to be gradually ported over. The aim of the discussion is to explain consequences of that and discuss how to proceed forward with making code `ruff`-compliant.
 
+Discussion:
+- we need some description/links on contribution guidelines 
+
+- how to properly install
+- how to ignore
+
+- Also set up for q-core
+
+### Top-level imports (@rsokolewicz)
+
+Discussion:
+- Okay on adding toplevel classes to be imported directly from quantify-scheduler
+  - But, careful review not to break hierarchy by adding too many classes there
+- Allows for 
+  ```python
+  import quantify-scheduler as qs
+
+  qs.MeasurementControl 
+  ```
+- Related, okay to do for tutorials:
+
+  ```python
+  import ... gate_library as gl
+  import ... pulse_library as pl
+  ```
+
+
 ## Review open (external) MRs
 
 Given the somewhat decreased number of open MRs, we should be able to review using:
