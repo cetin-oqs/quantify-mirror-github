@@ -14,6 +14,8 @@
 
 ## Highlights
 
+We have released an official website! https://quantify-os.org
+
 We had two bugfix releases for `quantify-scheduler` with fixes in Qblox backends, latest version is `0.12.2`.
 
 Zurich Instruments backend is currently broken, as of release `0.12.0`. If you are using ZI, don't upgrade until [this MR](https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/623) is merged.
