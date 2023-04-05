@@ -10,11 +10,6 @@
 - **Parallel work**:
   1. Clean up open tickets (~~236~~ **235** open [board](https://gitlab.com/groups/quantify-os/-/boards)) :hourglass:
 
-Discussion:
-- Maintainers will check from time to time whether Epics need to be extended with new ones and/or open Epics need to be pruned/closed
-- Essentially, the Epics are here to align on central pieces of work within the Quantify development that we would like to stay aligned on and we therefore touch on weekly during the dev meeting
-- Likely future epic: around classical logic / looping / subschedules
-
 ## Highlights
 
 ### Breaking changes
@@ -37,7 +32,26 @@ Couple of minor maintenance MRs
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### Quantify Day 2023
+
+Proposal do to new Quantify (half) day in June
+
+Would start with presentation on: What is Quantify by Mr Rol himself
+
+Aims for the day:
+- Simply, teambuilding, all developers are invited (so we'll do in person, but allowing for joining remotely)
+- brainstorm sessions on possible features and problems in Quantify
+- discussing the epics
+- identifying issues and setting priorities
+- transparency on what Qblox / OQS is developing 
+
+
+### Changing Read-the-Docs theme to pydata
+
+All in favor in changing theme to pydata, need to identify the issues that surface due to that and weigh against the issues it solves
+
+Robert has prepped preview for scheduler: https://quantify-quantify-scheduler--656.com.readthedocs.build/en/656/
+
 
 ## Review open (external) MRs
 
