@@ -10,19 +10,14 @@
 - **Parallel work**:
   1. Clean up open tickets (~~235~~ **232** open [board](https://gitlab.com/groups/quantify-os/-/boards)) :hourglass:
 
-Discussion:
-- Maintainers will check from time to time whether Epics need to be extended with new ones and/or open Epics need to be pruned/closed
-- Essentially, the Epics are here to align on central pieces of work within the Quantify development that we would like to stay aligned on and we therefore touch on weekly during the dev meeting
-- Likely future epic: around classical logic / looping / subschedules
 
 ## Highlights
 
 ### Breaking changes
 
-We are refactoring config format, that may lead to the need of adjustments if we are not careful enough with backwards compatibility (we are trying to not break anything straight away and throw future warnings instead).
+*(empty)*
 
 ## Quantify-scheduler
-
 
 ### Merged MRs (highlights)
 
@@ -34,7 +29,7 @@ We are refactoring config format, that may lead to the need of adjustments if we
 
 ### Merged MRs (highlights)
 
-Couple of minor maintenance MRs
+*(empty)*
 
 ## Requested discussions / Any other business
 
