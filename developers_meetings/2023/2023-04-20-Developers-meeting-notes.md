@@ -41,7 +41,23 @@ Maintainers discussed that we want to have [documentation epic](https://gitlab.c
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### @djweigand: Analysis classes
+
+Goal: write tutorial for the qubit tuneup up to two-qubit gate.
+Problem: analysis classes are undocumented.
+
+- @slavoutich: we will need to rewrite analysis classes anyway
+- @djweigand: we need to provide documentation as a stop-gap solution
+
+Axel can document current analysis classes.
+@slavoutich oranizes technical meeting on analysis refactoring.
+
+### @djweigand: quantify-scheduler!652 takeover
+
+@adamorangeqs approved, but @slavoutich requested changes and @djweigand goes for vacation.
+
+@slavoutich and @tobiasbonsen need to discuss this with @adamorangeqs and take over, if needed.
+If we decide to take over and finish it, we'll loop through @rsokolewicz.
 
 ## Review open (external) MRs
 
