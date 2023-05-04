@@ -38,6 +38,26 @@
 > I am aware that there is work actively going in supporting voltage biasing of qubits, that will perhaps allow
 > to remove a current source from racks. I want to check how it is going.
 
+### @tobiasbonsen: Quantify Day
+
+- What: a day to look back on the history of Quantify, discuss what Quantify is/should be, determine our focus for the coming year, and enjoy a day out of the office together.
+- When: Wednesday June 14th (full day)
+- Preliminary agenda:
+  9:00 Arrival + settling in
+  9:30 presentation on history/background of Quantify by Adriaan
+  10:00 Miro board with ideas on future development/focus: What should be done in the coming year?
+  10:30 Short break
+  10:45 Talking point 1
+  11:30 Short break
+  11:45 Talking point 2
+  12:30 Lunch
+  13:30 Talking point 3
+  14:15 Short break - maintainers create initial timeline/priority draft from Miro board
+  14:30 Open discussion: what have we missed? (look at Miro board)
+  15:00 Summarizing: finalizing timeline/priorities draft
+  15:30 Closing remarks
+  15:40 Drinks + bites
+
 ## Review open (external) MRs
 
 Given the somewhat decreased number of open MRs, we should be able to review using:
