@@ -1,11 +1,17 @@
 ## Epics
 
-- https://gitlab.com/groups/quantify-os/-/epics/5 **Data handling and acquisition flow** (spearheaded by: Slava, Gabor)
+- https://gitlab.com/groups/quantify-os/-/epics/5 **Data handling and acquisition flow** (spearheaded by: Slava, Edgar)
+  
+  Edgar will distill the requirements for the dataset / acq redesign from the available writings; important distinction:
+  - requirements for the raw dataset
+  - requirements for the processed dataset
 - https://gitlab.com/groups/quantify-os/-/epics/1 **Formalize compilation configuration** (spearheaded by: Tobias)
 - https://gitlab.com/groups/quantify-os/-/epics/2 **Documentation, User Guide and add _New Tutorials_** (spearheaded by: Robert, Edgar, Daniel)
 
 - **Parallel work**:
   1. Clean up open tickets (~~232~~ **222** open [board](https://gitlab.com/groups/quantify-os/-/boards)) :hourglass:
+  
+     A new label `Stale` will be introduced and all old tickets that haven't seen updates for a long time be assigned that => they will then no longer be tracked by the maintainers but not closed as they may still have value and remain searchable (if you feel it was put on by mistake, plz post a message in the ticket)
 
 ## Highlights
 
@@ -38,6 +44,8 @@
 > I am aware that there is work actively going in supporting voltage biasing of qubits, that will perhaps allow
 > to remove a current source from racks. I want to check how it is going.
 
+We're (at Qblox) actually not aware of work ongoing on this, we will report back should that change
+
 ### @tobiasbonsen: Quantify Day
 
 - What: a day to look back on the history of Quantify, discuss what Quantify is/should be, determine our focus for the coming year, and enjoy a day out of the office together.
@@ -57,6 +65,24 @@
   - 15:00 Summarizing: finalizing timeline/priorities draft
   - 15:30 Closing remarks
   - 15:40 Drinks + bites
+
+### Adam: better name for AmplitudeReference
+
+ReferenceScale
+
+PulseMagnitude
+
+MagnitudeReference
+
+(Winner is (after the meeting): ReferenceMagnitude, see quantify-scheduler!652)
+
+
+### StitchedPulse 
+
+Presentation by Thomas on newly introduced StitchedPulse and StitchedPulseBuilder
+
+Follow-up:
+- Qblox going to add a message: after compilation, with this schedule, you are using this much of your waveform or instruction memory of qrm/qcm
 
 ## Review open (external) MRs
 
