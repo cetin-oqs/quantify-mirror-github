@@ -33,7 +33,28 @@
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### Adam: On setting repetition for schedules
+
+Conclusions:
+- Only signaling repetitions via `quantum_device.cfg_sched_repetitions` actually works
+- Setting via `schedule_kwargs` override doesn't work right now, and people don't see the need for it
+  - This is the current implementation indicating that:
+    ```python
+            sched = self.schedule_function(
+            **self._evaluated_sched_kwargs,
+            repetitions=self.quantum_device.cfg_sched_repetitions(),
+        )
+    ```
+    https://gitlab.com/quantify-os/quantify-scheduler/blob/b229d01c3d26f2e4f5ae5e751d1a00283ccca0ec/quantify_scheduler/gettables.py#L177-180
+
+Requirement: we (only) need high level param to set number of repetitions for multiple schedules
+
+Idea: move repetitions to param on instrument coordinator, and out of the schedule
+- Upside: will be taken along in both running schedule via IC and via ScheduleGettable
+- Downside: its an experiment param that is not in the CompilationConfig (however, it is included in the snapshot via IC)
+
+(Related MR though not in line with last conclusions: quantify-scheduler!668)
+
 
 ## Review open (external) MRs
 
