@@ -53,6 +53,13 @@ Follow-ups:
 - No `__init__` docstring at all please, instead use the class docstring
 
 
+## Review open (external) MRs
+
+Given the somewhat decreased number of open MRs, we should be able to review using:
+- https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests
+- https://gitlab.com/quantify-os/quantify-core/-/merge_requests
+
+
 ## Pending topics (for next DMs)
 
 ### Requirements for raw and processed dataset
