@@ -36,6 +36,23 @@
 
 I would like to add https://gitlab.com/quantify-os/quantify-scheduler/-/issues/424 to the agenda tomorrow, as it would be a change in the way of working. I propose using only None instead of nan for scalars (using nan in an array is fine and should be supported).
 
+Follow-ups:
+- On pydantic level, we should santize `nan` to `None`
+- Note to all maintainers to make sure this adhered to for scalar values, using None instead of `nan`
+- Note to @tobiasbonsen to take this into account in Compilation Config work
+
+
+### @djweigand: Need for adding type hints to DeviceElement
+
+- Lots of classes in need of type hints for qcodes param
+- Daniel will create a ticket and mark it `Good first issue`
+
+
+### Note on `__init__` docstrings: do not use `__init__` docstrings!
+
+- No `__init__` docstring at all please, instead use the class docstring
+
+
 ## Pending topics (for next DMs)
 
 ### Requirements for raw and processed dataset
