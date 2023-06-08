@@ -41,13 +41,58 @@
 >
 > @jvoven: we are about to release an update that eliminates the background signals without the need for delay compensation. Ask Adith for more details.
 
+
+Discussion:
+
+Daniel:
+- Compiler knows when the last frequency changed happened, so we can do it in Quantify
+- What's going on:
+  - Oscillations are caused by underflow during demodulation
+    - Using a too small number of bits of your ADC
+  - Working on a better way of doing demodulation (in qblox-instruments, what Jules mentioned)
+    - This will get rid of the oscillations aka the quantization noise fix
+  - Also, in (properly) setting nco propagation delay, oscillation is also gone
+
+tl;dr 
+- For now, best approach is to indeed enable nco propagation delay
+  - Default settings seem to help already, here is a tutorial on how to set it more accurately: this is risky business though, if you set it wrongly results go haywire https://qblox-qblox-instruments.readthedocs-hosted.com/en/master/tutorials/q1asm_tutorials/rabi_experiment.html#TOF-calibration
+- First to be released is the quantization noise fix (via qblox-instruments and quantify-sched updates)
+- In parallel, we will work on enabling and possibly user settable nco propagation delay in quantify-scheduler
+
+
 ### Qiskit and Quantify integration
 
 > @djweigand: Axel Andersson is ready to take over stewardship of https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/465 with the goal of merging, and would like to align
 
+Current state:
+- Not covered by tests
+- Better user interface required?
+- Documentation missing
+- Essentially: transpilation between qiskit open pulse and quantify scheduler
+- @kel85uk was involved in the design
+
+Discussion:
+- Instead of OpenPulse, go through OpenQASM (which is intended as intermediate representation), so make a frontend in quantify for that IR? Not for now
+
+- Axel to talk to Kelvin
+  - Essentially, to answer: should we add tests, better UI, docs, or, 
+  - should we use as inspiration and create nice lightweight, as much isolated from other parts of quantify as possible, implementation??
+
 ### Missing Hadamard gate
 
 > @djweigand: Rohit has a brief discussion about the missing Hadamard gate https://gitlab.com/quantify-os/quantify-scheduler/-/issues/290
+
+Discussion:
+- Hadamard requires being able to do composite gate
+- Composite gates not possible in quantify-scheduler
+- For error correction, logical gates, we would def need composite gates
+- Requires extra compilation step that would decompose gates into fundamental gates
+- Qiskit can do gate decomposition 
+
+Conclusion: we will add RZ gate instead which is also missing and needed for Hadamard 
+
+Gate decomposition we will probably facilitate in a future via Qiskit integration :fingers_crossed:
+
 
 ## Review open (external) MRs
 
