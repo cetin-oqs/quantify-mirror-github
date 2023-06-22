@@ -37,6 +37,10 @@
 >
 >In particular I think we can cram the concepts of loops and arrays (relatively) easily into the current quantify schedule. The implementation I have in mind would be relatively straightforward to support with both qblox backend and laboneq. Pro would be that performance of both backends improves a lot (in specific cases), the con that we duct tape even more. Both pros and cons are large, so something to think about. And there is of course the issue of this taking away resources from somewhere else..
 
+### @tobiasbonsen: init_offset_awg_path_X and init_gain_awg_path_X settings
+
+> I'd like to discuss the `init_offset_awg_path_X` and `init_gain_awg_path_X` settings in the qblox backend: I want to understand the use case(s) for these settings such that I can put them in the right place in the `HardwareCompilationConfig`.
+
 ## Review open (external) MRs
 
 Given the somewhat decreased number of open MRs, we should be able to review using:
