@@ -28,7 +28,17 @@
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### Make SignalModeType ZI-scpecific
+
+@v_palomar:
+
+> Request to move class SignalModeType from quantify_scheduler/enums.py to the zhinst backend
+
+### Possible change of hardware config structure
+
+@v_palomar:
+
+> Notify that the hardware configuration structure might have to be re-designed in the future because of changes in the qblox backend
 
 ## Review open (external) MRs
 
