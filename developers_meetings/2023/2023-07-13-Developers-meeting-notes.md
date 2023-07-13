@@ -44,11 +44,13 @@ Given the somewhat decreased number of open MRs, we should be able to review usi
 ### Make handling acquisition channels more user friendly
 
 > @adamorangeqs
+>
 > Something that was initial brought up quite a longer time ago and put on hold, and I want to see if we are able to make some progress on it again now.
 
 ### Suggestions for how the measurement control handles QCodes parameters
 
 > @adamorangeqs
+>
 > Something we have been thinking about at OQS and want to see if it is a good idea to implement these ideas in Quantify
 
 
