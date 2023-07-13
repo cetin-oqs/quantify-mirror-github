@@ -24,6 +24,12 @@
 
 - Deprecation - The `@deprecated` decorator now returns a function when decorating a function, instead of a class with a `__call__` method (!462).
 
+## Review open (external) MRs
+
+Given the somewhat decreased number of open MRs, we should be able to review using:
+- https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests
+- https://gitlab.com/quantify-os/quantify-core/-/merge_requests
+
 ## Requested discussions / Any other business
 
 ### Recovering the state of the setup after the experiment
@@ -35,11 +41,16 @@
 > it will be set to the last settable. More user-friendly behaviour would be
 > to restore it. Is it a good improvement?
 
-## Review open (external) MRs
+### Make handling acquisition channels more user friendly
 
-Given the somewhat decreased number of open MRs, we should be able to review using:
-- https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests
-- https://gitlab.com/quantify-os/quantify-core/-/merge_requests
+> @adamorangeqs
+> Something that was initial brought up quite a longer time ago and put on hold, and I want to see if we are able to make some progress on it again now.
+
+### Suggestions for how the measurement control handles QCodes parameters
+
+> @adamorangeqs
+> Something we have been thinking about at OQS and want to see if it is a good idea to implement these ideas in Quantify
+
 
 ## Pending topics (for next DMs)
 
