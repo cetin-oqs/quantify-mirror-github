@@ -35,7 +35,24 @@
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### Pydantic-2.0.0 released
+
+The release is quite breaking and we want to give devs some time to fix bugs.
+
+**Decision**: wait a couple of month with migrating to `pydantic>=2.0.0`, pin `pydantic<2` for now.
+
+### Qblox firmware update is coming
+
+There is a breaking release going, meaning that people will need to bump `qblox-instruments` requirement in `quantify`.
+This release improves the freedom and convenience for input/output configuration.
+
+**Decision**: we are going to do two sequential releases, without new `qblox-instruments` version and with it.
+
+### Something is wrong with instrument monitor
+
+When user does ramping on QCM, instrument monitor freezes. It can be killed, but that is a major inconvenience for a user.
+
+Likely there is some race condition in networking. We need to investigate deeper possible fixes.
 
 ## Review open (external) MRs
 
