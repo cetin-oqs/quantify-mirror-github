@@ -1,0 +1,131 @@
+[build-system]
+requires = ["setuptools>=66.1"]
+build-backend = 'setuptools.build_meta'
+
+[project]
+name = "quantify"
+description="""\
+A framework for controlling quantum computing and solid-state physics experiments.\
+"""
+maintainers = [
+    {name = "Edgar Reehuis", email = "ereehuis@qblox.com"},
+    {name = "Robert Sokolewicz", email = "rsokolewicz@qblox.com"},
+    {name = "Tobias Bonsen", email = "tobias@orangeqs.com"},
+    {name = "Viacheslav Ostroukh", email = "viacheslav@orangeqs.com"},
+]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: BSD License",
+    "Natural Language :: English",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Topic :: Scientific/Engineering",
+]
+keywords = [
+    "quantum",
+    "quantify",
+]
+license = { text = "BSD-3-Clause" }
+dynamic = ["version", "readme"]
+requires-python = ">=3.9, <3.10"
+dependencies = [
+    "quantify-core",
+    "quantify-scheduler",
+]
+
+[project.optional-dependencies]
+test = [
+    "quantify-core[test]",
+    "quantify-scheduler[test]",
+]
+docs = [
+    "quantify-core[docs]",
+    "quantify-scheduler[docs]",
+]
+dev = [
+    "quantify-core[dev]",
+    "quantify-scheduler[dev]",
+]
+
+[project.urls]
+"Website" = "https://quantify-os.org"
+"Source" = "https://gitlab.com/quantify-os/quantify"
+"Issue tracker" = "https://gitlab.com/quantify-os/quantify/-/issues"
+"Slack" = "https://join.slack.com/t/quantify-hq/shared_invite/zt-1nd78r4e9-rbWdna53cW4DO_YbtMhVuA"
+
+[tool.setuptools.packages.find]
+include = ["quantify", "quantify.*"]
+
+[tool.setuptools.dynamic]
+readme = { file = ["README.md"], content-type = "text/markdown" }
+
+[tool.ruff]
+line-length = 88
+select = [
+    "F",  # pyflakes
+    "E",  # pycodestyle
+    "W",  # pycodestyle
+    "D",  # pydocstyle
+    "I",  # isort
+    "N",  # flake8-naming
+    "UP", # pyupgrade
+    "TID",  # flake8-tidy-imports
+    "SIM",  # flake8-simplify
+    "TCH",  # flake8-type-checking
+    "Q", #flake8-quotes
+    "ARG", #flake8-unused-arguments
+    "ANN",  # flake8-annotations
+    #Pylint (PLC, PLE, PLR, PLW)
+    "PLC",
+    "PLE",
+    "PLR",
+    "PLW",
+]
+extend-exclude = [
+    "setup.py",
+    "quantify/_version.py",
+    "quantify/_static_version.py",
+]
+
+# ignore these rules for all files:
+ignore = [
+            # 1 blank line required before class docstring
+            "D203",
+            # Multi-line docstring summary should start at the first line
+            "D212",
+            # Ambiguous variable name
+            "E741",
+            # Variable `...` in function should be lowercase
+            "N806",
+            # Too many arguments to function call (.../5)
+            "PLR0913",
+            # Class attribute `compile` is shadowing a python builtin
+            "A003",
+            # Missing type annotation for `self` in method
+            "ANN101",
+            # Magic value used in comparison, consider replacing `...` with a constant variable
+            "PLR2004",
+            # First line of docstring should be in imperative mood
+            "D401",
+            # 1 blank line required between summary line and description
+            "D205",
+            # Multi-line docstring summary should start at the second line (conflicts with black)
+            "D213",
+            # Missing type annotation for `**kwargs`
+            "ANN003",
+            # Missing type annotation for `*args`
+            "ANN002",
+            # No blank lines allowed before class docstring (conflicts with black)
+            "D211",
+]
+
+[tool.ruff.isort]
+known-first-party = ["quantify", "quantify_core", "quantify_scheduler"]
+
+[tool.ruff.per-file-ignores]
+"tests/*" = ["D", "ANN"]
+
+# - E402: Module level import not at top of file
+"docs/conf.py" = ["E402"]
