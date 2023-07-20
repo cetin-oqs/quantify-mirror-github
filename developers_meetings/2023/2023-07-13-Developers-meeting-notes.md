@@ -77,7 +77,7 @@ Given the somewhat decreased number of open MRs, we should be able to review usi
 >
 > Outcome:
 > 
-> Adam will create ticket and add to https://gitlab.com/groups/quantify-os/-/epics/5 **Data handling and acquisition flow**  epic
+> Adam will create ticket and add to https://gitlab.com/groups/quantify-os/-/epics/5 **Data handling and acquisition flow**  epic: https://gitlab.com/quantify-os/quantify-scheduler/-/issues/282#note_1471704159
 >
 > Adam requests overview of current state
 
