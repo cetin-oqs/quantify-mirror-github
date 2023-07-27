@@ -37,6 +37,19 @@ Given the somewhat decreased number of open MRs, we should be able to review usi
 
 > @Timo_van_Abswoude: I'd like to discuss some ideas we are having on modifying determine_absolute_timing (quantify-scheduler!729)
 
+ALAP: add to device config
+
+default ASAP
+
+enum timing_strategy ALAP and ASAP
+
+
+first MR: investigate:
+
+set ref_op default to None
+
+and then in `determine_absolute_timing` set the `ref_ops`, based on ALAP or ASAP
+
 ## Pending topics (for next DMs)
 
 ### Requirements for raw and processed dataset
