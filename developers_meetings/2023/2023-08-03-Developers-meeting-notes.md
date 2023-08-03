@@ -33,7 +33,29 @@
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### Semi-automated frequent releases
+
+> @AdriaanRol Discussion goal: probe what people think of it
+
+Issue:
+- Releases are hard and infrequent
+- We like users to use released versions, instead work from main
+
+Proposed solution: Frequent releases
+- Weekly release schedule 
+- main branch should always be in a releaseable state
+
+Currently for OQS, process is:
+- Weekly release: update changelog, hit button
+- Also: Additional hotfix/patch release when required
+
+Main implicit benefit: Focus should be ambition to release weekly
+- Releasing frequently makes that the processes allowing one to do so will have to follow along
+- Leads to implicit quality improvements and better, simpler release processes
+
+Edgar:
+- No brainer after we've merged core and sched and cut off the backends
+- But merge and cut need to be done first
 
 ## Pending topics (for next DMs)
 
