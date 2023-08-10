@@ -43,11 +43,37 @@
 
 expected outcome of the discussion: identify if this is a real issue, and if so, a proposal how to improve communication.
 
+Outcome/follow-ups:
+
+- Instruction for all developers: When you encounter something / pipeline breaks unrelated to your changes, don't immediately start fixing but post message developers channel
+
+- Add a checkbox to MR template whether to post message in developers channel that people should merge main back in e.g.
+
+  - [ ] Pipeline fix: post in #software-for-developers channel to merge `main` back in (or N/A).
+
 ### modifying the signature of compiler node functions
 
 @gdenes - I have an other requested discussion: I'm planning to change the signature to the individual compilation node compile functions. The proposal: these functions would not have any return value, but the schedule argument is changed. And because sometimes we do not change, but rather create a new schedule in the compilation pass, the node's compile function's argument would be a reference to a schedule. That way everything can be done clearly.
 
+Discussion:
+
+- Robert: why not modify in place but also return the schedule
+  - When passing a param by reference and also returning that param, it is unclear that the passed by ref param itself may have been changed 
+
+- Gabor: we can also not just simply remove the return value, as some nodes need to be able to update the schedule reference to point to a different object
+  - Proposes a wrapper object in which the schedule reference is contained, such that one can update it
+
+Outcome: 
+
+- Gabor will create a quick MR to show the proposed changes, we can then review that and decide how to move on
+- Note that for the performance work, improving this interface is not strictly required
+
+
 ## Pending topics (for next DMs)
+
+### Presentation on newly introduced ThresholdedAcquisition
+
+> @rsokolewicz will present after holidays so we have larger audience
 
 ### Requirements for raw and processed dataset
 
