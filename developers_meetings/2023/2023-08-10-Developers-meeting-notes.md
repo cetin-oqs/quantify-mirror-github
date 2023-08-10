@@ -43,6 +43,10 @@
 
 expected outcome of the discussion: identify if this is a real issue, and if so, a proposal how to improve communication.
 
+### modifying the signature of compiler node functions
+
+@gdenes - I have an other requested discussion: I'm planning to change the signature to the individual compilation node compile functions. The proposal: these functions would not have any return value, but the schedule argument is changed. And because sometimes we do not change, but rather create a new schedule in the compilation pass, the node's compile function's argument would be a reference to a schedule. That way everything can be done clearly.
+
 ## Pending topics (for next DMs)
 
 ### Requirements for raw and processed dataset
