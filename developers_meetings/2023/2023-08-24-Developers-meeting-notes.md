@@ -47,6 +47,10 @@
 
 > @djweigand: And another point on behalf of @ereehuis and myself: We'd like to increase awareness for performance. Especially changes in scheduler have the potential of big performance impacts.
 
+### Interface for predistortions
+
+> @djweigand: Could you please also add the discussions requested by @rnavarathna (interface of predistortion) and myself (quantify-scheduler#438)? Thanks!
+
 ## Pending topics (for next DMs)
 
 ### Presentation on newly introduced ThresholdedAcquisition
