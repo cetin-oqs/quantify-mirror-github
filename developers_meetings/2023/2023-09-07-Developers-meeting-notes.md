@@ -7,6 +7,13 @@
 
 [Sneak peak on the planned documentation hosting place](https://quantify-os.org/docs/quantify-core/latest/) as a replacement for ReadTheDocs.
 
+Discussion:
+
+- Read the docs cancelled per 30-10-2023
+- Need to port quantify-scheduler to GitLab pages
+- For both, need to decide which versions to make available / list in the selector
+
+
 ### Breaking changes
 
 - `quantify-scheduler` now requires strictly `pydantic>=2.0` (quantify-scheduler!768, quantify-scheduler!781)
@@ -40,6 +47,32 @@
 > [sphinx-autoapi2](https://pypi.org/project/sphinx-autoapi2/) or vanilla
 > [sphinx-autoapi](https://pypi.org/project/sphinx-autoapi/)).
 
+Discussion:
+- autosummary not setting ourselves up for success
+- myst-parser documentation has nice API ref setup: https://myst-parser.readthedocs.io/en/latest/apidocs/index.html
+  - based on `sphinx-autodoc2`
+  - Slava proposes that we try that first
+- Edgar: Not sure what the priority is
+- Slava: merging core and sched goes first, then we'll return to this
+
+Daniel: Can `sphinx-autodoc2` deal with submodules?
+Edgar: what does it look like currently with `autoapi`? 
+- Example https://quantify-quantify-scheduler.readthedocs-hosted.com/en/latest/autoapi/quantify_scheduler/device_under_test/transmon_element/index.html
+- Qcodes params listed but no param values listed
+
+
+### On self-calibration routines for auto mixer calibration in Qblox 
+
+Kelvin: 
+- Will the parameters be exposed via quantify?
+- Transparent way of inspecting the generated parameters?
+
+Daniel:
+- If we have qcodes parameters, those would be available anyway
+- Don't see a reason to include in quantify
+- If there is an interface then it will be in qblox-instruments
+
+
 ## Pending topics (for next DMs)
 
 ### Requirements for raw and processed dataset
@@ -56,3 +89,9 @@
 ### Reorganization of schedule library
 
 > @ereehuis, @djweigand
+
+### Presentation of Qiskit integration
+
+> https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/764
+> @axean
+
