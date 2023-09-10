@@ -42,11 +42,17 @@
 
 > @gdenes
 
+Where to put performance notebook: in developer guide on core https://quantify-quantify-core.readthedocs-hosted.com/en/latest/dev/index.html
+
+For automated setup, options for the reports:
+- GitLab metrics https://docs.gitlab.com/ee/ci/testing/metrics_reports.html
+- Grafana https://grafana.com/
+
 ### Presentation on newly introduced ThresholdedAcquisition
 
 > @rsokolewicz will present after holidays so we have larger audience
 
-### Towards maingainable documentation
+### Towards maintainable documentation
 
 > @slavoutich: I would like to give a small demo of how to maintain documentation and not waste too much time on it.
 
