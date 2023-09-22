@@ -35,6 +35,24 @@
 
 ## Requested discussions / Any other business
 
+### BasicTransmonElements are cleaned up when initialized with only weak reference
+
+> @tobiasbonsen https://gitlab.com/quantify-os/quantify-scheduler/-/issues/442
+
+Tobias: 
+- Naive solution: in the quantum device add reference to the device elements
+
+Edgar: 
+- Problem is present for any qcodes instrument, as all_instruments holds weak references
+- Naive solution will impair closing of instruments via qcodes close()
+
+Thomas: 
+- close is for instruments. Do we care about that for device elements?
+
+Outcome:
+- Add private reference list in quantum device 
+- Add comment why it's there
+
 
 ## Pending topics (for next DMs)
 
