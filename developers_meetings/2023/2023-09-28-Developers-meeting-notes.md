@@ -34,7 +34,19 @@ These will be official soon, with ReadTheDocs being eventually disabled.
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### Use of qubit param in pre-defined schedules where qubit name is meant
+
+Can we change to `qubit_name` throughout?
+
+`element_name` might be a better general name as we aren't always measuring qubits
+- People typically have a set of kwargs that they feed into multiple schedules, hence naming needs to be uniform
+
+trace acq schedule, what var name is used there?
+- could be that is already only using port clock
+- Actually, a mix is used, see https://gitlab.com/quantify-os/quantify-scheduler/blob/cf4246f5e7fa185fcf159bf39674ceaa6d897b38/quantify_scheduler/schedules/trace_schedules.py
+
+Talk to Qblox QAE dept to see how they think about the value of changing this. Slava sees limited value (and these schedules should be moved out of main quantify package to some experiments library in his view)
+
 
 ## Pending topics (for next DMs)
 
