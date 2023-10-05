@@ -36,6 +36,8 @@ These will be official soon, with ReadTheDocs being eventually disabled.
 
 ### Use of qubit param in pre-defined schedules where qubit name is meant
 
+> Edgar, Nicholas
+
 Can we change to `qubit_name` throughout?
 
 `element_name` might be a better general name as we aren't always measuring qubits
@@ -46,6 +48,32 @@ trace acq schedule, what var name is used there?
 - Actually, a mix is used, see https://gitlab.com/quantify-os/quantify-scheduler/blob/cf4246f5e7fa185fcf159bf39674ceaa6d897b38/quantify_scheduler/schedules/trace_schedules.py
 
 Talk to Qblox QAE dept to see how they think about the value of changing this. Slava sees limited value (and these schedules should be moved out of main quantify package to some experiments library in his view)
+
+### Measurement control: parallel measurements, multiple feed lines at the same time
+
+> Sean
+
+2D scans, possible for 2 settable parameters, not possible if you have 3 feed lines, you need two 2D scans
+
+Can use this helper function as inspiration: 
+
+https://quantify-os.org/docs/quantify-core/latest/api/measurement.html#quantify_core.measurement.control.grid_setpoints
+
+takes two parameters and zips them
+
+setpoints for one fleet line and other feedline
+
+
+### Timing table order
+
+> Hiresh
+
+order in the timing table is sorted to when it is added to the schedule, not on abs timing
+
+order by default on abs timing?
+
+should be easy way to switch, so method would need to be added
+
 
 
 ## Pending topics (for next DMs)
