@@ -41,7 +41,13 @@
 
 ## Requested discussions / Any other business
 
-*(empty)*
+### Schedule functions with the new backend features
+
+> @djweigand: I would like to update the schedule functions to use shiny new features (e.g. control flow), but the ZI backend does not support them. This issue will become worse, and I think it would be bad if the schedule functions only support the lowest common denominator of all backends. I think we need a "reverse deprecation policy" (can't think of a better name): x time after releasing a new feature, we are allowed to use it in the shared schedule functions, whether the backend supports them or not. My suggestion so that we have good deprecation policy but users get the new stuff in a speedy manner:
+> - new backend-independent feature gets added (version x)
+> - version x: add a legacy flag to schedule function, by default True . This uses the old function
+> - version x+1: set default to False , add deprecation warning for True
+> - version x+4: remove legacy code, ignore legacy argument such that there is no breaking change for users using the new version already
 
 ## Pending topics (for next DMs)
 
