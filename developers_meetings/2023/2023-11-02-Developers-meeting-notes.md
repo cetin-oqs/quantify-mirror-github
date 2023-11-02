@@ -53,7 +53,4 @@ We finally merged merge request on connectivity configuration (quantify-schedule
 > @ereehuis promises to provide this upon new RawDataset implemented in quantify-scheduler
 > Upcoming first milestone: set of agreed upon requirements for RawDataset and ProcessedDataset by August 1st
 
-### Reorganization of schedule library
-
-> @ereehuis, @djweigand
 
