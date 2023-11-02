@@ -33,7 +33,20 @@
 
 ## Requested discussions / Any other business
 
-*(empty)*
+
+### Reorganization of schedule library
+
+> @ereehuis, @djweigand
+
+
+- We split only in separate folders per qubit type, not per backend
+
+- How to deal with advanced operations only supported by a certain backend:
+  - with e.g. loop concept, when not supported in the backend, in the backend we should convert back to old version
+  - or backend raises non implemented error
+  - existing schedules may be optimized, so updated with newer advanced constructs
+    - we don't break the code for unsupporting backends: we work with the backend maintainers to make sure things are handled properly
+    - for new shiny features we will see on a case by case basis how to best proceed (update the schedule or add a new schedule)
 
 ## Pending topics (for next DMs)
 
@@ -48,7 +61,4 @@
 > @ereehuis promises to provide this upon new RawDataset implemented in quantify-scheduler
 > Upcoming first milestone: set of agreed upon requirements for RawDataset and ProcessedDataset by August 1st
 
-### Reorganization of schedule library
-
-> @ereehuis, @djweigand
 
