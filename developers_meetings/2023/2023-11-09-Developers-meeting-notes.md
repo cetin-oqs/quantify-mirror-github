@@ -37,6 +37,10 @@ Proper fix is coming with quantify-scheduler!855 (not released yet).
 > @gdenes: Requested discussion: This proposition for periodic performance checks for changes.
 > https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/851
 
+People like the setup
+
+Gabor to add to the docs how to manually run on new notebook
+
 ### Backend-specific default in Quantify
 
 > @tobiasbonsen: I have a requested discussion for tomorrow's dev meeting: quite some pulses/acquisitions in the operations library use backend-specific defaults (examples: SetClockFrequency, NumericalWeightedIntegrationComplex). We'll need to get rid of those at some point. Depending on the instance that may mean removing/changing the default or moving the operation to a backend-specific operations library. Highlighting two examples:
@@ -48,6 +52,31 @@ Proper fix is coming with quantify-scheduler!855 (not released yet).
 >
 > 1. We are working on some improvements where the default could be reduced to zero. Might even be a better default?
 > 2. Sounds good with me - we will need to do some refactoring of this anyway in the near(ish) future, and it is a very low level thing.
+
+SetClockFrequency: 
+- Daniel: just set to zero, and let user make sure it is right
+
+For some operations were there is vendor specific duration, default duration can be zero 
+- This would then be handled in the backend
+
+For operations requiring vendor specific duration and default zero is not possible, we would require the user to supply duration for it in the schedule
+
+StitchedPulse: Let's move to Qblox specific
+
+We'll need to probably split determine_absolute_timing into hardware agnostic and hardware specific at some point
+
+### Timing table adjustments
+
+> @rsokolewicz 
+>
+> in quantify-scheduler!852 I want to make some changes to CompiledSchedule.timing_table:
+> - fix a FutureWarning from pandas
+> - add more columns (e.g. acquisition_type and pulse_type)
+> - sort by time
+> question is if we want all of those as part of the MR.
+
+Remove the two columns, and sort by absolute time
+
 
 ## Pending topics (for next DMs)
 
