@@ -42,15 +42,17 @@
 > 2. Change the latest version tag on the documentation to something that more clearly reflects that this is not the latest release, but the latest main
 > 3. … ?
 
+Decisions:
+- Redirect: points to last release
+
+- Main branch docs: Change name from `latest` to `dev`
+
+- Ideally: Add warning via pydata theme, whenever you're not on stable/last release
+
+
 ## Pending topics (for next DMs)
-
-### Requirements for raw and processed dataset
-
-> @ereehuis will distill the requirements for the dataset / acq redesign from the available writings; important distinction:
-> - requirements for the raw dataset
-> - requirements for the processed dataset
 
 ### Overview of current state of Acquisition redesign and work remaining
 
 > @ereehuis promises to provide this upon new RawDataset implemented in quantify-scheduler
-> Upcoming first milestone: set of agreed upon requirements for RawDataset and ProcessedDataset by August 1st
+
