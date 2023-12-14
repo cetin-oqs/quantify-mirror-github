@@ -15,11 +15,14 @@
 
 ### Merged MRs (highlights)
 
-- Compilation - Add helper functions and validators to convert old-style hardware config dicts to new-style `HardwareCompilationConfig` datastructures. (quantify-scheduler!844)
+- Compilation - Add helper functions and validators to convert old-style hardware config dicts to new-style `HardwareCompilationConfig` datastructures. (quantify-scheduler!843)
 - Compilation - Allow `MarkerPulse`s to be appended to other operations. (quantify-scheduler!867)
 - Acquisition - Add `acq_channel` argument to `Measure` operation and make `acq_channel` device element accept hashable types. (quantify-scheduler!869)
 - Qblox backend - Remove "imag" sequencer mode from qblox backend, rename `io_name` to `channel_name` and `path0`/`path1` to `path_I`/`path_Q`. (quantify-scheduler!870)
 - Testing - Silence some warnings when running pytest. (quantify-scheduler!872)
+
+Victor mentions there is a small bug in (quantify-scheduler!843), where the hardware validator is not called when passing old-style hardware compilation configs. 
+Similarly, in (quantify-scheduler!870), the user will not see the future warnings when using old-style channel names. These should be fixed before releasing. 
 
 ## Quantify-core
 
