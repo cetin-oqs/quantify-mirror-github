@@ -5,20 +5,18 @@
 
 ## Highlights
 
-
-
-### Breaking changes
-
-
-## Quantify-scheduler
-
-### Merged MRs (highlights)
-
 - Backend Split-off
   - Remove Qblox backend code usage in distortion corrections (SE-345) (!898)
 
 - Acquisition Redesign
   - Single acquisition metadata generation (SE-298) (!894)
+
+
+### Breaking changes
+
+## Quantify-scheduler
+
+### Merged MRs (highlights)
 
 - Bug Fixes
   - Fix: ThresholdedAcquisition dataset formation (!897)
