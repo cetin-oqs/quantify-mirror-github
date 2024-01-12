@@ -70,7 +70,7 @@
 **Decision**: yes
 
 > Other discussions: We will organize two technical meetings. Invites will be sent early next week:
-> 1. Technical meeting to decide on LTS support of backend-splitoff. (@tmiddelburg and @gdenes)
+> 1. Technical meeting to decide on the backend-splitoff deprecation process. (@tmiddelburg and @gdenes)
 > 2. Technical meeting to modify `compile_circuit_to_device`. There are use-cases where we would like to replace a gate as a schedule, but then you run into issues of the definition of a quantum operation vs a quantify operation, and more. The compiler is not very efficient because an operation can consists of multiple pulses, where pulses are added to itself (`Pulse.add`). (@dweigand and @npiot)
 
 
