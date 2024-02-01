@@ -15,9 +15,9 @@
 ### Merged MRs (highlights)
 
 - Remove pulsar references (quantify-scheduler!893)
-- Fix types in `Schedule.add` (!907)
-- Only start instruments that are in compiled instructions (!909)
-- Implement `NotImplementedError` for `SetClockFrequency` when compiling to zhinst hardware. (!910)
+- Fix types in `Schedule.add` (quantify-scheduler!907)
+- Only start instruments that are in compiled instructions (quantify-scheduler!909)
+- Implement `NotImplementedError` for `SetClockFrequency` when compiling to zhinst hardware. (quantify-scheduler!910)
 
 ## Quantify-core
 
