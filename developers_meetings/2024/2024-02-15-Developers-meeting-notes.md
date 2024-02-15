@@ -29,13 +29,13 @@ A few small merge requests on core are ready to be merged.
 
 ### Reference magnitude implementation in the backend @adamorangeqs
 
-The new `reference_magnitude` parameter in Quantify has no implementation in the backend, so while the user can set a reference magnitude, it will not compile to any actual hardware settings. At the time it was decided that Qblox would eventually get round to implementing this, but this has not happened yet.
+> The new `reference_magnitude` parameter in Quantify has no implementation in the backend, so while the user can set a reference magnitude, it will not compile to any actual hardware settings. At the time it was decided that Qblox would eventually get round to implementing this, but this has not happened yet.
 
-At OQS, we implemented a hacky fix to get around this and use the reference magnitude parameter to configure the attenuation on the Qblox hardware. But this only works with the Qblox equipment, not any other backend. 
-@CalvinOQS is now looking to implement this parameter for the Zurich instruments backend. It would be nice to try and find a more general solution in Quantify so that we can eliminate our hacky fix and implement this parameter for all backends.
+> At OQS, we implemented a hacky fix to get around this and use the reference magnitude parameter to configure the attenuation on the Qblox hardware. But this only works with the Qblox equipment, not any other backend.
+> @CalvinOQS is now looking to implement this parameter for the Zurich instruments backend. It would be nice to try and find a more general solution in Quantify so that we can eliminate our hacky fix and implement this parameter for all backends.
 
-## Pending topics (for next DMs)
+Decision: @CalvinOQS will implement a prototype implementation for the new ZI backend. After that we synchronize with Qblox on porting this implementation to Qblox backend.
 
-### Overview of current state of Acquisition redesign and work remaining
+## Backlog
 
-> @ereehuis promises to provide this upon new RawDataset implemented in quantify-scheduler
+*(empty)*
