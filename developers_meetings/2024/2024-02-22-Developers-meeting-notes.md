@@ -6,6 +6,8 @@
 
 ## Highlights
 
+✨ New release of quantify-scheduler - 0.18.1 ✨
+
 ### Breaking changes
 
 - Acquisition channel ordering in ScheduleGettable (quantify-scheduler!924)
