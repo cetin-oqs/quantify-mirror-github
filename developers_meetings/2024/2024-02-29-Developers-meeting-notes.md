@@ -30,7 +30,7 @@
 
 ## Backlog/Updates
 
-- Control flow technical meeting - @adamorangeqs to organize around the end of march ✅
-- Small core MRs
-- Gabor is going to review quantify-scheduler!817 ✅
-- quantify-scheduler!773 can be closed 
+- Close !923 in quantify-scheduler 
+- Release quantify-core
+- Discuss run adaptive MR in quantify-core
+- quantify-scheduler!773 - to be discussed with @djweigand
