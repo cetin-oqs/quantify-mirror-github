@@ -36,7 +36,7 @@ Qblox backend - Update to qblox_instruments version 0.12.0, requires firmware ve
 
 ### Backend split and porting to Quantify @ThomasMiddelburg
 
-Out of the backend splitoff meeting, the conclusion is to port over hardware agnostic parts of quantify-scheduler and quantify-core to the quantify repository.  This is to experiment spliting off the Qblox and Zhinst backends and merging scheduler and core in one go. What features should be included in the stable version of quantify 1.0 @gdenes.
+Out of the backend splitoff meeting, the conclusion is to port over hardware agnostic parts of quantify-scheduler and quantify-core to the quantify repository.  This is to experiment spliting off the Qblox and Zhinst backends and merging scheduler and core in one go. What features should be included in the stable version of quantify 1.0 and how much do we support control flows and subschedules in zurich instruments at quantify 1.0 @gdenes.
 
 ## Backlog/Updates
 
