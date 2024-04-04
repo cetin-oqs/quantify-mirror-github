@@ -38,10 +38,6 @@ Qblox backend - Update to qblox_instruments version 0.12.0, requires firmware ve
 
 Out of the backend splitoff meeting, the conclusion is to port over hardware agnostic parts of quantify-scheduler and quantify-core to the quantify repository.  This is to experiment spliting off the Qblox and Zhinst backends and merging scheduler and core in one go. What features should be included in the stable version of quantify 1.0 @gdenes.
 
-### Depracation warnings for 0.19.0 @avarshiny
-
-We still have within quantify-scheduler the warnings for deprecation of feature(s) support from version 0.19.0. These haven't been removed/changed, how do we proceed. 
-
 ## Backlog/Updates
 
 - Follow-up - versioning for hardware config @v_palomar
