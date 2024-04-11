@@ -6,8 +6,6 @@
 
 ## Highlights
 
-✨ New release of quantify-core - 0.7.5 ✨
-
 ### Breaking changes 
 
 ## Quantify-scheduler
@@ -43,7 +41,7 @@ Out of the backend splitoff meeting, the conclusion is to port over hardware agn
 ## Backlog/Updates
 
 - Follow-up - versioning for hardware config @v_palomar 
-- Release quantify-core ✅
+- Release quantify-core 
 - Qblox looks into merging quantify-core!472 and quantify-core!493 ✅
 - OQS looks at quantify-scheduler!933 - give a thumbs up or down ✅
 - OQS reviews quantify-scheduler!900 - closed for now
