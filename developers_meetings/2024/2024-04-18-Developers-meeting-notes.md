@@ -29,6 +29,10 @@
 
 ## Requested discussions / Any other business
 
+### Failing documentation in the pipeline @rsokolewicz
+
+Documentation on pipeline fails due to Intersphinx not syncing with zhinst. Do we wait until this issue is resolved, or do we temporarily relax the documentation build pipeline to pass even if there are problems with intersphinx and zhinst.
+
 ## Backlog/Updates
 
 - Release quantify-core ✅
