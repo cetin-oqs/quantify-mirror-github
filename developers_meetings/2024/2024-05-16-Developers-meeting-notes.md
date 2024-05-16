@@ -6,7 +6,7 @@
 
 ## Highlights
 
-✨ New release of quantify-core - 0.20.1 ✨
+✨ New release of quantify-scheduler - 0.20.1 ✨
 
 ### Breaking changes 
 
