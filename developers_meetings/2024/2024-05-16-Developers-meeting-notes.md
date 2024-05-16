@@ -1,7 +1,7 @@
 ## Epics
 
 - https://gitlab.com/groups/quantify-os/-/epics/5 **Data handling and acquisition flow** (spearheaded by: Slava, Gabor) (on-hold)
-- https://gitlab.com/groups/quantify-os/-/epics/1 **Formalize compilation configuration** (spearheaded by: Tobias, picked up by: Varshiny)
+- https://gitlab.com/groups/quantify-os/-/epics/1 **Formalize compilation configuration** 
 - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/460 **Backends splitoff** (on-hold)
 
 ## Highlights
