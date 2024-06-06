@@ -42,6 +42,7 @@ How much do Users need the functions within `helpers.schedule` such as `get_port
 - Qblox and OQS get back on how much capacity we can assign to split-off and merge - postponed
 - Check in with Adriaan and Damaz on what should be included in quantify 1.0 - Use date based release.
 - Make the split-merge prototype in quantify repo into an MR for review. 
+- Quantify Hackathon !!!
 
 ## Notes 
 
