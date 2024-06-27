@@ -40,7 +40,7 @@ The maintainers of QCoDeS are reluctant to accept any pull request at `qcodes_lo
 
 Possible options:
 
-1. pin numpy<2.0 in the requirements.
+1. pin `numpy<2.0` in the requirements.
 2. copy the relevant submodule to core and do maintenance ourselves. (we only need qcodes_loops.pyqtgraph)
 3. refactor our pyqtgraph backend to not depend on qcodes_loops
 
