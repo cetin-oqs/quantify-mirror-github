@@ -33,7 +33,7 @@ Numerical pulse implementation discussion.
 
 Multiple measurements on the same qubit fails under current acquisitions definition
 1. https://gitlab.com/quantify-os/quantify-scheduler/-/issues/475
-2. Discuss implementation plans of acqusitions framework
+2. Discuss implementation plans of acqusitions framework @maintainers
 
 ## Backlog/Updates
 
