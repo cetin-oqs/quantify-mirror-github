@@ -29,6 +29,9 @@
 
 ## Requested discussions / Any other business
 
+### Remove `ScheduleBase` @gdenes
+     Replacing `ScheduleBase` with `Schedule`
+     
 ## Backlog/Updates
 
 - Maintainers fill in EPIC for quantify 1.0 with main features to be introduced in the 1.0 release
