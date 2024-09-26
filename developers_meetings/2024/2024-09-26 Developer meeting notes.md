@@ -1,7 +1,19 @@
 ## Epics
 
 - https://gitlab.com/groups/quantify-os/-/epics/5 **Data handling and acquisition flow** (spearheaded by: Olga, Gabor, Slava) 
+  - Olga has two preperatory MRs open:
+    - some tests still need to be updated (tests that expect arrays vs xarrays)
+    - schedulegettable to return xarray. teach MC to accept xarrays. 
+    - how to make it backwards compatible?
+        - MC will be smart enough depending on what kind of data it receives (numpy arrays or xarrays)
+        - maybe add a flag? 
+        - please add suggestions: Draft: Data aquisition: remove reshaping from schedule gettable
+
 - https://gitlab.com/quantify-os/quantify-scheduler/-/issues/460 **Backends splitoff** (on-hold)
+
+## Other
+
+  - everything works locally, but fails on pipeline. Need to manually rerun build image pipeline. 
 
 ## Highlights
 
@@ -23,6 +35,13 @@
 - https://gitlab.com/quantify-os/quantify-core/-/merge_requests
 
 ## Requested discussions / Any other business
+
+- RampPulse
+    - different options: 
+        - add flag to switch between old and new behavior
+        - add one more pulse
+        - let user define their own pulse
+        - do nothing
 
 ## Backlog/Updates
 
