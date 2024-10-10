@@ -6,6 +6,7 @@
 ## Other
 
   - everything works locally, but fails on pipeline. Need to manually rerun build image pipeline.
+  - Intersphinx pinging matplotlib causes issues. @qblox will look into it.
   - diffcover - sometimes not present on the runner and some others.
 
 ## Highlights
@@ -26,6 +27,7 @@
 ## Review open (external) MRs
 
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests
+  - Qiskit MR to be closed (quantify-scheduler!764)
 - https://gitlab.com/quantify-os/quantify-core/-/merge_requests
 
 ## Requested discussions / Any other business
