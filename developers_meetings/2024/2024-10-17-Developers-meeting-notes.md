@@ -11,6 +11,9 @@
 ## Highlights
 
 ✨ quantify-core patch release ✨
+✨ quantify-scheduler patch release ✨
+
+-> Robert to announce
 
 ### Breaking changes 
 
@@ -37,7 +40,6 @@
 ## Backlog/Updates
 
 - Qblox and OQS get back on how much capacity we can assign to split-off and merge - postponed
-- Qiskit MR to be closed (quantify-scheduler!764)
 - Intersphinx pinging matplotlib causes issues on the pipeline. @qblox will look into it.
 - Quantify Hackathon 🚨
   - Created an initial list of cases
