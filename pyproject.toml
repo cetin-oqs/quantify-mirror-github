@@ -8,10 +8,12 @@ description="""\
 A framework for controlling quantum computing and solid-state physics experiments.\
 """
 maintainers = [
-    {name = "Edgar Reehuis", email = "ereehuis@qblox.com"},
     {name = "Robert Sokolewicz", email = "rsokolewicz@qblox.com"},
-    {name = "Tobias Bonsen", email = "tobias@orangeqs.com"},
-    {name = "Viacheslav Ostroukh", email = "viacheslav@orangeqs.com"},
+    {name = "Olga Lebiga", email = "olga@orangeqs.com"},
+    {name = "Gabor Oszkar Denes", email = "viacheslav@orangeqs.com"},
+    {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
+    
+    
 ]
 classifiers = [
     "Development Status :: 1 - Planning",
@@ -29,10 +31,40 @@ keywords = [
 ]
 license = { text = "BSD-3-Clause" }
 dynamic = ["version", "readme"]
-requires-python = ">=3.9, <3.10"
+requires-python = ">=3.8, <3.10"
 dependencies = [
-    "quantify-core",
-    "quantify-scheduler",
+    "adaptive",
+    "appnope",
+    "columnar",
+    "dataclasses-json",
+    "deepdiff", # Used in experiment_helpers.compare_snapshots
+    "dill",  # Tests fail without dill installed, likely for a good reason
+    "fastjsonschema",
+    "filelock",
+    "h5netcdf",
+    "jinja2>=3.1.2", # pandas requires version 3.1.2 or newer
+    "jsonschema",
+    "lmfit >=1.0.3", # Bugfix for lmfit (https://github.com/lmfit/lmfit-py/pull/758)
+    "matplotlib !=3.5.0",
+    "methodtools",  # used in base_analysis for self-bound lru_cache
+    "networkx",
+    "numpy<2.0,!=1.19.4; python_version < '3.10'",
+    "pandas[output_formatting]",
+    "pathvalidate",
+    "plotly",
+    "pydantic>=2.0",
+    "pyqt5 >5.15.2",  # 5.15.2 has known bug, #170, https://bugreports.qt.io/browse/PYSIDE-1473
+    "pyqtgraph",
+    "qblox-instruments>=0.14.0,<0.15.0", # Prevent upgrade upon minor release while allowing for installing patch releases
+    "qcodes >=0.37.0", # 0.37.0 replaces deprecated pyqtgraph functionality
+    "qcodes-loop",
+    "rich[jupyter]",
+    "scikit-learn",
+    "scipy >=1.5.0, !=1.6.0",
+    "typing-extensions",  # Independency from python version for "new" typing features
+    "uncertainties",
+    "xarray >=0.19.0",
+    "xxhash",
 ]
 
 [project.optional-dependencies]
