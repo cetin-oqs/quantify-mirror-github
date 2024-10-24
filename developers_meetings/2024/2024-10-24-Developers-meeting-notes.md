@@ -39,7 +39,5 @@ Implementation of _generate_acq_channels_data_binned and generate_acq_channels_d
 
 - Qblox and OQS get back on how much capacity we can assign to split-off and merge - postponed
 - Intersphinx pinging matplotlib causes issues on the pipeline. @qblox will look into it.
-- Quantify Hackathon 🚨
-  - Created an initial list of cases
 - Maintainers fill in EPIC for quantify 1.0 with main features to be introduced in the 1.0 release, date based release.
   - Qblox will internally discuss about what we would like to be in quantify 1.0. Orange will do the same and in the near future we sit together and finalize the feature list. 
