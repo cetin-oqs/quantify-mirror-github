@@ -32,6 +32,7 @@
 - https://gitlab.com/quantify-os/quantify-core/-/merge_requests
 
 ## Requested discussions / Any other business
+Implementation of _generate_acq_channels_data_binned and generate_acq_channels_data  in MR!1110 @avarshiny
 
 
 ## Backlog/Updates
