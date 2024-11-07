@@ -20,8 +20,9 @@
 ## Quantify-scheduler
 
 ### Merged MRs (highlights)
-Change all readthedocs-hosted.com links with qblox.com/quantify-os.org links !1122
-Allow generic subschedule in conditional playback !1094
+Change all readthedocs-hosted.com links with qblox.com/quantify-os.org links https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/1122
+
+Allow generic subschedule in conditional playback https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests/1094
 
 
 ## Quantify-core
