@@ -5,8 +5,8 @@
 
 ## Other
 
-  - everything works locally, but fails on pipeline. Need to manually rerun build image pipeline.
-  - diffcover - sometimes not present on the runner and some others.
+  - Pipeline issues still persist, because the build image is still not pulled sometimes. (Not a priority to fix it now, fix is to manually run the "Build image" jobs. Will look into it in detail when we have time.)
+  - diffcover job is fixed now. We still do not turn it on as a requirement for the pipeline to pass, because that'd be too strict.
 
 ## Highlights
 
