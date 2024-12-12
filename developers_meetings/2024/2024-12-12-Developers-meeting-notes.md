@@ -12,18 +12,12 @@
 
 ## Highlights
 
-New release ✨ quantify-scheduler 0.22.1 ✨
-
 ### Breaking changes 
 
 ## Quantify-scheduler
 
 ### Merged MRs (highlights)
 
-- (Re)load and write hardware configuration from and to file (!1119)
-- Update docstrings for device elements(!1124)
-- Allow (de)serialization of device elements (!1126)
-- Remove old deprecated code (!1111)
 
 ## Quantify-core
 
@@ -32,7 +26,7 @@ New release ✨ quantify-scheduler 0.22.1 ✨
 
 - https://gitlab.com/quantify-os/quantify-scheduler/-/merge_requests
 
-!1148: OrangeQS will check internally if it breaks anything. There is no big rush or urgency. As far as Qblox knows this is non-breaking, but better to check. Serialization will have different keys in the json, but we make sure that it will be backward compatible. Common problem is that we don't know what is user interface and which parts of the source code is used by users. 
+quantify-scheduler!1148: OrangeQS will check internally if it breaks anything. There is no big rush or urgency. As far as Qblox knows this is non-breaking, but better to check. Serialization will have different keys in the json, but we make sure that it will be backward compatible. Common problem is that we don't know what is user interface and which parts of the source code is used by users. 
 
 difference groups might have different opinions whether to call these thigns qubits or device elements (e.g. transmon folks vs spin folks). 
 
@@ -40,18 +34,18 @@ Daniel: `Measure` is usually defined on qubits, but that can be discussed.
 
 (side discussion: spin qubit community prefers pulse languages. i.e. don't use qiskit that much)
 
-!1153: new release. just a compatibility with new qblox-instruments. probably tomorrow
+quantify-scheduler!1153: new release. just a compatibility with new qblox-instruments. probably tomorrow
 
 upcoming qblox-instruments new NCO. probably between chirstmas and new years. Quantify release maybe later, no breaking changes, but we would like to remove checks related to 8 ns wait time after certain NCO operations. Also we will allow **all** operations to live on a 1 ns timegrid. 
 
-!1079: waiting for a release on pypi. after that we include a small references to quantify-zhinst package.
+quantify-scheduler!1079: waiting for a release on pypi. after that we include a small references to quantify-zhinst package.
 
 
 - https://gitlab.com/quantify-os/quantify-core/-/merge_requests
 
-core!527 is working, but no documentation yet. We can start with first reviews of the code.
+quantify-core!527 is working, but no documentation yet. We can start with first reviews of the code.
 
-core!544 fixes one bug, but doesn't work 100%. acq. redesign will fix this and can replace it entirely. Robert to put it back into qblox software engineering sprint.
+quantify-core!544 fixes one bug, but doesn't work 100%. acq. redesign will fix this and can replace it entirely. Robert to put it back into qblox software engineering sprint.
 
 
 ## Requested discussions / Any other business
