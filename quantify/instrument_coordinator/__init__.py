@@ -7,10 +7,9 @@
       - Target
     * - :class:`.InstrumentCoordinator`
       - :class:`!quantify.instrument_coordinator.InstrumentCoordinator`
-    * - :class:`.ZIInstrumentCoordinator`
-      - :class:`!quantify.instrument_coordinator.ZIInstrumentCoordinator`
+
 """
 
-from .instrument_coordinator import InstrumentCoordinator, ZIInstrumentCoordinator
+from .instrument_coordinator import InstrumentCoordinator
 
-__all__ = ["InstrumentCoordinator", "ZIInstrumentCoordinator"]
+__all__ = ["InstrumentCoordinator"]

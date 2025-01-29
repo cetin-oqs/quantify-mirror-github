@@ -23,10 +23,6 @@
       - :obj:`!quantify.structure`
     * - :class:`.ScheduleGettable`
       - :class:`!quantify.ScheduleGettable`
-    * - :class:`.BasicElectronicNVElement`
-      - :class:`!quantify.BasicElectronicNVElement`
-    * - :class:`.BasicSpinElement`
-      - :class:`!quantify.BasicSpinElement`
     * - :class:`.BasicTransmonElement`
       - :class:`!quantify.BasicTransmonElement`
     * - :class:`.CompositeSquareEdge`
@@ -76,8 +72,6 @@ __all__ = [
     "DigitalClockResource",
     "structure",
     "ScheduleGettable",
-    "BasicElectronicNVElement",
-    "BasicSpinElement",
     "BasicTransmonElement",
     "CompositeSquareEdge",
     "InstrumentCoordinator",
