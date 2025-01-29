@@ -37,14 +37,12 @@ dependencies = [
     "appnope",
     "columnar",
     "dataclasses-json",
-    "deepdiff", # Used in experiment_helpers.compare_snapshots
     "dill",  # Tests fail without dill installed, likely for a good reason
     "fastjsonschema",
     "filelock",
     "h5netcdf",
     "jinja2>=3.1.2", # pandas requires version 3.1.2 or newer
     "jsonschema",
-    "lmfit >=1.0.3", # Bugfix for lmfit (https://github.com/lmfit/lmfit-py/pull/758)
     "matplotlib !=3.5.0",
     "methodtools",  # used in base_analysis for self-bound lru_cache
     "networkx",
@@ -55,7 +53,6 @@ dependencies = [
     "pydantic>=2.0",
     "pyqt5 >5.15.2",  # 5.15.2 has known bug, #170, https://bugreports.qt.io/browse/PYSIDE-1473
     "pyqtgraph",
-    "qblox-instruments>=0.14.0,<0.15.0", # Prevent upgrade upon minor release while allowing for installing patch releases
     "qcodes >=0.37.0", # 0.37.0 replaces deprecated pyqtgraph functionality
     "qcodes-loop",
     "rich[jupyter]",
@@ -67,19 +64,6 @@ dependencies = [
     "xxhash",
 ]
 
-[project.optional-dependencies]
-test = [
-    "quantify-core[test]",
-    "quantify-scheduler[test]",
-]
-docs = [
-    "quantify-core[docs]",
-    "quantify-scheduler[docs]",
-]
-dev = [
-    "quantify-core[dev]",
-    "quantify-scheduler[dev]",
-]
 
 [project.urls]
 "Website" = "https://quantify-os.org"
