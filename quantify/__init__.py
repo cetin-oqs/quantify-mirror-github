@@ -1,3 +1,7 @@
+# setting up miniver
+from ._version import __version__
+del _version
+
 """
 .. list-table::
     :header-rows: 1
@@ -21,8 +25,6 @@
       - :class:`!quantify.Operation`
     * - :obj:`.structure`
       - :obj:`!quantify.structure`
-    * - :class:`.ScheduleGettable`
-      - :class:`!quantify.ScheduleGettable`
     * - :class:`.BasicTransmonElement`
       - :class:`!quantify.BasicTransmonElement`
     * - :class:`.CompositeSquareEdge`
@@ -41,14 +43,10 @@ from . import structure
 from ._version import __version__
 from .backends import SerialCompiler
 from .device_under_test import (
-    BasicElectronicNVElement,
-    BasicSpinElement,
     BasicTransmonElement,
-    CompositeSquareEdge,
     QuantumDevice,
 )
-from .gettables import ScheduleGettable
-from .helpers.mock_instruments import MockLocalOscillator
+
 from .instrument_coordinator import InstrumentCoordinator
 from .instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
@@ -71,11 +69,8 @@ __all__ = [
     "BasebandClockResource",
     "DigitalClockResource",
     "structure",
-    "ScheduleGettable",
     "BasicTransmonElement",
-    "CompositeSquareEdge",
     "InstrumentCoordinator",
     "GenericInstrumentCoordinatorComponent",
     "SerialCompiler",
-    "MockLocalOscillator",
 ]
