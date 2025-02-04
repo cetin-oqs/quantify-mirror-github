@@ -10,7 +10,6 @@ from typing import Any
 
 import numpy as np
 
-from quantify.utilities import deprecated
 from quantify.enums import BinMode, TimeRef, TimeSource
 from quantify.operations.operation import Operation
 from quantify.resources import DigitalClockResource
@@ -30,13 +29,6 @@ class Acquisition(Operation):
     :func:`~.quantify.schedules._visualization.pulse_diagram.plot_acquisition_operations`
     to highlight acquisition pulses in the pulse diagrams.
     """
-
-
-@deprecated("1.0", Acquisition)
-class AcquisitionOperation(Acquisition):
-    """Deprecated alias."""
-
-    pass
 
 
 class Trace(Acquisition):
@@ -551,9 +543,9 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
             t0=t0,
         )
         self.data["name"] = self.__class__.__name__
-        self.data["acquisition_info"][0][
-            "protocol"
-        ] = "NumericalSeparatedWeightedIntegration"
+        self.data["acquisition_info"][0]["protocol"] = (
+            "NumericalSeparatedWeightedIntegration"
+        )
         self._update()
 
     def __str__(self) -> str:

@@ -4,6 +4,7 @@
 Module containing schedules for common time domain experiments such as a Rabi and
 T1 measurement.
 """
+
 from __future__ import annotations
 
 from typing import Literal
@@ -14,11 +15,12 @@ from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import X90, Measure, Reset, Rxy, X, Y
-from quantify.operations.pulse_library import (
-    DRAGPulse,
-    IdlePulse,
-    SquarePulse,
-)
+
+# from quantify.operations.pulse_library import (
+#     DRAGPulse,
+#     IdlePulse,
+#     SquarePulse,
+# )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
@@ -490,15 +492,12 @@ def readout_calibration_sched(
             schedule.add(Rxy(qubit=qubit, theta=180, phi=0))
         elif prep_state == 2:
             raise NotImplementedError(
-                "Preparing the qubit in the second excited (2) "
-                "state is not supported yet."
+                "Preparing the qubit in the second excited (2) state is not supported yet."
             )
         else:
             raise ValueError(f"Prepared state ({prep_state}) must be either 0, 1 or 2.")
         schedule.add(
-            Measure(
-                qubit, acq_index=i, bin_mode=BinMode.APPEND, acq_protocol=acq_protocol
-            ),
+            Measure(qubit, acq_index=i, bin_mode=BinMode.APPEND, acq_protocol=acq_protocol),
             label=f"Measurement {i}",
         )
     return schedule

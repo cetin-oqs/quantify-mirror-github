@@ -6,20 +6,10 @@ A module containing factory functions for pulses on the quantum-device layer.
 These factories are used to take a parametrized representation of on a operation
 and use that to create an instance of the operation itself.
 """
+
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from quantify.utilities import deprecated
-from quantify.backends.qblox.operations import (
-    pulse_factories as qblox_pulse_factories,
-)
 from quantify.operations import pulse_library
-
-if TYPE_CHECKING:
-    from quantify.backends.qblox.operations.stitched_pulse import (
-        StitchedPulse,
-    )
 
 
 def rxy_drag_pulse(
@@ -334,18 +324,3 @@ def nv_spec_pulse_mw(
         clock=clock,
         port=port,
     )
-
-
-@deprecated("0.20.0", qblox_pulse_factories.long_square_pulse)
-def long_square_pulse() -> StitchedPulse:
-    """Deprecated long_square_pulse."""
-
-
-@deprecated("0.20.0", qblox_pulse_factories.staircase_pulse)
-def staircase_pulse() -> StitchedPulse:
-    """Deprecated staircase_pulse."""
-
-
-@deprecated("0.20.0", qblox_pulse_factories.long_ramp_pulse)
-def long_ramp_pulse() -> StitchedPulse:
-    """Deprecated long_ramp_pulse."""

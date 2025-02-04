@@ -1,3 +1,3 @@
-from .deprecation import deprecated
+"""docstring for __init__."""
 
-__all__ = ["deprecated"]
+pass

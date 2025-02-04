@@ -1,22 +1,24 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing schedules for common spectroscopy experiments."""
+
 from __future__ import annotations
 
-import numpy as np
+from typing import TYPE_CHECKING
 
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
-from quantify.operations.gate_library import Measure, Reset
-from quantify.operations.nv_native_library import ChargeReset, CRCount
-from quantify.operations.pulse_library import (
-    IdlePulse,
-    SetClockFrequency,
-    SquarePulse,
-)
-from quantify.operations.shared_native_library import SpectroscopyOperation
+
+# from quantify.operations.pulse_library import (
+#     IdlePulse,
+#     SetClockFrequency,
+#     SquarePulse,
+# )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 def heterodyne_spec_sched(
@@ -505,89 +507,5 @@ def two_tone_spec_sched_nco(
             rel_time=ro_acquisition_delay,
             label=f"acquisition {acq_idx}",
         )
-
-    return sched
-
-
-def nv_dark_esr_sched(
-    qubit: str,
-    repetitions: int = 1,
-) -> Schedule:
-    """
-    Generates a schedule for a dark ESR experiment on an NV-center.
-
-    The spectroscopy frequency is taken from the device element. Please use the clock
-    specified in the `spectroscopy_operation` entry of the device config.
-
-    This schedule can currently not be compiled with the Zurich Instruments backend.
-
-    Parameters
-    ----------
-    qubit
-        Name of the `DeviceElement` representing the NV-center.
-    repetitions
-        Number of schedule repetitions.
-
-    Returns
-    -------
-    :
-        Schedule with a single frequency
-    """
-    sched = Schedule("Dark ESR Schedule", repetitions=repetitions)
-
-    sched.add(ChargeReset(qubit), label="Charge reset")
-    sched.add(CRCount(qubit, acq_index=0), label="CRCount pre")
-    sched.add(Reset(qubit), label="Reset")
-    sched.add(SpectroscopyOperation(qubit), label="Spectroscopy")
-    sched.add(Measure(qubit, acq_index=1), label="Measure")
-    sched.add(CRCount(qubit, acq_index=2), label="CRCount post")
-    return sched
-
-
-def nv_dark_esr_sched_nco(
-    qubit: str,
-    spec_clock: str,
-    spec_frequencies: np.ndarray,
-    repetitions: int = 1,
-) -> Schedule:
-    """
-    Generates a schedule for a dark ESR experiment on an NV-center, in which
-    the NCO frequency is swept.
-
-    .. note::
-        This schedule currently cannot be compiled with the Zurich Instruments backend.
-
-    Parameters
-    ----------
-    qubit
-        Name of the `DeviceElement` representing the NV-center.
-    spec_clock
-        Reference clock of the spectroscopy operation.
-    spec_frequencies
-        Sample frequencies for the spectroscopy pulse in Hertz.
-    repetitions
-        Number of schedule repetitions.
-
-    Returns
-    -------
-    :
-        Schedule with NCO frequency sweeping for spectroscopy operation.
-    """
-    sched = Schedule("Dark ESR Schedule (NCO sweep)", repetitions=repetitions)
-
-    sched.add(ChargeReset(qubit), label="Charge reset pre 0")
-    sched.add(CRCount(qubit, acq_index=0), label="CRCount pre 0")
-
-    for idx, spec_freq in enumerate(spec_frequencies):
-        sched.add(
-            SetClockFrequency(clock=spec_clock, clock_freq_new=spec_freq),
-            label=f"set_freq ({spec_clock} {spec_freq:e} Hz)",
-        )
-        sched.add(Reset(qubit), label=f"Reset {idx}")
-        sched.add(
-            SpectroscopyOperation(qubit), label=f"Spectroscopy ({spec_freq:e} Hz)"
-        )
-        sched.add(Measure(qubit, acq_index=idx * 2 + 1), label=f"Measure {idx}")
-        sched.add(CRCount(qubit, acq_index=idx * 2 + 2), label=f"CRCount post {idx}")
 
     return sched

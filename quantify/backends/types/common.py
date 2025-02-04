@@ -25,8 +25,6 @@ from pydantic import (
     model_validator,
 )
 
-from quantify.backends.qblox import constants
-from quantify.enums import TriggerCondition
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.structure.model import (
     DataStructure,
@@ -306,7 +304,10 @@ class LocalOscillatorDescription(DataStructure):
     @field_validator("generic_icc_name")
     @classmethod
     def _only_default_generic_icc_name(cls, generic_icc_name) -> str | None:
-        if generic_icc_name is not None and generic_icc_name != constants.GENERIC_IC_COMPONENT_NAME:
+        if (
+            generic_icc_name is not None
+            and generic_icc_name != constants.GENERIC_IC_COMPONENT_NAME
+        ):
             raise NotImplementedError(
                 f"Specified name '{generic_icc_name}' as a generic instrument "
                 f"coordinator component, but the Qblox backend currently only "

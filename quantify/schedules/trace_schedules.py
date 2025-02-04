@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Contains various examples of trace schedules."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -17,11 +18,12 @@ from quantify.operations.acquisition_library import (
 )
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import Measure
-from quantify.operations.pulse_library import (
-    IdlePulse,
-    SquarePulse,
-    VoltageOffset,
-)
+
+# from quantify.operations.pulse_library import (
+#     IdlePulse,
+#     SquarePulse,
+#     VoltageOffset,
+# )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
@@ -193,9 +195,7 @@ def two_tone_trace_schedule(
         The Two-tone Trace acquisition Schedule.
     """
     schedule = Schedule("Two-tone Trace acquisition", repetitions)
-    schedule.add_resource(
-        ClockResource(name=qubit_pulse_clock, freq=qubit_pulse_frequency)
-    )
+    schedule.add_resource(ClockResource(name=qubit_pulse_clock, freq=qubit_pulse_frequency))
     schedule.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
     schedule.add(

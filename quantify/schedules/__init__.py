@@ -11,11 +11,11 @@ Module containing a standard library of schedules for common experiments as well
     serve as examples when creating schedules for custom experiments.
 
 """
+
 from .schedule import CompiledSchedule, Schedulable, Schedule
 from .spectroscopy_schedules import (
     heterodyne_spec_sched,
     heterodyne_spec_sched_nco,
-    nv_dark_esr_sched,
     two_tone_spec_sched,
     two_tone_spec_sched_nco,
 )
