@@ -11,5 +11,4 @@
 
 from .base import InstrumentCoordinatorComponentBase
 
-Commented out because it messes up Sphinx and sphinx extensions
 __all__ = ["InstrumentCoordinatorComponentBase"]
