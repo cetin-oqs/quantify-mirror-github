@@ -1,14 +1,15 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Standard gateset for use with the quantify."""
+
 from __future__ import annotations
 
 from typing import Hashable, Literal
 
 import numpy as np
 
-from ..enums import BinMode
-from .operation import Operation
+from quantify.enums import BinMode
+from quantify.operations.operation import Operation
 
 
 class Rxy(Operation):
@@ -60,9 +61,7 @@ class Rxy(Operation):
         phi = round(phi % 360, 8)
 
         tex = r"$R_{xy}^{" + f"{theta:.0f}, {phi:.0f}" + r"}$"
-        plot_func = (
-            "quantify.schedules._visualization.circuit_diagram.gate_box"
-        )
+        plot_func = "quantify.schedules._visualization.circuit_diagram.gate_box"
         theta_r = np.deg2rad(theta)
         phi_r = np.deg2rad(phi)
 
@@ -288,9 +287,7 @@ class Rz(Operation):
         theta = _modulo_360_with_mapping(theta)
 
         tex = r"$R_{z}^{" + f"{theta:.0f}" + r"}$"
-        plot_func = (
-            "quantify.schedules._visualization.circuit_diagram.gate_box"
-        )
+        plot_func = "quantify.schedules._visualization.circuit_diagram.gate_box"
         theta_r = np.deg2rad(theta)
 
         # not all operations have a valid unitary description
@@ -412,9 +409,7 @@ class H(Operation):
 
     def __init__(self, *qubits: str, **device_overrides):
         tex = r"$H$"
-        plot_func = (
-            "quantify.schedules._visualization.circuit_diagram.gate_box"
-        )
+        plot_func = "quantify.schedules._visualization.circuit_diagram.gate_box"
 
         unitary = -1j / np.sqrt(2) * np.array([[1, 1], [1, -1]], dtype=complex)
         super().__init__(f"H, '{qubits}')")
@@ -430,7 +425,7 @@ class H(Operation):
 
     def __str__(self) -> str:
         qubits = map(lambda x: f"'{x}'", self.data["gate_info"]["qubits"])
-        return f'{self.__class__.__name__}({",".join(qubits)})'
+        return f"{self.__class__.__name__}({','.join(qubits)})"
 
 
 class CNOT(Operation):
@@ -602,7 +597,7 @@ class Reset(Operation):
 
     def __str__(self) -> str:
         qubits = map(lambda x: f"'{x}'", self.data["gate_info"]["qubits"])
-        return f'{self.__class__.__name__}({",".join(qubits)})'
+        return f"{self.__class__.__name__}({','.join(qubits)})"
 
 
 class Measure(Operation):
@@ -720,7 +715,7 @@ class Measure(Operation):
         bin_mode = gate_info["bin_mode"]
         feedback_trigger_label = gate_info["feedback_trigger_label"]
         return (
-            f'{self.__class__.__name__}({",".join(qubits)}, '
+            f"{self.__class__.__name__}({','.join(qubits)}, "
             f"acq_channel={acq_channel}, "
             f"acq_index={acq_index}, "
             f'acq_protocol="{acq_protocol}", '

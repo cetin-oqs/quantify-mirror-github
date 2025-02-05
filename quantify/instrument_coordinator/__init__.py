@@ -14,6 +14,6 @@ Standard library of instrument coordinators.
 
 """
 
-from .instrument_coordinator import InstrumentCoordinator
+from quantify.instrument_coordinator import InstrumentCoordinator
 
 __all__ = ["InstrumentCoordinator"]

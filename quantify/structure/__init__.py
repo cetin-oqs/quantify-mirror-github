@@ -8,7 +8,7 @@ In this module we provide :class:`pre-configured Pydantic model <.DataStructure>
 that we frequently use in ``quantify-scheduler``, like functions and arrays.
 """
 
-from .model import DataStructure
-from .types import Graph, NDArray
+from quantify.structure.model import DataStructure
+from quantify.structure.types import Graph, NDArray
 
 __all__ = ["DataStructure", "Graph", "NDArray"]

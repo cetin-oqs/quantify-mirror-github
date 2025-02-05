@@ -13,7 +13,7 @@ This module contains the following class:
 
 """
 
-from .acquisition_library import (
+from quantify.operations.acquisition_library import (
     Acquisition,
     NumericalSeparatedWeightedIntegration,
     NumericalWeightedIntegration,
@@ -25,15 +25,29 @@ from .acquisition_library import (
     TriggerCount,
     WeightedIntegratedSeparated,
 )
-from .gate_library import CNOT, CZ, X90, Y90, Z90, H, Measure, Reset, Rxy, Rz, X, Y, Z
-from .operation import Operation
-from .pulse_factories import (
+from quantify.operations.gate_library import (
+    CNOT,
+    CZ,
+    X90,
+    Y90,
+    Z90,
+    H,
+    Measure,
+    Reset,
+    Rxy,
+    Rz,
+    X,
+    Y,
+    Z,
+)
+from quantify.operations.operation import Operation
+from quantify.operations.pulse_factories import (
     phase_shift,
     rxy_drag_pulse,
     rxy_gauss_pulse,
     rxy_hermite_pulse,
 )
-from .pulse_library import (
+from quantify.operations.pulse_library import (
     ChirpPulse,
     DRAGPulse,
     GaussPulse,

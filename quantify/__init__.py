@@ -39,25 +39,25 @@ Data acquisition framework focused on Quantum Computing and solid-state physics 
       - :class:`!quantify.MockLocalOscillator`
 """
 
-from . import structure
-from ._version import __version__
-from .backends import SerialCompiler
-from .device_under_test import (
+from quantify.quantify import structure
+from quantify._version import __version__
+from quantify.backends import SerialCompiler
+from quantify.device_under_test import (
     BasicTransmonElement,
     QuantumDevice,
 )
-from .instrument_coordinator import InstrumentCoordinator
-from .instrument_coordinator.components.generic import (
+from quantify.instrument_coordinator import InstrumentCoordinator
+from quantify.instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
 )
-from .operations import Operation
-from .resources import (
+from quantify.operations import Operation
+from quantify.resources import (
     BasebandClockResource,
     ClockResource,
     DigitalClockResource,
     Resource,
 )
-from .schedules import Schedule
+from quantify.schedules import Schedule
 
 __all__ = [
     "structure",

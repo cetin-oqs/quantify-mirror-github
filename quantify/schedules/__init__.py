@@ -14,14 +14,14 @@ The module contains the classes:
     serve as examples when creating schedules for custom experiments.
 """
 
-from .schedule import CompiledSchedule, Schedulable, Schedule
-from .spectroscopy_schedules import (
+from quantify.schedules.schedule import CompiledSchedule, Schedulable, Schedule
+from quantify.schedules.spectroscopy_schedules import (
     heterodyne_spec_sched,
     heterodyne_spec_sched_nco,
     two_tone_spec_sched,
     two_tone_spec_sched_nco,
 )
-from .timedomain_schedules import (
+from quantify.schedules.timedomain_schedules import (
     allxy_sched,
     echo_sched,
     rabi_pulse_sched,
@@ -30,7 +30,7 @@ from .timedomain_schedules import (
     readout_calibration_sched,
     t1_sched,
 )
-from .trace_schedules import (
+from quantify.schedules.trace_schedules import (
     trace_schedule,
     trace_schedule_circuit_layer,
     two_tone_trace_schedule,

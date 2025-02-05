@@ -7,5 +7,7 @@ The elements and their components are intended to generate valid
 :ref:`quantum-device layer description<sec-user-guide-quantum-device>`.
 """
 
-from .quantum_device import QuantumDevice
-from .transmon_element import BasicTransmonElement
+from quantify.device_under_test.quantum_device import QuantumDevice
+from quantify.device_under_test.transmon_element import BasicTransmonElement
+
+__all__ = ["QuantumDevice", "BasicTransmonElement"]
