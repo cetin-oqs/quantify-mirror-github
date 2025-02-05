@@ -11,6 +11,7 @@ import numpy as np
 if TYPE_CHECKING:
     from quantify.device_under_test.device_element import DeviceElement
 
+import quantify.operations.pulse_library as pl
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import (
     SSBIntegrationComplex,
@@ -18,12 +19,6 @@ from quantify.operations.acquisition_library import (
 )
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import Measure
-
-from quantify.operations.pulse_library import (
-    IdlePulse,
-    SquarePulse,
-    VoltageOffset,
-)
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
@@ -76,10 +71,10 @@ def trace_schedule(
     schedule = Schedule("Raw trace acquisition", repetitions)
     schedule.add_resource(ClockResource(name=clock, freq=frequency))
 
-    schedule.add(IdlePulse(duration=init_duration), label="Dead time")
+    schedule.add(pl.IdlePulse(duration=init_duration), label="Dead time")
 
     pulse = schedule.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=pulse_duration,
             amp=pulse_amp,
             port=port,
@@ -199,12 +194,12 @@ def two_tone_trace_schedule(
     schedule.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
     schedule.add(
-        IdlePulse(duration=init_duration),
+        pl.IdlePulse(duration=init_duration),
         label="Reset",
     )
 
     schedule.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=qubit_pulse_duration,
             amp=qubit_pulse_amp,
             port=qubit_pulse_port,
@@ -214,7 +209,7 @@ def two_tone_trace_schedule(
     )
 
     ro_pulse = schedule.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=ro_pulse_duration,
             amp=ro_pulse_amp,
             port=ro_pulse_port,
@@ -302,7 +297,7 @@ def long_time_trace(
     schedule = Schedule("Long time trace acquisition", repetitions)
     schedule.add_resource(ClockResource(name=clock, freq=frequency))
 
-    pulse_op = VoltageOffset(
+    pulse_op = pl.VoltageOffset(
         offset_path_I=np.real(pulse_amp),
         offset_path_Q=np.imag(pulse_amp),
         port=port,
@@ -329,7 +324,7 @@ def long_time_trace(
         ref_pt="start",
     )
 
-    pulse_op_off = VoltageOffset(
+    pulse_op_off = pl.VoltageOffset(
         offset_path_I=0,
         offset_path_Q=0,
         port=port,
@@ -340,7 +335,7 @@ def long_time_trace(
     # Same think Idle pulse has to be added for loops
     # This has to be removed in a next version.
     schedule.add(pulse_op_off, rel_time=4e-9)
-    schedule.add(IdlePulse(duration=4e-9))
+    schedule.add(pl.IdlePulse(duration=4e-9))
 
     return schedule
 

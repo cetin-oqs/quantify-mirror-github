@@ -46,10 +46,10 @@ from quantify.device_under_test import (
     BasicTransmonElement,
     QuantumDevice,
 )
-from quantify.instrument_coordinator import InstrumentCoordinator
 from quantify.instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
 )
+from quantify.instrument_coordinator.instrument_coordinator import InstrumentCoordinator
 from quantify.operations import Operation
 from quantify.resources import (
     BasebandClockResource,
