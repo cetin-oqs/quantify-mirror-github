@@ -1,7 +1,8 @@
-# setting up miniver
-from ._version import __version__
-
+# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Licensed according to the LICENCE file on the main branch
 """
+Data acquisition framework focused on Quantum Computing and solid-state physics experiments.
+
 .. list-table::
     :header-rows: 1
     :widths: auto
@@ -45,7 +46,6 @@ from .device_under_test import (
     BasicTransmonElement,
     QuantumDevice,
 )
-
 from .instrument_coordinator import InstrumentCoordinator
 from .instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
@@ -60,16 +60,17 @@ from .resources import (
 from .schedules import Schedule
 
 __all__ = [
-    "QuantumDevice",
-    "Schedule",
-    "Resource",
-    "Operation",
-    "ClockResource",
-    "BasebandClockResource",
-    "DigitalClockResource",
     "structure",
+    "__version__",
+    "SerialCompiler",
     "BasicTransmonElement",
+    "QuantumDevice",
     "InstrumentCoordinator",
     "GenericInstrumentCoordinatorComponent",
-    "SerialCompiler",
+    "Operation",
+    "BasebandClockResource",
+    "ClockResource",
+    "DigitalClockResource",
+    "Resource",
+    "Schedule",
 ]

@@ -1,9 +1,10 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """
-Module containing the standard library of commonly used operations as well as the
-:class:`.Operation` class.
+Standard library of commonly used operations.
 
+This module contains the following class:
+    - :class:`.Operation`.
 
 .. tip::
 
@@ -11,6 +12,7 @@ Module containing the standard library of commonly used operations as well as th
     look at e.g., the pulse library for examples on how to implement custom pulses.
 
 """
+
 from .acquisition_library import (
     Acquisition,
     NumericalSeparatedWeightedIntegration,
@@ -23,9 +25,7 @@ from .acquisition_library import (
     TriggerCount,
     WeightedIntegratedSeparated,
 )
-
 from .gate_library import CNOT, CZ, X90, Y90, Z90, H, Measure, Reset, Rxy, Rz, X, Y, Z
-
 from .operation import Operation
 from .pulse_factories import (
     phase_shift,
@@ -56,6 +56,16 @@ from .pulse_library import (
 )
 
 __all__ = [
+    "Acquisition",
+    "NumericalSeparatedWeightedIntegration",
+    "NumericalWeightedIntegration",
+    "SSBIntegrationComplex",
+    "ThresholdedAcquisition",
+    "Timetag",
+    "TimetagTrace",
+    "Trace",
+    "TriggerCount",
+    "WeightedIntegratedSeparated",
     "CNOT",
     "CZ",
     "X90",
@@ -69,10 +79,7 @@ __all__ = [
     "X",
     "Y",
     "Z",
-    "ChargeReset",
-    "CRCount",
-    "composite_square_pulse",
-    "nv_spec_pulse_mw",
+    "Operation",
     "phase_shift",
     "rxy_drag_pulse",
     "rxy_gauss_pulse",
@@ -96,19 +103,4 @@ __all__ = [
     "Timestamp",
     "VoltageOffset",
     "WindowOperation",
-    "Operation",
-    "ConditionalOperation",
-    "ControlFlowSpec",
-    "ControlFlowOperation",
-    "LoopOperation",
-    "Acquisition",
-    "Trace",
-    "WeightedIntegratedSeparated",
-    "SSBIntegrationComplex",
-    "ThresholdedAcquisition",
-    "NumericalSeparatedWeightedIntegration",
-    "NumericalWeightedIntegration",
-    "TriggerCount",
-    "TimetagTrace",
-    "Timetag",
 ]
