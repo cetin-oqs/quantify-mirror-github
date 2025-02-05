@@ -39,7 +39,7 @@ Data acquisition framework focused on Quantum Computing and solid-state physics 
       - :class:`!quantify.MockLocalOscillator`
 """
 
-from quantify.quantify import structure
+from quantify import structure
 from quantify._version import __version__
 from quantify.backends import SerialCompiler
 from quantify.device_under_test import (
