@@ -1,16 +1,19 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Module containing the pyqtgraph based plotting monitor."""
+
 import time
 import warnings
-
+import tempfile
+from pathlib import Path
 import pyqtgraph.multiprocess as pgmp
 from qcodes import Instrument, Parameter
 from qcodes import validators as vals
 from qcodes.utils.helpers import strip_attrs
 
-from quantify_core.data.handling import get_datadir
-from quantify_core.measurement.control import _DATASET_LOCKS_DIR
+from quantify.data.handling import get_datadir
+
+_DATASET_LOCKS_DIR = Path(tempfile.gettempdir())
 
 
 # pylint: disable=invalid-name
@@ -39,11 +42,11 @@ class PlotMonitor_pyqt(Instrument):
         # We setup a remote process which creates a queue to which
         # "commands" will be sent
         self.proc = pgmp.QtProcess(processRequests=False)
-        # quantify_core module(s) in the remote process
+        # quantify module(s) in the remote process
         timeout = 60
-        self._remote_quantify = self.proc._import("quantify_core", timeout=timeout)
+        self._remote_quantify = self.proc._import("quantify", timeout=timeout)
         self._remote_ppr = self.proc._import(
-            "quantify_core.visualization.pyqt_plotmon_remote", timeout=timeout
+            "quantify.visualization.pyqt_plotmon_remote", timeout=timeout
         )
         # the interface to the remote object
         self._remote_plotmon = self._remote_ppr.RemotePlotmon(

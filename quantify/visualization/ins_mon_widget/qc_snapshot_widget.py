@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Module containing the pyqtgraph based plotting monitor."""
+
 import json
 from enum import Enum
 import pprint
@@ -10,9 +11,8 @@ from collections import OrderedDict
 from pyqtgraph.Qt import QtCore, QtWidgets
 from qcodes.utils.helpers import NumpyJSONEncoder
 
-from quantify_core.utilities import deprecated
-from quantify_core.visualization import _appnope
-from quantify_core.visualization.SI_utilities import SI_val_to_msg_str
+from quantify.visualization import _appnope
+from quantify.visualization.SI_utilities import SI_val_to_msg_str
 
 
 class QcSnapshotWidget(QtWidgets.QTreeWidget):
@@ -43,7 +43,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
     def setData(self, data):
         """
-        data should be a snapshot dict: See :class: `~quantify_core.data.handling.snapshot`
+        data should be a snapshot dict: See :class: `~quantify.data.handling.snapshot`
         """
         self.buildTreeSnapshot(snapshot=data)
         self.resizeColumnToContents(0)
@@ -200,10 +200,6 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
         return in_string
 
-    @deprecated(
-        "0.10.0",
-        "The function _get_entries_json provides similar functionality.",
-    )
     def getNodes(self):
         return pprint.pformat(self.nodes)
 

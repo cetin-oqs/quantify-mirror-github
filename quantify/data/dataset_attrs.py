@@ -4,6 +4,7 @@
 Utilities for handling the attributes of :class:`xarray.Dataset` and
 :class:`xarray.DataArray` (python objects) handling.
 """
+
 # pylint: disable=too-many-instance-attributes
 from __future__ import annotations
 
@@ -75,7 +76,7 @@ class QCoordAttrs(DataClassJsonMixin):
     """Indicates if the values are uniformly spaced."""
 
     is_dataset_ref: bool = False
-    """Flags if it is an array of :class:`quantify_core.data.types.TUID` s of other
+    """Flags if it is an array of :class:`quantify.data.types.TUID` s of other
     dataset."""
 
     json_serialize_exclude: List[str] = field(default_factory=list)
@@ -120,12 +121,12 @@ class QVarAttrs(DataClassJsonMixin):
     'unstacked') corresponding to a grid.
 
     If ``True`` than it is possible to use
-    :func:`quantify_core.data.handling.to_gridded_dataset()` to convert the variables to
+    :func:`quantify.data.handling.to_gridded_dataset()` to convert the variables to
     a 'stacked' version.
     """
 
     is_dataset_ref: bool = False
-    """Flags if it is an array of :class:`quantify_core.data.types.TUID` s of other
+    """Flags if it is an array of :class:`quantify.data.types.TUID` s of other
     dataset. See also :ref:`sec-nested-mc-example`."""
 
     has_repetitions: bool = False
@@ -152,7 +153,7 @@ class QDatasetAttrs(DataClassJsonMixin):
 
     tuid: Union[str, None] = None
     """The time-based unique identifier of the dataset.
-    See :class:`quantify_core.data.types.TUID`."""
+    See :class:`quantify.data.types.TUID`."""
 
     dataset_name: str = ""
     """The dataset name, usually same as the the experiment name included in the name of

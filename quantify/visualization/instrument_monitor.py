@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Module containing the pyqtgraph based plotting monitor."""
+
 import time
 import warnings
 from threading import Event, Lock, Thread
@@ -12,9 +13,9 @@ from qcodes import Instrument, ManualParameter, Parameter
 from qcodes.utils import validators as vals
 from qcodes.utils.helpers import strip_attrs
 
-from quantify_core.data.handling import snapshot
-from quantify_core.utilities.general import traverse_dict
-from quantify_core.visualization.ins_mon_widget import qc_snapshot_widget
+from quantify.data.handling import snapshot
+from quantify.utilities.general import traverse_dict
+from quantify.visualization.ins_mon_widget import qc_snapshot_widget
 
 
 class InstrumentMonitor(Instrument):
@@ -49,9 +50,7 @@ class InstrumentMonitor(Instrument):
         super().__init__(name=name)
 
         self._update_lock = Lock()
-        self._update_thread = RepeatTimer(
-            interval=update_interval, function=self._update
-        )
+        self._update_thread = RepeatTimer(interval=update_interval, function=self._update)
 
         self.update_interval = Parameter(
             get_cmd=self._get_update_interval,
@@ -128,15 +127,15 @@ class InstrumentMonitor(Instrument):
             processRequests=False
         )  # pyqtgraph multiprocessing
         self.__class__.rpg = self.proc._import("pyqtgraph", timeout=timeout)
-        qc_widget = "quantify_core.visualization.ins_mon_widget.qc_snapshot_widget"
+        qc_widget = "quantify.visualization.ins_mon_widget.qc_snapshot_widget"
         self.__class__.rwidget = self.proc._import(qc_widget, timeout=timeout)
 
     def create_widget(self, window_size: tuple = (1000, 600)):
         """
         Saves an instance of the
-        :class:`!quantify_core.visualization.ins_mon_widget.qc_snapshot_widget.QcSnapshotWidget`
+        :class:`!quantify.visualization.ins_mon_widget.qc_snapshot_widget.QcSnapshotWidget`
         class during startup. Creates the
-        :class:`~quantify_core.data.handling.snapshot` tree to display within the
+        :class:`~quantify.data.handling.snapshot` tree to display within the
         remote widget window.
 
         Parameters
@@ -223,10 +222,14 @@ class RepeatTimer(Thread):
 
     @property
     def interval(self):
-        with self._interval_lock:  # not completely sure if an instance attribute is atomic, so let's be sure
+        with (
+            self._interval_lock
+        ):  # not completely sure if an instance attribute is atomic, so let's be sure
             return self._interval
 
     @interval.setter
     def interval(self, value):
-        with self._interval_lock:  # not completely sure if an instance attribute is atomic, so let's be sure
+        with (
+            self._interval_lock
+        ):  # not completely sure if an instance attribute is atomic, so let's be sure
             self._interval = value

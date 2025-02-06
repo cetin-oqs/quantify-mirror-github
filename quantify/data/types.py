@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Module containing the core data concepts of quantify."""
+
 from __future__ import annotations
 
 import datetime
@@ -15,7 +16,7 @@ class TUID(str):
     A tuid is a string formatted as ``YYYYmmDD-HHMMSS-sss-******``.
     The tuid serves as a unique identifier for experiments in quantify.
 
-    .. seealso:: The. :mod:`~quantify_core.data.handling` module.
+    .. seealso:: The. :mod:`~quantify.data.handling` module.
     """
 
     __slots__ = ()  # avoid unnecessary overheads

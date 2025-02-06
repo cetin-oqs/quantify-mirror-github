@@ -8,14 +8,14 @@ well as utilities to help in plotting.
 
     * - Import alias
       - Maps to
-    * - :class:`!quantify_core.visualization.InstrumentMonitor`
+    * - :class:`!quantify.visualization.InstrumentMonitor`
       - :class:`.InstrumentMonitor`
-    * - :class:`!quantify_core.visualization.PlotMonitor_pyqt`
+    * - :class:`!quantify.visualization.PlotMonitor_pyqt`
       - :class:`.PlotMonitor_pyqt`
 """
 
-from .instrument_monitor import InstrumentMonitor
-from .pyqt_plotmon import PlotMonitor_pyqt
+from quantify.visualization.instrument_monitor import InstrumentMonitor
+from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
 
 # Commented out because it messes up Sphinx and sphinx extensions
 # __all__ = ["PlotMonitor_pyqt", "InstrumentMonitor"]

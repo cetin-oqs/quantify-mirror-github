@@ -5,6 +5,7 @@
 Naming convention: plotting functions that require Xarray object(s) as inputs are named
 ``plot_xr_...``.
 """
+
 from __future__ import annotations
 
 # pylint: disable=too-many-arguments, too-many-locals
@@ -22,7 +23,7 @@ from matplotlib.lines import Line2D
 from matplotlib.text import Text
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
-from quantify_core.visualization.SI_utilities import (
+from quantify.visualization.SI_utilities import (
     set_cbarlabel,
     set_xlabel,
     set_ylabel,
@@ -48,7 +49,7 @@ def plot_complex_points(
 
     .. admonition:: Example
 
-        from quantify_core.utilities.examples_support import plot_centroids
+        from quantify.utilities.examples_support import plot_centroids
 
         _ = plot_centroids([1 + 1j, -1.5 - 2j])
 
@@ -73,7 +74,7 @@ def plot_complex_points(
         _, ax = plt.subplots()
 
     if colors is None:
-        colors = [f"C{i%9}" for i in range(len(points))]
+        colors = [f"C{i % 9}" for i in range(len(points))]
 
     if labels is None:
         # expected usage: plot calibration points
@@ -274,9 +275,7 @@ def plot_xr_complex_on_plane(
     return ax.get_figure(), ax
 
 
-def set_suptitle_from_dataset(
-    fig: Figure, dataset: xr.Dataset, prefix: str = ""
-) -> None:
+def set_suptitle_from_dataset(fig: Figure, dataset: xr.Dataset, prefix: str = "") -> None:
     """
     Sets the suptitle of a matplotlib figure based on
 
@@ -417,8 +416,7 @@ def plot_fit(
         independent_var = model.independent_vars[0]
     else:
         raise ValueError(
-            "Fit can only be plotted if the model function"
-            " has one independent variable."
+            "Fit can only be plotted if the model function has one independent variable."
         )
 
     x_arr = fit_res.userkws[independent_var]
@@ -458,8 +456,7 @@ def plot_fit_complex_plane(
         independent_var = model.independent_vars[0]
     else:
         raise ValueError(
-            "Fit can only be plotted if the model function"
-            " has one independent variable."
+            "Fit can only be plotted if the model function has one independent variable."
         )
 
     x_arr = fit_res.userkws[independent_var]
@@ -579,9 +576,7 @@ def flex_colormesh_plot_vs_xy(
             vmax=vlim[1],
         )
     else:
-        colormap = ax.pcolormesh(
-            xgrid, ygrid, zvals, cmap=cmap, vmin=vlim[0], vmax=vlim[1]
-        )
+        colormap = ax.pcolormesh(xgrid, ygrid, zvals, cmap=cmap, vmin=vlim[0], vmax=vlim[1])
 
     return colormap
 
