@@ -2,7 +2,6 @@
 # Licensed according to the LICENCE file on the main branch
 # pylint: disable=too-many-lines
 """Utilities for handling data."""
-
 from __future__ import annotations
 
 import datetime
@@ -24,16 +23,16 @@ from qcodes.instrument import (
     InstrumentModule,
 )
 
-import quantify.data.dataset_adapters as da
-from quantify.data.types import TUID
-from quantify.utilities.general import delete_keys_from_dict, get_subclasses
+import quantify_core.data.dataset_adapters as da
+from quantify_core.data.types import TUID
+from quantify_core.utilities.general import delete_keys_from_dict, get_subclasses
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from qcodes.parameters import ParameterBase
 
-    from quantify.measurement.types import Gettable, Settable
+    from quantify_core.measurement.types import Gettable, Settable
 
 # this is a pointer to the module object instance itself.
 this = sys.modules[__name__]
@@ -104,7 +103,7 @@ def default_datadir(verbose: bool = True) -> Path:
 
 
 def gen_tuid(time_stamp: datetime.datetime | None = None) -> TUID:
-    """Generates a :class:`~quantify.data.types.TUID` based on current time.
+    """Generates a :class:`~quantify_core.data.types.TUID` based on current time.
 
     Parameters
     ----------
@@ -132,7 +131,7 @@ def get_datadir() -> str:
     """Returns the current data directory.
 
     The data directory can be changed using
-    :func:`~quantify.data.handling.set_datadir`.
+    :func:`~quantify_core.data.handling.set_datadir`.
 
     Returns
     -------
@@ -179,7 +178,7 @@ def locate_experiment_container(tuid: TUID, datadir: Path | str | None = None) -
     Parameters
     ----------
     tuid
-        A :class:`~quantify.data.types.TUID` string. It is also possible to specify
+        A :class:`~quantify_core.data.types.TUID` string. It is also possible to specify
         only the first part of a tuid.
     datadir
         Path of the data directory. If ``None``, uses :meth:`~get_datadir` to determine
@@ -231,7 +230,7 @@ def load_dataset(
     .. tip::
 
         This method also works when specifying only the first part of a
-        :class:`~quantify.data.types.TUID`.
+        :class:`~quantify_core.data.types.TUID`.
 
     .. note::
 
@@ -242,7 +241,7 @@ def load_dataset(
     Parameters
     ----------
     tuid
-        A :class:`~quantify.data.types.TUID` string. It is also possible to specify
+        A :class:`~quantify_core.data.types.TUID` string. It is also possible to specify
         only the first part of a tuid.
     datadir
         Path of the data directory. If ``None``, uses :meth:`~get_datadir` to determine
@@ -267,7 +266,7 @@ def load_dataset_from_path(path: Path | str) -> xr.Dataset:
     """Loads a :class:`~xarray.Dataset` with a specific engine preference.
 
     Before returning the dataset :meth:`AdapterH5NetCDF.recover()
-    <quantify.data.dataset_adapters.AdapterH5NetCDF.recover>` is applied.
+    <quantify_core.data.dataset_adapters.AdapterH5NetCDF.recover>` is applied.
 
     This function tries to load the dataset until success with the following engine
     preference:
@@ -405,7 +404,7 @@ def write_dataset(path: Path | str, dataset: xr.Dataset) -> None:
     """Writes a :class:`~xarray.Dataset` to a file with the `h5netcdf` engine.
 
     Before writing the
-    :meth:`~quantify.data.dataset_adapters.AdapterH5NetCDF.adapt`
+    :meth:`~quantify_core.data.dataset_adapters.AdapterH5NetCDF.adapt`
     is applied.
 
     To accommodate for complex-type numbers and arrays ``invalid_netcdf=True`` is used.
@@ -435,7 +434,7 @@ def load_snapshot(
     Parameters
     ----------
     tuid
-        A :class:`~quantify.data.types.TUID` string. It is also possible to specify
+        A :class:`~quantify_core.data.types.TUID` string. It is also possible to specify
         only the first part of a tuid.
     datadir
         Path of the data directory. If ``None``, uses :meth:`~get_datadir` to determine
@@ -470,7 +469,7 @@ def create_exp_folder(
     """Creates an empty folder to store an experiment container.
 
     If the folder already exists, simply returns the experiment folder corresponding to
-    the :class:`~quantify.data.types.TUID`.
+    the :class:`~quantify_core.data.types.TUID`.
 
     Parameters
     ----------
@@ -974,7 +973,9 @@ def to_gridded_dataset(
 
     if coords_names is None:
         # for compatibility with older datasets we use `variables` instead of `coords`
-        coords_names = sorted(v for v in quantify_dataset.variables if v.startswith("x"))
+        coords_names = sorted(
+            v for v in quantify_dataset.variables if v.startswith("x")
+        )
     else:
         for coord in coords_names:
             vars_ = tuple(quantify_dataset.variables.keys())
@@ -1020,7 +1021,7 @@ def get_latest_tuid(contains: str = "") -> TUID:
 
         This function is similar to :func:`~get_tuids_containing` but is preferred if
         one is only interested in the most recent
-        :class:`~quantify.data.types.TUID` for performance reasons.
+        :class:`~quantify_core.data.types.TUID` for performance reasons.
 
     Parameters
     ----------
@@ -1054,7 +1055,7 @@ def get_tuids_containing(
     .. tip::
 
         If one is only interested in the most recent
-        :class:`~quantify.data.types.TUID`, :func:`~get_latest_tuid` is preferred
+        :class:`~quantify_core.data.types.TUID`, :func:`~get_latest_tuid` is preferred
         for performance reasons.
 
     Parameters
@@ -1077,7 +1078,7 @@ def get_tuids_containing(
     Returns
     -------
     list
-        A list of :class:`~quantify.data.types.TUID`: objects.
+        A list of :class:`~quantify_core.data.types.TUID`: objects.
 
     Raises
     ------
@@ -1106,7 +1107,9 @@ def get_tuids_containing(
 
     daydirs = list(
         filter(
-            lambda x: (x.isdigit() and len(x) == 8 and lower_bound(x) and upper_bound(x)),
+            lambda x: (
+                x.isdigit() and len(x) == 8 and lower_bound(x) and upper_bound(x)
+            ),
             os.listdir(datadir),
         ),
     )
@@ -1163,7 +1166,9 @@ def snapshot(update: bool = False, clean: bool = True) -> dict:
 
     # Instances of Instrument subclasses are recorded inside their subclasses
     for instrument_class in get_subclasses(Instrument, include_base=True):
-        for instrument in (
+        for (
+            instrument
+        ) in (
             instrument_class.instances()
         ):  # qcodes.Instrument.instances() returns valid objects only
             snap["instruments"][instrument.name] = instrument.snapshot(update=update)
@@ -1229,9 +1234,9 @@ def _get_parnames(dset: xr.Dataset, par_type: str) -> Iterable:
 
 
 def _is_batched(obj: Settable | Gettable) -> bool:
-    """N.B. This function cannot be imported from quantify.measurement.type due to
+    """N.B. This function cannot be imported from quantify_core.measurement.type due to
     some circular dependencies that it would create in the
-    quantify.measurement.__init__.
+    quantify_core.measurement.__init__.
 
     Parameters
     ----------
@@ -1279,7 +1284,7 @@ def _is_uniformly_spaced_array(
     This function assumes unique values. This means that if there are duplicates in
     `points` this function will return `False`. E.g.,
 
-    >>> import quantify.data.handling as dh
+    >>> import quantify_core.data.handling as dh
     ... dh._is_uniformly_spaced_array([1, 2, 2, 3, 4])
     False
 

@@ -1,7 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Module containing the pyqtgraph-based remote plotting monitor manager."""
-
 from __future__ import annotations
 
 import itertools
@@ -19,7 +18,7 @@ from pyqtgraph.Qt import QtCore
 from qcodes_loop.plots.colors import color_cycle
 from qcodes_loop.plots.pyqtgraph import QtPlot, TransformState
 
-from quantify.data.handling import (
+from quantify_core.data.handling import (
     DATASET_NAME,
     _get_parnames,
     _locate_experiment_file,
@@ -27,14 +26,16 @@ from quantify.data.handling import (
     load_dataset,
     set_datadir,
 )
-from quantify.data.types import TUID
-from quantify.utilities.general import last_modified
-from quantify.visualization import _appnope
-from quantify.visualization.color_utilities import make_fadded_colors
-from quantify.visualization.plot_interpolation import interpolate_heatmap
+from quantify_core.data.types import TUID
+from quantify_core.utilities.general import last_modified
+from quantify_core.visualization import _appnope
+from quantify_core.visualization.color_utilities import make_fadded_colors
+from quantify_core.visualization.plot_interpolation import interpolate_heatmap
 
 # warning that is send out when a dataset is empty.
-warnings.filterwarnings(action="ignore", category=RuntimeWarning, message=r"All-NaN slice")
+warnings.filterwarnings(
+    action="ignore", category=RuntimeWarning, message=r"All-NaN slice"
+)
 # warning that is send out when xarray cannot find the right data backend.
 # this can happen when data loading fails.
 warnings.filterwarnings(
@@ -231,7 +232,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             # Reset the previous datasets
             self._pop_old_dsets(max_tuids=0)
 
-        if not _xi_and_yi_match(tuple(self._dsets[t] for t in self._tuids_extra) + (dset,)):
+        if not _xi_and_yi_match(
+            tuple(self._dsets[t] for t in self._tuids_extra) + (dset,)
+        ):
             # Force reset the user-defined extra datasets
             # Must be manual otherwise we go in circles checking for _xi_and_yi_match
             _ = [self._pop_dset(t) for t in self._tuids_extra]  # discard dsets
@@ -256,7 +259,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         # ensures the same datadir as in the main process
         set_datadir(datadir)
 
-        dsets = {tuid: _safe_load_dataset(tuid, self.dataset_locks_dir) for tuid in tuids}
+        dsets = {
+            tuid: _safe_load_dataset(tuid, self.dataset_locks_dir) for tuid in tuids
+        }
 
         # Now we ensure all datasets are compatible to be plotted together
         if dsets and not _xi_and_yi_match(dsets.values()):
@@ -605,7 +610,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         try:
             self.main_QtPlot.update_plot()
-        except RuntimeError:  # Suppress RuntimeError: wrapped C/C++ object of type PlotDataItem has been deleted
+        except (
+            RuntimeError
+        ):  # Suppress RuntimeError: wrapped C/C++ object of type PlotDataItem has been deleted
             return
 
         ################# SECONDARY PLOT ############################
@@ -749,4 +756,6 @@ def _safe_load_dataset(tuid, dataset_locks_dir) -> Union[xr.Dataset, None]:
 def _mk_legend(dset):
     hh_mm_ss = dset.attrs["tuid"].split("-")[1]
     # HH:mm:SS
-    return ":".join([hh_mm_ss[:2], hh_mm_ss[2:4], hh_mm_ss[4:]]) + " " + dset.attrs["name"]
+    return (
+        ":".join([hh_mm_ss[:2], hh_mm_ss[2:4], hh_mm_ss[4:]]) + " " + dset.attrs["name"]
+    )
