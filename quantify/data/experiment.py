@@ -7,16 +7,16 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 
 import xarray as xr
-from quantify_core.data.handling import (
+from quantify.data.handling import (
     locate_experiment_container,
     load_dataset,
     DATASET_NAME,
     write_dataset,
     create_exp_folder,
 )
-from quantify_core.data.handling import snapshot as create_snapshot
-from quantify_core.data.types import TUID
-from quantify_core.utilities.general import save_json, load_json
+from quantify.data.handling import snapshot as create_snapshot
+from quantify.data.types import TUID
+from quantify.utilities.general import save_json, load_json
 
 SNAPSHOT_FILENAME = "snapshot.json"
 METADATA_FILENAME = "metadata.json"
@@ -26,7 +26,7 @@ class QuantifyExperiment:
     """
     Class which represents all data related to an experiment. This allows the user to
     run experiments and store data without the
-    `quantify_core.measurement.control.MeasurementControl`. The class serves as an
+    `quantify.measurement.control.MeasurementControl`. The class serves as an
     initial interface for other data storage backends.
     """
 
