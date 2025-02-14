@@ -34,7 +34,7 @@ class Rxy(Operation):
     phi
         Phase of the rotation axis, will be casted to the [0, 360) domain.
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -79,12 +79,12 @@ class Rxy(Operation):
                 ],
             ]
         )
-        super().__init__(f"Rxy({theta:.8g}, {phi:.8g}, '{qubit}')")
+        super().__init__(f"Rxy({theta:.8g}, {phi:.8g}, '{device_element}')")
         self.data["gate_info"] = {
             "unitary": unitary,
             "tex": tex,
             "plot_func": plot_func,
-            "qubits": [qubit],
+            "device_elements": [device_element],
             "operation_type": "Rxy",
             "theta": theta,
             "phi": phi,
@@ -96,8 +96,8 @@ class Rxy(Operation):
         gate_info = self.data["gate_info"]
         theta = gate_info["theta"]
         phi = gate_info["phi"]
-        qubit = gate_info["qubits"][0]
-        return f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{qubit}')"
+        device_element = gate_info["device_elements"][0]
+        return f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{device_element}')"
 
 
 class X(Rxy):
@@ -115,7 +115,7 @@ class X(Rxy):
     Parameters
     ----------
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -149,7 +149,7 @@ class X90(Rxy):
     Parameters
     ----------
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -187,7 +187,7 @@ class Y(Rxy):
     Parameters
     ----------
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -225,7 +225,7 @@ class Y90(Rxy):
     Parameters
     ----------
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -249,8 +249,8 @@ class Y90(Rxy):
         This representation is guaranteed to be
         unique.
         """
-        qubit = self.data["gate_info"]["qubits"][0]
-        return f"{self.__class__.__name__}(qubit='{qubit}')"
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
 
 
 class Rz(Operation):
@@ -271,7 +271,7 @@ class Rz(Operation):
     theta
         Rotation angle in degrees, will be cast to the [-180, 180) domain.
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -298,12 +298,12 @@ class Rz(Operation):
                 [0, np.exp(1j * theta_r / 2)],
             ]
         )
-        super().__init__(f"Rz({theta:.8g}, '{qubit}')")
+        super().__init__(f"Rz({theta:.8g}, '{device_element}')")
         self.data["gate_info"] = {
             "unitary": unitary,
             "tex": tex,
             "plot_func": plot_func,
-            "qubits": [qubit],
+            "device_elements": [device_element],
             "operation_type": "Rz",
             "theta": theta,
             "device_overrides": device_overrides,
@@ -313,8 +313,8 @@ class Rz(Operation):
     def __str__(self) -> str:
         gate_info = self.data["gate_info"]
         theta = gate_info["theta"]
-        qubit = gate_info["qubits"][0]
-        return f"{self.__class__.__name__}({theta=:.8g}, qubit='{qubit}')"
+        device_element = gate_info["device_elements"][0]
+        return f"{self.__class__.__name__}({theta=:.8g}, qubit='{device_element}')"
 
 
 class Z(Rz):
@@ -333,7 +333,7 @@ class Z(Rz):
     Parameters
     ----------
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -366,7 +366,7 @@ class Z90(Rz):
     Parameters
     ----------
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -400,7 +400,7 @@ class H(Operation):
     Parameters
     ----------
     qubit
-        The target qubit.
+        The target device element.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -448,9 +448,9 @@ class CNOT(Operation):
     Parameters
     ----------
     qC
-        The control qubit.
+        The control device element.
     qT
-        The target qubit
+        The target device element
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -480,17 +480,19 @@ class CNOT(Operation):
 
     def __str__(self) -> str:
         gate_info = self.data["gate_info"]
-        qC = gate_info["qubits"][0]
-        qT = gate_info["qubits"][1]
-        return f"{self.__class__.__name__}(qC='{qC}',qT='{qT}')"
+        device_element_control = gate_info["device_elements"][0]
+        device_element_target = gate_info["device_elements"][1]
+        return (
+            f"{self.__class__.__name__}(qC='{device_element_control}',qT='{device_element_target}')"
+        )
 
 
 class CZ(Operation):
     r"""
     Conditional-phase gate, a common entangling gate.
 
-    Performs a Z gate on the target qubit qT conditional on the state
-    of the control qubit qC.
+    Performs a Z gate on the target device element qT conditional on the state
+    of the control device element qC.
 
     This operation can be represented by the following unitary:
 
@@ -537,10 +539,12 @@ class CZ(Operation):
 
     def __str__(self) -> str:
         gate_info = self.data["gate_info"]
-        qC = gate_info["qubits"][0]
-        qT = gate_info["qubits"][1]
+        device_element_control = gate_info["device_elements"][0]
+        device_element_target = gate_info["device_elements"][1]
 
-        return f"{self.__class__.__name__}(qC='{qC}',qT='{qT}')"
+        return (
+            f"{self.__class__.__name__}(qC='{device_element_control}',qT='{device_element_target}')"
+        )
 
 
 class Reset(Operation):
@@ -570,7 +574,7 @@ class Reset(Operation):
     Parameters
     ----------
     qubits
-        The qubit(s) to reset. NB one or more qubits can be specified, e.g.,
+        The device element(s) to reset. NB one or more device element can be specified, e.g.,
         :code:`Reset("q0")`, :code:`Reset("q0", "q1", "q2")`, etc..
     device_overrides
         Device level parameters that override device configuration values
@@ -615,14 +619,14 @@ class Measure(Operation):
     Parameters
     ----------
     qubits
-        The qubits you want to measure.
+        The device elements you want to measure.
     acq_channel
         Only for special use cases.
         By default (if None): the acquisition channel specified in the device element is used.
         If set, this acquisition channel is used for this measurement.
     acq_index
         Index of the register where the measurement is stored.  If None specified,
-        this defaults to writing the result of all qubits to acq_index 0. By default
+        this defaults to writing the result of all device elements to acq_index 0. By default
         None.
     acq_protocol : "SSBIntegrationComplex" | "Trace" | "TriggerCount" | \
             "NumericalSeparatedWeightedIntegration" | \
@@ -730,7 +734,7 @@ def _modulo_360_with_mapping(theta: float) -> float:
 
     By mapping the input angle to the range ``]-180, 180]`` (where -180 is
     excluded), it ensures that the output amplitude is always minimized on the
-    hardware. This mapping should not have an effect on the qubit in general.
+    hardware. This mapping should not have an effect on the device element in general.
 
     -180 degrees is excluded to ensure positive amplitudes in the gates like
     X180 and Z180.

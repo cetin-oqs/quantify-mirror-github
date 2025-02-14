@@ -15,7 +15,7 @@ def hadamard_as_y90z(
     Parameters
     ----------
     qubit
-        Qubit to which the Hadamard gate is applied.
+        Device element to which the Hadamard gate is applied.
 
     Returns
     -------

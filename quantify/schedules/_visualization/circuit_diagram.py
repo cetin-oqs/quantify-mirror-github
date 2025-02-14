@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from quantify.resources import Resource
 
 
-def gate_box(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
+def gate_box(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
     """
     A box for a single gate containing a label.
 
@@ -38,19 +38,19 @@ def gate_box(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> N
         The matplotlib Axes.
     time :
         The time of the gate.
-    qubit_idxs :
-        The qubit indices.
+    device_element_idxs :
+        The device_element indices.
     text :
         The gate name.
     kw :
         Additional keyword arguments to be passed to drawing the gate box.
 
     """
-    for qubit_idx in qubit_idxs:
+    for device_element_idx in device_element_idxs:
         ps.box_text(
             ax,
             x0=time,
-            y0=qubit_idx,
+            y0=device_element_idx,
             text=text,
             fillcolor=constants.COLOR_LAZURE,
             width=0.8,
@@ -72,8 +72,8 @@ def pulse_baseband(
         The matplotlib Axes.
     time :
         The time of the pulse.
-    qubit_idxs :
-        The qubit indices.
+    device_element_idxs :
+        The device_element indices.
     text :
         The pulse name.
     kw :
@@ -107,8 +107,8 @@ def pulse_modulated(
         The matplotlib Axes.
     time :
         The time of the pulse.
-    qubit_idxs :
-        The qubit indices.
+    device_element_idxs :
+        The device_element indices.
     text :
         The pulse name.
     kw :
@@ -343,7 +343,7 @@ def _walk_schedule_only_operations(
 
 def _draw_operation(
     operation: Operation,
-    qubit_map: dict[str, int],
+    device_element_map: dict[str, int],
     port_map: dict[str, int],
     ax: Axes,
     time: int,
@@ -410,7 +410,7 @@ def _get_indices(
 
 def _draw_loop(
     ax: Axes,
-    qubit_map: dict[str, int],
+    device_element_map: dict[str, int],
     port_map: dict[str, int],
     operation: LoopOperation,
     start_time: int,
@@ -421,11 +421,11 @@ def _draw_loop(
 ) -> None:
     reps = operation["control_flow_info"]["repetitions"]
 
-    def draw_brackets(bottom_qubit: int, top_qubit: int) -> None:
+    def draw_brackets(bottom_device_element: int, top_device_element: int) -> None:
         x_start = start_time - x_offset
         x_end = end_time + x_offset
-        y_top = top_qubit + y_offset
-        y_bottom = bottom_qubit - y_offset
+        y_top = top_device_element + y_offset
+        y_bottom = bottom_device_element - y_offset
         ax.annotate(
             "",
             xy=(x_start, y_bottom),
@@ -434,7 +434,7 @@ def _draw_loop(
                 arrowstyle="-",
                 linewidth=constants.CTRL_FLOW_ARROW_LINEWIDTH,
                 facecolor=constants.COLOR_DARK_MODE_LINE,
-                connectionstyle=f"bar,fraction={fraction/(top_qubit-bottom_qubit+1)}",
+                connectionstyle=f"bar,fraction={fraction/(top_device_element-bottom_device_element+1)}",
             ),
         )
         ax.annotate(
@@ -445,14 +445,14 @@ def _draw_loop(
                 arrowstyle="-",
                 linewidth=constants.CTRL_FLOW_ARROW_LINEWIDTH,
                 facecolor=constants.COLOR_DARK_MODE_LINE,
-                connectionstyle=f"bar,fraction=-{fraction/(top_qubit-bottom_qubit+1)}",
+                connectionstyle=f"bar,fraction=-{fraction/(top_device_element-bottom_device_element+1)}",
             ),
         )
         ax.text(x_end + 0.1, y_top + 0.05, f"x{reps}")
 
-    involved_indices = _get_indices(operation.body, qubit_map, port_map)
-    if len(involved_indices) == len(qubit_map):
-        draw_brackets(0, len(qubit_map) - 1)
+    involved_indices = _get_indices(operation.body, device_element_map, port_map)
+    if len(involved_indices) == len(device_element_map):
+        draw_brackets(0, len(device_element_map) - 1)
     else:
         for idx in involved_indices:
             draw_brackets(idx, idx)
@@ -461,18 +461,18 @@ def _draw_loop(
 def _draw_conditional(
     ax: Axes,
     measure_time: int,
-    measure_qubit_idx: int,
+    measure_device_element_idx: int,
     body: Operation | Schedule,
     body_start: int,
     body_end: int,
-    qubit_map: dict[str, int],
+    device_element_map: dict[str, int],
     port_map: dict[str, int],
 ) -> None:
     def draw_for_single_operation(index: int) -> None:
         ax.annotate(
             "",
             xy=(body_start, index + 0.25),
-            xytext=(measure_time, measure_qubit_idx + 0.25),
+            xytext=(measure_time, measure_device_element_idx + 0.25),
             arrowprops=dict(
                 arrowstyle="->",
                 facecolor=constants.COLOR_DARK_MODE_LINE,
@@ -482,26 +482,26 @@ def _draw_conditional(
         )
         ax.text(
             measure_time + 0.5,
-            measure_qubit_idx + 0.5,
+            measure_device_element_idx + 0.5,
             "m=1",
             ha="center",
             va="center",
             backgroundcolor="white",
         )
 
-    def draw_rectangle_with_arrow(bottom_qubit: int, top_qubit: int) -> None:
+    def draw_rectangle_with_arrow(bottom_device_element: int, top_device_element: int) -> None:
         p1 = matplotlib.patches.Rectangle(  # type: ignore
-            (body_start - 0.45, bottom_qubit - 0.45),
+            (body_start - 0.45, bottom_device_element - 0.45),
             body_end - body_start + 0.9,
-            top_qubit - bottom_qubit + 0.95,
+            top_device_element - bottom_device_element + 0.95,
             edgecolor=constants.COLOR_DARK_MODE_LINE,
             fill=False,
         )
         ax.add_patch(p1)
         ax.annotate(
             "",
-            xy=(body_start - 0.45, top_qubit + 0.4),
-            xytext=(measure_time, measure_qubit_idx + 0.25),
+            xy=(body_start - 0.45, top_device_element + 0.4),
+            xytext=(measure_time, measure_device_element_idx + 0.25),
             arrowprops=dict(
                 arrowstyle="->",
                 facecolor=constants.COLOR_DARK_MODE_LINE,
@@ -510,73 +510,75 @@ def _draw_conditional(
             ),
         )
 
-    def draw_for_schedule_all_qubits() -> None:
-        draw_rectangle_with_arrow(0, len(qubit_map) - 1)
+    def draw_for_schedule_all_device_elements() -> None:
+        draw_rectangle_with_arrow(0, len(device_element_map) - 1)
         ax.text(
             measure_time - 0.1,
-            measure_qubit_idx + 0.5,
+            measure_device_element_idx + 0.5,
             "m=1",
             ha="center",
             va="center",
             backgroundcolor="white",
         )
 
-    def draw_for_schedule_single_qubits(involved_indices: Iterable[int]) -> None:
+    def draw_for_schedule_single_device_elements(involved_indices: Iterable[int]) -> None:
         for index in involved_indices:
             draw_rectangle_with_arrow(index, index)
         ax.text(
             measure_time - 0.1,
-            measure_qubit_idx + 0.5,
+            measure_device_element_idx + 0.5,
             "m=1",
             ha="center",
             va="center",
             backgroundcolor="white",
         )
 
-    involved_indices = _get_indices(body, qubit_map, port_map)
+    involved_indices = _get_indices(body, device_element_map, port_map)
     if isinstance(body, Operation):
         for idx in involved_indices:
             draw_for_single_operation(idx)
-    elif len(involved_indices) == len(qubit_map):
-        draw_for_schedule_all_qubits()
+    elif len(involved_indices) == len(device_element_map):
+        draw_for_schedule_all_device_elements()
     else:
-        draw_for_schedule_single_qubits(involved_indices)
+        draw_for_schedule_single_device_elements(involved_indices)
 
 
-def _get_qubit_and_port_map_from_schedule(
+def _get_device_element_and_port_map_from_schedule(
     schedule: Schedule,
 ) -> tuple[dict[str, int], dict[str, int]]:
     ports: set[str] = set()
-    qubits: set[str] = set()
+    device_elements: set[str] = set()
     for operation in _walk_schedule_only_operations(schedule):
         if operation.valid_gate:
-            qubits.update(operation["gate_info"]["qubits"])
+            device_elements.update(operation["gate_info"]["device_elements"])
             continue
         for info in chain(operation["pulse_info"], operation["acquisition_info"]):
             if (port := info["port"]) is not None:
                 # Can be None e.g. in case of NCO operations.
                 ports.add(port)
 
-    qubit_map = {qubit: idx for idx, qubit in enumerate(sorted(qubits))}
+    device_element_map = {
+        device_element: idx for idx, device_element in enumerate(sorted(device_elements))
+    }
     port_map: dict[str, int] = {}
     added_other = False
     for port in ports:
-        maybe_qubit = port.split(":")[0]
-        if maybe_qubit in qubits:
-            port_map[port] = qubit_map[maybe_qubit]
+        maybe_device_element = port.split(":")[0]
+        if maybe_device_element in device_elements:
+            port_map[port] = device_element_map[maybe_device_element]
         elif not added_other:
-            for qubit, idx in qubit_map.items():
-                qubit_map[qubit] = idx + 1
-            qubit_map["other"] = 0
+            for device_element, idx in device_element_map.items():
+                device_element_map[device_element] = idx + 1
+            device_element_map["other"] = 0
             port_map[port] = 0
             added_other = True
         else:
-            port_map[port] = qubit_map["other"]
-    return qubit_map, port_map
+            port_map[port] = device_element_map["other"]
+    return device_element_map, port_map
 
 
-def _get_feedback_label_and_qubit_idx(
-    operation: Operation, port_map: dict[str, int], qubit_map: dict[str, int]
+def _get_feedback_label_and_device_element_idx(
+    operation: Operation, port_map: dict[str, int], device_element_map: dict[str, int]
 ) -> tuple[str, int] | None:
     """Check if the operation is an acquisition/measure gate with a feedback trigger label."""
     if (
@@ -608,21 +610,21 @@ def circuit_diagram_matplotlib(
     # to prevent the original input schedule from being modified.
     schedule = _determine_absolute_timing(deepcopy(schedule), "ideal")
 
-    qubit_map, port_map = _get_qubit_and_port_map_from_schedule(schedule)
+    device_element_map, port_map = _get_device_element_and_port_map_from_schedule(schedule)
 
     if figsize is None:
-        figsize = (10, len(qubit_map))
+        figsize = (10, len(device_element_map))
     fig, ax = ps.new_pulse_fig(figsize=figsize, ax=ax)
     ax.set_title(schedule.data["name"])
     ax.set_aspect("equal")
 
-    ax.set_ylim(-0.5, len(qubit_map) - 0.5)
-    for y in qubit_map.values():
+    ax.set_ylim(-0.5, len(device_element_map) - 0.5)
+    for y in device_element_map.values():
         ax.axhline(y, color=constants.COLOR_DARK_MODE_LINE, linewidth=0.9)
 
-    # plot the qubit names on the y-axis
-    ax.set_yticks(list(qubit_map.values()))
-    ax.set_yticklabels(qubit_map.keys())
+    # plot the device_element names on the y-axis
+    ax.set_yticks(list(device_element_map.values()))
+    ax.set_yticklabels(device_element_map.keys())
 
     current_diagram_time = 0
     last_operation_time = 0
@@ -631,7 +633,7 @@ def circuit_diagram_matplotlib(
     loop_scopes: list[tuple[int, LoopOperation]] = []
     # Stack of (conditional start time, conditional operation) tuples
     conditional_scopes: list[tuple[int, ConditionalOperation]] = []
-    # Map from feedback_trigger_label to (thresholded acq time, qubit) tuple
+    # Map from feedback_trigger_label to (thresholded acq time, device_element) tuple
     feedback_acq_map: dict[str, tuple[int, int]] = {}
     for abs_time, operation in _walk_schedule(schedule):
         if isinstance(operation, LoopOperation):
@@ -649,15 +651,15 @@ def circuit_diagram_matplotlib(
             else:
                 draw_time = abs_time
             if (
-                feedback_label_and_qubit_idx := _get_feedback_label_and_qubit_idx(
-                    operation, port_map, qubit_map
+                feedback_label_and_device_element_idx := _get_feedback_label_and_device_element_idx(
+                    operation, port_map, device_element_map
                 )
             ) is not None:
-                feedback_label, qubit_idx = feedback_label_and_qubit_idx
-                feedback_acq_map[feedback_label] = current_diagram_time, qubit_idx
+                feedback_label, device_element_idx = feedback_label_and_device_element_idx
+                feedback_acq_map[feedback_label] = current_diagram_time, device_element_idx
             _draw_operation(
                 operation=operation,
-                qubit_map=qubit_map,
+                device_element_map=device_element_map,
                 port_map=port_map,
                 ax=ax,
                 time=draw_time,
@@ -669,7 +671,7 @@ def circuit_diagram_matplotlib(
             start_time, loop_op = loop_scopes.pop()
             _draw_loop(
                 ax=ax,
-                qubit_map=qubit_map,
+                device_element_map=device_element_map,
                 port_map=port_map,
                 operation=loop_op,
                 start_time=start_time,
@@ -692,11 +694,11 @@ def circuit_diagram_matplotlib(
             _draw_conditional(
                 ax=ax,
                 measure_time=measure_time,
-                measure_qubit_idx=measure_qubit_idx,
+                measure_device_element_idx=measure_device_element_idx,
                 body=conditional_op.body,
                 body_start=body_start,
                 body_end=current_diagram_time,
-                qubit_map=qubit_map,
+                device_element_map=device_element_map,
                 port_map=port_map,
             )
 

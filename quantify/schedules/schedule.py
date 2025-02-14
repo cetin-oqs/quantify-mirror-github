@@ -760,7 +760,7 @@ class Schedule(ScheduleBase):
             self.add_resource(resource)
 
     def add_resource(self, resource: Resource) -> None:
-        """Add a resource such as a channel or qubit to the schedule."""
+        """Add a resource such as a channel or device element to the schedule."""
         if not isinstance(resource, Resource):
             raise ValueError(
                 f"Attempting to add resource to schedule. "
