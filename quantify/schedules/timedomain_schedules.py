@@ -11,16 +11,11 @@ from typing import Literal
 
 import numpy as np
 
+import quantify.operations.pulse_library as pl
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import X90, Measure, Reset, Rxy, X, Y
-
-from quantify.operations.pulse_library import (
-    DRAGPulse,
-    IdlePulse,
-    SquarePulse,
-)
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
@@ -91,7 +86,7 @@ def rabi_sched(
     for i, (amp, duration) in enumerate(zip(amps, durations)):
         schedule.add(Reset(device_element), label=f"Reset {i}")
         schedule.add(
-            DRAGPulse(
+            pl.DRAGPulse(
                 duration=duration,
                 G_amp=amp,
                 D_amp=0,
@@ -330,13 +325,13 @@ def cpmg_sched(
         inner = Schedule("inner")
 
         if variant != "XY":
-            inner.add(IdlePulse(duration=idle_time))
+            inner.add(pl.IdlePulse(duration=idle_time))
             if variant == "X":
                 echo_gate = X(device_element)
             elif variant == "Y":
                 echo_gate = Y(device_element)
             inner.add(echo_gate, label=f"pi {i}")
-            inner.add(IdlePulse(duration=idle_time), ref_pt="start")
+            inner.add(pl.IdlePulse(duration=idle_time), ref_pt="start")
             n_reps = n_gates
 
         else:
@@ -346,11 +341,11 @@ def cpmg_sched(
                     "for an XY interleaved schedule is 2."
                 )
 
-            inner.add(IdlePulse(duration=idle_time))
+            inner.add(pl.IdlePulse(duration=idle_time))
             inner.add(X(device_element), label=f"pi_x {i}")
-            inner.add(IdlePulse(duration=2 * idle_time), ref_pt="start")
+            inner.add(pl.IdlePulse(duration=2 * idle_time), ref_pt="start")
             inner.add(Y(device_element), label=f"pi_y {i}")
-            inner.add(IdlePulse(duration=idle_time), ref_pt="start")
+            inner.add(pl.IdlePulse(duration=idle_time), ref_pt="start")
             n_reps = int(n_gates / 2)
 
         schedule.add(
@@ -586,9 +581,9 @@ def rabi_pulse_sched(
     schedule.add_resource(ClockResource(name=mw_clock, freq=mw_frequency))
     schedule.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
-    schedule.add(IdlePulse(duration=init_duration), label="qubit reset")
+    schedule.add(pl.IdlePulse(duration=init_duration), label="qubit reset")
     schedule.add(
-        DRAGPulse(
+        pl.DRAGPulse(
             duration=mw_pulse_duration,
             G_amp=mw_G_amp,
             D_amp=mw_D_amp,
@@ -601,7 +596,7 @@ def rabi_pulse_sched(
     )
 
     ro_pulse = schedule.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=ro_pulse_duration,
             amp=ro_pulse_amp,
             port=ro_pulse_port,
