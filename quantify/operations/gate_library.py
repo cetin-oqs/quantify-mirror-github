@@ -600,6 +600,7 @@ class Reset(Operation):
                     "tex": r"$|0\rangle$",
                     "plot_func": plot_func,
                     "name": f"Reset {', '.join(device_elements)}",
+                    "device_elements": list(device_elements),
                     "operation_type": "reset",
                     "device_overrides": device_overrides,
                 },
