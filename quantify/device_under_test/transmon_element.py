@@ -474,9 +474,7 @@ class BasicTransmonElement(DeviceElement):
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(
-                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
-                ),
+                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
             )
 
         self.reset: IdlingReset

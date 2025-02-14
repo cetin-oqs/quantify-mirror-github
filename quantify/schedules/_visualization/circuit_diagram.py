@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Plotting functions used in the visualization backend of the sequencer."""
+
 from __future__ import annotations
 
 from copy import deepcopy
@@ -28,7 +29,9 @@ if TYPE_CHECKING:
     from quantify.resources import Resource
 
 
-def gate_box(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
+def gate_box(
+    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+) -> None:
     """
     A box for a single gate containing a label.
 
@@ -60,7 +63,7 @@ def gate_box(ax: Axes, time: float, device_element_idxs: list[int], text: str, *
 
 
 def pulse_baseband(
-    ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw
+    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
 ) -> None:
     """
     Adds a visual indicator for a Baseband pulse to the `matplotlib.axes.Axis`
@@ -81,21 +84,21 @@ def pulse_baseband(
 
     """
     cartoon_width = 0.6
-    for qubit_idx in qubit_idxs:
+    for device_element_idx in device_element_idxs:
         ps.fluxPulse(
             ax,
             pos=time - cartoon_width / 2,
-            y_offs=qubit_idx,
+            y_offs=device_element_idx,
             width=cartoon_width,
             s=0.0025,
             amp=0.33,
             **kw,
         )
-        ax.text(time, qubit_idx + 0.45, text, ha="center", va="center", zorder=6)
+        ax.text(time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6)
 
 
 def pulse_modulated(
-    ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw
+    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
 ) -> None:
     """
     Adds a visual indicator for a Modulated pulse to the `matplotlib.axes.Axis`
@@ -115,19 +118,19 @@ def pulse_modulated(
         Additional keyword arguments to be passed to drawing the pulse.
     """
     cartoon_width = 0.6
-    for qubit_idx in qubit_idxs:
+    for device_element_idx in device_element_idxs:
         ps.mwPulse(
             ax,
             pos=time - cartoon_width / 2,
-            y_offs=qubit_idx,
+            y_offs=device_element_idx,
             width=cartoon_width,
             amp=0.33,
             **kw,
         )
-        ax.text(time, qubit_idx + 0.45, text, ha="center", va="center", zorder=6)
+        ax.text(time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6)
 
 
-def meter(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
+def meter(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
     """
     A simple meter to depict a measurement.
 
@@ -137,18 +140,18 @@ def meter(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None
         The matplotlib Axes.
     time :
         The time of the measurement.
-    qubit_idxs :
+    device_element_idxs :
         The qubit indices.
     text :
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the meter.
     """
-    for qubit_idx in qubit_idxs:
+    for device_element_idx in device_element_idxs:
         ps.meter(
             ax,
             x0=time,
-            y0=qubit_idx,
+            y0=device_element_idx,
             fillcolor=constants.COLOR_GREY,
             y_offs=0,
             width=0.8,
@@ -157,7 +160,9 @@ def meter(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None
         )
 
 
-def acq_meter(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
+def acq_meter(
+    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+) -> None:
     """
     Variation of the meter to depict a acquisition.
 
@@ -167,18 +172,18 @@ def acq_meter(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> 
         The matplotlib Axes.
     time :
         The time of the measurement.
-    qubit_idxs :
+    device_element_idxs :
         The qubit indices.
     text :
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the acq meter.
     """
-    for qubit_idx in qubit_idxs:
+    for device_element_idx in device_element_idxs:
         ps.meter(
             ax,
             x0=time,
-            y0=qubit_idx,
+            y0=device_element_idx,
             fillcolor="white",
             y_offs=0.0,
             width=0.8,
@@ -189,7 +194,7 @@ def acq_meter(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> 
 
 
 def acq_meter_text(
-    ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw
+    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
 ) -> None:
     """
     Same as acq_meter, but also displays text.
@@ -200,18 +205,18 @@ def acq_meter_text(
         The matplotlib Axes.
     time :
         The time of the measurement.
-    qubit_idxs :
+    device_element_idxs :
         The qubit indices.
     text :
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the acq meter.
     """
-    acq_meter(ax, time, qubit_idxs, text, **kw)
-    ax.text(time, max(qubit_idxs) + 0.45, text, ha="center", va="center", zorder=6)
+    acq_meter(ax, time, device_element_idxs, text, **kw)
+    ax.text(time, max(device_element_idxs) + 0.45, text, ha="center", va="center", zorder=6)
 
 
-def cnot(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
+def cnot(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
     """
     Markers to denote a CNOT gate between two qubits.
 
@@ -221,7 +226,7 @@ def cnot(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
         The matplotlib Axes.
     time :
         The time of the CNOT.
-    qubit_idxs :
+    device_element_idxs :
         The qubit indices.
     text :
         The CNOT name.
@@ -229,12 +234,16 @@ def cnot(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
         Additional keyword arguments to be passed to drawing the CNOT.
     """
     ax.plot(
-        [time, time], qubit_idxs, marker="o", markersize=15, color=constants.COLOR_BLUE
+        [time, time],
+        device_element_idxs,
+        marker="o",
+        markersize=15,
+        color=constants.COLOR_BLUE,
     )
-    ax.plot([time], qubit_idxs[1], marker="+", markersize=12, color="white")
+    ax.plot([time], device_element_idxs[1], marker="+", markersize=12, color="white")
 
 
-def cz(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
+def cz(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
     """
     Markers to denote a CZ gate between two qubits.
 
@@ -244,7 +253,7 @@ def cz(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
         The matplotlib Axes.
     time :
         The time of the CZ.
-    qubit_idxs :
+    device_element_idxs :
         The qubit indices.
     text :
         The CZ name.
@@ -252,11 +261,15 @@ def cz(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
         Additional keyword arguments to be passed to drawing the CZ.
     """
     ax.plot(
-        [time, time], qubit_idxs, marker="o", markersize=15, color=constants.COLOR_BLUE
+        [time, time],
+        device_element_idxs,
+        marker="o",
+        markersize=15,
+        color=constants.COLOR_BLUE,
     )
 
 
-def reset(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None:
+def reset(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
     """
     A broken line to denote qubit initialization.
 
@@ -266,18 +279,18 @@ def reset(ax: Axes, time: float, qubit_idxs: list[int], text: str, **kw) -> None
         matplotlib axis object.
     time
         x position to draw the reset on
-    qubit_idxs
+    device_element_idxs
         indices of the qubits that the reset is performed on.
     text :
         The reset name.
     kw :
         Additional keyword arguments to be passed to drawing the reset.
     """
-    for qubit_idx in qubit_idxs:
+    for device_element_idx in device_element_idxs:
         ps.box_text(
             ax,
             x0=time,
-            y0=qubit_idx,
+            y0=device_element_idx,
             text=text,
             color="white",
             fillcolor="white",
@@ -350,11 +363,13 @@ def _draw_operation(
     schedule_resources: dict[str, Resource],
 ) -> None:
     if operation.valid_gate:
-        plot_func = import_python_object_from_string(
-            operation["gate_info"]["plot_func"]
+        plot_func = import_python_object_from_string(operation["gate_info"]["plot_func"])
+        idxs = [
+            device_element_map[qubit] for qubit in operation["gate_info"]["device_elements"]
+        ]
+        plot_func(
+            ax, time=time, device_element_idxs=idxs, text=operation["gate_info"]["tex"]
         )
-        idxs = [qubit_map[qubit] for qubit in operation["gate_info"]["qubits"]]
-        plot_func(ax, time=time, qubit_idxs=idxs, text=operation["gate_info"]["tex"])
     elif operation.valid_pulse:
         idxs = list(
             {
@@ -368,29 +383,32 @@ def _draw_operation(
             clock_id: str = pulse_info["clock"]
             clock_resource = schedule_resources[clock_id]
             if clock_resource["freq"] == 0:
-                pulse_baseband(ax, time=time, qubit_idxs=idxs, text=operation.name)
+                pulse_baseband(ax, time=time, device_element_idxs=idxs, text=operation.name)
             else:
-                pulse_modulated(ax, time=time, qubit_idxs=idxs, text=operation.name)
+                pulse_modulated(
+                    ax, time=time, device_element_idxs=idxs, text=operation.name
+                )
     elif operation.valid_acquisition:
         idxs = list(
             {port_map[acq_info["port"]] for acq_info in operation["acquisition_info"]}
         )
 
         for _ in operation["acquisition_info"]:
-            acq_meter(ax, time=time, qubit_idxs=idxs, text=operation.name)
+            acq_meter(ax, time=time, device_element_idxs=idxs, text=operation.name)
     else:
         raise ValueError("Unknown operation")
 
 
 def _get_indices(
     sched_or_op: Schedule | Operation,
-    qubit_map: dict[str, int],
+    device_element_map: dict[str, int],
     port_map: dict[str, int],
 ) -> set[int]:
     def add_index_from_operation(operation: Operation, index_set: set[int]) -> None:
         if operation.valid_gate:
             index_set.update(
-                qubit_map[qubit] for qubit in operation["gate_info"]["qubits"]
+                device_element_map[qubit]
+                for qubit in operation["gate_info"]["device_elements"]
             )
         index_set.update(
             port_map[info["port"]]
@@ -434,7 +452,7 @@ def _draw_loop(
                 arrowstyle="-",
                 linewidth=constants.CTRL_FLOW_ARROW_LINEWIDTH,
                 facecolor=constants.COLOR_DARK_MODE_LINE,
-                connectionstyle=f"bar,fraction={fraction/(top_device_element-bottom_device_element+1)}",
+                connectionstyle=f"bar,fraction={fraction / (top_device_element - bottom_device_element + 1)}",
             ),
         )
         ax.annotate(
@@ -445,7 +463,7 @@ def _draw_loop(
                 arrowstyle="-",
                 linewidth=constants.CTRL_FLOW_ARROW_LINEWIDTH,
                 facecolor=constants.COLOR_DARK_MODE_LINE,
-                connectionstyle=f"bar,fraction=-{fraction/(top_device_element-bottom_device_element+1)}",
+                connectionstyle=f"bar,fraction=-{fraction / (top_device_element - bottom_device_element + 1)}",
             ),
         )
         ax.text(x_end + 0.1, y_top + 0.05, f"x{reps}")
@@ -489,7 +507,9 @@ def _draw_conditional(
             backgroundcolor="white",
         )
 
-    def draw_rectangle_with_arrow(bottom_device_element: int, top_device_element: int) -> None:
+    def draw_rectangle_with_arrow(
+        bottom_device_element: int, top_device_element: int
+    ) -> None:
         p1 = matplotlib.patches.Rectangle(  # type: ignore
             (body_start - 0.45, bottom_device_element - 0.45),
             body_end - body_start + 0.9,
@@ -593,12 +613,12 @@ def _get_feedback_label_and_device_element_idx(
         return feedback_label, port_map[operation["acquisition_info"][0]["port"]]
     if (
         operation.valid_gate
-        and (
-            feedback_label := operation["gate_info"].get("feedback_trigger_label", None)
-        )
+        and (feedback_label := operation["gate_info"].get("feedback_trigger_label", None))
         is not None
     ):
-        return feedback_label, qubit_map[operation["gate_info"]["qubits"][0]]
+        return feedback_label, device_element_map[
+            operation["gate_info"]["device_elements"][0]
+        ]
     return None
 
 
@@ -651,7 +671,8 @@ def circuit_diagram_matplotlib(
             else:
                 draw_time = abs_time
             if (
-                feedback_label_and_device_element_idx := _get_feedback_label_and_device_element_idx(
+                feedback_label_and_device_element_idx
+                := _get_feedback_label_and_device_element_idx(
                     operation, port_map, device_element_map
                 )
             ) is not None:
@@ -683,7 +704,7 @@ def circuit_diagram_matplotlib(
                 "feedback_trigger_label"
             ]
             try:
-                measure_time, measure_qubit_idx = feedback_acq_map[
+                measure_time, measure_device_element_idx = feedback_acq_map[
                     feedback_trigger_label
                 ]
             except KeyError as err:

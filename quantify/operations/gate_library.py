@@ -52,7 +52,7 @@ class Rxy(Operation):
             theta = float(theta)
         if not isinstance(phi, float):
             phi = float(phi)
-
+        device_element = qubit
         # this solves an issue where different rotations with the same rotation angle
         # modulo a full period are treated as distinct operations in the OperationDict
         # Here we map [0,360[ onto ]-180,180] so that X180 has positive amplitude
@@ -97,7 +97,9 @@ class Rxy(Operation):
         theta = gate_info["theta"]
         phi = gate_info["phi"]
         device_element = gate_info["device_elements"][0]
-        return f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{device_element}')"
+        return (
+            f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{device_element}')"
+        )
 
 
 class X(Rxy):
@@ -123,14 +125,15 @@ class X(Rxy):
     """
 
     def __init__(self, qubit: str, **device_overrides):
-        super().__init__(theta=180.0, phi=0, qubit=qubit, **device_overrides)
-        self.data["name"] = f"X {qubit}"
+        device_element = qubit
+        super().__init__(theta=180.0, phi=0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"X {device_element}"
         self.data["gate_info"]["tex"] = r"$X_{\pi}$"
         self._update()
 
     def __str__(self) -> str:
-        qubit = self.data["gate_info"]["qubits"][0]
-        return f"{self.__class__.__name__}(qubit='{qubit}')"
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
 
 
 class X90(Rxy):
@@ -160,15 +163,15 @@ class X90(Rxy):
         qubit: str,
         **device_overrides,
     ):
-        super().__init__(theta=90.0, phi=0.0, qubit=qubit, **device_overrides)
-        self.qubit = qubit
-        self.data["name"] = f"X_90 {qubit}"
+        device_element = qubit
+        super().__init__(theta=90.0, phi=0.0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"X_90 {device_element}"
         self.data["gate_info"]["tex"] = r"$X_{\pi/2}$"
         self._update()
 
     def __str__(self) -> str:
-        qubit = self.data["gate_info"]["qubits"][0]
-        return f"{self.__class__.__name__}(qubit='{qubit}')"
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
 
 
 class Y(Rxy):
@@ -198,14 +201,15 @@ class Y(Rxy):
         qubit: str,
         **device_overrides,
     ):
-        super().__init__(theta=180.0, phi=90.0, qubit=qubit, **device_overrides)
-        self.data["name"] = f"Y {qubit}"
+        device_element = qubit
+        super().__init__(theta=180.0, phi=90.0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"Y {device_element}"
         self.data["gate_info"]["tex"] = r"$Y_{\pi}$"
         self._update()
 
     def __str__(self) -> str:
-        qubit = self.data["gate_info"]["qubits"][0]
-        return f"{self.__class__.__name__}(qubit='{qubit}')"
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
 
 
 class Y90(Rxy):
@@ -232,8 +236,9 @@ class Y90(Rxy):
     """
 
     def __init__(self, qubit: str, **device_overrides):
-        super().__init__(theta=90.0, phi=90.0, qubit=qubit, **device_overrides)
-        self.data["name"] = f"Y_90 {qubit}"
+        device_element = qubit
+        super().__init__(theta=90.0, phi=90.0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"Y_90 {device_element}"
         self.data["gate_info"]["tex"] = r"$Y_{\pi/2}$"
         self._update()
 
@@ -278,6 +283,7 @@ class Rz(Operation):
     """
 
     def __init__(self, theta: float, qubit: str, **device_overrides):
+        device_element = qubit
         if not isinstance(theta, float):
             theta = float(theta)
 
@@ -341,14 +347,15 @@ class Z(Rz):
     """
 
     def __init__(self, qubit: str, **device_overrides):
-        super().__init__(theta=180.0, qubit=qubit, **device_overrides)
-        self.data["name"] = f"Z {qubit}"
+        device_element = qubit
+        super().__init__(theta=180.0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"Z {device_element}"
         self.data["gate_info"]["tex"] = r"$Z_{\pi}$"
         self._update()
 
     def __str__(self) -> str:
-        qubit = self.data["gate_info"]["qubits"][0]
-        return f"{self.__class__.__name__}(qubit='{qubit}')"
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
 
 
 class Z90(Rz):
@@ -374,14 +381,15 @@ class Z90(Rz):
     """
 
     def __init__(self, qubit: str, **device_overrides):
-        super().__init__(theta=90.0, qubit=qubit, **device_overrides)
-        self.data["name"] = f"Z_90 {qubit}"
+        device_element = qubit
+        super().__init__(theta=90.0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"Z_90 {device_element}"
         self.data["gate_info"]["tex"] = r"$Z_{\pi/2}$"
         self._update()
 
     def __str__(self) -> str:
-        qubit = self.data["gate_info"]["qubits"][0]
-        return f"{self.__class__.__name__}(qubit='{qubit}')"
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
 
 
 class H(Operation):
@@ -408,24 +416,25 @@ class H(Operation):
     """
 
     def __init__(self, *qubits: str, **device_overrides):
+        device_elements = qubits
         tex = r"$H$"
         plot_func = "quantify.schedules._visualization.circuit_diagram.gate_box"
 
         unitary = -1j / np.sqrt(2) * np.array([[1, 1], [1, -1]], dtype=complex)
-        super().__init__(f"H, '{qubits}')")
+        super().__init__(f"H, '{device_elements}')")
         self.data["gate_info"] = {
             "unitary": unitary,
             "tex": tex,
             "plot_func": plot_func,
-            "qubits": list(qubits),
+            "device_elements": list(device_elements),
             "operation_type": "H",
             "device_overrides": device_overrides,
         }
         self._update()
 
     def __str__(self) -> str:
-        qubits = map(lambda x: f"'{x}'", self.data["gate_info"]["qubits"])
-        return f"{self.__class__.__name__}({','.join(qubits)})"
+        device_elements = map(lambda x: f"'{x}'", self.data["gate_info"]["device_elements"])
+        return f"{self.__class__.__name__}({','.join(device_elements)})"
 
 
 class CNOT(Operation):
@@ -458,18 +467,19 @@ class CNOT(Operation):
     """
 
     def __init__(self, qC: str, qT: str, **device_overrides):
+        device_element_control, device_element_target = qC, qT
         plot_func = "quantify.schedules._visualization.circuit_diagram.cnot"
-        super().__init__(f"CNOT ({qC}, {qT})")
+        super().__init__(f"CNOT ({device_element_control}, {device_element_target})")
         self.data.update(
             {
-                "name": f"CNOT ({qC}, {qT})",
+                "name": f"CNOT ({device_element_control}, {device_element_target})",
                 "gate_info": {
                     "unitary": np.array(
                         [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]]
                     ),
                     "tex": r"CNOT",
                     "plot_func": plot_func,
-                    "qubits": [qC, qT],
+                    "device_elements": [device_element_control, device_element_target],
                     "symmetric": False,
                     "operation_type": "CNOT",
                     "device_overrides": device_overrides,
@@ -482,9 +492,7 @@ class CNOT(Operation):
         gate_info = self.data["gate_info"]
         device_element_control = gate_info["device_elements"][0]
         device_element_target = gate_info["device_elements"][1]
-        return (
-            f"{self.__class__.__name__}(qC='{device_element_control}',qT='{device_element_target}')"
-        )
+        return f"{self.__class__.__name__}(qC='{device_element_control}',qT='{device_element_target}')"
 
 
 class CZ(Operation):
@@ -507,9 +515,9 @@ class CZ(Operation):
     Parameters
     ----------
     qC
-        The control qubit.
+        The control device element.
     qT
-        The target qubit        
+        The target device element        
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
@@ -517,18 +525,19 @@ class CZ(Operation):
     """
 
     def __init__(self, qC: str, qT: str, **device_overrides):
+        device_element_control, device_element_target = qC, qT
         plot_func = "quantify.schedules._visualization.circuit_diagram.cz"
-        super().__init__(f"CZ ({qC}, {qT})")
+        super().__init__(f"CZ ({device_element_control}, {device_element_target})")
         self.data.update(
             {
-                "name": f"CZ ({qC}, {qT})",
+                "name": f"CZ ({device_element_control}, {device_element_target})",
                 "gate_info": {
                     "unitary": np.array(
                         [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, -1]]
                     ),
                     "tex": r"CZ",
                     "plot_func": plot_func,
-                    "qubits": [qC, qT],
+                    "device_elements": [device_element_control, device_element_target],
                     "symmetric": True,
                     "operation_type": "CZ",
                     "device_overrides": device_overrides,
@@ -542,9 +551,7 @@ class CZ(Operation):
         device_element_control = gate_info["device_elements"][0]
         device_element_target = gate_info["device_elements"][1]
 
-        return (
-            f"{self.__class__.__name__}(qC='{device_element_control}',qT='{device_element_target}')"
-        )
+        return f"{self.__class__.__name__}(qC='{device_element_control}',qT='{device_element_target}')"
 
 
 class Reset(Operation):
@@ -582,16 +589,17 @@ class Reset(Operation):
     """
 
     def __init__(self, *qubits: str, **device_overrides):
-        super().__init__(f"Reset {', '.join(qubits)}")
+        device_elements = qubits
+        super().__init__(f"Reset {', '.join(device_elements)}")
         plot_func = "quantify.schedules._visualization.circuit_diagram.reset"
         self.data.update(
             {
-                "name": f"Reset {', '.join(qubits)}",
+                "name": f"Reset {', '.join(device_elements)}",
                 "gate_info": {
                     "unitary": None,
                     "tex": r"$|0\rangle$",
                     "plot_func": plot_func,
-                    "qubits": list(qubits),
+                    "name": f"Reset {', '.join(device_elements)}",
                     "operation_type": "reset",
                     "device_overrides": device_overrides,
                 },
@@ -600,8 +608,8 @@ class Reset(Operation):
         self._update()
 
     def __str__(self) -> str:
-        qubits = map(lambda x: f"'{x}'", self.data["gate_info"]["qubits"])
-        return f"{self.__class__.__name__}({','.join(qubits)})"
+        device_elements = map(lambda x: f"'{x}'", self.data["gate_info"]["device_elements"])
+        return f"{self.__class__.__name__}({','.join(device_elements)})"
 
 
 class Measure(Operation):
@@ -670,6 +678,7 @@ class Measure(Operation):
         feedback_trigger_label: str | None = None,
         **device_overrides,
     ):
+        device_elements = qubits
         # this if else statement a workaround to support multiplexed measurements (#262)
 
         # this snippet has some automatic behaviour that is error prone.
@@ -689,15 +698,15 @@ class Measure(Operation):
                 acq_index = list(0 for i in range(len(qubits)))
 
         plot_func = "quantify.schedules._visualization.circuit_diagram.meter"
-        super().__init__(f"Measure {', '.join(qubits)}")
+        super().__init__(f"Measure {', '.join(device_elements)}")
         self.data.update(
             {
-                "name": f"Measure {', '.join(qubits)}",
+                "name": f"Measure {', '.join(device_elements)}",
                 "gate_info": {
                     "unitary": None,
                     "plot_func": plot_func,
                     "tex": r"$\langle0|$",
-                    "qubits": list(qubits),
+                    "device_elements": list(device_elements),
                     "acq_channel_override": acq_channel,
                     "acq_index": acq_index,
                     "acq_protocol": acq_protocol,
@@ -712,14 +721,14 @@ class Measure(Operation):
 
     def __str__(self) -> str:
         gate_info = self.data["gate_info"]
-        qubits = map(lambda x: f"'{x}'", gate_info["qubits"])
+        device_elements = map(lambda x: f"'{x}'", gate_info["device_elements"])
         acq_channel = gate_info["acq_channel_override"]
         acq_index = gate_info["acq_index"]
         acq_protocol = gate_info["acq_protocol"]
         bin_mode = gate_info["bin_mode"]
         feedback_trigger_label = gate_info["feedback_trigger_label"]
         return (
-            f"{self.__class__.__name__}({','.join(qubits)}, "
+            f"{self.__class__.__name__}({','.join(device_elements)}, "
             f"acq_channel={acq_channel}, "
             f"acq_index={acq_index}, "
             f'acq_protocol="{acq_protocol}", '

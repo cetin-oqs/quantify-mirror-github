@@ -16,11 +16,11 @@ from quantify.operations.acquisition_library import SSBIntegrationComplex
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import X90, Measure, Reset, Rxy, X, Y
 
-# from quantify.operations.pulse_library import (
-#     DRAGPulse,
-#     IdlePulse,
-#     SquarePulse,
-# )
+from quantify.operations.pulse_library import (
+    DRAGPulse,
+    IdlePulse,
+    SquarePulse,
+)
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
@@ -61,6 +61,7 @@ def rabi_sched(
     repetitions
         The amount of times the Schedule will be repeated.
     """
+    device_element = qubit
     # ensure pulse_amplitude and pulse_duration are iterable.
     amps = np.asarray(pulse_amp)
     amps = amps.reshape(amps.shape or (1,))
@@ -246,17 +247,18 @@ def echo_sched(
     :
         An experiment schedule.
     """
+    device_element = qubit
     # ensure times is an iterable when passing floats.
     times = np.asarray(times)
     times = times.reshape(times.shape or (1,))
 
     schedule = Schedule("Echo", repetitions)
     for i, tau in enumerate(times):
-        schedule.add(Reset(qubit), label=f"Reset {i}")
-        schedule.add(X90(qubit))
-        schedule.add(X(qubit), ref_pt="start", rel_time=tau / 2)
-        schedule.add(X90(qubit), ref_pt="start", rel_time=tau / 2)
-        schedule.add(Measure(qubit, acq_index=i), label=f"Measurement {i}")
+        schedule.add(Reset(device_element), label=f"Reset {i}")
+        schedule.add(X90(device_element))
+        schedule.add(X(device_element), ref_pt="start", rel_time=tau / 2)
+        schedule.add(X90(device_element), ref_pt="start", rel_time=tau / 2)
+        schedule.add(Measure(device_element, acq_index=i), label=f"Measurement {i}")
     return schedule
 
 
@@ -305,11 +307,13 @@ def cpmg_sched(
     :
         An experiment schedule.
     """
+    device_element = qubit
     if variant not in ["X", "Y", "XY"]:
         raise ValueError(
             f"Unknown variant '{variant}'. Variant must be one of ('X', 'Y', 'XY')."
         )
 
+    device_element = qubit
     # ensure times is an iterable when passing floats.
     times = np.asarray(times)
     times = times.reshape(times.shape or (1,))
@@ -484,14 +488,17 @@ def readout_calibration_sched(
     NotImplementedError
         If the prepared state is 2.
     """
-    schedule = Schedule(f"Readout calibration {qubit}, {prepared_states}", repetitions)
+    device_element = qubit
+    schedule = Schedule(
+        f"Readout calibration {device_element}, {prepared_states}", repetitions
+    )
 
     for i, prep_state in enumerate(prepared_states):
-        schedule.add(Reset(qubit), label=f"Reset {i}")
+        schedule.add(Reset(device_element), label=f"Reset {i}")
         if prep_state == 0:
             pass
         elif prep_state == 1:
-            schedule.add(Rxy(qubit=qubit, theta=180, phi=0))
+            schedule.add(Rxy(qubit=device_element, theta=180, phi=0))
         elif prep_state == 2:
             raise NotImplementedError(
                 "Preparing the qubit in the second excited (2) state is not supported yet."
@@ -500,7 +507,10 @@ def readout_calibration_sched(
             raise ValueError(f"Prepared state ({prep_state}) must be either 0, 1 or 2.")
         schedule.add(
             Measure(
-                device_element, acq_index=i, bin_mode=BinMode.APPEND, acq_protocol=acq_protocol
+                device_element,
+                acq_index=i,
+                bin_mode=BinMode.APPEND,
+                acq_protocol=acq_protocol,
             ),
             label=f"Measurement {i}",
         )

@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
 
-# from quantify.operations.pulse_library import (
-#     IdlePulse,
-#     SetClockFrequency,
-#     SquarePulse,
-# )
+from quantify.operations.pulse_library import (
+    IdlePulse,
+    SetClockFrequency,
+    SquarePulse,
+)
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
