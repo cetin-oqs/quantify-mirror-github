@@ -1,8 +1,7 @@
-# -*- coding: utf-8 -*-
-# This file is part of 'miniver': https://github.com/jbweston/miniver
+# Code in this file based on 'miniver': https://github.com/jbweston/miniver
 #
-from collections import namedtuple
 import os
+from collections import namedtuple
 
 Version = namedtuple("Version", ("release", "dev", "labels"))
 
@@ -13,6 +12,7 @@ package_root = os.path.dirname(os.path.realpath(__file__))
 package_name = os.path.basename(package_root)
 
 STATIC_VERSION_FILE = "_static_version.py"
+UNKNOWN_VERSION = "0.0.0.dev0"
 
 
 def get_version(version_file=STATIC_VERSION_FILE):
@@ -23,7 +23,7 @@ def get_version(version_file=STATIC_VERSION_FILE):
         if not version:
             version = get_version_from_git_archive(version_info)
         if not version:
-            version = Version("unknown", None, None)
+            version = Version(UNKNOWN_VERSION, None, None)
         return pep440_format(version)
     else:
         return version
@@ -91,7 +91,7 @@ def get_version_from_git():
     except ValueError:  # No tags, only the git hash
         # prepend 'g' to match with format returned by 'git describe'
         git = "g{}".format(*description)
-        release = "unknown"
+        release = UNKNOWN_VERSION
         dev = None
 
     labels = []
@@ -136,7 +136,7 @@ def get_version_from_git_archive(version_info):
         release, *_ = sorted(version_tags)  # prefer e.g. "2.0" over "2.0rc1"
         return Version(release, dev=None, labels=None)
     else:
-        return Version("unknown", dev=None, labels=["g{}".format(git_hash)])
+        return Version(UNKNOWN_VERSION, dev=None, labels=["g{}".format(git_hash)])
 
 
 __version__ = get_version()
@@ -172,20 +172,14 @@ def get_cmdclass(pkg_source_path):
             src_marker = "".join(["src", os.path.sep])
 
             if pkg_source_path.startswith(src_marker):
-                path = pkg_source_path[len(src_marker):]
+                path = pkg_source_path[len(src_marker) :]
             else:
                 path = pkg_source_path
-            _write_version(
-                os.path.join(
-                    self.build_lib, path, STATIC_VERSION_FILE
-                )
-            )
+            _write_version(os.path.join(self.build_lib, path, STATIC_VERSION_FILE))
 
     class _sdist(sdist_orig):
         def make_release_tree(self, base_dir, files):
             super().make_release_tree(base_dir, files)
-            _write_version(
-                os.path.join(base_dir, pkg_source_path, STATIC_VERSION_FILE)
-            )
+            _write_version(os.path.join(base_dir, pkg_source_path, STATIC_VERSION_FILE))
 
     return dict(sdist=_sdist, build_py=_build_py)
