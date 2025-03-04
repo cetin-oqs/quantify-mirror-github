@@ -90,7 +90,7 @@ def rabi_sched(
     for i, (amp, duration) in enumerate(zip(amps, durations)):
         schedule.add(Reset(qubit), label=f"Reset {i}")
         schedule.add(
-            DRAGPulse(
+            pl.DRAGPulse(
                 duration=duration,
                 G_amp=amp,
                 D_amp=0,
