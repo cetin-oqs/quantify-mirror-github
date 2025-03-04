@@ -1,6 +1,7 @@
 import pytest
 from quantify.device_under_test.mock_setup import (
-    set_up_mock_transmon_setup
+    set_up_mock_transmon_setup,
+    set_standard_params_transmon
 )
 
 @pytest.fixture(scope="function", autouse=False)
