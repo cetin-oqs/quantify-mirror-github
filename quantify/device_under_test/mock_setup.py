@@ -1,10 +1,10 @@
-from quantify.measurement.control import MeasurementControl
-from quantify.device_under_test.quantum_device import QuantumDevice
-from quantify.device_under_test.transmon_element import BasicTransmonElement
-from quantify.instrument_coordinator import InstrumentCoordinator
 from quantify.device_under_test.composite_square_edge import (
     CompositeSquareEdge,
 )
+from quantify.device_under_test.quantum_device import QuantumDevice
+from quantify.device_under_test.transmon_element import BasicTransmonElement
+from quantify.instrument_coordinator import InstrumentCoordinator
+from quantify.measurement.control import MeasurementControl
 
 
 def set_up_mock_transmon_setup() -> dict:
