@@ -1,4 +1,21 @@
 import pytest
+from quantify.device_under_test.mock_setup import (
+    set_up_mock_transmon_setup
+)
+
+@pytest.fixture(scope="function", autouse=False)
+def mock_setup_basic_transmon():
+    """
+    Returns a mock setup for a basic 5-qubit transmon device.
+
+    This mock setup is created using the :code:`set_up_mock_transmon_setup`
+    function from the .device_under_test.mock_setup module.
+    """
+
+    # moved to a separate module to allow using the mock_setup in tutorials.
+    mock_instruments = set_up_mock_transmon_setup()
+
+    yield mock_instruments
 
 @pytest.fixture(scope="function", autouse=False)
 def mock_setup_basic_transmon_with_standard_params(mock_setup_basic_transmon):
