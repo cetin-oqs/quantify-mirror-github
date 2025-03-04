@@ -1,3 +1,4 @@
+import numpy as np
 from quantify.device_under_test.composite_square_edge import (
     CompositeSquareEdge,
 )
@@ -78,3 +79,71 @@ def set_up_mock_transmon_setup() -> dict:
         "q2_q4": edge_q2_q4,
         "quantum_device": quantum_device,
     }
+
+
+def set_standard_params_transmon(mock_setup: dict) -> None:
+    """
+    Set somewhat standard parameters to the mock setup generated above.
+
+    These parameters serve so that the quantum-device is capable of generating
+    a configuration that can be used for compiling schedules.
+
+    In normal use, unknown parameters are set as 'nan' values, forcing the user to
+    set these. However for testing purposes it can be useful to set some semi-random
+    values. The values here are chosen to reflect typical values as used in practical
+    experiments.
+    """
+    q0 = mock_setup["q0"]
+    q0.rxy.amp180(0.115)
+    q0.rxy.motzoi(0.1)
+    q0.clock_freqs.f01(7.3e9)
+    q0.clock_freqs.f12(7.0e9)
+    q0.clock_freqs.readout(8.0e9)
+    q0.measure.acq_delay(100e-9)
+    q0.measure.acq_channel(0)
+
+    q1 = mock_setup["q1"]
+    q1.rxy.amp180(0.325)
+    q1.rxy.motzoi(0.1)
+    q1.clock_freqs.f01(7.25e9)
+    q1.clock_freqs.f12(6.89e9)
+    q1.clock_freqs.readout(8.3e9)
+    q1.measure.acq_delay(100e-9)
+    q1.measure.acq_channel(1)
+
+    q2 = mock_setup["q2"]
+    # controlled by a QCM-RF max output amp is 0.25V
+    q2.rxy.amp180(0.213)
+    q2.rxy.motzoi(0.1)
+    q2.clock_freqs.f01(6.33e9)
+    q2.clock_freqs.f12(6.09e9)
+    q2.clock_freqs.readout(8.5e9)
+    q2.measure.acq_delay(100e-9)
+    q2.measure.acq_channel(2)
+
+    q3 = mock_setup["q3"]
+    q3.rxy.amp180(0.215)
+    q3.rxy.motzoi(0.1)
+    q3.clock_freqs.f01(5.71e9)
+    q3.clock_freqs.f12(5.48e9)
+    q3.clock_freqs.readout(8.7e9)
+    q3.measure.acq_delay(100e-9)
+    q3.measure.acq_channel(3)
+
+    q4 = mock_setup["q4"]
+    q4.rxy.amp180(0.208)
+    q4.rxy.motzoi(0.1)
+    q4.clock_freqs.f01(5.68e9)
+    q4.clock_freqs.f12(5.41e9)
+    q4.clock_freqs.readout(9.1e9)
+    q4.measure.acq_delay(100e-9)
+    q4.measure.acq_channel(4)
+
+    for i in range(5):
+        qi: BasicTransmonElement = mock_setup[f"q{i}"]
+        sample_rate = 500  # MHz
+        acq_duration_us = 2
+        qi.measure.acq_weights_a(np.ones(sample_rate * acq_duration_us) * 0.6)
+        qi.measure.acq_weights_b(np.ones(sample_rate * acq_duration_us) * 0.4)
+        qi.measure.acq_weights_sampling_rate(sample_rate * 1e6)
+        qi.measure.acq_weight_type("Numerical")
