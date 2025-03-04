@@ -1,1 +1,1 @@
-from quantify.tests.fixtures.mock_setup import *
+from tests.fixtures.mock_setup import *
