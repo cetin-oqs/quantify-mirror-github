@@ -1,6 +1,10 @@
+import math
+
+import numpy as np
+
 from quantify.backends import SerialCompiler
-from quantify.schedules import spectroscopy_schedules as sps
 from quantify.compilation import _determine_absolute_timing
+from quantify.schedules import spectroscopy_schedules as sps
 
 
 class TestHeterodyneSpecSchedule:
@@ -43,3 +47,43 @@ class TestHeterodyneSpecSchedule:
         compiler.compile(
             schedule=self.uncomp_sched, config=device_compile_config_basic_transmon
         )
+
+
+class TestHeterodyneSpecScheduleNCO(TestHeterodyneSpecSchedule):
+    @classmethod
+    def setup_class(cls):
+        cls.sched_kwargs = {
+            "pulse_amp": 0.15,
+            "pulse_duration": 1e-6,
+            "port": "q0:res",
+            "clock": "q0.ro",
+            "frequencies": np.linspace(start=6.8e9, stop=7.2e9, num=5),
+            "integration_time": 1e-6,
+            "acquisition_delay": 220e-9,
+            "init_duration": 18e-6,
+            "repetitions": 10,
+        }
+        cls.uncomp_sched = sps.heterodyne_spec_sched_nco(**cls.sched_kwargs)
+
+    def test_timing(self):
+        """Test that the right operations are added and timing is as expected."""
+        sched = _determine_absolute_timing(self.uncomp_sched)
+
+        labels = ["buffer", "set_freq", "spec_pulse", "acquisition"]
+        labels *= len(self.sched_kwargs["frequencies"])
+
+        rel_times = [
+            self.sched_kwargs["init_duration"],
+            0,
+            self.sched_kwargs["acquisition_delay"],
+            self.sched_kwargs["integration_time"],
+        ]
+        rel_times *= len(self.sched_kwargs["frequencies"])
+
+        abs_time = 0.0
+        for i, schedulable in enumerate(sched.schedulables.values()):
+            assert labels[i] in schedulable["label"]
+            assert math.isclose(
+                schedulable["abs_time"], abs_time, abs_tol=0.0, rel_tol=1e-15
+            ), schedulable["label"]
+            abs_time += rel_times[i]
