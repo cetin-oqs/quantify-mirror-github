@@ -6,14 +6,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import quantify.operations.pulse_library as pl
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
-
-# from quantify.operations.pulse_library import (
-#     IdlePulse,
-#     SetClockFrequency,
-#     SquarePulse,
-# )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
@@ -64,13 +59,13 @@ def heterodyne_spec_sched(
     sched = Schedule("Heterodyne spectroscopy", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequency))
 
-    sched.add(IdlePulse(duration=init_duration), label="buffer")
+    sched.add(pl.IdlePulse(duration=init_duration), label="buffer")
 
     if port_out is None:
         port_out = port
 
     pulse = sched.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=pulse_duration,
             amp=pulse_amp,
             port=port_out,
@@ -196,15 +191,15 @@ def heterodyne_spec_sched_nco(
         port_out = port
 
     for acq_idx, freq in enumerate(frequencies):
-        sched.add(IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
+        sched.add(pl.IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
 
         sched.add(
-            SetClockFrequency(clock=clock, clock_freq_new=freq),
+            pl.SetClockFrequency(clock=clock, clock_freq_new=freq),
             label=f"set_freq {acq_idx} ({clock} {freq:e} Hz)",
         )
 
         spec_pulse = sched.add(
-            SquarePulse(
+            pl.SquarePulse(
                 duration=pulse_duration,
                 amp=pulse_amp,
                 port=port_out,
@@ -291,12 +286,12 @@ def two_tone_spec_sched(
     sched.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
     sched.add(
-        IdlePulse(duration=init_duration),
+        pl.IdlePulse(duration=init_duration),
         label="buffer",
     )
 
     sched.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=spec_pulse_duration,
             amp=spec_pulse_amp,
             port=spec_pulse_port,
@@ -306,7 +301,7 @@ def two_tone_spec_sched(
     )
 
     ro_pulse = sched.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=ro_pulse_duration,
             amp=ro_pulse_amp,
             port=ro_pulse_port,
@@ -463,15 +458,17 @@ def two_tone_spec_sched_nco(
     )
 
     for acq_idx, spec_pulse_freq in enumerate(spec_pulse_frequencies):
-        sched.add(IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
+        sched.add(pl.IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
 
         sched.add(
-            SetClockFrequency(clock=spec_pulse_clock, clock_freq_new=spec_pulse_freq),
+            pl.SetClockFrequency(
+                clock=spec_pulse_clock, clock_freq_new=spec_pulse_freq
+            ),
             label=f"set_freq {acq_idx} ({spec_pulse_clock} {spec_pulse_freq:e} Hz)",
         )
 
         spec_pulse = sched.add(
-            SquarePulse(
+            pl.SquarePulse(
                 duration=spec_pulse_duration,
                 amp=spec_pulse_amp,
                 port=spec_pulse_port,
@@ -481,7 +478,7 @@ def two_tone_spec_sched_nco(
         )
 
         ro_pulse = sched.add(
-            SquarePulse(
+            pl.SquarePulse(
                 duration=ro_pulse_duration,
                 amp=ro_pulse_amp,
                 port=ro_pulse_port,
