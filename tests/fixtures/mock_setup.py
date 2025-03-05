@@ -1,8 +1,40 @@
+from __future__ import annotations
+
+import contextlib
+from typing import Any, Union
+
 import pytest
+from qcodes import Instrument
+
 from quantify.device_under_test.mock_setup import (
+    set_standard_params_transmon,
     set_up_mock_transmon_setup,
-    set_standard_params_transmon
 )
+
+
+def close_instruments(instrument_names: list[str] | dict[str, Any]):
+    """Close all instruments in the list of names supplied.
+
+    Parameters
+    ----------
+    instrument_names
+        List of instrument names or dict, where keys correspond to instrument names.
+    """
+    for name in instrument_names:
+        with contextlib.suppress(KeyError):
+            Instrument.find_instrument(name).close()
+
+
+@pytest.fixture(scope="function", autouse=True)
+def close_all_instruments_at_start():
+    """
+    This fixture closes all instruments at the start of each test to prevent unexpected
+    KeyError from qcodes.Instrument, e.g.'Another instrument has the name: q5', that may
+    arise when a previous test already created an instance of an Instrument with that
+    name.
+    """
+    Instrument.close_all()
+
 
 @pytest.fixture(scope="function", autouse=False)
 def mock_setup_basic_transmon():
@@ -18,10 +50,12 @@ def mock_setup_basic_transmon():
 
     yield mock_instruments
 
+
 @pytest.fixture(scope="function", autouse=False)
 def mock_setup_basic_transmon_with_standard_params(mock_setup_basic_transmon):
     set_standard_params_transmon(mock_setup_basic_transmon)
     yield mock_setup_basic_transmon
+
 
 @pytest.fixture(scope="function", autouse=False)
 def device_compile_config_basic_transmon(
