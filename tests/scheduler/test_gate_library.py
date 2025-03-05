@@ -4,6 +4,7 @@ from unittest import TestCase
 import numpy as np
 import pytest
 
+from quantify.schedules import Schedulable, Schedule
 from quantify.json_utils import SchedulerJSONDecoder, SchedulerJSONEncoder
 from quantify.operations.gate_library import (
     CNOT,
@@ -21,6 +22,41 @@ from quantify.operations.gate_library import (
     Z,
 )
 from quantify.operations.operation import Operation
+
+
+def test_schedule_add_schedulables() -> None:
+    sched = Schedule("my exp")
+    test_lab = "test label"
+    x90_label = sched.add(Rxy(theta=90, phi=0, qubit="q0"), label=test_lab)["label"]
+    assert x90_label == test_lab
+
+    with pytest.raises(ValueError):
+        x90_label = sched.add(Rxy(theta=90, phi=0, qubit="q0"), label=test_lab)["label"]
+
+    uuid_label = sched.add(Rxy(theta=90, phi=0, qubit="q0"))["label"]
+    assert uuid_label != x90_label
+
+    # not specifying a label should work
+    sched.add(Rxy(theta=90, phi=0, qubit="q0"), ref_op=None)
+
+    # specifying existing label should work
+    sched.add(Rxy(theta=90, phi=0, qubit="q0"), ref_op=x90_label)
+
+    # specifying non-existing label should raise an error
+    with pytest.raises(ValueError):
+        sched.add(Rxy(theta=90, phi=0, qubit="q0"), ref_op="non-existing-operation")
+
+    # specifying a Schedulable that is not in the Schedule should raise an error
+    with pytest.raises(ValueError):
+        new_sched = Schedule("redundant")
+        new_schedulable = new_sched.add(Rxy(theta=15.4, phi=42.6, qubit="q0"))
+        sched.add(Rxy(theta=90, phi=0, qubit="q0"), ref_op=new_schedulable)
+
+    # All schedulables should be valid
+    for schedulable in sched.schedulables.values():
+        assert Schedulable.is_valid(schedulable)
+
+    assert Schedule.is_valid(sched)
 
 
 @pytest.mark.parametrize(
