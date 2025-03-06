@@ -65,7 +65,7 @@ class TestChevronCZSched:
                 sq_pulse_idx += 1
 
     def test_sched_float_amp_compile(
-        self, compile_config_basic_transmon_qblox_hardware: SerialCompilationConfig
+        self, device_compile_config_basic_transmon: SerialCompilationConfig
     ) -> None:
         """Test that a single datapoint schedule compiles with SerialCompiler."""
         sched_kwargs = {
@@ -78,11 +78,11 @@ class TestChevronCZSched:
         sched = ts.chevron_cz_sched(**sched_kwargs)
         compiler = SerialCompiler(name="compiler")
         _ = compiler.compile(
-            schedule=sched, config=compile_config_basic_transmon_qblox_hardware
+            schedule=sched, config=device_compile_config_basic_transmon
         )
 
     def test_custom_flux_port(
-        self, compile_config_basic_transmon_qblox_hardware: SerialCompilationConfig
+        self, device_compile_config_basic_transmon: SerialCompilationConfig
     ) -> None:
         """Test that custom flux port is respected."""
         sched_kwargs = {
@@ -96,7 +96,7 @@ class TestChevronCZSched:
         sched = ts.chevron_cz_sched(**sched_kwargs)
         compiler = SerialCompiler(name="compiler")
         compiled_sched = compiler.compile(
-            schedule=sched, config=compile_config_basic_transmon_qblox_hardware
+            schedule=sched, config=device_compile_config_basic_transmon
         )
 
         for schedulable in compiled_sched.schedulables.values():
@@ -105,13 +105,13 @@ class TestChevronCZSched:
                 assert operation["pulse_info"][0]["port"] == "q1:fl"
 
     def test_sched_compile(
-        self, compile_config_basic_transmon_qblox_hardware: SerialCompilationConfig
+        self, device_compile_config_basic_transmon: SerialCompilationConfig
     ) -> None:
         """Test that a sweep schedule compiles with SerialCompiler."""
         sched = ts.chevron_cz_sched(**self.sched_kwargs)
         compiler = SerialCompiler(name="compiler")
         _ = compiler.compile(
-            schedule=sched, config=compile_config_basic_transmon_qblox_hardware
+            schedule=sched, config=device_compile_config_basic_transmon
         )
 
     def test_operations(self) -> None:
