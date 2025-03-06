@@ -1,6 +1,7 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Functions for drawing pulse diagrams."""
+
 from __future__ import annotations
 
 import logging
@@ -279,7 +280,7 @@ def get_sampled_pulses(
 
 
 def get_sampled_acquisitions(
-    acq_infos: dict[str, list[ScheduledInfo]]
+    acq_infos: dict[str, list[ScheduledInfo]],
 ) -> dict[str, list[SampledAcquisition]]:
     """
     Generate :class:`.SampledAcquisition` objects from acquisition_info dicts.

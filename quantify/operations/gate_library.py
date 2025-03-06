@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Standard gateset for use with the quantify."""
 
@@ -97,9 +97,7 @@ class Rxy(Operation):
         theta = gate_info["theta"]
         phi = gate_info["phi"]
         device_element = gate_info["device_elements"][0]
-        return (
-            f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{device_element}')"
-        )
+        return f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{device_element}')"
 
 
 class X(Rxy):
@@ -202,7 +200,9 @@ class Y(Rxy):
         **device_overrides,
     ):
         device_element = qubit
-        super().__init__(theta=180.0, phi=90.0, qubit=device_element, **device_overrides)
+        super().__init__(
+            theta=180.0, phi=90.0, qubit=device_element, **device_overrides
+        )
         self.data["name"] = f"Y {device_element}"
         self.data["gate_info"]["tex"] = r"$Y_{\pi}$"
         self._update()
@@ -433,7 +433,9 @@ class H(Operation):
         self._update()
 
     def __str__(self) -> str:
-        device_elements = map(lambda x: f"'{x}'", self.data["gate_info"]["device_elements"])
+        device_elements = map(
+            lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
+        )
         return f"{self.__class__.__name__}({','.join(device_elements)})"
 
 
@@ -609,7 +611,9 @@ class Reset(Operation):
         self._update()
 
     def __str__(self) -> str:
-        device_elements = map(lambda x: f"'{x}'", self.data["gate_info"]["device_elements"])
+        device_elements = map(
+            lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
+        )
         return f"{self.__class__.__name__}({','.join(device_elements)})"
 
 

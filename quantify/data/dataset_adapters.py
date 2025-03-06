@@ -1,6 +1,7 @@
-# Repository: https://gitlab.com/quantify-os/quantify-core
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Utilities for dataset (python object) handling."""
+
 # pylint: disable=too-many-instance-attributes
 from __future__ import annotations
 

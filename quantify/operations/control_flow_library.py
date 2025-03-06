@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Standard control flow operations for use with the quantify."""
 
@@ -78,7 +78,9 @@ class LoopOperation(ControlFlowOperation):
 
     """
 
-    def __init__(self, body: Operation | Schedule, repetitions: int, t0: float = 0.0) -> None:
+    def __init__(
+        self, body: Operation | Schedule, repetitions: int, t0: float = 0.0
+    ) -> None:
         super().__init__(name="LoopOperation")
         self.data.update(
             {

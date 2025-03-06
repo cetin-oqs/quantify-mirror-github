@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """The module contains definitions related to transmon elements."""
 
@@ -474,7 +474,9 @@ class BasicTransmonElement(DeviceElement):
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
+                sub_class(
+                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
+                ),
             )
 
         self.reset: IdlingReset

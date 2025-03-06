@@ -19,7 +19,7 @@ def test_header() -> None:
     failures = []
     quantify_scheduler_path = Path(__file__).resolve().parent.parent.resolve()
     header_lines = [
-        "# Repository: https://gitlab.com/quantify-os/quantify-scheduler",
+        "# Repository: https://gitlab.com/quantify-os/quantify",
         "# Licensed according to the LICENCE file on the main branch",
     ]
     for root, _, files in os.walk(quantify_scheduler_path):

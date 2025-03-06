@@ -1,6 +1,7 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Module containing pydantic validators."""
+
 from typing import Hashable
 
 import numpy as np
@@ -65,8 +66,7 @@ class Numbers(validators.Numbers):
 
         if not (self._min_value <= value <= self._max_value):
             raise ValueError(
-                "{} is invalid: must be between "
-                "{} and {} inclusive; {}".format(
+                "{} is invalid: must be between {} and {} inclusive; {}".format(
                     repr(value), self._min_value, self._max_value, context
                 )
             )

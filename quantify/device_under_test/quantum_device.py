@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Module containing the QuantumDevice object."""
 
@@ -372,8 +372,8 @@ class QuantumDevice(Instrument):
                 hardware_config["backend"]
                 == "quantify.backends.qblox_backend.hardware_compile"
             ):
-                hardware_compilation_config = QbloxHardwareCompilationConfig.model_validate(
-                    hardware_config
+                hardware_compilation_config = (
+                    QbloxHardwareCompilationConfig.model_validate(hardware_config)
                 )
 
             elif (
@@ -418,8 +418,8 @@ class QuantumDevice(Instrument):
             hardware_compilation_config_model = import_python_object_from_string(
                 hardware_config["config_type"]
             )
-            hardware_compilation_config = hardware_compilation_config_model.model_validate(
-                hardware_config
+            hardware_compilation_config = (
+                hardware_compilation_config_model.model_validate(hardware_config)
             )
 
         return hardware_compilation_config

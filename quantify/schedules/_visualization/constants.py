@@ -1,7 +1,6 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Constants used for drawing figures."""
-
 
 # draw circuit diagram mpl color scheme
 COLOR_BLUE = "#5296dd"

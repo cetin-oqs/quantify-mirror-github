@@ -32,7 +32,7 @@ def _get_public_items(module):
     "main_module,sub_modules,exceptions",
     [
         (
-            "quantify_scheduler.operations",
+            "quantify.operations",
             [
                 "operation",
                 "pulse_library",
@@ -51,8 +51,8 @@ def _get_public_items(module):
                 "AcquisitionOperation",  # deprecated
             },
         ),
-        ("quantify_scheduler", ["resources"], None),
-        ("quantify_scheduler.instrument_coordinator", ["instrument_coordinator"], None),
+        ("quantify", ["resources"], None),
+        ("quantify.instrument_coordinator", ["instrument_coordinator"], None),
     ],
 )
 def test_aliases(main_module: str, sub_modules: list[str], exceptions: set[str] | None):
