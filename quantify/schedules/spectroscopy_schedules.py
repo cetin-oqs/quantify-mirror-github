@@ -6,14 +6,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import quantify.operations.pulse_library as pl
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
-
-# from quantify.operations.pulse_library import (
-#     IdlePulse,
-#     SetClockFrequency,
-#     SquarePulse,
-# )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
@@ -64,13 +59,13 @@ def heterodyne_spec_sched(
     sched = Schedule("Heterodyne spectroscopy", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequency))
 
-    sched.add(IdlePulse(duration=init_duration), label="buffer")
+    sched.add(pl.IdlePulse(duration=init_duration), label="buffer")
 
     if port_out is None:
         port_out = port
 
     pulse = sched.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=pulse_duration,
             amp=pulse_amp,
             port=port_out,
@@ -139,16 +134,16 @@ def heterodyne_spec_sched_nco(
             quantum_device.cfg_sched_repetitions(5)
 
             # Configure the gettable
-            qubit = quantum_device.get_element("q0")
+            device_element = quantum_device.get_element("q0")
             schedule_kwargs = {
-                "pulse_amp": qubit.measure.pulse_amp(),
-                "pulse_duration": qubit.measure.pulse_duration(),
+                "pulse_amp": device_element.measure.pulse_amp(),
+                "pulse_duration": device_element.measure.pulse_duration(),
                 "frequencies": ro_freqs,
-                "acquisition_delay": qubit.measure.acq_delay(),
-                "integration_time": qubit.measure.integration_time(),
-                "port": qubit.ports.readout(),
-                "clock": qubit.name + ".ro",
-                "init_duration": qubit.reset.duration(),
+                "acquisition_delay": device_element.measure.acq_delay(),
+                "integration_time": device_element.measure.integration_time(),
+                "port": device_element.ports.readout(),
+                "clock": device_element.name + ".ro",
+                "init_duration": device_element.reset.duration(),
             }
             spec_gettable = ScheduleGettable(
                 quantum_device=quantum_device,
@@ -196,15 +191,15 @@ def heterodyne_spec_sched_nco(
         port_out = port
 
     for acq_idx, freq in enumerate(frequencies):
-        sched.add(IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
+        sched.add(pl.IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
 
         sched.add(
-            SetClockFrequency(clock=clock, clock_freq_new=freq),
+            pl.SetClockFrequency(clock=clock, clock_freq_new=freq),
             label=f"set_freq {acq_idx} ({clock} {freq:e} Hz)",
         )
 
         spec_pulse = sched.add(
-            SquarePulse(
+            pl.SquarePulse(
                 duration=pulse_duration,
                 amp=pulse_amp,
                 port=port_out,
@@ -291,12 +286,12 @@ def two_tone_spec_sched(
     sched.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
     sched.add(
-        IdlePulse(duration=init_duration),
+        pl.IdlePulse(duration=init_duration),
         label="buffer",
     )
 
     sched.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=spec_pulse_duration,
             amp=spec_pulse_amp,
             port=spec_pulse_port,
@@ -306,7 +301,7 @@ def two_tone_spec_sched(
     )
 
     ro_pulse = sched.add(
-        SquarePulse(
+        pl.SquarePulse(
             duration=ro_pulse_duration,
             amp=ro_pulse_amp,
             port=ro_pulse_port,
@@ -388,21 +383,21 @@ def two_tone_spec_sched_nco(
             quantum_device.cfg_sched_repetitions(5)
 
             # Configure the gettable
-            qubit = quantum_device.get_element("q0")
+            device_element = quantum_device.get_element("q0")
             schedule_kwargs = {
                 "spec_pulse_amp": 0.5,
                 "spec_pulse_duration": 8e-6,
-                "spec_pulse_port": qubit.ports.microwave(),
-                "spec_pulse_clock": qubit.name + ".01",
+                "spec_pulse_port": device_element.ports.microwave(),
+                "spec_pulse_clock": device_element.name + ".01",
                 "spec_pulse_frequencies": spec_freqs,
-                "ro_pulse_amp": qubit.measure.pulse_amp(),
-                "ro_pulse_duration": qubit.measure.pulse_duration(),
+                "ro_pulse_amp": device_element.measure.pulse_amp(),
+                "ro_pulse_duration": device_element.measure.pulse_duration(),
                 "ro_pulse_delay": 300e-9,
-                "ro_pulse_port": qubit.ports.readout(),
-                "ro_pulse_clock": qubit.name + ".ro",
+                "ro_pulse_port": device_element.ports.readout(),
+                "ro_pulse_clock": device_element.name + ".ro",
                 "ro_pulse_frequency": 7.04e9,
-                "ro_acquisition_delay": qubit.measure.acq_delay(),
-                "ro_integration_time": qubit.measure.integration_time(),
+                "ro_acquisition_delay": device_element.measure.acq_delay(),
+                "ro_integration_time": device_element.measure.integration_time(),
                 "init_duration": 300e-6,
             }
             spec_gettable = ScheduleGettable(
@@ -463,15 +458,15 @@ def two_tone_spec_sched_nco(
     )
 
     for acq_idx, spec_pulse_freq in enumerate(spec_pulse_frequencies):
-        sched.add(IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
+        sched.add(pl.IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
 
         sched.add(
-            SetClockFrequency(clock=spec_pulse_clock, clock_freq_new=spec_pulse_freq),
+            pl.SetClockFrequency(clock=spec_pulse_clock, clock_freq_new=spec_pulse_freq),
             label=f"set_freq {acq_idx} ({spec_pulse_clock} {spec_pulse_freq:e} Hz)",
         )
 
         spec_pulse = sched.add(
-            SquarePulse(
+            pl.SquarePulse(
                 duration=spec_pulse_duration,
                 amp=spec_pulse_amp,
                 port=spec_pulse_port,
@@ -481,7 +476,7 @@ def two_tone_spec_sched_nco(
         )
 
         ro_pulse = sched.add(
-            SquarePulse(
+            pl.SquarePulse(
                 duration=ro_pulse_duration,
                 amp=ro_pulse_amp,
                 port=ro_pulse_port,

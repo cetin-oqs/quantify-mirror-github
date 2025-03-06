@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing the core concepts of the scheduler."""
+
 from __future__ import annotations
 
 import dataclasses
@@ -181,7 +182,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """Return a string representation of this instance."""
         return (
             f'{self.__class__.__name__} "{self["name"]}" containing '
-            f'({len(self["operation_dict"])}) '
+            f"({len(self['operation_dict'])}) "
             f"{len(self.schedulables)}  (unique) operations."
         )
 
@@ -570,13 +571,13 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 q0 = BasicTransmonElement("q0")
                 q4 = BasicTransmonElement("q4")
 
-                for qubit in [q0, q4]:
-                    qubit.rxy.amp180(0.115)
-                    qubit.rxy.motzoi(0.1)
-                    qubit.clock_freqs.f01(7.3e9)
-                    qubit.clock_freqs.f12(7.0e9)
-                    qubit.clock_freqs.readout(8.0e9)
-                    qubit.measure.acq_delay(100e-9)
+                for device_element in [q0, q4]:
+                    device_element.rxy.amp180(0.115)
+                    device_element.rxy.motzoi(0.1)
+                    device_element.clock_freqs.f01(7.3e9)
+                    device_element.clock_freqs.f12(7.0e9)
+                    device_element.clock_freqs.readout(8.0e9)
+                    device_element.measure.acq_delay(100e-9)
 
                 quantum_device = QuantumDevice(name="quantum_device0")
                 quantum_device.add_element(q0)
@@ -631,8 +632,8 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         # nanoseconds.
         styled_timing_table = timing_table.style.format(
             {
-                "abs_time": lambda val: f"{val*1e9:,.1f} ns",
-                "duration": lambda val: f"{val*1e9:,.1f} ns",
+                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",
+                "duration": lambda val: f"{val * 1e9:,.1f} ns",
             }
         )
         return styled_timing_table
@@ -724,9 +725,7 @@ class Schedule(ScheduleBase):
 
     schema_filename = "schedule.json"
 
-    def __init__(
-        self, name: str, repetitions: int = 1, data: dict = None
-    ) -> None:  # noqa: E501
+    def __init__(self, name: str, repetitions: int = 1, data: dict = None) -> None:  # noqa: E501
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
@@ -760,7 +759,7 @@ class Schedule(ScheduleBase):
             self.add_resource(resource)
 
     def add_resource(self, resource: Resource) -> None:
-        """Add a resource such as a channel or qubit to the schedule."""
+        """Add a resource such as a channel or device element to the schedule."""
         if not isinstance(resource, Resource):
             raise ValueError(
                 f"Attempting to add resource to schedule. "
@@ -1102,8 +1101,8 @@ class CompiledSchedule(ScheduleBase):
         """
         styled_hardware_timing_table = self._hardware_timing_table.style.format(
             {
-                "abs_time": lambda val: f"{val*1e9:,.1f} ns",
-                "duration": lambda val: f"{val*1e9:,.1f} ns",
+                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",
+                "duration": lambda val: f"{val * 1e9:,.1f} ns",
                 "clock_cycle_start": lambda val: f"{val:,.1f}",
                 "sample_start": lambda val: f"{val:,.1f}",
             }

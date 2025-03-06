@@ -474,9 +474,7 @@ class BasicTransmonElement(DeviceElement):
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(
-                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
-                ),
+                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
             )
 
         self.reset: IdlingReset
@@ -499,7 +497,7 @@ class BasicTransmonElement(DeviceElement):
         This method is intended to be used when this object is part of a
         device object containing multiple elements.
         """
-        qubit_config = {
+        device_element_config = {
             f"{self.name}": {
                 "reset": OperationCompilationConfig(
                     factory_func=pulse_library.IdlePulse,
@@ -586,7 +584,7 @@ class BasicTransmonElement(DeviceElement):
                 ),
             }
         }
-        return qubit_config
+        return device_element_config
 
     def generate_device_config(self) -> DeviceCompilationConfig:
         """
@@ -595,7 +593,7 @@ class BasicTransmonElement(DeviceElement):
         The config will be used for the quantify-scheduler making use of the
         :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
 
-        This enables the settings of this qubit to be used in isolation.
+        This enables the settings of this device element to be used in isolation.
 
         .. note:
 

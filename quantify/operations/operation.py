@@ -1,11 +1,13 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing the core concepts of the scheduler."""
+
 from __future__ import annotations
 
 import inspect
 import logging
 from collections import UserDict
+from copy import deepcopy
 from enum import Enum
 from pydoc import locate
 
@@ -106,6 +108,19 @@ class Operation(JSONSchemaValMixin, UserDict):
 
     def __setstate__(self, state):
         self.data = state["data"]
+        data = state["data"]
+        # This is to make sure we can be backwards compatible
+        # when the "qubits" is used instead of "device_elements"
+        # in the legacy serialized objects.
+        if ((gate_info := data.get("gate_info")) is not None) and (
+            (qubits := gate_info.get("qubits")) is not None
+        ):
+            new_gate_info = deepcopy(gate_info)
+            if gate_info.get("device_elements") is not None:
+                gate_info["device_elements"] = qubits
+            new_gate_info.pop("qubits")
+            data["gate_info"] = new_gate_info
+        self.data = data
         self._update()
 
     def __hash__(self) -> int:
@@ -196,7 +211,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         required_params = list(signature.parameters.keys())
         kwargs_list = map(to_kwarg, required_params)
 
-        return f'{cls.__name__}({",".join(kwargs_list)})'
+        return f"{cls.__name__}({','.join(kwargs_list)})"
 
     def add_gate_info(self, gate_operation: Operation) -> None:
         """
