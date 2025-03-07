@@ -367,45 +367,18 @@ class QuantumDevice(Instrument):
                 ]
             ]
         ):
-            # Legacy support for the old hardware config dict:
-            if (
-                hardware_config["backend"]
-                == "quantify.backends.qblox_backend.hardware_compile"
-            ):
-                hardware_compilation_config = QbloxHardwareCompilationConfig.model_validate(
-                    hardware_config
-                )
-
-            elif (
-                hardware_config["backend"]
-                == "quantify.backends.zhinst_backend.compile_backend"
-            ):
-                compilation_passes = [
-                    SimpleNodeConfig(
-                        name="zhinst_compile_backend",
-                        compilation_func=hardware_config["backend"],
-                    ),
-                ]
-                hardware_compilation_config = HardwareCompilationConfig(
-                    hardware_description={},
-                    hardware_options=HardwareOptions(),
-                    connectivity=hardware_config,
-                    compilation_passes=compilation_passes,
-                )
-
-            else:
-                compilation_passes = [
-                    SimpleNodeConfig(
-                        name="custom_hardware_backend",
-                        compilation_func=hardware_config["backend"],
-                    ),
-                ]
-                hardware_compilation_config = HardwareCompilationConfig(
-                    hardware_description={},
-                    hardware_options=HardwareOptions(),
-                    connectivity=hardware_config,
-                    compilation_passes=compilation_passes,
-                )
+            compilation_passes = [
+                SimpleNodeConfig(
+                    name="custom_hardware_backend",
+                    compilation_func=hardware_config["backend"],
+                ),
+            ]
+            hardware_compilation_config = HardwareCompilationConfig(
+                hardware_description={},
+                hardware_options=HardwareOptions(),
+                connectivity=hardware_config,
+                compilation_passes=compilation_passes,
+            )
         else:
             # Parse a (backend-specific) HardwareCompilationConfig
             if "backend" in hardware_config:
@@ -418,8 +391,8 @@ class QuantumDevice(Instrument):
             hardware_compilation_config_model = import_python_object_from_string(
                 hardware_config["config_type"]
             )
-            hardware_compilation_config = hardware_compilation_config_model.model_validate(
-                hardware_config
+            hardware_compilation_config = (
+                hardware_compilation_config_model.model_validate(hardware_config)
             )
 
         return hardware_compilation_config
