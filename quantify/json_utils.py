@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing quantify JSON utilities."""
+
 from __future__ import annotations
 
 import functools
@@ -252,8 +253,6 @@ class SchedulerJSONDecoder(json.JSONDecoder):
             2. Try to import the type. This works only if ``deserialization_type`` is
                 formatted as a dot-separated path to the type. E.g.
                 ``quantify.json_utils.SchedulerJSONDecoder``.
-            3. (deprecated) Try to find the class by its ``__name__`` in a predefined
-                selection of types present in ``quantify``.
 
         Parameters
         ----------
@@ -279,70 +278,6 @@ class SchedulerJSONDecoder(json.JSONDecoder):
             return import_python_object_from_string(deserialization_type)
         except (AttributeError, ModuleNotFoundError, ValueError):
             pass
-
-        try:
-            return _get_type_from_string_deprecated(deserialization_type)
-        except KeyError:
-            raise UnknownDeserializationTypeError(
-                f"Type '{deserialization_type}' is not a known deserialization type."
-            )
-
-
-def _get_type_from_string_deprecated(deserialization_type: str) -> type:
-    # Use local import to void Error('Operation' from partially initialized module
-    # 'quantify')
-
-    from quantify import resources
-    from quantify.backends.qblox.operations.stitched_pulse import (
-        StitchedPulse as QbloxStitchedPulse,
-    )
-    from quantify.device_under_test import transmon_element
-    from quantify.device_under_test.composite_square_edge import (
-        CompositeSquareEdge,
-    )
-    from quantify.device_under_test.quantum_device import QuantumDevice
-    from quantify.operations import (
-        acquisition_library,
-        gate_library,
-        nv_native_library,
-        operation,
-        pulse_library,
-        shared_native_library,
-    )
-    from quantify.schedules.schedule import AcquisitionMetadata, Schedulable
-
-    classes = inspect_helpers.get_classes(
-        operation,
-        transmon_element,
-        acquisition_library,
-        gate_library,
-        pulse_library,
-        nv_native_library,
-        shared_native_library,
-        resources,
-    )
-    classes.update(
-        {
-            c.__name__: c
-            for c in [
-                AcquisitionMetadata,
-                Schedulable,
-                QuantumDevice,
-                CompositeSquareEdge,
-            ]
-        }
-    )
-    classes.update({"StitchedPulse": QbloxStitchedPulse})
-
-    class_type = classes[deserialization_type]
-    # Only warn if we succeed
-    warnings.warn(
-        "Having only the class name as the deserialization type is deprecated "
-        "and this feature will be removed in quantify-scheduler >= 0.20.0. "
-        "Please re-serialize the object to use the fully qualified class name.",
-        FutureWarning,
-    )
-    return class_type
 
 
 class SchedulerJSONEncoder(json.JSONEncoder):
