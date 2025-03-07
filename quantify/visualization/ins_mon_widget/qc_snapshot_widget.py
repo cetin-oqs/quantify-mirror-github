@@ -200,9 +200,6 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
         return in_string
 
-    def getNodes(self):
-        return pprint.pformat(self.nodes)
-
     def _get_entries_json(self):
         """Get json encoding of entries of instrument monitor.
 

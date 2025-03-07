@@ -2,6 +2,7 @@
 # Licensed according to the LICENCE file on the main branch
 # pylint: disable=all
 """Utilities for managing SI units with plotting systems."""
+
 from __future__ import annotations
 
 import math
@@ -115,13 +116,6 @@ def set_xlabel(
         keyword argument to be passed to matplotlib.set_xlabel
     """
     if isinstance(label, plt.Axes):
-        warnings.warn(
-            "Passing axis as a first argument is deprecated and will be removed "
-            "in quantify-core >= 0.10.0. Please use the new syntax "
-            "set_xlabel(label, unit = None, axis = None)",
-            FutureWarning,
-            stacklevel=2,
-        )
         axis, label, unit = label, unit, axis
 
     if axis is None:
@@ -174,13 +168,6 @@ def set_ylabel(
         keyword argument to be passed to matplotlib.set_ylabel
     """
     if isinstance(label, plt.Axes):
-        warnings.warn(
-            "Passing axis as a first argument is deprecated and will be removed"
-            " in quantify-core >= 0.10.0. Please use the new syntax"
-            " set_ylabel(label, unit = None, axis = None)",
-            FutureWarning,
-            stacklevel=2,
-        )
         axis, label, unit = label, unit, axis  # type: ignore
 
     if axis is None:
