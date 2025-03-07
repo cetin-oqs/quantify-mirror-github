@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from typing import (
     TYPE_CHECKING,
@@ -25,6 +24,7 @@ from pydantic import (
     model_validator,
 )
 
+from quantify.enums import TriggerCondition
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.structure.model import (
     DataStructure,
@@ -118,58 +118,6 @@ class SoftwareDistortionCorrection(DataStructure):
                 f"clipping_values: {clipping_values}"
             )
         return clipping_values
-
-
-# @deprecated does not work with pydantic models.
-class DistortionCorrection(DataStructure):
-    """
-    Software distortion correction information for a port-clock combination.
-
-    Note: deprecated and to be removed after 0.23.0. Please use
-    ``SoftwareDistortionCorrection`` instead.
-
-    .. admonition:: Example
-        :class: dropdown
-
-        .. jupyter-execute::
-
-            from quantify.backends.types.common import (
-                SoftwareDistortionCorrection
-            )
-
-            distortion_corrections = {
-                "q0:fl-cl0.baseband": SoftwareDistortionCorrection(
-                    filter_func="scipy.signal.lfilter",
-                    input_var_name="x",
-                    kwargs={
-                        "b": [0, 0.25, 0.5],
-                        "a": [1]
-                    },
-                    clipping_values=[-2.5, 2.5]
-                )
-            }
-    """
-
-    def __init__(self, **data) -> None:
-        super().__init__(**data)
-        warnings.warn(
-            "DistortionCorrection is deprecated and will be removed from "
-            "quantify-scheduler after 0.23.0. "
-            "Please use SoftwareDistortionCorrection instead.",
-            FutureWarning,
-        )
-
-    filter_func: str
-    """The function applied to the waveforms."""
-    input_var_name: str
-    """The argument to which the waveforms will be passed in the filter_func."""
-    kwargs: dict[str, list | NDArray]
-    """The keyword arguments that are passed to the filter_func."""
-    clipping_values: list | None = None
-    """
-    The optional boundaries to which the corrected pulses will be clipped,
-    upon exceeding."""
-    sampling_rate: float = 1e9
 
 
 class HardwareDistortionCorrection(DataStructure):
@@ -300,21 +248,6 @@ class LocalOscillatorDescription(DataStructure):
     """The QCoDeS parameter that is used to set the LO power."""
     power: int | None = None
     """The power setting for this Local Oscillator."""
-
-    @field_validator("generic_icc_name")
-    @classmethod
-    def _only_default_generic_icc_name(cls, generic_icc_name) -> str | None:
-        if (
-            generic_icc_name is not None
-            and generic_icc_name != constants.GENERIC_IC_COMPONENT_NAME
-        ):
-            raise NotImplementedError(
-                f"Specified name '{generic_icc_name}' as a generic instrument "
-                f"coordinator component, but the Qblox backend currently only "
-                f"supports using the default name "
-                f"'{constants.GENERIC_IC_COMPONENT_NAME}'"
-            )
-        return generic_icc_name
 
 
 class IQMixerDescription(DataStructure):
@@ -528,7 +461,9 @@ class HardwareCompilationConfig(DataStructure):
     The :class:`~quantify.backends.types.common.HardwareOptions` used in the
     compilation from the quantum-device layer to the control-hardware layer.
     """
-    connectivity: Connectivity | dict  # Dict for legacy support for the old hardware config
+    connectivity: (
+        Connectivity | dict
+    )  # Dict for legacy support for the old hardware config
     """
     Datastructure representing how ports on the quantum device are connected to ports
     on the control hardware.
@@ -564,9 +499,13 @@ class HardwareCompilationConfig(DataStructure):
                             f"Invalid node. Instrument '{instrument_name}'"
                             f" not found in hardware description."
                         )
-                    self.connectivity.graph.nodes[node]["instrument_name"] = instrument_name
+                    self.connectivity.graph.nodes[node]["instrument_name"] = (
+                        instrument_name
+                    )
                 elif ":" in node:
-                    self.connectivity.graph.nodes[node]["instrument_name"] = "QuantumDevice"
+                    self.connectivity.graph.nodes[node]["instrument_name"] = (
+                        "QuantumDevice"
+                    )
                 else:
                     raise ValueError(
                         "Invalid node format. "
