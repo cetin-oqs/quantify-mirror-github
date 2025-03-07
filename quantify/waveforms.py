@@ -8,9 +8,9 @@ These functions are intended to be used to generate waveforms defined in the
 Examples of waveforms that are too advanced are flux pulses that require knowledge of
 the flux sensitivity and interaction strengths and qubit frequencies.
 """
+
 from __future__ import annotations
 
-import warnings
 from typing import TYPE_CHECKING, Sized
 
 import numpy as np
@@ -320,12 +320,11 @@ def sudden_net_zero(
     waveform[single_arm_samples - 1] = amp_A * amp_B
     waveform[
         single_arm_samples + mid_samples : 2 * single_arm_samples + mid_samples
-    ] = (-amp_A * net_zero_A_scale)
+    ] = -amp_A * net_zero_A_scale
     waveform[single_arm_samples + mid_samples] = -amp_A * net_zero_A_scale * amp_B
     integral_value = -sum(waveform) / num_corr_samples
     waveform[
-        2 * single_arm_samples
-        + mid_samples : 2 * single_arm_samples
+        2 * single_arm_samples + mid_samples : 2 * single_arm_samples
         + mid_samples
         + num_corr_samples
     ] = integral_value
@@ -365,24 +364,14 @@ def interpolated_complex_waveform(
     """
     samples = np.array(samples)
 
-    if ("bounds_error" in kwargs) or ("fill_value" in kwargs):
-        warnings.warn(
-            "Extrapolation should not be used, and the `bounds_error` and `fill_value` parameters"
-            " can no longer be specified as of quantify-scheduler >= 0.19.0",
-            FutureWarning,
+    # Allow extrapolation only when t starts less than one t_sample before the start
+    # of t_samples, and when t ends less than one t_sample after the end of t_samples.
+    delta_t_samples = t_samples[1] - t_samples[0]
+    if t[0] < t_samples[0] - delta_t_samples or t[-1] > t_samples[-1] + delta_t_samples:
+        raise ValueError(
+            "Interpolation out of bounds: 't' should start at or after the first 't_sample'"
+            " and end at or before the last 't_sample'"
         )
-    else:
-        # Allow extrapolation only when t starts less than one t_sample before the start
-        # of t_samples, and when t ends less than one t_sample after the end of t_samples.
-        delta_t_samples = t_samples[1] - t_samples[0]
-        if (
-            t[0] < t_samples[0] - delta_t_samples
-            or t[-1] > t_samples[-1] + delta_t_samples
-        ):
-            raise ValueError(
-                "Interpolation out of bounds: 't' should start at or after the first 't_sample'"
-                " and end at or before the last 't_sample'"
-            )
 
     bounds_error = kwargs.pop("bounds_error", False)
     fill_value = kwargs.pop("fill_value", "extrapolate")
