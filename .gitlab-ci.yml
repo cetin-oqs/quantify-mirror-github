@@ -1,7 +1,7 @@
 variables:
   COV_MODULE: quantify
- # WEBSITE_DEPLOY_PATH: "docs/quantify" # to be added later
   default_python_version: "3.12"
+ # WEBSITE_DEPLOY_PATH: "docs/quantify" # to be added later  
 
 include:
   - project: "quantify-os/ci"
