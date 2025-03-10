@@ -6,10 +6,6 @@ variables:
 include:
   - project: "quantify-os/ci"
     ref: main
-    file: "/common-python.yml"
-
-  - project: "quantify-os/ci"
-    ref: main
     file: "/common.yml"
   
 
@@ -27,30 +23,55 @@ Build distribution packages:
       - dist
       - "*.egg-info"
 
+# build Docker image 
 
-# using the description from ci/python-vanilla.yml
+Build docker image:
+  image:     
+    name: gcr.io/kaniko-project/executor:v1.23.0-debug
+    entrypoint: [""]
 
-######################################
-# Rules for copying test Docker images
-######################################
+  stage: Build Docker images
 
-# support for only python >=3.12
-Copy main Docker image - py3.12:
-  extends:
-    - .copy main Docker image
   variables:
-    SOURCE_IMAGE: "$CI_REGISTRY_IMAGE/test/python3.12:main"
-    TARGET_IMAGE: "$CI_REGISTRY_IMAGE/test/python3.12:${CI_COMMIT_REF_SLUG}"
+    KANIKO_CMD: "/kaniko/executor --compressed-caching=false --use-new-run=true"
+    # Normally you would override variables below when inheriting from this job
+    KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/Dockerfile"
+    KANIKO_CONTEXT: "$CI_PROJECT_DIR"
+    KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE:latest"
+    KANIKO_CMD_EXTRA: ""
+  script:
+    - $KANIKO_CMD
+        --context $KANIKO_CONTEXT
+        --dockerfile $KANIKO_DOCKERFILE
+        --destination $KANIKO_DESTINATION
+        $KANIKO_CMD_EXTRA
 
 
-#######################################
-# Rules for building test Docker images
-#######################################
 
-.build test image - py3.12:
-  extends:
-    - .build Docker image
-  variables:
-    KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/Dockerfile"
-    KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE/test/python3.12:${CI_COMMIT_REF_SLUG}"
-    KANIKO_CMD_EXTRA:  "--build-arg ROOT_IMAGE=python:3.12"
+
+# # using the description from ci/python-vanilla.yml
+
+# ######################################
+# # Rules for copying test Docker images
+# ######################################
+
+# # support for only python >=3.12
+# Copy main Docker image - py3.12:
+#   extends:
+#     - .copy main Docker image
+#   variables:
+#     SOURCE_IMAGE: "$CI_REGISTRY_IMAGE/test/python3.12:main"
+#     TARGET_IMAGE: "$CI_REGISTRY_IMAGE/test/python3.12:${CI_COMMIT_REF_SLUG}"
+
+
+# #######################################
+# # Rules for building test Docker images
+# #######################################
+
+# .build test image - py3.12:
+#   extends:
+#     - .build Docker image
+#   variables:
+#     KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/Dockerfile"
+#     KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE/test/python3.12:${CI_COMMIT_REF_SLUG}"
+#     KANIKO_CMD_EXTRA:  "--build-arg ROOT_IMAGE=python:3.12"
