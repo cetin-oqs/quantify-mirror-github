@@ -1,6 +1,7 @@
 variables:
   COV_MODULE: quantify
  # WEBSITE_DEPLOY_PATH: "docs/quantify" # to be added later
+  default_python_version: "3.12"
 
 include:
   - project: "quantify-os/ci"
@@ -9,7 +10,23 @@ include:
 
   - project: "quantify-os/ci"
     ref: main
-    file: "/common-docker.yml"
+    file: "/common.yml"
+  
+
+Build distribution packages:
+  image: python:${default_python_version}
+  stage: Build
+  before_script:
+    - git config --add safe.directory $CI_PROJECT_DIR
+    - pip install build
+    - pip install --no-deps .
+  script:
+    - python -m build 
+  artifacts:
+    paths:
+      - dist
+      - "*.egg-info"
+
 
 # using the description from ci/python-vanilla.yml
 
