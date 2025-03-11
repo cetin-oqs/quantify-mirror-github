@@ -26,7 +26,7 @@ Build distribution packages:
 # build Docker image 
 
 Build docker image:
-  image:     
+  image:
     name: gcr.io/kaniko-project/executor:v1.23.0-debug
     entrypoint: [""]
 
@@ -34,17 +34,20 @@ Build docker image:
 
   variables:
     KANIKO_CMD: "/kaniko/executor --compressed-caching=false --use-new-run=true"
-    # Normally you would override variables below when inheriting from this job
-    KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/Dockerfile"
     KANIKO_CONTEXT: "$CI_PROJECT_DIR"
-    KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE:latest"
-    KANIKO_CMD_EXTRA: ""
+    KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
+    KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest"
+    KANIKO_CMD_EXTRA:  '--build-arg PYTHON_VERSION=3.12'
+  
   script:
     - $KANIKO_CMD
         --context $KANIKO_CONTEXT
         --dockerfile $KANIKO_DOCKERFILE
         --destination $KANIKO_DESTINATION
         $KANIKO_CMD_EXTRA
+
+
+
 
 
 
