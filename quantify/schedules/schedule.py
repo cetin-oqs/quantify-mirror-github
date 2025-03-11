@@ -883,7 +883,6 @@ class Schedule(ScheduleBase):
         self,
         operation: Operation | Schedule,
         label: str,
-        control_flow: Operation | None,
     ) -> None:
         if not isinstance(operation, (Operation, Schedule)):
             raise ValueError(
@@ -891,14 +890,6 @@ class Schedule(ScheduleBase):
                 f"The provided object '{operation=}' is not"
                 " an instance of Operation or Schedule"
             )
-        if control_flow is not None:
-            warnings.warn(
-                "Using the `control_flow` argument in `Schedule.add` is deprecated, and "
-                "will be removed from the public interface in quantify-scheduler >= 0.23.0. "
-                "Please add control flow operations directly to the schedule instead.",
-                FutureWarning,
-            )
-
         # ensure the schedulable name is unique
         if label in self.schedulables:
             raise ValueError(f"Schedulable name '{label}' must be unique.")
