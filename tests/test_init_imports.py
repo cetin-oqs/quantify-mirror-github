@@ -38,7 +38,6 @@ def _get_public_items(module):
                 "pulse_library",
                 "gate_library",
                 "pulse_factories",
-                "nv_native_library",
                 "control_flow_library",
                 "acquisition_library",
                 "pulse_compensation_library",
@@ -48,7 +47,6 @@ def _get_public_items(module):
                 "decompose_long_square_pulse",
                 "Loop",
                 "Conditional",
-                "AcquisitionOperation",  # deprecated
             },
         ),
         ("quantify", ["resources"], None),
