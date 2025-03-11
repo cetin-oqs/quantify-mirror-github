@@ -4,14 +4,12 @@
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from typing import Any, Literal
 
 import numpy as np
 from qcodes import InstrumentChannel, validators
 
-from quantify.helpers.deprecation import deprecated_arg_alias
 from quantify.helpers.waveforms import area_pulses
 from quantify.operations.operation import Operation
 from quantify.resources import BasebandClockResource, DigitalClockResource
@@ -58,8 +56,6 @@ class ShiftClockPhase(Operation):
     t0
         Time in seconds when to execute the command relative
         to the start time of the Operation in the Schedule.
-    duration
-        (deprecated) The duration of the operation in seconds.
     """
 
     def __init__(
@@ -67,14 +63,7 @@ class ShiftClockPhase(Operation):
         phase_shift: float,
         clock: str,
         t0: float = 0,
-        duration: float = 0.0,
     ):
-        if duration != 0.0:
-            warnings.warn(
-                "The duration parameter will be removed in quantify-scheduler >= "
-                "0.20.0, and the duration will be fixed to 0.0.",
-                FutureWarning,
-            )
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -141,23 +130,9 @@ class SetClockFrequency(Operation):
     t0
         Time in seconds when to execute the command relative to the start time of
         the Operation in the Schedule.
-    duration
-        (deprecated) The duration of the operation in seconds.
     """
 
-    def __init__(
-        self,
-        clock: str,
-        clock_freq_new: float | None,
-        t0: float = 0,
-        duration: float = 0.0,
-    ):
-        if duration != 0.0:
-            warnings.warn(
-                "The duration parameter will be removed in quantify-scheduler >= "
-                "0.20.0, and the duration will be fixed to 0.0.",
-                FutureWarning,
-            )
+    def __init__(self, clock: str, clock_freq_new: float | None, t0: float = 0):
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -196,8 +171,6 @@ class VoltageOffset(Operation):
     clock : str, optional
         Clock used to modulate the voltage offset.
         By default the baseband clock.
-    duration : float, optional
-        (deprecated) The time to hold the offset for (in seconds).
     t0 : float, optional
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
@@ -206,35 +179,25 @@ class VoltageOffset(Operation):
         hardware config if not provided.
     """
 
-    @deprecated_arg_alias(
-        "0.20.0", offset_path_0="offset_path_I", offset_path_1="offset_path_Q"
-    )
     def __init__(
         self,
-        offset_path_I: float,
-        offset_path_Q: float,
+        offset_path_0: float,
+        offset_path_1: float,
         port: str,
         clock: str = BasebandClockResource.IDENTITY,
-        duration: float = 0.0,
         t0: float = 0,
         reference_magnitude: ReferenceMagnitude | None = None,
     ) -> None:
-        if duration != 0.0:
-            warnings.warn(
-                "The duration parameter will be removed in quantify-scheduler >= "
-                "0.20.0, and the duration will be fixed to 0.0.",
-                FutureWarning,
-            )
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
                 "wf_func": None,
                 "t0": t0,
-                "offset_path_I": offset_path_I,
-                "offset_path_Q": offset_path_Q,
+                "offset_path_I": offset_path_0,
+                "offset_path_Q": offset_path_1,
                 "clock": clock,
                 "port": port,
-                "duration": duration,
+                "duration": 0.0,
                 "reference_magnitude": reference_magnitude,
             }
         ]
