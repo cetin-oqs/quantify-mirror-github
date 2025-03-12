@@ -144,7 +144,9 @@ class MockROMSettings(DataStructure):
 class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
     """Mock readout module instrument coordinator component."""
 
-    def __new__(cls, mock_rom: MockReadoutModule) -> InstrumentCoordinatorComponentBase:  # noqa: D102
+    def __new__(  # noqa: D102
+        cls, mock_rom: MockReadoutModule
+    ) -> InstrumentCoordinatorComponentBase:  # noqa: D102
         # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS
         # instrument Create a dummy instrument to be compatible with
         # InstrumentCoordinatorComponentBase.__new__
