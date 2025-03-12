@@ -34,6 +34,7 @@ def get_classes(*modules: ModuleType) -> dict[str, type[Any]]:
     -------
     :
         A dictionary containing the class names by class reference.
+
     """
     classes = list()
     for module in modules:
@@ -65,6 +66,7 @@ def make_uml_diagram(
     -------
     :
         The name of the generated ``png`` image
+
     """
     basic_options = ["--colorized", "-m", "n"]
 

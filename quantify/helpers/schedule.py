@@ -3,8 +3,9 @@
 """Schedule helper functions."""
 from __future__ import annotations
 
+from collections.abc import Hashable
 from itertools import count
-from typing import TYPE_CHECKING, Any, Hashable
+from typing import TYPE_CHECKING, Any
 
 from quantify.helpers.collections import make_hash, without
 from quantify.operations.control_flow_library import ControlFlowOperation
@@ -36,6 +37,7 @@ def get_pulse_uuid(
     -------
     :
         The uuid hash.
+
     """
     if excludes is None:
         excludes = ["t0"]
@@ -56,6 +58,7 @@ def get_acq_uuid(acq_info: dict[str, Any]) -> int:
     -------
     :
         The uuid hash.
+
     """
     return make_hash(without(acq_info, ["t0", "waveforms"]))
 
@@ -87,6 +90,7 @@ def get_acq_info_by_uuid(schedule: Schedule) -> dict[int, dict[str, Any]]:
     ----------
     schedule
         The schedule.
+
     """
     acqid_acqinfo_dict: dict[int, dict[str, Any]] = {}
     _generate_acq_info_by_uuid(schedule, acqid_acqinfo_dict)
@@ -159,6 +163,7 @@ def extract_acquisition_metadata_from_acquisition_protocols(
         A list of acquisition protocols.
     repetitions
         How many times the acquisition was repeated.
+
     """
     acq_channels_metadata: dict[int, AcquisitionChannelMetadata] = {}
 

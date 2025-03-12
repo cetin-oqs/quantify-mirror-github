@@ -60,6 +60,7 @@ class ShiftClockPhase(Operation):
         to the start time of the Operation in the Schedule.
     duration
         (deprecated) The duration of the operation in seconds.
+
     """
 
     def __init__(
@@ -101,6 +102,7 @@ class ResetClockPhase(Operation):
     ----------
     clock
         The clock of which to reset the phase.
+
     """
 
     def __init__(self, clock: str, t0: float = 0):
@@ -143,6 +145,7 @@ class SetClockFrequency(Operation):
         the Operation in the Schedule.
     duration
         (deprecated) The duration of the operation in seconds.
+
     """
 
     def __init__(
@@ -204,6 +207,7 @@ class VoltageOffset(Operation):
     reference_magnitude :
         Scaling value and unit for the unitless amplitude. Uses settings in
         hardware config if not provided.
+
     """
 
     @deprecated_arg_alias(
@@ -253,6 +257,7 @@ class IdlePulse(Operation):
     ----------
     duration
         The duration of idle time in seconds.
+
     """
 
     def __init__(self, duration: float):
@@ -304,6 +309,7 @@ class RampPulse(Operation):
         Time in seconds when to start the pulses relative
         to the start time
         of the Operation in the Schedule.
+
     """
 
     def __init__(
@@ -363,6 +369,7 @@ class StaircasePulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
     def __init__(
@@ -416,6 +423,7 @@ class MarkerPulse(Operation):
         be specified if a custom clock name is used for a digital channel (for example,
         when a port-clock combination of a device element is used with a digital
         channel).
+
     """
 
     def __init__(
@@ -464,6 +472,7 @@ class SquarePulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
     def __init__(
@@ -529,6 +538,7 @@ class SuddenNetZeroPulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
     def __init__(
@@ -598,6 +608,7 @@ def decompose_long_square_pulse(
     -------
     :
         A list of :class`SquarePulse` s equivalent to the desired long pulse.
+
     """
     # Sanity checks
     validator_dur = validators.Numbers(min_value=0.0, max_value=7 * 24 * 3600.0)
@@ -639,6 +650,7 @@ class SoftSquarePulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
     def __init__(
@@ -693,6 +705,7 @@ class ChirpPulse(Operation):
         hardware config if not provided.
     t0
         Shift of the start time with respect to the start of the operation.
+
     """
 
     def __init__(
@@ -763,6 +776,7 @@ class DRAGPulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
     def __init__(
@@ -830,6 +844,7 @@ class GaussPulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
     def __init__(
@@ -920,6 +935,7 @@ def create_dc_compensation_pulse(
     -------
     :
         Returns a SquarePulse object that compensates all pulses passed as argument.
+
     """
 
     def _extract_pulses(pulses: list[Operation], port: str) -> list[dict[str, Any]]:
@@ -1045,6 +1061,7 @@ class NumericalPulse(Operation):
     interpolation
         Specifies the type of interpolation used. This is passed as the "kind"
         argument to `scipy.interpolate.interp1d`.
+
     """
 
     def __init__(
@@ -1115,6 +1132,7 @@ class SkewedHermitePulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule. By default 0.
+
     """
 
     def __init__(
@@ -1168,6 +1186,7 @@ class Timestamp(Operation):
     t0
         Time offset (in seconds) of this Operation, relative to the start time in the
         Schedule. By default 0.
+
     """
 
     def __init__(

@@ -26,6 +26,7 @@ def instrument_to_component_name(instrument_name: str) -> str:
     -------
     :
         The name of the instrument coordinator component.
+
     """
     return f"ic_{instrument_name}"
 
@@ -103,6 +104,7 @@ class InstrumentCoordinatorComponentBase(base.Instrument):
         -------
         :
             The components' running state.
+
         """
 
     @abstractmethod
@@ -136,6 +138,7 @@ class InstrumentCoordinatorComponentBase(base.Instrument):
         ----------
         timeout_sec :
             The maximum amount of time in seconds before a timeout.
+
         """
 
     @abstractmethod

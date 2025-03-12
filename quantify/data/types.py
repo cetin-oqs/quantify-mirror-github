@@ -35,6 +35,7 @@ class TUID(str):
         -------
         :class:`~python:datetime.datetime`
             object corresponding to the TUID
+
         """
         return datetime.datetime.strptime(tuid[:18], "%Y%m%d-%H%M%S-%f")
 
@@ -45,6 +46,7 @@ class TUID(str):
         -------
         :class:`~python:datetime.datetime`
             object corresponding to the TUID with microseconds discarded
+
         """
         return datetime.datetime.strptime(tuid[:15], "%Y%m%d-%H%M%S")
 
@@ -56,6 +58,7 @@ class TUID(str):
         str
             the uuid (universally unique identifier) component of the TUID,
             corresponding to the last 6 characters.
+
         """
         return tuid[20:]
 
@@ -79,6 +82,7 @@ class TUID(str):
         ------
         ValueError
             Invalid format
+
         """
         cls.datetime(tuid)  # verify date format
 

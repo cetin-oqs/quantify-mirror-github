@@ -67,6 +67,7 @@ def trace_schedule(
     -------
     :
         The Raw Trace acquisition Schedule.
+
     """
     schedule = Schedule("Raw trace acquisition", repetitions)
     schedule.add_resource(ClockResource(name=clock, freq=frequency))
@@ -119,6 +120,7 @@ def trace_schedule_circuit_layer(
     -------
     :
         The Raw Trace acquisition Schedule.
+
     """
     schedule = Schedule("Raw trace acquisition", repetitions)
     schedule.add(Measure(qubit_name, acq_protocol="Trace"))
@@ -188,9 +190,12 @@ def two_tone_trace_schedule(
     -------
     :
         The Two-tone Trace acquisition Schedule.
+
     """
     schedule = Schedule("Two-tone Trace acquisition", repetitions)
-    schedule.add_resource(ClockResource(name=qubit_pulse_clock, freq=qubit_pulse_frequency))
+    schedule.add_resource(
+        ClockResource(name=qubit_pulse_clock, freq=qubit_pulse_frequency)
+    )
     schedule.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
     schedule.add(
@@ -293,6 +298,7 @@ def long_time_trace(
     -------
     :
         The custom long Trace acquisition Schedule.
+
     """
     schedule = Schedule("Long time trace acquisition", repetitions)
     schedule.add_resource(ClockResource(name=clock, freq=frequency))
@@ -370,6 +376,7 @@ def long_time_trace_with_qubit(
     -------
     :
         The custom long Trace acquisition Schedule.
+
     """
     device_element = qubit
     schedule = long_time_trace(

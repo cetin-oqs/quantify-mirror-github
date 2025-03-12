@@ -4,19 +4,20 @@
 
 import os
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 import xarray as xr
+
 from quantify.data.handling import (
-    locate_experiment_container,
-    load_dataset,
     DATASET_NAME,
-    write_dataset,
     create_exp_folder,
+    load_dataset,
+    locate_experiment_container,
+    write_dataset,
 )
 from quantify.data.handling import snapshot as create_snapshot
 from quantify.data.types import TUID
-from quantify.utilities.general import save_json, load_json
+from quantify.utilities.general import load_json, save_json
 
 SNAPSHOT_FILENAME = "snapshot.json"
 METADATA_FILENAME = "metadata.json"

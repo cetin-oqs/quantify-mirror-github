@@ -427,6 +427,7 @@ class ReferenceMagnitude(InstrumentChannel):
             The value of the amplitude reference
         unit
             The unit in which this value is specified
+
         """
         value_and_unit = math.nan, ""
         for param in self.parameters.values():
@@ -455,6 +456,7 @@ class BasicTransmonElement(DeviceElement):
         Can be used to pass submodule initialization data by using submodule name
         as keyword and as argument a dictionary containing the submodule parameter
         names and their value.
+
     """
 
     def __init__(self, name: str, **kwargs):
@@ -467,14 +469,16 @@ class BasicTransmonElement(DeviceElement):
             "clock_freqs": ClocksFrequencies,
         }
         submodule_data = {
-            sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add.keys()
+            sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add
         }
         super().__init__(name, **kwargs)
 
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
+                sub_class(
+                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
+                ),
             )
 
         self.reset: IdlingReset

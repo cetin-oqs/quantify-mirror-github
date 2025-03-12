@@ -9,7 +9,7 @@ import os
 import warnings
 from collections import deque
 from collections.abc import Iterable
-from multiprocessing import Queue, Event
+from multiprocessing import Event, Queue
 from typing import Union
 
 import numpy as np
@@ -34,7 +34,9 @@ from quantify.visualization.color_utilities import make_fadded_colors
 from quantify.visualization.plot_interpolation import interpolate_heatmap
 
 # warning that is send out when a dataset is empty.
-warnings.filterwarnings(action="ignore", category=RuntimeWarning, message=r"All-NaN slice")
+warnings.filterwarnings(
+    action="ignore", category=RuntimeWarning, message=r"All-NaN slice"
+)
 # warning that is send out when xarray cannot find the right data backend.
 # this can happen when data loading fails.
 warnings.filterwarnings(
@@ -161,7 +163,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         if len(unique_updates) == 0 and len(self._tuids) > 0:
             unique_updates[("update", tuple())] = None
 
-        for attr_name, args in unique_updates.keys():
+        for attr_name, args in unique_updates:
             getattr(self, attr_name)(*args)
 
         if self.to_be_stopped.is_set():
@@ -188,7 +190,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
     def _set_tuids_max_num(self, val):
         """
-        used only to update relevant variables
+        Used only to update relevant variables
         """
         init = len(self._tuids) > val
         self._pop_old_dsets(val)
@@ -211,6 +213,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         -------
         :
             success, True if tuid was appended, False if it failed.
+
         """
         # ensures the same datadir as in the main process
         set_datadir(datadir)
@@ -231,7 +234,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             # Reset the previous datasets
             self._pop_old_dsets(max_tuids=0)
 
-        if not _xi_and_yi_match(tuple(self._dsets[t] for t in self._tuids_extra) + (dset,)):
+        if not _xi_and_yi_match(
+            tuple(self._dsets[t] for t in self._tuids_extra) + (dset,)
+        ):
             # Force reset the user-defined extra datasets
             # Must be manual otherwise we go in circles checking for _xi_and_yi_match
             _ = [self._pop_dset(t) for t in self._tuids_extra]  # discard dsets
@@ -256,7 +261,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         # ensures the same datadir as in the main process
         set_datadir(datadir)
 
-        dsets = {tuid: _safe_load_dataset(tuid, self.dataset_locks_dir) for tuid in tuids}
+        dsets = {
+            tuid: _safe_load_dataset(tuid, self.dataset_locks_dir) for tuid in tuids
+        }
 
         # Now we ensure all datasets are compatible to be plotted together
         if dsets and not _xi_and_yi_match(dsets.values()):
@@ -351,7 +358,6 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         """
         Clears data in plot monitors and sets it up with the data from the dataset
         """
-
         # Clear the plot monitors if required.
         if self.main_QtPlot.traces:
             self.main_QtPlot.clear()
@@ -563,7 +569,6 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         """
         Updates the plots to reflect the latest data.
         """
-
         if tuid is not None and tuid not in self._dsets:
             # makes it easy to directly add a dataset and monitor it
             # this avoids having to set the tuid before the file was created
@@ -605,7 +610,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         try:
             self.main_QtPlot.update_plot()
-        except RuntimeError:  # Suppress RuntimeError: wrapped C/C++ object of type PlotDataItem has been deleted
+        except (
+            RuntimeError
+        ):  # Suppress RuntimeError: wrapped C/C++ object of type PlotDataItem has been deleted
             return
 
         ################# SECONDARY PLOT ############################
@@ -749,4 +756,6 @@ def _safe_load_dataset(tuid, dataset_locks_dir) -> Union[xr.Dataset, None]:
 def _mk_legend(dset):
     hh_mm_ss = dset.attrs["tuid"].split("-")[1]
     # HH:mm:SS
-    return ":".join([hh_mm_ss[:2], hh_mm_ss[2:4], hh_mm_ss[4:]]) + " " + dset.attrs["name"]
+    return (
+        ":".join([hh_mm_ss[:2], hh_mm_ss[2:4], hh_mm_ss[4:]]) + " " + dset.attrs["name"]
+    )

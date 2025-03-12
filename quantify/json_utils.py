@@ -64,6 +64,7 @@ def load_json_schema(relative_to: str | pathlib.Path, filename: str):
     -------
     dict
         the schema
+
     """
     path = pathlib.Path(relative_to).resolve().parent.joinpath("schemas", filename)
     with path.open(mode="r", encoding="utf-8") as file:
@@ -88,6 +89,7 @@ def load_json_validator(relative_to: str | pathlib.Path, filename: str) -> Calla
     -------
     Callable
         The validator
+
     """
     definition = load_json_schema(relative_to, filename)
     validator = fastjsonschema.compile(definition, handlers={}, formats={})
@@ -153,6 +155,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
     -----------------
     modules : list[ModuleType], *optional*
         A list of custom modules containing serializable classes, by default []
+
     """  # noqa: D416
 
     _classes: dict[str, type[Any]]
@@ -193,6 +196,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         :
             The deserialized result.
+
         """
         # If "deserialization_type" is present in `obj` it means the object was
         # serialized using `__getstate__` and should be deserialized using
@@ -236,6 +240,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         :
             The deserialized result.
+
         """
         if isinstance(obj, dict):
             return self.decode_dict(obj)
@@ -269,6 +274,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         Type
             The ``Type`` found.
+
         """
         try:
             return self._classes[deserialization_type]

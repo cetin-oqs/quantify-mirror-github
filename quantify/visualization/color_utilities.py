@@ -44,6 +44,7 @@ def set_hlsa(
     -------
     :
         Color RGB(A)
+
     """
     clip = lambda x: np.clip(x, 0, 1)
     rgb = mplc.to_rgb(color)

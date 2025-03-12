@@ -166,6 +166,7 @@ def awg_staircase_sched(
     weighted acquisition in combination with the synchronization between the readout
     module (e.g., Qblox QRM or ZI UHFQA) and the pulse generating module
     (e.g., Qblox QCM or ZI HDAWG).
+
     """
     sched = Schedule(name="AWG staircase", repetitions=repetitions)
 
@@ -257,6 +258,7 @@ def multiplexing_staircase_sched(
     -------
     :
         The generated schedule.
+
     """
 
     def add_staircase_step(sched, ref_op, amp, clock, acq_channel, acq_index, delay):
