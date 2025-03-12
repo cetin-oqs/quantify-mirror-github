@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from typing import Hashable, Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import xarray as xr
@@ -37,11 +37,14 @@ from quantify.schedules.schedule import CompiledSchedule, Schedule
 from quantify.structure.model import DataStructure
 from quantify.structure.types import NDArray  # noqa: TCH001, pydantic
 
+if TYPE_CHECKING:
+    from collections.abc import Hashable
+
 
 class MockReadoutModule:
     """Mock readout module that just supports "TRACE" instruction."""
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         name: str,
         sampling_rate: float = 1e9,
@@ -141,18 +144,17 @@ class MockROMSettings(DataStructure):
 class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
     """Mock readout module instrument coordinator component."""
 
-    def __new__(
-        cls, mock_rom: MockReadoutModule
-    ) -> InstrumentCoordinatorComponentBase:  # noqa: D102
-        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS instrument
-        # Create a dummy instrument to be compatible with InstrumentCoordinatorComponentBase.__new__
+    def __new__(cls, mock_rom: MockReadoutModule) -> InstrumentCoordinatorComponentBase:  # noqa: D102
+        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS
+        # instrument Create a dummy instrument to be compatible with
+        # InstrumentCoordinatorComponentBase.__new__
         instrument = InstrumentBase(name=mock_rom.name)
         instance = super().__new__(cls, instrument)
         return instance
 
-    def __init__(self, mock_rom: MockReadoutModule) -> None:
-        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS instrument
-        # Create a dummy instrument to be compatible with
+    def __init__(self, mock_rom: MockReadoutModule) -> None:  # noqa: D107
+        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS
+        # instrument Create a dummy instrument to be compatible with
         # InstrumentCoordinatorComponentBase.__init__
         instrument = InstrumentBase(name=mock_rom.name)
         super().__init__(instrument)
@@ -189,7 +191,8 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
             raise RuntimeError(
                 "Attempting to retrieve acquisition from an instrument coordinator"
                 " component that was not prepared. Execute"
-                " MockROMInstrumentCoordinatorComponent.prepare(mock_rom_settings) first."
+                " MockROMInstrumentCoordinatorComponent.prepare(mock_rom_settings)"
+                "first."
             )
         acq_channel_results: list[dict[Hashable, xr.DataArray]] = []
         for acq_channel, acq_protocol in acq_config.acq_protocols.items():
@@ -324,16 +327,16 @@ def hardware_compile(  # noqa: PLR0912, PLR0915
     return schedule
 
 
-class MockROMDescription(HardwareDescription):
+class MockROMDescription(HardwareDescription):  # noqa: D101
     instrument_type: Literal["Mock readout module"] = "Mock readout module"
     sampling_rate: float
 
 
-class MockROMHardwareOptions(HardwareOptions):
+class MockROMHardwareOptions(HardwareOptions):  # noqa: D101
     gain: dict[str, float] | None = None
 
 
-class MockROMHardwareCompilationConfig(HardwareCompilationConfig):
+class MockROMHardwareCompilationConfig(HardwareCompilationConfig):  # noqa: D101
     config_type: type[MockROMHardwareCompilationConfig] = Field(  # type: ignore
         default="quantify.backends.mock.mock_rom.MockROMHardwareCompilationConfig",
         validate_default=True,
