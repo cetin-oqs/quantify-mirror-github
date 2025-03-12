@@ -13,7 +13,7 @@ Build distribution packages:
   image: python:${default_python_version}
   stage: Build
   before_script:
-    - git config --add safe.directory $CI_PROJECT_DIR
+    - git config --add --global safe.directory $CI_PROJECT_DIR
     - pip install build
     - pip install --no-deps .
   script:
