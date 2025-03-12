@@ -13,8 +13,6 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# RUN useradd --create-home --shell /bin/bash quantify
-# USER quantify
 ENV PATH="/home/quantify/.local/bin:${PATH}"
 RUN pip install --upgrade --no-cache \
         pip \
