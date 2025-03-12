@@ -66,9 +66,7 @@ Pre-commit lints:
 
   script:
     - pre-commit run --all-files --hook-stage commit --show-diff-on-failure  # see .pre-commit-config.yaml
-  artifacts:
-    paths:
-      - /home/quantify/.cache/pre-commit/pre-commit.log
+
 
 
 Type checker (pyright):
