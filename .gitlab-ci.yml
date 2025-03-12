@@ -30,7 +30,7 @@ Build docker image:
     name: gcr.io/kaniko-project/executor:v1.23.0-debug
     entrypoint: [""]
 
-  stage: Build Docker images
+  stage: Build 
 
   variables:
     KANIKO_CMD: "/kaniko/executor --compressed-caching=false --use-new-run=true"
@@ -54,7 +54,7 @@ Test built docker image:
     - job: Build docker image
       artifacts: true
   before_script:
-    - pip install /dist/*py3-none-any.whl
+    - pip install dist/*py3-none-any.whl
   script:
     - python ./test.py
 
