@@ -11,7 +11,8 @@ maintainers = [
     {name = "Robert Sokolewicz", email = "rsokolewicz@qblox.com"},
     {name = "Olga Lebiga", email = "olga@orangeqs.com"},
     {name = "Gabor Oszkar Denes", email = "viacheslav@orangeqs.com"},
-    {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},    
+    {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
+    {name = "Gabriel Chatelain", email = "gabriel@orangeqs.com"},
 ]
 classifiers = [
     "Development Status :: 1 - Planning",
@@ -45,7 +46,7 @@ dependencies = [
     "matplotlib !=3.5.0",
     "methodtools",  # used in base_analysis for self-bound lru_cache
     "networkx",
-    "numpy<2.0,!=1.19.4,
+    "numpy<2.0,!=1.19.4",
     "pandas[output_formatting]",
     "pathvalidate",
     "plotly",
