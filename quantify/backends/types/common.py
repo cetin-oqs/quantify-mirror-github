@@ -112,7 +112,10 @@ class SoftwareDistortionCorrection(DataStructure):
 
     @field_validator("clipping_values")
     @classmethod
-    def _only_two_clipping_values(cls, clipping_values) -> list | None | ValueError:  # noqa: ANN001
+    def _only_two_clipping_values(
+        cls,
+        clipping_values,  # noqa: ANN001
+    ) -> list | None | ValueError:  # noqa: ANN001
         if clipping_values and len(clipping_values) != 2:
             raise KeyError(
                 f"Clipping values should contain only two values, min and max.\n"
