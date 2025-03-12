@@ -47,8 +47,9 @@ Build docker image:
         $KANIKO_CMD_EXTRA
 
 Test built docker image:
+  
+  image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
   stage: Test
-  image: "$CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest"
   needs:
     - job: Build Docker images
   before_script:
@@ -58,32 +59,3 @@ Test built docker image:
 
 
 
-
-
-
-# # using the description from ci/python-vanilla.yml
-
-# ######################################
-# # Rules for copying test Docker images
-# ######################################
-
-# # support for only python >=3.12
-# Copy main Docker image - py3.12:
-#   extends:
-#     - .copy main Docker image
-#   variables:
-#     SOURCE_IMAGE: "$CI_REGISTRY_IMAGE/test/python3.12:main"
-#     TARGET_IMAGE: "$CI_REGISTRY_IMAGE/test/python3.12:${CI_COMMIT_REF_SLUG}"
-
-
-# #######################################
-# # Rules for building test Docker images
-# #######################################
-
-# .build test image - py3.12:
-#   extends:
-#     - .build Docker image
-#   variables:
-#     KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/Dockerfile"
-#     KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE/test/python3.12:${CI_COMMIT_REF_SLUG}"
-#     KANIKO_CMD_EXTRA:  "--build-arg ROOT_IMAGE=python:3.12"
