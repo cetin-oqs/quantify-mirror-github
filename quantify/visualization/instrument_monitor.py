@@ -50,7 +50,9 @@ class InstrumentMonitor(Instrument):
         super().__init__(name=name)
 
         self._update_lock = Lock()
-        self._update_thread = RepeatTimer(interval=update_interval, function=self._update)
+        self._update_thread = RepeatTimer(
+            interval=update_interval, function=self._update
+        )
 
         self.update_interval = Parameter(
             get_cmd=self._get_update_interval,

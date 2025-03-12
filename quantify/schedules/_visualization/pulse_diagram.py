@@ -279,7 +279,7 @@ def get_sampled_pulses(
 
 
 def get_sampled_acquisitions(
-    acq_infos: dict[str, list[ScheduledInfo]]
+    acq_infos: dict[str, list[ScheduledInfo]],
 ) -> dict[str, list[SampledAcquisition]]:
     """
     Generate :class:`.SampledAcquisition` objects from acquisition_info dicts.

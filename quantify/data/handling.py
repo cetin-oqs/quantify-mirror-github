@@ -974,7 +974,9 @@ def to_gridded_dataset(
 
     if coords_names is None:
         # for compatibility with older datasets we use `variables` instead of `coords`
-        coords_names = sorted(v for v in quantify_dataset.variables if v.startswith("x"))
+        coords_names = sorted(
+            v for v in quantify_dataset.variables if v.startswith("x")
+        )
     else:
         for coord in coords_names:
             vars_ = tuple(quantify_dataset.variables.keys())
@@ -1106,7 +1108,9 @@ def get_tuids_containing(
 
     daydirs = list(
         filter(
-            lambda x: (x.isdigit() and len(x) == 8 and lower_bound(x) and upper_bound(x)),
+            lambda x: (
+                x.isdigit() and len(x) == 8 and lower_bound(x) and upper_bound(x)
+            ),
             os.listdir(datadir),
         ),
     )
@@ -1163,7 +1167,9 @@ def snapshot(update: bool = False, clean: bool = True) -> dict:
 
     # Instances of Instrument subclasses are recorded inside their subclasses
     for instrument_class in get_subclasses(Instrument, include_base=True):
-        for instrument in (
+        for (
+            instrument
+        ) in (
             instrument_class.instances()
         ):  # qcodes.Instrument.instances() returns valid objects only
             snap["instruments"][instrument.name] = instrument.snapshot(update=update)

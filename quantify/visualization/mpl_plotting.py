@@ -275,7 +275,9 @@ def plot_xr_complex_on_plane(
     return ax.get_figure(), ax
 
 
-def set_suptitle_from_dataset(fig: Figure, dataset: xr.Dataset, prefix: str = "") -> None:
+def set_suptitle_from_dataset(
+    fig: Figure, dataset: xr.Dataset, prefix: str = ""
+) -> None:
     """
     Sets the suptitle of a matplotlib figure based on
 
@@ -576,7 +578,9 @@ def flex_colormesh_plot_vs_xy(
             vmax=vlim[1],
         )
     else:
-        colormap = ax.pcolormesh(xgrid, ygrid, zvals, cmap=cmap, vmin=vlim[0], vmax=vlim[1])
+        colormap = ax.pcolormesh(
+            xgrid, ygrid, zvals, cmap=cmap, vmin=vlim[0], vmax=vlim[1]
+        )
 
     return colormap
 

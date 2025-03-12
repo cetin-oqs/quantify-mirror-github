@@ -461,7 +461,9 @@ def two_tone_spec_sched_nco(
         sched.add(pl.IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
 
         sched.add(
-            pl.SetClockFrequency(clock=spec_pulse_clock, clock_freq_new=spec_pulse_freq),
+            pl.SetClockFrequency(
+                clock=spec_pulse_clock, clock_freq_new=spec_pulse_freq
+            ),
             label=f"set_freq {acq_idx} ({spec_pulse_clock} {spec_pulse_freq:e} Hz)",
         )
 
