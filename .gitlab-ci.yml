@@ -61,8 +61,11 @@ Pre-commit lints:
 
   stage: Test
   image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
+  before_script:
+    - pip install pre-commit
+
   script:
-    - pre-commit run --all-files --hook-stage commit  # see .pre-commit-config.yaml
+    - pre-commit run --all-files --hook-stage commit --show-diff-on-failure  # see .pre-commit-config.yaml
 
 
 Type checker (pyright):
