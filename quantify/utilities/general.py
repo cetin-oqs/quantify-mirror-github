@@ -3,8 +3,8 @@
 """General utilities."""
 import json
 import pathlib
-from collections.abc import MutableMapping
-from typing import Any, Iterator, Optional, Type, TypeVar, Union
+from collections.abc import Iterator, MutableMapping
+from typing import Any, Optional, Type, TypeVar, Union
 
 from qcodes.utils.helpers import NumpyJSONEncoder
 
@@ -19,10 +19,12 @@ def delete_keys_from_dict(dictionary: dict, keys: set) -> dict:
         to be mutated
     keys
         a set of keys to strip from the dictionary
+
     Returns
     -------
     :
         a new dictionary that does not included the blacklisted keys
+
     """
     keys_set = set(keys)  # optimization for the "if key in keys" lookup.
 
@@ -73,15 +75,17 @@ def get_keys_containing(obj: Union[dict, Any], key) -> set:
         # {"x0"}
 
     Parameters
-    -----------
+    ----------
     obj
         any object with a `.keys()` attribute, usually a dictionary
     key
         the search key, usually a string
+
     Returns
     -------
     :
         a new set containing the keys that match the search
+
     """
     return set(filter(lambda k: key in k, obj.keys()))
 
@@ -118,6 +122,7 @@ def load_json(full_path: pathlib.Path) -> dict:
     ------
     FileNotFoundError
         If no file can be found at `full_path`
+
     """
     with open(full_path, encoding="utf-8") as file:
         return json.load(file)
@@ -133,8 +138,10 @@ def load_json_safe(full_path: pathlib.Path) -> Optional[dict]:
         The full path to the json file which needs to be loaded
 
     Returns
+    -------
     :
         Content of file. If file not found, returns ``None``.
+
     """
     try:
         return load_json(full_path=full_path)
@@ -158,10 +165,12 @@ def load_json_schema(relative_to: Union[str, pathlib.Path], filename: str):
         the file to begin searching from
     filename
         the JSON file to load
+
     Returns
     -------
     dict
         the schema
+
     """
     path = pathlib.Path(relative_to).resolve().parent.joinpath("schemas", filename)
     with path.open(mode="r", encoding="utf-8") as file:
@@ -195,6 +204,7 @@ def last_modified(path: pathlib.Path) -> float:
     ----------
     path
         File path.
+
     """
     path = pathlib.Path(path)
 
@@ -222,6 +232,7 @@ def get_subclasses(base: Type[T], include_base: bool = False) -> Iterator[Type[T
         Next subclass for a class.
     base : Type[T]
         Optionally, base class itself included in the iterator.
+
     """
     for subclass in base.__subclasses__():
         yield from get_subclasses(subclass)

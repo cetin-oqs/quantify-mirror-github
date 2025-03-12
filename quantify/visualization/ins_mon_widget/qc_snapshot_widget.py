@@ -3,10 +3,10 @@
 """Module containing the pyqtgraph based plotting monitor."""
 
 import json
-from enum import Enum
 import pprint
-from typing import Any, Optional, Tuple
 from collections import OrderedDict
+from enum import Enum
+from typing import Any, Optional, Tuple
 
 from pyqtgraph.Qt import QtCore, QtWidgets
 from qcodes.utils.helpers import NumpyJSONEncoder
@@ -43,7 +43,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
     def setData(self, data):
         """
-        data should be a snapshot dict: See :class: `~quantify.data.handling.snapshot`
+        Data should be a snapshot dict: See :class: `~quantify.data.handling.snapshot`
         """
         self.buildTreeSnapshot(snapshot=data)
         self.resizeColumnToContents(0)
@@ -87,6 +87,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             Node to be filled with information
         node_key
             Key of the existing ``node``
+
         """
         sub_snaps = {}
         for key in ["submodules", "channels"]:
@@ -118,7 +119,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             param_snap = param_snaps[param_name]
             # Depending on the type of data stored in value do different things,
             # currently only blocks non-dicts
-            if not "value" in param_snap.keys():
+            if "value" not in param_snap.keys():
                 # Some parameters do not have a value, these are not shown
                 # in the instrument monitor.
                 continue
@@ -157,6 +158,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
         -------
         :
             new value and new unit
+
         """
         if not unit:
             if isinstance(value, Enum):

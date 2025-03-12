@@ -2,10 +2,11 @@
 # Licensed according to the LICENCE file on the main branch
 """Module containing the pyqtgraph based plotting monitor."""
 
+import tempfile
 import time
 import warnings
-import tempfile
 from pathlib import Path
+
 import pyqtgraph.multiprocess as pgmp
 from qcodes import Instrument, Parameter
 from qcodes import validators as vals
@@ -35,6 +36,7 @@ class PlotMonitor_pyqt(Instrument):
         ----------
         name
             Name of this instrument instance
+
         """
         super().__init__(name=name)
 
@@ -242,6 +244,7 @@ class PlotMonitor_pyqt(Instrument):
             Width of the window
         h
             Height of the window
+
         """
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
@@ -261,6 +264,7 @@ class PlotMonitor_pyqt(Instrument):
             Width of the window
         h
             Height of the window
+
         """
         # wait to finish the queue
         self._remote_plotmon._exec_queue()

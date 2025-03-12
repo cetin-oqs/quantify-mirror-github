@@ -11,7 +11,8 @@ the flux sensitivity and interaction strengths and qubit frequencies.
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, Sized
+from collections.abc import Sized
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy import interpolate, signal
@@ -59,6 +60,7 @@ def staircase(
     -------
     :
         The real valued waveform.
+
     """
     amp_step = (final_amp - start_amp) / (num_steps - 1)
     t_arr_plateau_len = int(len(t) // num_steps)
@@ -128,6 +130,7 @@ def chirp(t: np.ndarray, amp: float, start_freq: float, end_freq: float) -> np.n
     -------
     :
         The complex waveform.
+
     """
     chirp_rate = (end_freq - start_freq) / (t[-1] - t[0])
     return amp * np.exp(1.0j * 2 * np.pi * (chirp_rate * t / 2 + start_freq) * t)
@@ -304,6 +307,7 @@ def sudden_net_zero(
     t_integral_correction
         The duration in which any non-zero pulse amplitude needs to be
         corrected. The duration is rounded to the sample rate of the ``t`` array.
+
     """
     sampling_rate = t[1] - t[0]
     single_arm_samples = int(t_pulse / 2 / sampling_rate)
@@ -362,6 +366,7 @@ def interpolated_complex_waveform(
     -------
     :
         An array containing the interpolated values.
+
     """
     samples = np.array(samples)
 
@@ -432,6 +437,7 @@ def rotate_wave(wave: np.ndarray, phase: float) -> np.ndarray:
     -------
     :
         Rotated complex waveform.
+
     """
     angle = np.deg2rad(phase)
 

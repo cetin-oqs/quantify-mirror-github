@@ -109,6 +109,7 @@ def lazy_set(instrument: InstrumentBase, parameter_name: str, val: Any) -> None:
         Name of the parameter to set.
     val:
         Value to set it to.
+
     """
     parameter = search_settable_param(
         instrument=instrument, nested_parameter_name=parameter_name
@@ -136,6 +137,7 @@ def check_already_existing_acquisition(
         New dataset.
     current_dataset
         Current dataset.
+
     """
     conflicting_indices_str = []
     for acq_channel, _data_array in new_dataset.items():

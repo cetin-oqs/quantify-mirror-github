@@ -4,10 +4,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 from copy import deepcopy
 from enum import Enum, auto
 from itertools import chain
-from typing import TYPE_CHECKING, Iterable, Iterator
+from typing import TYPE_CHECKING
 
 import matplotlib
 
@@ -118,6 +119,7 @@ def pulse_modulated(
         The pulse name.
     kw :
         Additional keyword arguments to be passed to drawing the pulse.
+
     """
     cartoon_width = 0.6
     for device_element_idx in device_element_idxs:
@@ -152,6 +154,7 @@ def meter(
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the meter.
+
     """
     for device_element_idx in device_element_idxs:
         ps.meter(
@@ -184,6 +187,7 @@ def acq_meter(
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the acq meter.
+
     """
     for device_element_idx in device_element_idxs:
         ps.meter(
@@ -217,6 +221,7 @@ def acq_meter_text(
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the acq meter.
+
     """
     acq_meter(ax, time, device_element_idxs, text, **kw)
     ax.text(
@@ -242,6 +247,7 @@ def cnot(
         The CNOT name.
     kw :
         Additional keyword arguments to be passed to drawing the CNOT.
+
     """
     ax.plot(
         [time, time],
@@ -269,6 +275,7 @@ def cz(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -
         The CZ name.
     kw :
         Additional keyword arguments to be passed to drawing the CZ.
+
     """
     ax.plot(
         [time, time],
@@ -297,6 +304,7 @@ def reset(
         The reset name.
     kw :
         Additional keyword arguments to be passed to drawing the reset.
+
     """
     for device_element_idx in device_element_idxs:
         ps.box_text(

@@ -1189,9 +1189,7 @@ def snapshot(update: bool = False, clean: bool = True) -> dict:
 
     # Instances of Instrument subclasses are recorded inside their subclasses
     for instrument_class in get_subclasses(Instrument, include_base=True):
-        for (
-            instrument
-        ) in (
+        for instrument in (
             instrument_class.instances()
         ):  # qcodes.Instrument.instances() returns valid objects only
             snap["instruments"][instrument.name] = instrument.snapshot(update=update)

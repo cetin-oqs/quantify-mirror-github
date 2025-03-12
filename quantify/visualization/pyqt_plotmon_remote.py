@@ -9,7 +9,7 @@ import os
 import warnings
 from collections import deque
 from collections.abc import Iterable
-from multiprocessing import Queue, Event
+from multiprocessing import Event, Queue
 from typing import Union
 
 import numpy as np
@@ -163,7 +163,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         if len(unique_updates) == 0 and len(self._tuids) > 0:
             unique_updates[("update", tuple())] = None
 
-        for attr_name, args in unique_updates.keys():
+        for attr_name, args in unique_updates:
             getattr(self, attr_name)(*args)
 
         if self.to_be_stopped.is_set():
@@ -190,7 +190,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
     def _set_tuids_max_num(self, val):
         """
-        used only to update relevant variables
+        Used only to update relevant variables
         """
         init = len(self._tuids) > val
         self._pop_old_dsets(val)
@@ -213,6 +213,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         -------
         :
             success, True if tuid was appended, False if it failed.
+
         """
         # ensures the same datadir as in the main process
         set_datadir(datadir)
@@ -357,7 +358,6 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         """
         Clears data in plot monitors and sets it up with the data from the dataset
         """
-
         # Clear the plot monitors if required.
         if self.main_QtPlot.traces:
             self.main_QtPlot.clear()
@@ -569,7 +569,6 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         """
         Updates the plots to reflect the latest data.
         """
-
         if tuid is not None and tuid not in self._dsets:
             # makes it easy to directly add a dataset and monitor it
             # this avoids having to set the tuid before the file was created

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import warnings
+from collections.abc import Sequence
 from copy import deepcopy
 from itertools import permutations
 from typing import TYPE_CHECKING, overload

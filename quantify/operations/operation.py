@@ -85,6 +85,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         Returns
         -------
         :
+
         """
         return hash(self) == hash(other)
 
@@ -182,6 +183,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         Returns
         -------
         :
+
         """
         if cls._class_signature is None:
             logging.info(f"Caching signature for class {cls.__name__}")
@@ -200,6 +202,7 @@ class Operation(JSONSchemaValMixin, UserDict):
             Returns
             -------
             :
+
             """
             value = parameters[key]
             if isinstance(value, Enum):
@@ -221,6 +224,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         ----------
         gate_operation
             an operation containing gate_info.
+
         """
         self.data["gate_info"].update(gate_operation.data["gate_info"])
 
@@ -233,6 +237,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         device_operation
             an operation containing the pulse_info and/or acquisition info describing
             how to represent the current operation at the quantum-device layer.
+
         """
         self.add_pulse(device_operation)
         self.add_acquisition(device_operation)
@@ -245,6 +250,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         ----------
         pulse_operation
             an operation containing pulse_info.
+
         """
         self.data["pulse_info"] += pulse_operation.data["pulse_info"]
         self._update()
@@ -257,6 +263,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         ----------
         acquisition_operation
             an operation containing acquisition_info.
+
         """
         self.data["acquisition_info"] += acquisition_operation.data["acquisition_info"]
         self._update()
@@ -312,6 +319,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         -------
         bool
             Whether the operation is a control flow operation.
+
         """
         return self.data.get("control_flow_info") is not None
 

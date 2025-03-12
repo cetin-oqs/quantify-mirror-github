@@ -26,6 +26,7 @@ def get_members_of_module(
     -------
     :
         The list of matching members of a module.
+
     """
     module_name: str = module.__name__
     members = inspect.getmembers(
@@ -52,6 +53,7 @@ def get_classes(*modules: ModuleType) -> Dict[str, Type[Any]]:
     -------
     :
         A dictionary containing the class members of a module by name.
+
     """
     classes_list = []
     for module in modules:
@@ -76,6 +78,7 @@ def get_functions(*modules: ModuleType) -> Dict[str, Callable]:
     -------
     :
         A dictionary containing the function members of a module by name.
+
     """
     function_list = []
     for module in modules:
@@ -99,8 +102,8 @@ def display_source_code(obj: object, exec_display: bool = True) -> Optional[Code
     -------
     :
         The source code if ``exec_display==False``.
-    """
 
+    """
     source_code: str = inspect.getsource(obj)
     code = Code(source_code, language="python")
 

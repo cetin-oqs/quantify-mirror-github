@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from typing import Hashable, Literal
+from collections.abc import Hashable
+from typing import Literal
 
 import numpy as np
 
@@ -154,6 +155,7 @@ class X90(Rxy):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(
@@ -192,6 +194,7 @@ class Y(Rxy):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(
@@ -233,6 +236,7 @@ class Y90(Rxy):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(self, qubit: str, **device_overrides):
@@ -280,6 +284,7 @@ class Rz(Operation):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(self, theta: float, qubit: str, **device_overrides):
@@ -588,6 +593,7 @@ class Reset(Operation):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(self, *qubits: str, **device_overrides):
@@ -691,16 +697,15 @@ class Measure(Operation):
         if len(qubits) == 1:
             if acq_index is None:
                 acq_index = 0
-        else:
-            if isinstance(acq_index, int):
-                acq_index = [
-                    acq_index,
-                ] * len(qubits)
-            elif acq_index is None:
-                # defaults to writing the result of all qubits to acq_index 0.
-                # note that this will result in averaging data together if multiple
-                # measurements are present in the same schedule (#262)
-                acq_index = list(0 for i in range(len(qubits)))
+        elif isinstance(acq_index, int):
+            acq_index = [
+                acq_index,
+            ] * len(qubits)
+        elif acq_index is None:
+            # defaults to writing the result of all qubits to acq_index 0.
+            # note that this will result in averaging data together if multiple
+            # measurements are present in the same schedule (#262)
+            acq_index = list(0 for i in range(len(qubits)))
 
         plot_func = "quantify.schedules._visualization.circuit_diagram.meter"
         super().__init__(f"Measure {', '.join(device_elements)}")

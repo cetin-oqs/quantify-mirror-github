@@ -15,13 +15,12 @@ maintainers = [
     {name = "Gabriel Chatelain", email = "gabriel@orangeqs.com"},
 ]
 classifiers = [
-    "Development Status :: 1 - Planning",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: BSD License",
     "Natural Language :: English",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering",
 ]
 keywords = [
@@ -50,9 +49,12 @@ dependencies = [
     "pandas[output_formatting]",
     "pathvalidate",
     "plotly",
+    "pre-commit",
+    "pre-commit-hooks",
     "pydantic>=2.0",
     "pyqt5 >5.15.2",  # 5.15.2 has known bug, #170, https://bugreports.qt.io/browse/PYSIDE-1473
     "pyqtgraph",
+    "pyright",
     "qcodes >=0.37.0", # 0.37.0 replaces deprecated pyqtgraph functionality
     "qcodes-loop",
     "rich[jupyter]",

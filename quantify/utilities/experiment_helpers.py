@@ -2,8 +2,9 @@
 # Licensed according to the LICENCE file on the main branch
 """Helpers for performing experiments."""
 from __future__ import annotations
+
 import warnings
-from typing import Any, Optional, Union, Dict, List, Literal
+from typing import Any, Dict, List, Literal, Optional, Union
 
 import numpy as np
 from deepdiff import DeepDiff
@@ -42,10 +43,12 @@ def load_settings_onto_instrument(
     exception_handling:
         desired behaviour if error occurs when trying to get parameter:
         raise exception or give warning.
+
     Raises
     ------
     ValueError
         if the provided instrument has no match in the loaded snapshot.
+
     """
     if tuid is None:
         tuid = get_latest_tuid()
@@ -63,7 +66,7 @@ def load_settings_onto_instrument(
     ):
         """Tries to set a parameter and emits a warning if not successful."""
         # do not try to set parameters that are not settable
-        if not "set" in dir(instr_mod.parameters[parname]):
+        if "set" not in dir(instr_mod.parameters[parname]):
             return
         # do not set to None if value is already None. If there is a runtime
         # error when getting the parameter, do not try to set the parameter.
@@ -132,7 +135,7 @@ def load_settings_onto_instrument(
         instr_mod: Union[Instrument, InstrumentChannel],
     ):
         """
-        private function to set parameters and recursively set parameters of submodules.
+        Private function to set parameters and recursively set parameters of submodules.
         """
         # iterate over top-level parameters
         for parname, par in instr_mod_snap["parameters"].items():
@@ -147,7 +150,7 @@ def load_settings_onto_instrument(
                     f"{instr_mod.name} does not possess a parameter named {parname}."
                 )
         # recursively call this function for all submodules
-        if "submodules" in instr_mod_snap.keys():
+        if "submodules" in instr_mod_snap:
             for module_name, module_snap in instr_mod_snap["submodules"].items():
                 submodule = instr_mod.submodules[module_name]
                 module_snap_np = instr_mod_snap_np["submodules"][module_name]
@@ -188,11 +191,12 @@ def compare_snapshots(old_snapshot: dict, new_snapshot: dict) -> dict:
     ------
     :
         A dictionary summarising the differences between the two snapshots
+
     """
     return DeepDiff(
         old_snapshot,
         new_snapshot,
-        exclude_regex_paths=["\['ts'\]", "\['raw_value'\]", "\['IDN'\]"],
+        exclude_regex_paths=[r"\['ts'\]", r"\['raw_value'\]", r"\['IDN'\]"],
         ignore_numeric_type_changes=True,
     )
 
@@ -203,7 +207,7 @@ def get_all_parents(instr_mod: Union[Instrument, InstrumentChannel, Parameter]) 
     instrument, submodule or parameter.
 
     Parameters
-    -----------
+    ----------
     instr_mod:
         The QCodes instrument, submodule or parameter whose parents we wish to find
 
@@ -211,6 +215,7 @@ def get_all_parents(instr_mod: Union[Instrument, InstrumentChannel, Parameter]) 
     -------
     :
         A list of all the parents of that object (and the object itself)
+
     """
     if hasattr(instr_mod, "_parent"):
         parents = get_all_parents(instr_mod._parent)
@@ -247,6 +252,7 @@ def create_plotmon_from_historical(
     -------
     :
         the plotmon
+
     """
     # avoid creating a plotmon with the same name
     if tuid is None:
