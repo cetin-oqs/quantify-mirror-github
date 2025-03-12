@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from typing import Hashable, Literal
+from collections.abc import Hashable
+from typing import Literal
 
 import numpy as np
 
@@ -97,9 +98,7 @@ class Rxy(Operation):
         theta = gate_info["theta"]
         phi = gate_info["phi"]
         device_element = gate_info["device_elements"][0]
-        return (
-            f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{device_element}')"
-        )
+        return f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{device_element}')"
 
 
 class X(Rxy):
@@ -156,6 +155,7 @@ class X90(Rxy):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(
@@ -194,6 +194,7 @@ class Y(Rxy):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(
@@ -202,7 +203,9 @@ class Y(Rxy):
         **device_overrides,
     ):
         device_element = qubit
-        super().__init__(theta=180.0, phi=90.0, qubit=device_element, **device_overrides)
+        super().__init__(
+            theta=180.0, phi=90.0, qubit=device_element, **device_overrides
+        )
         self.data["name"] = f"Y {device_element}"
         self.data["gate_info"]["tex"] = r"$Y_{\pi}$"
         self._update()
@@ -233,6 +236,7 @@ class Y90(Rxy):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(self, qubit: str, **device_overrides):
@@ -280,6 +284,7 @@ class Rz(Operation):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(self, theta: float, qubit: str, **device_overrides):
@@ -433,7 +438,9 @@ class H(Operation):
         self._update()
 
     def __str__(self) -> str:
-        device_elements = map(lambda x: f"'{x}'", self.data["gate_info"]["device_elements"])
+        device_elements = map(
+            lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
+        )
         return f"{self.__class__.__name__}({','.join(device_elements)})"
 
 
@@ -586,6 +593,7 @@ class Reset(Operation):
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
+
     """
 
     def __init__(self, *qubits: str, **device_overrides):
@@ -609,7 +617,9 @@ class Reset(Operation):
         self._update()
 
     def __str__(self) -> str:
-        device_elements = map(lambda x: f"'{x}'", self.data["gate_info"]["device_elements"])
+        device_elements = map(
+            lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
+        )
         return f"{self.__class__.__name__}({','.join(device_elements)})"
 
 
@@ -687,16 +697,15 @@ class Measure(Operation):
         if len(qubits) == 1:
             if acq_index is None:
                 acq_index = 0
-        else:
-            if isinstance(acq_index, int):
-                acq_index = [
-                    acq_index,
-                ] * len(qubits)
-            elif acq_index is None:
-                # defaults to writing the result of all qubits to acq_index 0.
-                # note that this will result in averaging data together if multiple
-                # measurements are present in the same schedule (#262)
-                acq_index = list(0 for i in range(len(qubits)))
+        elif isinstance(acq_index, int):
+            acq_index = [
+                acq_index,
+            ] * len(qubits)
+        elif acq_index is None:
+            # defaults to writing the result of all qubits to acq_index 0.
+            # note that this will result in averaging data together if multiple
+            # measurements are present in the same schedule (#262)
+            acq_index = list(0 for i in range(len(qubits)))
 
         plot_func = "quantify.schedules._visualization.circuit_diagram.meter"
         super().__init__(f"Measure {', '.join(device_elements)}")

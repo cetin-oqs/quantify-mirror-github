@@ -36,6 +36,7 @@ def export_python_object_to_path_string(obj: Any) -> str:
     -------
     str
         A string containing a dot-separated absolute path to the object.
+
     """
     module = obj.__module__
     name = obj.__name__

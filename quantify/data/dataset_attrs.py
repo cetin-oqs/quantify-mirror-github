@@ -245,8 +245,8 @@ def get_main_dims(dataset: xr.Dataset) -> List[str]:
     -------
     :
         The names of the main dimensions in the dataset.
-    """
 
+    """
     return _get_dims(dataset, main=True)
 
 
@@ -267,8 +267,8 @@ def get_secondary_dims(dataset: xr.Dataset) -> List[str]:
     :
         The names of the 'main' dimensions of secondary coordinates/variables in the
         dataset.
-    """
 
+    """
     return _get_dims(dataset, main=False)
 
 
@@ -276,7 +276,6 @@ def _get_all_variables(
     dataset: xr.Dataset, var_type: Literal["coord", "var"], is_main: bool
 ) -> Tuple[List[str], List[str]]:
     """Shared internal logic used to retrieve variables/coordinates names."""
-
     variables = dataset.data_vars if var_type == "var" else dataset.coords
 
     var_names = []
@@ -305,6 +304,7 @@ def get_main_vars(dataset: xr.Dataset) -> List[str]:
     -------
     :
         The names of the main variables.
+
     """
     return _get_all_variables(dataset, var_type="var", is_main=True)
 
@@ -327,6 +327,7 @@ def get_secondary_vars(dataset: xr.Dataset) -> List[str]:
     -------
     :
         The names of the secondary variables.
+
     """
     return _get_all_variables(dataset, var_type="var", is_main=False)
 
@@ -349,6 +350,7 @@ def get_main_coords(dataset: xr.Dataset) -> List[str]:
     -------
     :
         The names of the main coordinates.
+
     """
     return _get_all_variables(dataset, var_type="coord", is_main=True)
 
@@ -371,5 +373,6 @@ def get_secondary_coords(dataset: xr.Dataset) -> List[str]:
     -------
     :
         The names of the secondary coordinates.
+
     """
     return _get_all_variables(dataset, var_type="coord", is_main=False)

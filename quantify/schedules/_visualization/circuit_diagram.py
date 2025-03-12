@@ -4,10 +4,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator
 from copy import deepcopy
 from enum import Enum, auto
 from itertools import chain
-from typing import TYPE_CHECKING, Iterable, Iterator
+from typing import TYPE_CHECKING
 
 import matplotlib
 
@@ -94,7 +95,9 @@ def pulse_baseband(
             amp=0.33,
             **kw,
         )
-        ax.text(time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6)
+        ax.text(
+            time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6
+        )
 
 
 def pulse_modulated(
@@ -116,6 +119,7 @@ def pulse_modulated(
         The pulse name.
     kw :
         Additional keyword arguments to be passed to drawing the pulse.
+
     """
     cartoon_width = 0.6
     for device_element_idx in device_element_idxs:
@@ -127,10 +131,14 @@ def pulse_modulated(
             amp=0.33,
             **kw,
         )
-        ax.text(time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6)
+        ax.text(
+            time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6
+        )
 
 
-def meter(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
+def meter(
+    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+) -> None:
     """
     A simple meter to depict a measurement.
 
@@ -146,6 +154,7 @@ def meter(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the meter.
+
     """
     for device_element_idx in device_element_idxs:
         ps.meter(
@@ -178,6 +187,7 @@ def acq_meter(
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the acq meter.
+
     """
     for device_element_idx in device_element_idxs:
         ps.meter(
@@ -211,12 +221,17 @@ def acq_meter_text(
         The measurement name.
     kw :
         Additional keyword arguments to be passed to drawing the acq meter.
+
     """
     acq_meter(ax, time, device_element_idxs, text, **kw)
-    ax.text(time, max(device_element_idxs) + 0.45, text, ha="center", va="center", zorder=6)
+    ax.text(
+        time, max(device_element_idxs) + 0.45, text, ha="center", va="center", zorder=6
+    )
 
 
-def cnot(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
+def cnot(
+    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+) -> None:
     """
     Markers to denote a CNOT gate between two qubits.
 
@@ -232,6 +247,7 @@ def cnot(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw)
         The CNOT name.
     kw :
         Additional keyword arguments to be passed to drawing the CNOT.
+
     """
     ax.plot(
         [time, time],
@@ -259,6 +275,7 @@ def cz(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -
         The CZ name.
     kw :
         Additional keyword arguments to be passed to drawing the CZ.
+
     """
     ax.plot(
         [time, time],
@@ -269,7 +286,9 @@ def cz(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -
     )
 
 
-def reset(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
+def reset(
+    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+) -> None:
     """
     A broken line to denote qubit initialization.
 
@@ -285,6 +304,7 @@ def reset(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
         The reset name.
     kw :
         Additional keyword arguments to be passed to drawing the reset.
+
     """
     for device_element_idx in device_element_idxs:
         ps.box_text(
@@ -363,9 +383,12 @@ def _draw_operation(
     schedule_resources: dict[str, Resource],
 ) -> None:
     if operation.valid_gate:
-        plot_func = import_python_object_from_string(operation["gate_info"]["plot_func"])
+        plot_func = import_python_object_from_string(
+            operation["gate_info"]["plot_func"]
+        )
         idxs = [
-            device_element_map[qubit] for qubit in operation["gate_info"]["device_elements"]
+            device_element_map[qubit]
+            for qubit in operation["gate_info"]["device_elements"]
         ]
         plot_func(
             ax, time=time, device_element_idxs=idxs, text=operation["gate_info"]["tex"]
@@ -383,7 +406,9 @@ def _draw_operation(
             clock_id: str = pulse_info["clock"]
             clock_resource = schedule_resources[clock_id]
             if clock_resource["freq"] == 0:
-                pulse_baseband(ax, time=time, device_element_idxs=idxs, text=operation.name)
+                pulse_baseband(
+                    ax, time=time, device_element_idxs=idxs, text=operation.name
+                )
             else:
                 pulse_modulated(
                     ax, time=time, device_element_idxs=idxs, text=operation.name
@@ -541,7 +566,9 @@ def _draw_conditional(
             backgroundcolor="white",
         )
 
-    def draw_for_schedule_single_device_elements(involved_indices: Iterable[int]) -> None:
+    def draw_for_schedule_single_device_elements(
+        involved_indices: Iterable[int],
+    ) -> None:
         for index in involved_indices:
             draw_rectangle_with_arrow(index, index)
         ax.text(
@@ -578,7 +605,8 @@ def _get_device_element_and_port_map_from_schedule(
                 ports.add(port)
 
     device_element_map = {
-        device_element: idx for idx, device_element in enumerate(sorted(device_elements))
+        device_element: idx
+        for idx, device_element in enumerate(sorted(device_elements))
     }
     port_map: dict[str, int] = {}
     added_other = False
@@ -613,12 +641,15 @@ def _get_feedback_label_and_device_element_idx(
         return feedback_label, port_map[operation["acquisition_info"][0]["port"]]
     if (
         operation.valid_gate
-        and (feedback_label := operation["gate_info"].get("feedback_trigger_label", None))
+        and (
+            feedback_label := operation["gate_info"].get("feedback_trigger_label", None)
+        )
         is not None
     ):
-        return feedback_label, device_element_map[
-            operation["gate_info"]["device_elements"][0]
-        ]
+        return (
+            feedback_label,
+            device_element_map[operation["gate_info"]["device_elements"][0]],
+        )
     return None
 
 
@@ -630,7 +661,9 @@ def circuit_diagram_matplotlib(
     # to prevent the original input schedule from being modified.
     schedule = _determine_absolute_timing(deepcopy(schedule), "ideal")
 
-    device_element_map, port_map = _get_device_element_and_port_map_from_schedule(schedule)
+    device_element_map, port_map = _get_device_element_and_port_map_from_schedule(
+        schedule
+    )
 
     if figsize is None:
         figsize = (10, len(device_element_map))
@@ -671,13 +704,17 @@ def circuit_diagram_matplotlib(
             else:
                 draw_time = abs_time
             if (
-                feedback_label_and_device_element_idx
-                := _get_feedback_label_and_device_element_idx(
+                feedback_label_and_device_element_idx := _get_feedback_label_and_device_element_idx(
                     operation, port_map, device_element_map
                 )
             ) is not None:
-                feedback_label, device_element_idx = feedback_label_and_device_element_idx
-                feedback_acq_map[feedback_label] = current_diagram_time, device_element_idx
+                feedback_label, device_element_idx = (
+                    feedback_label_and_device_element_idx
+                )
+                feedback_acq_map[feedback_label] = (
+                    current_diagram_time,
+                    device_element_idx,
+                )
             _draw_operation(
                 operation=operation,
                 device_element_map=device_element_map,

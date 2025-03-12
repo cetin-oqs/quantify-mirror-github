@@ -58,6 +58,7 @@ def _get_scale_factor_and_offset_and_prefix(
     ...     precision=4,
     ... )
     (1.0, 2100000, 'Hz')
+
     """
     max_v, min_v = max(ticks), min(ticks)
     resolution = (max_v - min_v) / len(ticks)
@@ -85,6 +86,7 @@ def _set_offset_string(
         The value to scale and display.
     unit
         The unit of the value.
+
     """
     offset_scale, offset_unit = SI_prefix_and_scale_factor(offset, unit)
     disp_offset = offset * offset_scale
@@ -113,6 +115,7 @@ def set_xlabel(
         matplotlib axis object to set label on
     **kw
         keyword argument to be passed to matplotlib.set_xlabel
+
     """
     if isinstance(label, plt.Axes):
         warnings.warn(
@@ -172,6 +175,7 @@ def set_ylabel(
         If True, then automatically scale the units
     **kw
         keyword argument to be passed to matplotlib.set_ylabel
+
     """
     if isinstance(label, plt.Axes):
         warnings.warn(
@@ -226,6 +230,7 @@ def set_cbarlabel(
         the unit
     **kw
         keyword argument to be passed to cbar.set_label
+
     """
     if unit:
         zticks = cbar.get_ticks()
@@ -320,6 +325,7 @@ def SI_prefix_and_scale_factor(
         scale_factor needed to convert value
     scaled_unit
         unit including the prefix
+
     """
     if unit and val is not None and (match := _prefixed_si_regex.match(unit)):
         scale_part = match.group(1)
@@ -395,6 +401,7 @@ class SafeFormatter(string.Formatter):
     Notes
     -----
     Based on https://stackoverflow.com/questions/20248355/how-to-get-python-to-gracefully-format-none-and-non-existing-fields
+
     """
 
     def __init__(self, missing: str = "~~", bad_fmt: str = "!!"):
@@ -460,6 +467,7 @@ def format_value_string(
     -------
     :
         The parameter and its error formatted as a string
+
     """
     if isinstance(
         parameter, (uncertainties.core.Variable, uncertainties.core.AffineScalarFunc)
@@ -516,6 +524,7 @@ def value_precision(val: float, stderr=None) -> tuple[str, str]:
         python format specifier which sets the precision of the parameter value
     err_format_specifier
         python format specifier which set the precision of the error
+
     """
     if stderr is None or stderr == 0 or math.isnan(stderr):
         return "{:.5g}", "{:.1f}"

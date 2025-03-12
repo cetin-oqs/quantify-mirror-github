@@ -528,7 +528,9 @@ class HardwareCompilationConfig(DataStructure):
     The :class:`~quantify.backends.types.common.HardwareOptions` used in the
     compilation from the quantum-device layer to the control-hardware layer.
     """
-    connectivity: Connectivity | dict  # Dict for legacy support for the old hardware config
+    connectivity: (
+        Connectivity | dict
+    )  # Dict for legacy support for the old hardware config
     """
     Datastructure representing how ports on the quantum device are connected to ports
     on the control hardware.
@@ -564,9 +566,13 @@ class HardwareCompilationConfig(DataStructure):
                             f"Invalid node. Instrument '{instrument_name}'"
                             f" not found in hardware description."
                         )
-                    self.connectivity.graph.nodes[node]["instrument_name"] = instrument_name
+                    self.connectivity.graph.nodes[node][
+                        "instrument_name"
+                    ] = instrument_name
                 elif ":" in node:
-                    self.connectivity.graph.nodes[node]["instrument_name"] = "QuantumDevice"
+                    self.connectivity.graph.nodes[node][
+                        "instrument_name"
+                    ] = "QuantumDevice"
                 else:
                     raise ValueError(
                         "Invalid node format. "

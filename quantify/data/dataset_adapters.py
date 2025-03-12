@@ -64,6 +64,7 @@ class DatasetAdapterIdentity:
         -------
         :
             Same dataset with no modifications.
+
         """
         return dataset
 
@@ -74,6 +75,7 @@ class DatasetAdapterIdentity:
         -------
         :
             Same dataset with no modifications.
+
         """
         return dataset
 
@@ -112,8 +114,8 @@ class AdapterH5NetCDF(DatasetAdapterBase):
         :
             Dataset in which the attributes have been replaced with their JSON strings
             version.
-        """
 
+        """
         return cls._transform(dataset, vals_converter=json.dumps)
 
     @classmethod
@@ -135,8 +137,8 @@ class AdapterH5NetCDF(DatasetAdapterBase):
         :
             Dataset in which the attributes have been replaced with their python objects
             version.
-        """
 
+        """
         return cls._transform(dataset, vals_converter=json.loads)
 
     @staticmethod
@@ -156,6 +158,7 @@ class AdapterH5NetCDF(DatasetAdapterBase):
         inplace
             If ``True`` the values are replaced in place, otherwise a deepcopy of
             ``attrs`` is performed first.
+
         """
         json_serialize_exclude = attrs.get("json_serialize_exclude", [])
 

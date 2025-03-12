@@ -9,9 +9,10 @@ import json
 import warnings
 from abc import ABC
 from collections import UserDict
+from collections.abc import Hashable
 from copy import copy
 from itertools import chain
-from typing import TYPE_CHECKING, Any, Hashable, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
 import numpy as np
@@ -103,6 +104,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         -------
         :
             The repetitions count.
+
         """
         return self["repetitions"]
 
@@ -194,6 +196,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         -------
         :
             The json string result.
+
         """
         return json.dumps(self, cls=json_utils.SchedulerJSONEncoder)
 
@@ -211,6 +214,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         -------
         :
             The Schedule object.
+
         """
         return json_utils.SchedulerJSONDecoder().decode(data)
 
@@ -622,6 +626,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         ------
         ValueError
             When the absolute timing has not been determined during compilation.
+
         """  # noqa: E501
         timing_table_list = []
         self._generate_timing_table_list(self, 0, timing_table_list, None)
@@ -721,11 +726,14 @@ class Schedule(ScheduleBase):
         The amount of times the schedule will be repeated, by default 1
     data
         A dictionary containing a pre-existing schedule, by default None
+
     """
 
     schema_filename = "schedule.json"
 
-    def __init__(self, name: str, repetitions: int = 1, data: dict = None) -> None:  # noqa: E501
+    def __init__(
+        self, name: str, repetitions: int = 1, data: dict = None
+    ) -> None:  # noqa: E501
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
@@ -820,6 +828,7 @@ class Schedule(ScheduleBase):
         -------
         :
             Returns the schedulable created in the schedule.
+
         """
         if label is None:
             label = str(uuid4())
@@ -926,6 +935,7 @@ class Schedulable(JSONSchemaValMixin, UserDict):
         schedulables. Separate schedulables cannot share the same name.
     operation_id
         Reference to the operation which is to be executed by this schedulable.
+
     """
 
     schema_filename = "schedulable.json"
@@ -983,6 +993,7 @@ class Schedulable(JSONSchemaValMixin, UserDict):
             of :code:`None`,
             :meth:`~quantify.compilation.determine_absolute_timing` assumes
             :code:`"start"`.
+
         """
         # Save as str to help serialization of schedules.
         if ref_schedulable is not None:

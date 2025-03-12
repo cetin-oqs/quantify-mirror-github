@@ -35,6 +35,7 @@ class InstrumentMonitor(Instrument):
         Switch to use a remote instance of the pyqtgraph class.
     update_interval
         Interval in seconds between two updates
+
     """
 
     proc = None
@@ -50,7 +51,9 @@ class InstrumentMonitor(Instrument):
         super().__init__(name=name)
 
         self._update_lock = Lock()
-        self._update_thread = RepeatTimer(interval=update_interval, function=self._update)
+        self._update_thread = RepeatTimer(
+            interval=update_interval, function=self._update
+        )
 
         self.update_interval = Parameter(
             get_cmd=self._get_update_interval,
@@ -143,6 +146,7 @@ class InstrumentMonitor(Instrument):
         window_size
             The size of the :class:`.InstrumentMonitor`
             window in px.
+
         """  # pylint: disable=line-too-long
         self.widget = self.rwidget.QcSnapshotWidget()
         self._update()
@@ -163,6 +167,7 @@ class InstrumentMonitor(Instrument):
             Width of the window.
         h
             Height of the window.
+
         """
         self.widget.setGeometry(x, y, w, h)
 

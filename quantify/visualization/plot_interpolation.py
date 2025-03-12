@@ -51,6 +51,7 @@ def interpolate_heatmap(
         points needed
     interp_method
         determines what interpolation method is used.
+
     Returns
     -------
     x_grid : :class:`numpy.ndarray`
@@ -59,8 +60,8 @@ def interpolate_heatmap(
         N*1 array of x-values of the interpolated grid
     z_grid : :class:`numpy.ndarray`
         N*N array of z-values that form a grid.
-    """
 
+    """
     points = list(zip(x, y))
     lbrt = np.min(points, axis=0), np.max(points, axis=0)
     lbrt = lbrt[0][0], lbrt[0][1], lbrt[1][0], lbrt[1][1]
@@ -85,7 +86,7 @@ def interpolate_heatmap(
         n = int(0.658 / np.sqrt(area_min)) * 4
         n = max(n, 10)
         if n > 500:
-            logging.debug("n: {} larger than 500".format(n))
+            logging.debug(f"n: {n} larger than 500")
             n = 500
 
     x_lin = y_lin = np.linspace(-0.5, 0.5, n)

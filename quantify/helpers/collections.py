@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 from collections import UserDict
-from typing import Any, Iterable, MutableMapping
+from collections.abc import Iterable, MutableMapping
+from typing import Any
 
 import numpy as np
 import xxhash
@@ -25,6 +26,7 @@ def make_hash(obj: Any) -> int:
     -------
     :
         Hash.
+
     """
     new_hash = xxhash.xxh64()
     if isinstance(obj, (set, tuple, list)):
@@ -59,6 +61,7 @@ def without(dict_in: dict, keys: list) -> dict:
     -------
     :
         Filtered dictionary.
+
     """
     if not isinstance(keys, list):
         keys = [keys]
@@ -86,6 +89,7 @@ def find_inner_dicts_containing_key(d: MutableMapping, key: Any) -> list[dict]:
     -------
     :
         A list containing all the inner dictionaries containing the specified key.
+
     """
     dicts_found = []
     if isinstance(d, dict):
@@ -124,6 +128,7 @@ def find_all_port_clock_combinations(d: dict) -> list[tuple[str, str]]:
     :
         A list containing tuples representing the port and clock combinations found
         in the dictionary.
+
     """
     port_clocks = []
     dicts_with_port = find_inner_dicts_containing_key(d, "port")
@@ -157,6 +162,7 @@ def find_port_clock_path(hardware_config: dict, port: str, clock: str) -> list:
     :
         A list representing the keys to the port-clock combination in the hardware config.
         If the port-clock location is in a list, the list index is also included in this path.
+
     """
 
     def recursive_find(hardware_config, port, clock, path) -> list | None:

@@ -55,6 +55,7 @@ def rabi_sched(
         infer the clock.
     repetitions
         The amount of times the Schedule will be repeated.
+
     """
     device_element = qubit
     # ensure pulse_amplitude and pulse_duration are iterable.
@@ -241,6 +242,7 @@ def echo_sched(
     -------
     :
         An experiment schedule.
+
     """
     device_element = qubit
     # ensure times is an iterable when passing floats.
@@ -301,6 +303,7 @@ def cpmg_sched(
     -------
     :
         An experiment schedule.
+
     """
     device_element = qubit
     if variant not in ["X", "Y", "XY"]:
@@ -482,6 +485,7 @@ def readout_calibration_sched(
         If the prepared state is not either 0, 1, or 2.
     NotImplementedError
         If the prepared state is 2.
+
     """
     device_element = qubit
     schedule = Schedule(
@@ -576,6 +580,7 @@ def rabi_pulse_sched(
         The relaxation time or dead time.
     repetitions
         The amount of times the Schedule will be repeated.
+
     """
     schedule = Schedule("Rabi schedule (pulse)", repetitions)
     schedule.add_resource(ClockResource(name=mw_clock, freq=mw_frequency))

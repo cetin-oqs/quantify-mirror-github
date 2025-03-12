@@ -69,6 +69,7 @@ def plot_complex_points(
         Calls :meth:`~matplotlib.axes.Axes.legend` if ``True``.
     **kwargs
         Keyword arguments passed to the :meth:`~matplotlib.axes.Axes.plot`.
+
     """
     if ax is None:
         _, ax = plt.subplots()
@@ -126,8 +127,8 @@ def get_unit_from_attrs(data_array: xr.DataArray, str_format: str = " [{}]") -> 
         ``str_format`` string formatted with the ``data_array.unit`` or
         ``data_array.units``, with that order of precedence. Empty string is returned
         if none of these arguments are present.
-    """
 
+    """
     if data_array.attrs.get("unit"):
         str_format = str_format.format(data_array.attrs["unit"])
     elif data_array.attrs.get("units"):
@@ -180,8 +181,8 @@ def plot_xr_complex(
         Calls :meth:`~matplotlib.axes.Axes.legend` if ``True``.
     ax
         The matplotlib axes. If ``None`` a new axes (and figure) is created.
-    """
 
+    """
     if ax is None:
         _, ax = plt.subplots()
 
@@ -255,8 +256,8 @@ def plot_xr_complex_on_plane(
         Calls :meth:`~matplotlib.axes.Axes.legend` if ``True``.
     ax
         The matplotlib axes. If ``None`` a new axes (and figure) is created.
-    """
 
+    """
     if ax is None:
         _, ax = plt.subplots()
 
@@ -275,7 +276,9 @@ def plot_xr_complex_on_plane(
     return ax.get_figure(), ax
 
 
-def set_suptitle_from_dataset(fig: Figure, dataset: xr.Dataset, prefix: str = "") -> None:
+def set_suptitle_from_dataset(
+    fig: Figure, dataset: xr.Dataset, prefix: str = ""
+) -> None:
     """
     Sets the suptitle of a matplotlib figure based on
 
@@ -293,6 +296,7 @@ def set_suptitle_from_dataset(fig: Figure, dataset: xr.Dataset, prefix: str = ""
         The matplotlib figure.
     dataset
         A dataset expected to have a ``.name`` and a ``.tuid"`` attributes.
+
     """
     fig.suptitle(f"{prefix} {dataset.name}\ntuid: {dataset.tuid}")
 
@@ -321,6 +325,7 @@ def set_cyclic_colormap(
         Used to fix the colormap range.
     clim
         The colormap limit.
+
     """  # pylint: disable=line-too-long
     shifted = bool(shifted)  # in case xarray min() is used
     if unit in {"deg", "rad"}:
@@ -348,6 +353,7 @@ def plot_textbox(ax: Axes, text: str, **kw) -> Text:
     ------
     :
         the new text object
+
     """
     box_props = dict(boxstyle="round", pad=0.4, facecolor="white", alpha=0.5)
     new_kw_with_defaults = dict(
@@ -402,8 +408,8 @@ def plot_fit(
     -------
     :
         list of matplotlib pyplot Line2D objects
-    """
 
+    """
     # Handle default values
     if fit_kwargs is None:
         fit_kwargs = {"color": "C3", "label": "Fit"}
@@ -510,7 +516,7 @@ def flex_colormesh_plot_vs_xy(
         If ``True`` transposes the figure.
 
     Returns
-    ------------
+    -------
     :
         The created matplotlib QuadMesh.
 
@@ -526,7 +532,6 @@ def flex_colormesh_plot_vs_xy(
         (such as a 2D histogram from numpy).
 
     """
-
     xvals = np.array(xvals)
     yvals = np.array(yvals)
 
@@ -576,7 +581,9 @@ def flex_colormesh_plot_vs_xy(
             vmax=vlim[1],
         )
     else:
-        colormap = ax.pcolormesh(xgrid, ygrid, zvals, cmap=cmap, vmin=vlim[0], vmax=vlim[1])
+        colormap = ax.pcolormesh(
+            xgrid, ygrid, zvals, cmap=cmap, vmin=vlim[0], vmax=vlim[1]
+        )
 
     return colormap
 
@@ -652,7 +659,6 @@ def plot_2d_grid(
 
 
     """
-
     if ax is None:
         _, ax = plt.subplots()
 
