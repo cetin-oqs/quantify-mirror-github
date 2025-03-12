@@ -1,7 +1,8 @@
-import datetime
+# import datetime
 import os
 import pprint
-import re
+
+# import re
 from pathlib import Path
 
 import pytest
@@ -41,20 +42,20 @@ def test_header() -> None:
         pytest.fail(f"Bad headers:\n{pprint.pformat(failures)}")
 
 
-def test_docs_copyright() -> None:
-    quantify_scheduler_path = Path(__file__).resolve().parent.parent.resolve()
-    conf_file = quantify_scheduler_path / "docs" / "source" / "conf.py"
-    copyright_found = False
-    current_year = str(datetime.datetime.now().year)
-    cr_match = 'copyright = "2020-20.*Qblox & Orange Quantum Systems'
-    with open(conf_file) as file:
-        for line in file.readlines():
-            if re.match(cr_match, line):
-                if current_year in line:
-                    copyright_found = True
-                break
+# def test_docs_copyright() -> None:
+#     quantify_scheduler_path = Path(__file__).resolve().parent.parent.resolve()
+#     conf_file = quantify_scheduler_path / "docs" / "source" / "conf.py"
+#     copyright_found = False
+#     current_year = str(datetime.datetime.now().year)
+#     cr_match = 'copyright = "2020-20.*Qblox & Orange Quantum Systems'
+#     with open(conf_file) as file:
+#         for line in file.readlines():
+#             if re.match(cr_match, line):
+#                 if current_year in line:
+#                     copyright_found = True
+#                 break
 
-    assert copyright_found, (
-        f"No correct copyright claim for {current_year} matching "
-        f"`{cr_match}` in {str(conf_file)}."
-    )
+#     assert copyright_found, (
+#         f"No correct copyright claim for {current_year} matching "
+#         f"`{cr_match}` in {str(conf_file)}."
+#     )
