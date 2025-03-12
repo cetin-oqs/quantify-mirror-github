@@ -52,7 +52,7 @@ Test built docker image:
   stage: Test
   needs:
     - job: Build docker image
-    - artifacts: true
+      artifacts: true
   before_script:
     - pip install /dist/*py3-none-any.whl
   script:
