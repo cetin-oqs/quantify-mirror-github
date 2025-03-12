@@ -54,7 +54,7 @@ Test built docker image:
     - job: Build docker image
     - artifacts: true
   before_script:
-    - pip install \dist\*py3-none-any.whl
+    - pip install /dist/*py3-none-any.whl
   script:
     - python ./test.py
 
