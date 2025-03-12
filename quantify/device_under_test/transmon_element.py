@@ -35,7 +35,12 @@ if TYPE_CHECKING:
 class Ports(InstrumentChannel):
     """Submodule containing the ports."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, D107
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.microwave = Parameter(
@@ -66,7 +71,12 @@ class Ports(InstrumentChannel):
 class ClocksFrequencies(InstrumentChannel):
     """Submodule containing the clock frequencies specifying the transitions to address."""  # noqa: E501
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, D107
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.f01 = ManualParameter(
@@ -103,7 +113,12 @@ class ClocksFrequencies(InstrumentChannel):
 class IdlingReset(InstrumentChannel):
     """Submodule containing parameters for doing a reset by idling."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, D107
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.duration = ManualParameter(
@@ -123,7 +138,12 @@ class RxyDRAG(InstrumentChannel):
     The Rxy operation uses a DRAG pulse.
     """
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, D107
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
         self.amp180 = ManualParameter(
             name="amp180",
@@ -169,7 +189,12 @@ class RxyDRAG(InstrumentChannel):
 class PulseCompensationModule(InstrumentChannel):
     """Submodule containing parameters for performing a PulseCompensation operation."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, D107
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
         self.max_compensation_amp = ManualParameter(
             name="max_compensation_amp",
@@ -207,7 +232,12 @@ class DispersiveMeasurement(InstrumentChannel):
     :func:`~quantify.operations.measurement_factories.dispersive_measurement_transmon`.
     """
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, D107
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         pulse_types = validators.Enum("SquarePulse")
@@ -375,7 +405,12 @@ class ReferenceMagnitude(InstrumentChannel):
     automatically set to nan.
     """
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, D107
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.dBm = Parameter(
