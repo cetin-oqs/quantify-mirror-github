@@ -55,7 +55,20 @@ Test built docker image:
   script:
     - python ./test.py
 
+Pre-commit lints:
+  extends:
+    - Test built docker image
+
+  stage: Test
+  image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
+  script:
+    - pre-commit run --all-files --hook-stage commit  # see .pre-commit-config.yaml
+
+
 Type checker (pyright):
+  extends:
+    - Test built docker image
+
   image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
   stage: Test
   script:
