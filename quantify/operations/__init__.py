@@ -117,4 +117,12 @@ __all__ = [
     "Timestamp",
     "VoltageOffset",
     "WindowOperation",
+    "ConditionalOperation",
+    "ControlFlowOperation",
+    "ControlFlowSpec",
+    "LoopOperation",
+    "NumericalWeightedIntegrationComplex",
+    "PulseCompensation",
+    "composite_square_pulse",
+    "nv_spec_pulse_mw",
 ]
