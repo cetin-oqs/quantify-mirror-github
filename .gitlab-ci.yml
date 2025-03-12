@@ -49,13 +49,10 @@ Build docker image:
 Test built docker image:
   stage: Test
   image: "$CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest"
-
   needs:
     - job: Build Docker images
-
   before_script:
     - pip install dist/*py3-none-any.whl
-
   script:
     - python ./test.py
 
