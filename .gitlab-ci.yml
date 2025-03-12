@@ -52,8 +52,9 @@ Test built docker image:
   stage: Test
   needs:
     - job: Build docker image
+    - artifacts: true
   before_script:
-    - pip install dist/quantify-*.whl
+    - pip install \dist\*py3-none-any.whl
   script:
     - python ./test.py
 
