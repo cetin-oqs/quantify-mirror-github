@@ -38,7 +38,7 @@ Build docker image:
     KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
     KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest"
     KANIKO_CMD_EXTRA:  '--build-arg PYTHON_VERSION=3.12'
-  
+
   script:
     - $KANIKO_CMD
         --context $KANIKO_CONTEXT
@@ -46,6 +46,18 @@ Build docker image:
         --destination $KANIKO_DESTINATION
         $KANIKO_CMD_EXTRA
 
+Test built docker image:
+  stage: Test
+  image: "$CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest"
+
+  needs:
+    - job: Build Docker images
+
+  before_script:
+    - pip install dist/*py3-none-any.whl
+
+  script:
+    - python ./test.py
 
 
 
