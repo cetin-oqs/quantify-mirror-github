@@ -11,7 +11,7 @@ import os
 import sys
 from copy import deepcopy
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, List
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import numpy as np
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
     from qcodes.parameters import ParameterBase
 
-    from quantify.measurement.types import Gettable, Settable
+    from quantify.measurement.types import Gettable, Settable  # type: ignore
 
 # this is a pointer to the module object instance itself.
 this = sys.modules[__name__]
@@ -95,6 +95,7 @@ def default_datadir(verbose: bool = True) -> Path:
     -------
     :
         The ``Path.home() / "quantify-data"`` path.
+
     """
     datadir = (Path.home() / "quantify-data").resolve()
     if verbose:
@@ -115,6 +116,7 @@ def gen_tuid(time_stamp: datetime.datetime | None = None) -> TUID:
     -------
     :
         Timestamp based uid.
+
     """
     if time_stamp is None:
         time_stamp = datetime.datetime.now()
@@ -138,6 +140,7 @@ def get_datadir() -> str:
     -------
     :
         The current data directory.
+
     """
     set_datadir_import = "from " + this.__name__ + " import set_datadir"
 
@@ -162,7 +165,8 @@ def set_datadir(datadir: Path | str | None = None) -> None:
     ----------
     datadir
         Path of the data directory. If set to ``None``, resets the datadir to the
-        default datadir (``<top_level>/data``).
+        default datadir (``<top_level>/data``)
+
     """
     if datadir is None:
         datadir = default_datadir()
@@ -195,6 +199,7 @@ def locate_experiment_container(tuid: TUID, datadir: Path | str | None = None) -
     ------
     FileNotFoundError
         Experiment container not found.
+
     """
     if datadir is None:
         datadir = get_datadir()
@@ -259,6 +264,7 @@ def load_dataset(
     ------
     FileNotFoundError
         No data found for specified date.
+
     """
     return load_dataset_from_path(_locate_experiment_file(tuid, datadir, name))
 
@@ -285,6 +291,7 @@ def load_dataset_from_path(path: Path | str) -> xr.Dataset:
     -------
     :
         The loaded dataset.
+
     """  # pylint: disable=line-too-long
     exceptions = []
     engines = ["h5netcdf", "netcdf4", None]
@@ -324,6 +331,7 @@ def load_quantities_of_interest(tuid: TUID, analysis_name: str) -> dict:
     -------
     :
         A dictionary containing the loaded quantities of interest.
+
     """
     # Get Analysis directory from TUID
     exp_folder = Path(locate_experiment_container(tuid, get_datadir()))
@@ -357,6 +365,7 @@ def load_processed_dataset(tuid: TUID, analysis_name: str) -> xr.Dataset:
     -------
     :
         A dataset containing the results of the analysis.
+
     """
     # Get Analysis directory from TUID
     exp_folder = Path(locate_experiment_container(tuid, get_datadir()))
@@ -416,6 +425,7 @@ def write_dataset(path: Path | str, dataset: xr.Dataset) -> None:
         Path to the file including filename and extension
     dataset
         The :class:`~xarray.Dataset` to be written to file.
+
     """  # pylint: disable=line-too-long
     _xarray_numpy_bool_patch(dataset)  # See issue #161 in quantify-core
     # Only quantify_dataset_version=>2.0.0 requires the adapter
@@ -457,6 +467,7 @@ def load_snapshot(
     ------
     FileNotFoundError
         No data found for specified date.
+
     """
     with open(_locate_experiment_file(tuid, datadir, file)) as snap:
         return json.load(snap, cls=DecodeToNumpy, list_to_ndarray=list_to_ndarray)
@@ -487,6 +498,7 @@ def create_exp_folder(
     :
         Full path of the experiment folder following format:
         ``/datadir/YYYYmmDD/YYYYmmDD-HHMMSS-sss-******-name/``.
+
     """
     TUID.is_valid(tuid)
 
@@ -522,6 +534,7 @@ def initialize_dataset(
     -------
     :
         The dataset.
+
     """
     darrs = []
     coords = []
@@ -591,6 +604,7 @@ def grow_dataset(dataset: xr.Dataset) -> xr.Dataset:
     -------
     :
         The resized dataset.
+
     """
     darrs = []
 
@@ -626,6 +640,7 @@ def trim_dataset(dataset: xr.Dataset) -> xr.Dataset:
     -------
     :
         The dataset, trimmed and resized if necessary or unchanged.
+
     """
     coords = tuple(dataset.coords.keys())
     for i, val in enumerate(reversed(dataset["y0"].values)):
@@ -684,7 +699,7 @@ def concat_dataset(
         Concatenated dataset with new TUID and references to the old TUIDs.
 
     """
-    if not isinstance(tuids, List):
+    if not isinstance(tuids, list):
         raise TypeError(f"type(tuids)={type(tuids)} should be a list of TUIDs")
 
     dataset_list = []
@@ -745,9 +760,10 @@ def get_varying_parameter_values(
     -------
     :
         The values of the varying parameter.
+
     """
     value = []
-    if not isinstance(tuids, List):
+    if not isinstance(tuids, list):
         TypeError(  # noqa :PLW0133
             f"type(tuids)={type(tuids)} should be a list of TUIDs"
         )
@@ -793,6 +809,7 @@ def extract_parameter_from_snapshot(
     :
         The dict specifying the parameter properties which was extracted from the
         snapshot
+
     """
     parameter_address = parameter.split(".")
     if len(parameter_address) < 2:
@@ -865,6 +882,7 @@ def multi_experiment_data_extractor(
     -------
     :
         The compiled quantify dataset.
+
     """
     # Get the tuids of the relevant experiments
     if not isinstance(experiment, str):
@@ -968,6 +986,7 @@ def to_gridded_dataset(
     -------
     :
         The new dataset.
+
     """
     if dimension not in (dims := tuple(quantify_dataset.dims)):
         raise ValueError(f"Dimension {dimension} not in dims {dims}.")
@@ -1038,6 +1057,7 @@ def get_latest_tuid(contains: str = "") -> TUID:
     ------
     FileNotFoundError
         No data found.
+
     """
     # `max_results=1, reverse=True` makes sure the tuid is found efficiently asap
     return get_tuids_containing(contains, max_results=1, reverse=True)[0]
@@ -1085,6 +1105,7 @@ def get_tuids_containing(
     ------
     FileNotFoundError
         No data found.
+
     """
     datadir = get_datadir()
     if isinstance(t_start, str):
@@ -1162,14 +1183,13 @@ def snapshot(update: bool = False, clean: bool = True) -> dict:
     clean
         If True, removes certain keys from the snapshot to create a more
         readable and compact snapshot.
+
     """
     snap = {"instruments": {}, "parameters": {}}
 
     # Instances of Instrument subclasses are recorded inside their subclasses
     for instrument_class in get_subclasses(Instrument, include_base=True):
-        for (
-            instrument
-        ) in (
+        for instrument in (
             instrument_class.instances()
         ):  # qcodes.Instrument.instances() returns valid objects only
             snap["instruments"][instrument.name] = instrument.snapshot(update=update)
@@ -1248,6 +1268,7 @@ def _is_batched(obj: Settable | Gettable) -> bool:
     -------
     :
         The `.batched` attribute of the settable/gettable `obj`, `False` if not present.
+
     """
     return getattr(obj, "batched", False)
 
@@ -1290,6 +1311,7 @@ def _is_uniformly_spaced_array(
     False
 
     Additionally, assumes monotonously increasing or decreasing values.
+
     """
     points = np.asarray(points)
     assert len(np.shape(points)) == 1, "Points must be 1-dimensional."
@@ -1336,6 +1358,7 @@ def _instrument_submodules_settable(
     -------
     :
         A list with the root instrument, all submodules and the settable.
+
     """
 
     def _recursive_add_submodules(
