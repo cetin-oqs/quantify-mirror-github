@@ -51,7 +51,7 @@ Test built docker image:
   image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
   stage: Test
   needs:
-    - job: Build 
+    - job: Build docker image
   before_script:
     - pip install dist/quantify-*.whl
   script:
