@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """General utilities."""
+
 import json
 import pathlib
 from collections.abc import Iterator, MutableMapping

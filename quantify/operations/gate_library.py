@@ -180,7 +180,7 @@ class Y(Rxy):
 
     It is identical to the Rxy gate with theta=180 and phi=90
 
-    Defined by the unitary: 
+    Defined by the unitary:
 
     .. math::
         Y180 = R_{Y180} = \begin{bmatrix}
@@ -221,7 +221,7 @@ class Y90(Rxy):
 
     It is identical to the Rxy gate with theta=90 and phi=90
 
-    Defined by the unitary: 
+    Defined by the unitary:
 
     .. math::
 
@@ -524,11 +524,11 @@ class CZ(Operation):
     qC
         The control device element.
     qT
-        The target device element        
+        The target device element
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
-    
+
     """
 
     def __init__(self, qC: str, qT: str, **device_overrides):

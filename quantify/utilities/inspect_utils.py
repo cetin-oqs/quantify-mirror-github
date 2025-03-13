@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Python inspect helper functions."""
+
 import inspect
 import sys
 from types import FunctionType, ModuleType
@@ -31,8 +32,7 @@ def get_members_of_module(
     module_name: str = module.__name__
     members = inspect.getmembers(
         sys.modules[module_name],
-        lambda member: predicate(member)
-        and member.__module__ == module_name,  # pylint: disable=cell-var-from-loop
+        lambda member: predicate(member) and member.__module__ == module_name,  # pylint: disable=cell-var-from-loop
     )
     return members
 

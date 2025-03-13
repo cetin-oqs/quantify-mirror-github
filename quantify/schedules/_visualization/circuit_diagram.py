@@ -704,7 +704,8 @@ def circuit_diagram_matplotlib(
             else:
                 draw_time = abs_time
             if (
-                feedback_label_and_device_element_idx := _get_feedback_label_and_device_element_idx(
+                feedback_label_and_device_element_idx
+                := _get_feedback_label_and_device_element_idx(
                     operation, port_map, device_element_map
                 )
             ) is not None:

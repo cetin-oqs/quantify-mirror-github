@@ -2,6 +2,7 @@
 # Licensed according to the LICENCE file on the main branch
 # pylint: disable=all
 """Utilities for managing SI units with plotting systems."""
+
 from __future__ import annotations
 
 import math

@@ -731,9 +731,7 @@ class Schedule(ScheduleBase):
 
     schema_filename = "schedule.json"
 
-    def __init__(
-        self, name: str, repetitions: int = 1, data: dict = None
-    ) -> None:  # noqa: E501
+    def __init__(self, name: str, repetitions: int = 1, data: dict = None) -> None:  # noqa: E501
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
