@@ -21,7 +21,7 @@ def import_python_object_from_string(function_string: str) -> Any:
     return func
 
 
-def export_python_object_to_path_string(obj: Any) -> str:
+def export_python_object_to_path_string(obj: Any) -> str:  # noqa: ANN401
     """
     Get the absolute path (dot-separated) to a python object.
 
@@ -41,8 +41,5 @@ def export_python_object_to_path_string(obj: Any) -> str:
     """
     module = obj.__module__
     name = obj.__name__
-    if module == "__main__":
-        path = name
-    else:
-        path = ".".join([module, name])
+    path = name if module == "__main__" else ".".join([module, name])
     return path
