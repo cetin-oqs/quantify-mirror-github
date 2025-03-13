@@ -5,13 +5,15 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from qcodes.instrument.base import InstrumentBase
 
 import quantify.instrument_coordinator.utility as util
 from quantify.instrument_coordinator.components import base
-from quantify.schedules.schedule import CompiledSchedule
+
+if TYPE_CHECKING:
+    from quantify.schedules.schedule import CompiledSchedule
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +52,7 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
         cls._no_gc_instances[instrument.name] = instance
         return instance
 
-    def __init__(
+    def __init__(  # noqa: D107
         self, instrument_reference: str | InstrumentBase = DEFAULT_NAME
     ) -> None:
         if isinstance(instrument_reference, InstrumentBase):
@@ -102,9 +104,10 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
         """
         self._set_params_to_devices(params_config=params_config)
 
-    def _set_params_to_devices(self, params_config) -> None:
+    def _set_params_to_devices(self, params_config) -> None:  # noqa: ANN001
         """
-        Set the parameters in the params_config dict to the generic devices set in the hardware_config.
+        Set the parameters in the params_config dict to the generic devices set in
+        the hardware_config.
 
         The bool force_set_parameters is used to
         change the lazy_set behavior.
@@ -137,18 +140,3 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
                     raise RuntimeError(
                         f"{key} is neither a parameter nor a callable function"
                     ) from e
-
-    def retrieve_acquisition(self) -> Any:
-        """Retrieve acquisition."""
-        pass
-
-    def get_hardware_log(
-        self,
-        compiled_schedule: CompiledSchedule,
-    ) -> dict | None:
-        """Get the hardware log."""
-        return None
-
-    def wait_done(self, timeout_sec: int = 10) -> None:
-        """Wait till done."""
-        _ = timeout_sec  # Unused argument
