@@ -5,15 +5,12 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from qcodes.instrument.base import InstrumentBase
 
 import quantify.instrument_coordinator.utility as util
 from quantify.instrument_coordinator.components import base
-
-if TYPE_CHECKING:
-    from quantify.schedules.schedule import CompiledSchedule
 
 logger = logging.getLogger(__name__)
 
