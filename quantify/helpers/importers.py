@@ -6,7 +6,7 @@ import importlib
 from typing import Any
 
 
-def import_python_object_from_string(function_string: str) -> Any:
+def import_python_object_from_string(function_string: str) -> Any:  # noqa: ANN401
     """
     Import a python object from a string.
 
