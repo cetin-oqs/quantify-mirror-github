@@ -9,7 +9,6 @@ import json
 import warnings
 from abc import ABC
 from collections import UserDict
-from collections.abc import Hashable
 from copy import copy
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Literal
@@ -30,6 +29,8 @@ from quantify.operations.operation import Operation
 from quantify.resources import Resource
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+
     import plotly.graph_objects as go
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -172,7 +173,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """
         return self["resource_dict"]
 
-    def __hash__(self) -> int:
+    def __hash__(self) -> int:  # noqa: D105
         return make_hash(self.data)
 
     @property
