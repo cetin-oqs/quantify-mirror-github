@@ -716,13 +716,13 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         """Sets position and size of the window on screen."""
         getattr(self, which).win.setGeometry(x, y, width, height)
 
-    def _get_qt_plot_geometry(self, which="main_QtPlot") -> float:
+    def _get_qt_plot_geometry(self, which: str = "main_QtPlot") -> float:
         """Gets position and size of the window on screen."""
         win = getattr(self, which).win
         return win.x(), win.y(), win.width(), win.height()
 
 
-def _last_modified(tuid) -> float:
+def _last_modified(tuid) -> float:  # noqa: ANN001
     return last_modified(_locate_experiment_file(tuid))
 
 
