@@ -18,7 +18,7 @@ _DATASET_LOCKS_DIR = Path(tempfile.gettempdir())
 
 
 # pylint: disable=invalid-name
-class PlotMonitor_pyqt(Instrument):
+class PlotMonitor_pyqt(Instrument):  # noqa: N801
     """
     Pyqtgraph based plot monitor instrument.
 
@@ -28,7 +28,7 @@ class PlotMonitor_pyqt(Instrument):
     All the heavier computations and plotting happens in a separate QtProcess.
     """
 
-    def __init__(self, name: str):
+    def __init__(self, name: str) -> None:
         """
         Creates an instance of the Measurement Control.
 
@@ -128,7 +128,7 @@ class PlotMonitor_pyqt(Instrument):
     # to avoid waiting for a return
     # e.g. self._remote_plotmon.update(tuid, _callSync="off")
 
-    def create_plot_monitor(self):
+    def create_plot_monitor(self) -> None:
         """
         Creates the PyQtGraph plotting monitors.
         Can also be used to recreate these when plotting has crashed.
@@ -137,7 +137,7 @@ class PlotMonitor_pyqt(Instrument):
         # Without queue it will be:
         # self._remote_plotmon.create_plot_monitor()
 
-    def update(self, tuid: str = None):
+    def update(self, tuid: str = None) -> None:
         """
         Updates the curves/heatmaps of a specific dataset.
 
@@ -153,7 +153,7 @@ class PlotMonitor_pyqt(Instrument):
         except Exception as e:  # pylint: disable=broad-except
             warnings.warn(f"At update encountered: {e}", Warning)
 
-    def tuids_append(self, tuid: str = None):
+    def tuids_append(self, tuid: str = None) -> None:
         """
         Appends a tuid to :attr:`.tuids` and also discards older datasets
         according to :attr:`.tuids_max_num`.
@@ -166,56 +166,58 @@ class PlotMonitor_pyqt(Instrument):
         """
         self._remote_plotmon.queue.put(("tuids_append", (tuid, get_datadir())))
 
-    def _set_tuids_max_num(self, val):
+    def _set_tuids_max_num(self, val) -> None:  # noqa: ANN001
         self._remote_plotmon.queue.put(("_set_tuids_max_num", (val,)))
 
-    def _set_tuids(self, tuids: list):
+    def _set_tuids(self, tuids: list) -> None:
         self._remote_plotmon.queue.put(("_set_tuids", (tuids, get_datadir())))
 
-    def _set_tuids_extra(self, tuids: list):
+    def _set_tuids_extra(self, tuids: list) -> None:
         self._remote_plotmon.queue.put(("_set_tuids_extra", (tuids, get_datadir())))
 
     # Blocking calls
     # For this ones we wait to get the return
 
-    def _get_tuids_max_num(self):
+    def _get_tuids_max_num(self):  # noqa: ANN202
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_tuids_max_num()
 
-    def _get_tuids(self):
+    def _get_tuids(self):  # noqa: ANN202
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_tuids()
 
-    def _get_tuids_extra(self):
+    def _get_tuids_extra(self):  # noqa: ANN202
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_tuids_extra()
 
     # Workaround for test due to pickling issues of certain objects
-    def _get_curves_config(self):
+    def _get_curves_config(self):  # noqa: ANN202
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_curves_config()
 
-    def _get_traces_config(self, which="main_QtPlot"):
+    def _get_traces_config(self, which: str = "main_QtPlot"):  # noqa: ANN202
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_traces_config(which)
 
     def close(self) -> None:
         """
-        (Modified from Instrument class)
-
         Irreversibly stop this instrument and free its resources.
 
         Subclasses should override this if they have other specific
         resources to close.
+
+        (Modified from Instrument class)
         """
-        # Stop the RemotePlotmon, so the timer_queue QTimer is stopped before closing the process
+        # Stop the RemotePlotmon, so the timer_queue QTimer is stopped before closing
+        # the process
         self._remote_plotmon.stop()
-        # is_stopped.wait() cannot be used (here or in .stop()) because it blocks the QTimer and causes a deadlock. For
+        # is_stopped.wait() cannot be used (here or in .stop()) because it blocks
+        # the QTimer and causes a deadlock. For
         # the same reason, this sleep loop can also not be in .stop().
         # To solve this, the QTimer could be put in a separate thread.
         while not self._remote_plotmon.is_stopped.is_set():
@@ -231,8 +233,9 @@ class PlotMonitor_pyqt(Instrument):
         self.remove_instance(self)
 
     # pylint: disable=invalid-name
-    def setGeometry_main(self, x: int, y: int, w: int, h: int):
-        """Set the geometry of the main plotmon
+    def setGeometry_main(self, x: int, y: int, w: int, h: int):  # noqa N802
+        """
+        Set the geometry of the main plotmon.
 
         Parameters
         ----------
@@ -251,8 +254,9 @@ class PlotMonitor_pyqt(Instrument):
         self._remote_plotmon._set_qt_plot_geometry(x, y, w, h, which="main_QtPlot")
 
     # pylint: disable=invalid-name
-    def setGeometry_secondary(self, x: int, y: int, w: int, h: int):
-        """Set the geometry of the secondary plotmon
+    def setGeometry_secondary(self, x: int, y: int, w: int, h: int) -> None:  # noqa N802
+        """
+        Set the geometry of the secondary plotmon.
 
         Parameters
         ----------
@@ -273,16 +277,14 @@ class PlotMonitor_pyqt(Instrument):
 
 # pylint: disable=too-few-public-methods
 class QtPlotObjForJupyter:
-    """
-    A wrapper to be able to display a QtPlot window in Jupyter notebooks
-    """
+    """A wrapper to be able to display a QtPlot window in Jupyter notebooks."""
 
-    def __init__(self, remote_plotmon, attr_name):
+    def __init__(self, remote_plotmon, attr_name) -> None:  # noqa: ANN001, D107
         # Save reference of the remote object
         self._remote_plotmon = remote_plotmon
         self.attr_name = attr_name
 
-    def _repr_png_(self):
+    def _repr_png_(self):  # noqa: ANN202
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         # always get the remote object, avoid keeping object references
