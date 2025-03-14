@@ -8,7 +8,7 @@ import warnings
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
-from deepdiff import DeepDiff
+from deepdiff import DeepDiff  # type: ignore
 from qcodes.instrument import Instrument, InstrumentChannel
 from qcodes.parameters import Parameter
 

@@ -26,7 +26,7 @@ class Edge(Instrument):
     edge implementation.
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         parent_element_name: str,
         child_element_name: str,
