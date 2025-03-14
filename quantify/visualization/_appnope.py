@@ -13,9 +13,7 @@ from packaging.version import Version
 
 
 def requires_appnope() -> bool:
-    """
-    Used to check if `appnope` is necessary
-    """
+    """Used to check if `appnope` is necessary."""
     # extracted from `appnope` source
     return (sys.platform == "darwin") and Version(platform.mac_ver()[0]) > Version(
         "10.9"
