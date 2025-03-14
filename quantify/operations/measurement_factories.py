@@ -11,8 +11,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Hashable
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
@@ -39,6 +38,9 @@ from quantify.operations.pulse_library import (
     VoltageOffset,
 )
 from quantify.schedules.schedule import Schedule
+
+if TYPE_CHECKING:
+    from collections.abc import Hashable
 
 
 def _dispersive_measurement(  # noqa: PLR0915
@@ -709,7 +711,8 @@ def optical_measurement(
         )
 
     # If acq_delay >= 0, the pulse starts at 0 and the acquisition at acq_delay
-    # If acq_delay < 0, the acquisition starts at 0 and the pulse at -acq_delay (which is positive)
+    # If acq_delay < 0, the acquisition starts at 0 and the pulse at -acq_delay
+    # (which is positive)
     t0_pulse = max(0, -acq_delay)
     t0_acquisition = max(0, acq_delay)
 
