@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any, Dict, List, Literal, Optional, Union
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 from deepdiff import DeepDiff
@@ -13,13 +13,15 @@ from qcodes.instrument import Instrument, InstrumentChannel
 from qcodes.parameters import Parameter
 
 from quantify.data.handling import get_latest_tuid, load_snapshot
-from quantify.data.types import TUID
 from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
+
+if TYPE_CHECKING:
+    from quantify.data.types import TUID
 
 
 # pylint: disable=broad-except
-def load_settings_onto_instrument(
-    instrument: Union[Instrument, InstrumentChannel, Parameter],
+def load_settings_onto_instrument(  # noqa PLR0915
+    instrument: Instrument | InstrumentChannel | Parameter,
     tuid: TUID | None = None,
     datadir: str = None,
     exception_handling: Literal["raise", "warn"] = "raise",
@@ -60,11 +62,11 @@ def load_settings_onto_instrument(
     ]
 
     def _try_to_set_par_safe(
-        instr_mod: Union[Instrument, InstrumentChannel],
+        instr_mod: Instrument | InstrumentChannel,
         parname: str,
-        value: Any,
-        value_np: Any,
-    ):
+        value: Any,  # noqa: ANN401
+        value_np: Any,  # noqa: ANN401
+    ) -> None:
         """Tries to set a parameter and emits a warning if not successful."""
         # do not try to set parameters that are not settable
         if "set" not in dir(instr_mod.parameters[parname]):
@@ -131,12 +133,13 @@ def load_settings_onto_instrument(
             return
 
     def _set_params_instr_mod(
-        instr_mod_snap: Dict,
-        instr_mod_snap_np: Dict,
-        instr_mod: Union[Instrument, InstrumentChannel],
-    ):
+        instr_mod_snap: dict,
+        instr_mod_snap_np: dict,
+        instr_mod: Instrument | InstrumentChannel,
+    ) -> None:
         """
-        Private function to set parameters and recursively set parameters of submodules.
+        Private function to set parameters and recursively set parameters
+        of submodules.
         """
         # iterate over top-level parameters
         for parname, par in instr_mod_snap["parameters"].items():
@@ -202,7 +205,7 @@ def compare_snapshots(old_snapshot: dict, new_snapshot: dict) -> dict:
     )
 
 
-def get_all_parents(instr_mod: Union[Instrument, InstrumentChannel, Parameter]) -> List:
+def get_all_parents(instr_mod: Instrument | InstrumentChannel | Parameter) -> list:
     """
     Get a list of all the parent submodules and instruments of a given QCodes
     instrument, submodule or parameter.
@@ -231,7 +234,7 @@ def get_all_parents(instr_mod: Union[Instrument, InstrumentChannel, Parameter]) 
 
 
 def create_plotmon_from_historical(
-    tuid: Optional[TUID] = None, label: str = ""
+    tuid: TUID | None = None, label: str = ""
 ) -> PlotMonitor_pyqt:
     """
     Creates a plotmon using the dataset of the provided experiment denoted by the tuid
