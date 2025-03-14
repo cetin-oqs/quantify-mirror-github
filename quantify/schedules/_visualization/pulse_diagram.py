@@ -84,7 +84,8 @@ def get_sampled_pulses_from_voltage_offsets(
     sampled_pulses: dict[str, list[SampledPulse]] | None = None,
 ) -> dict[str, list[SampledPulse]]:
     """
-    Generate :class:`.SampledPulse` objects from :class:`.VoltageOffset` pulse_info dicts.
+    Generate :class:`.SampledPulse` objects from :class:`.VoltageOffset` pulse_info
+    dicts.
 
     This function groups all VoltageOffset operations by port-clock combination and
     turns each of those groups of operations into a single SampledPulse. The returned
@@ -120,7 +121,7 @@ def get_sampled_pulses_from_voltage_offsets(
     """
     if sampled_pulses is None:
         sampled_pulses = defaultdict(list)
-    for port in offset_infos:
+    for port in offset_infos:  # noqa: PLC0206
         for clock, info_list in offset_infos[port].items():
             time: list[float] = []
             signal: list[float] = []
