@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Plot interpolations."""
+
 import logging
 from typing import Literal
 
@@ -8,33 +9,34 @@ import numpy as np
 from scipy import interpolate
 
 
-def areas(ip):
+def areas(ip) -> float:  # noqa: ANN001, D103
     p = ip.tri.points[ip.tri.simplices]
     q = p[:, :-1, :] - p[:, -1, None, :]
     areas = abs(q[:, 0, 0] * q[:, 1, 1] - q[:, 0, 1] * q[:, 1, 0]) / 2
     return areas
 
 
-def scale(points, xy_mean, xy_scale):
+def scale(points, xy_mean, xy_scale):  # noqa: ANN001, ANN201, D103
     points = np.asarray(points, dtype=float)
     return (points - xy_mean) / xy_scale
 
 
-def unscale(points, xy_mean, xy_scale):
+def unscale(points, xy_mean, xy_scale):  # noqa: ANN001, ANN201, D103
     points = np.asarray(points, dtype=float)
     return points * xy_scale + xy_mean
 
 
 def interpolate_heatmap(
-    x,
-    y,
-    z,
+    x: np.ndarray,
+    y: np.ndarray,
+    z: np.ndarray,
     n: int = None,
     interp_method: Literal["linear", "nearest", "deg"] = "linear",
-):
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    The output of this method can directly be used for plt.imshow(z_grid, extent=extent, aspect='auto')
-    where the extent is determined by the min and max of the x_grid and y_grid.
+    The output of this method can directly be used for
+    plt.imshow(z_grid, extent=extent, aspect='auto') where the extent is determined by
+    the min and max of the x_grid and y_grid.
 
     The output can also be used as input for ax.pcolormesh(x, y, Z,**kw)
 
@@ -47,8 +49,8 @@ def interpolate_heatmap(
     z : :class:`numpy.ndarray`
         z data points
     n
-        number of points for each dimension on the interpolated grid if set to None will auto determine amount of
-        points needed
+        number of points for each dimension on the interpolated grid if set
+        to None will auto determine amount of points needed
     interp_method
         determines what interpolation method is used.
 
@@ -80,7 +82,8 @@ def interpolate_heatmap(
     if n is None:
         # Calculate how many grid points are needed.
         # factor from A=√3/4 * a² (equilateral triangle)
-        # N.B. a factor 4 was added as there were to few points for uniform grid otherwise.
+        # N.B. a factor 4 was added as there were to few points for uniform
+        # grid otherwise.
         all_areas = areas(ip)
         area_min = all_areas[all_areas > 0.0].min()
         n = int(0.658 / np.sqrt(area_min)) * 4

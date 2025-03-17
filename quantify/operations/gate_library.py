@@ -4,13 +4,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Hashable
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
-from quantify.enums import BinMode
 from quantify.operations.operation import Operation
+
+if TYPE_CHECKING:
+    from collections.abc import Hashable
+
+    from quantify.enums import BinMode
 
 
 class Rxy(Operation):
@@ -42,13 +45,13 @@ class Rxy(Operation):
 
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         theta: float,
         phi: float,
         qubit: str,
         **device_overrides,
-    ):
+    ) -> None:
         if not isinstance(theta, float):
             theta = float(theta)
         if not isinstance(phi, float):
@@ -93,12 +96,15 @@ class Rxy(Operation):
         }
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         gate_info = self.data["gate_info"]
         theta = gate_info["theta"]
         phi = gate_info["phi"]
         device_element = gate_info["device_elements"][0]
-        return f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, qubit='{device_element}')"
+        return (
+            f"{self.__class__.__name__}({theta=:.8g}, {phi=:.8g}, "
+            f"qubit='{device_element}')"
+        )
 
 
 class X(Rxy):
@@ -123,14 +129,14 @@ class X(Rxy):
 
     """
 
-    def __init__(self, qubit: str, **device_overrides):
+    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         super().__init__(theta=180.0, phi=0, qubit=device_element, **device_overrides)
         self.data["name"] = f"X {device_element}"
         self.data["gate_info"]["tex"] = r"$X_{\pi}$"
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -158,18 +164,18 @@ class X90(Rxy):
 
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         qubit: str,
         **device_overrides,
-    ):
+    ) -> None:
         device_element = qubit
         super().__init__(theta=90.0, phi=0.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"X_90 {device_element}"
         self.data["gate_info"]["tex"] = r"$X_{\pi/2}$"
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -180,7 +186,7 @@ class Y(Rxy):
 
     It is identical to the Rxy gate with theta=180 and phi=90
 
-    Defined by the unitary: 
+    Defined by the unitary:
 
     .. math::
         Y180 = R_{Y180} = \begin{bmatrix}
@@ -197,11 +203,11 @@ class Y(Rxy):
 
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         qubit: str,
         **device_overrides,
-    ):
+    ) -> None:
         device_element = qubit
         super().__init__(
             theta=180.0, phi=90.0, qubit=device_element, **device_overrides
@@ -210,7 +216,7 @@ class Y(Rxy):
         self.data["gate_info"]["tex"] = r"$Y_{\pi}$"
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -221,7 +227,7 @@ class Y90(Rxy):
 
     It is identical to the Rxy gate with theta=90 and phi=90
 
-    Defined by the unitary: 
+    Defined by the unitary:
 
     .. math::
 
@@ -239,7 +245,7 @@ class Y90(Rxy):
 
     """
 
-    def __init__(self, qubit: str, **device_overrides):
+    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         super().__init__(theta=90.0, phi=90.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Y_90 {device_element}"
@@ -287,7 +293,7 @@ class Rz(Operation):
 
     """
 
-    def __init__(self, theta: float, qubit: str, **device_overrides):
+    def __init__(self, theta: float, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         if not isinstance(theta, float):
             theta = float(theta)
@@ -321,7 +327,7 @@ class Rz(Operation):
         }
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         gate_info = self.data["gate_info"]
         theta = gate_info["theta"]
         device_element = gate_info["device_elements"][0]
@@ -332,8 +338,8 @@ class Z(Rz):
     r"""
     A single qubit rotation of 180 degrees around the Z-axis.
 
-    Note that the gate implements :math:`R_z(\pi) = -iZ`, adding a global phase of :math:`-\pi/2`.
-    This operation can be represented by the following unitary:
+    Note that the gate implements :math:`R_z(\pi) = -iZ`, adding a global phase of
+    :math:`-\pi/2`. This operation can be represented by the following unitary:
 
     .. math::
 
@@ -351,14 +357,14 @@ class Z(Rz):
 
     """
 
-    def __init__(self, qubit: str, **device_overrides):
+    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         super().__init__(theta=180.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Z {device_element}"
         self.data["gate_info"]["tex"] = r"$Z_{\pi}$"
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -383,16 +389,16 @@ class Z90(Rz):
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
 
-    """
+    """  # noqa: E501
 
-    def __init__(self, qubit: str, **device_overrides):
+    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         super().__init__(theta=90.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Z_90 {device_element}"
         self.data["gate_info"]["tex"] = r"$Z_{\pi/2}$"
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -401,8 +407,8 @@ class H(Operation):
     r"""
     A single qubit Hadamard gate.
 
-    Note that the gate uses :math:`R_z(\pi) = -iZ`, adding a global phase of :math:`-\pi/2`.
-    This operation can be represented by the following unitary:
+    Note that the gate uses :math:`R_z(\pi) = -iZ`, adding a global phase of
+    :math:`-\pi/2`. This operation can be represented by the following unitary:
 
     .. math::
 
@@ -420,7 +426,7 @@ class H(Operation):
 
     """
 
-    def __init__(self, *qubits: str, **device_overrides):
+    def __init__(self, *qubits: str, **device_overrides) -> None:  # noqa: D107
         device_elements = qubits
         tex = r"$H$"
         plot_func = "quantify.schedules._visualization.circuit_diagram.gate_box"
@@ -437,7 +443,7 @@ class H(Operation):
         }
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         device_elements = map(
             lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
         )
@@ -473,7 +479,7 @@ class CNOT(Operation):
 
     """
 
-    def __init__(self, qC: str, qT: str, **device_overrides):
+    def __init__(self, qC: str, qT: str, **device_overrides) -> None:  # noqa: D107, N803
         device_element_control, device_element_target = qC, qT
         plot_func = "quantify.schedules._visualization.circuit_diagram.cnot"
         super().__init__(f"CNOT ({device_element_control}, {device_element_target})")
@@ -495,11 +501,14 @@ class CNOT(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         gate_info = self.data["gate_info"]
         device_element_control = gate_info["device_elements"][0]
         device_element_target = gate_info["device_elements"][1]
-        return f"{self.__class__.__name__}(qC='{device_element_control}',qT='{device_element_target}')"
+        return (
+            f"{self.__class__.__name__}(qC='{device_element_control}',"
+            f" qT='{device_element_target}')"
+        )
 
 
 class CZ(Operation):
@@ -524,14 +533,14 @@ class CZ(Operation):
     qC
         The control device element.
     qT
-        The target device element        
+        The target device element
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
-    
+
     """
 
-    def __init__(self, qC: str, qT: str, **device_overrides):
+    def __init__(self, qC: str, qT: str, **device_overrides) -> None:  # noqa: D107, N803
         device_element_control, device_element_target = qC, qT
         plot_func = "quantify.schedules._visualization.circuit_diagram.cz"
         super().__init__(f"CZ ({device_element_control}, {device_element_target})")
@@ -553,12 +562,15 @@ class CZ(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         gate_info = self.data["gate_info"]
         device_element_control = gate_info["device_elements"][0]
         device_element_target = gate_info["device_elements"][1]
 
-        return f"{self.__class__.__name__}(qC='{device_element_control}',qT='{device_element_target}')"
+        return (
+            f"{self.__class__.__name__}(qC='{device_element_control}',"
+            f" qT='{device_element_target}')"
+        )
 
 
 class Reset(Operation):
@@ -588,15 +600,15 @@ class Reset(Operation):
     Parameters
     ----------
     qubits
-        The device element(s) to reset. NB one or more device element can be specified, e.g.,
-        :code:`Reset("q0")`, :code:`Reset("q0", "q1", "q2")`, etc..
+        The device element(s) to reset. NB one or more device element can be
+        specified, e.g., :code:`Reset("q0")`, :code:`Reset("q0", "q1", "q2")`, etc..
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
 
     """
 
-    def __init__(self, *qubits: str, **device_overrides):
+    def __init__(self, *qubits: str, **device_overrides) -> None:  # noqa: D107
         device_elements = qubits
         super().__init__(f"Reset {', '.join(device_elements)}")
         plot_func = "quantify.schedules._visualization.circuit_diagram.reset"
@@ -616,7 +628,7 @@ class Reset(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         device_elements = map(
             lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
         )
@@ -641,12 +653,12 @@ class Measure(Operation):
         The device elements you want to measure.
     acq_channel
         Only for special use cases.
-        By default (if None): the acquisition channel specified in the device element is used.
-        If set, this acquisition channel is used for this measurement.
+        By default (if None): the acquisition channel specified in the device element is
+        used. If set, this acquisition channel is used for this measurement.
     acq_index
         Index of the register where the measurement is stored.  If None specified,
-        this defaults to writing the result of all device elements to acq_index 0. By default
-        None.
+        this defaults to writing the result of all device elements to acq_index 0. By
+        default None.
     acq_protocol : "SSBIntegrationComplex" | "Trace" | "TriggerCount" | \
             "NumericalSeparatedWeightedIntegration" | \
             "NumericalWeightedIntegration" | None, optional
@@ -666,7 +678,7 @@ class Measure(Operation):
 
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         *qubits: str,
         acq_channel: Hashable | None = None,
@@ -688,7 +700,7 @@ class Measure(Operation):
         bin_mode: BinMode | str | None = None,
         feedback_trigger_label: str | None = None,
         **device_overrides,
-    ):
+    ) -> None:
         device_elements = qubits
         # this if else statement a workaround to support multiplexed measurements (#262)
 
@@ -729,7 +741,7 @@ class Measure(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         gate_info = self.data["gate_info"]
         device_elements = map(lambda x: f"'{x}'", gate_info["device_elements"])
         acq_channel = gate_info["acq_channel_override"]

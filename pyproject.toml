@@ -11,7 +11,8 @@ maintainers = [
     {name = "Robert Sokolewicz", email = "rsokolewicz@qblox.com"},
     {name = "Olga Lebiga", email = "olga@orangeqs.com"},
     {name = "Gabor Oszkar Denes", email = "viacheslav@orangeqs.com"},
-    {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},    
+    {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
+    {name = "Gabriel Chatelain", email = "gabriel@orangeqs.com"},
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -80,7 +81,7 @@ readme = { file = ["README.md"], content-type = "text/markdown" }
 
 [tool.ruff]
 line-length = 88
-select = [
+lint.select = [
     "F",  # pyflakes
     "E",  # pycodestyle
     "W",  # pycodestyle
@@ -107,7 +108,7 @@ extend-exclude = [
 ]
 
 # ignore these rules for all files:
-ignore = [
+lint.ignore = [
             # 1 blank line required before class docstring
             "D203",
             # Multi-line docstring summary should start at the first line
@@ -136,12 +137,14 @@ ignore = [
             "ANN002",
             # No blank lines allowed before class docstring (conflicts with black)
             "D211",
+            # Functions or methods that have more than 12 branches
+            "PLR0912"
 ]
 
-[tool.ruff.isort]
+[tool.ruff.lint.isort]
 known-first-party = ["quantify", "quantify_core", "quantify_scheduler"]
 
-[tool.ruff.per-file-ignores]
+[tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D", "ANN"]
 
 # - E402: Module level import not at top of file

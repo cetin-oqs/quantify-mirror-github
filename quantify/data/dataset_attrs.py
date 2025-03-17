@@ -9,10 +9,12 @@ Utilities for handling the attributes of :class:`xarray.Dataset` and
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Literal, Tuple, Union
+from typing import TYPE_CHECKING, Any, Literal
 
-import xarray as xr
 from dataclasses_json import DataClassJsonMixin
+
+if TYPE_CHECKING:
+    import xarray as xr
 
 
 @dataclass
@@ -43,10 +45,10 @@ class QDatasetIntraRelationship(DataClassJsonMixin):
     data for the main variables whose name is specified by the ``item_name``.
     """
 
-    related_names: List[str] = field(default_factory=list)
+    related_names: list[str] = field(default_factory=list)
     """A list of names related to the ``item_name``."""
 
-    relation_metadata: Dict[str, Any] = field(default_factory=dict)
+    relation_metadata: dict[str, Any] = field(default_factory=dict)
     """
     A free-form dictionary to store additional information relevant to this
     relationship.
@@ -79,7 +81,7 @@ class QCoordAttrs(DataClassJsonMixin):
     """Flags if it is an array of :class:`quantify.data.types.TUID` s of other
     dataset."""
 
-    json_serialize_exclude: List[str] = field(default_factory=list)
+    json_serialize_exclude: list[str] = field(default_factory=list)
     """A list of strings corresponding to the names of other attributes that should not
     be json-serialized when writing the dataset to disk. Empty by default.
     """
@@ -136,7 +138,7 @@ class QVarAttrs(DataClassJsonMixin):
     automatic live plotting or analysis.
     """
 
-    json_serialize_exclude: List[str] = field(default_factory=list)
+    json_serialize_exclude: list[str] = field(default_factory=list)
     """A list of strings corresponding to the names of other attributes that should not
     be json-serialized when writing the dataset to disk. Empty by default.
     """
@@ -151,7 +153,7 @@ class QDatasetAttrs(DataClassJsonMixin):
     .. seealso:: :ref:`dataset-spec-attrs-required`
     """
 
-    tuid: Union[str, None] = None
+    tuid: str | None = None
     """The time-based unique identifier of the dataset.
     See :class:`quantify.data.types.TUID`."""
 
@@ -166,13 +168,13 @@ class QDatasetAttrs(DataClassJsonMixin):
     'build' this dataset. Can be used later to filter 'bad' datasets.
     """
 
-    timestamp_start: Union[str, None] = None
+    timestamp_start: str | None = None
     """Human-readable timestamp (ISO8601) as returned by
     :code:`datetime.datetime.now().astimezone().isoformat()`.
     Specifies when the experiment/data acquisition started.
     """
 
-    timestamp_end: Union[str, None] = None
+    timestamp_end: str | None = None
     """Human-readable timestamp (ISO8601) as returned by
     :code:`datetime.datetime.now().astimezone().isoformat()`.
     Specifies when the experiment/data acquisition ended.
@@ -182,22 +184,22 @@ class QDatasetAttrs(DataClassJsonMixin):
     """A string identifying the version of this Quantify dataset for backwards
     compatibility."""
 
-    software_versions: Dict[str, str] = field(default_factory=dict)
+    software_versions: dict[str, str] = field(default_factory=dict)
     """A mapping of other relevant software packages that are relevant to log for this
     dataset. Another example is the git tag or hash of a commit of a lab repository.
     """
 
-    relationships: List[QDatasetIntraRelationship] = field(default_factory=list)
+    relationships: list[QDatasetIntraRelationship] = field(default_factory=list)
     """A list of relationships within the dataset specified as list of dictionaries
     that comply with the :class:`~.QDatasetIntraRelationship`."""
 
-    json_serialize_exclude: List[str] = field(default_factory=list)
+    json_serialize_exclude: list[str] = field(default_factory=list)
     """A list of strings corresponding to the names of other attributes that should not
     be json-serialized when writing the dataset to disk. Empty by default.
     """
 
 
-def _get_dims(dataset: xr.Dataset, main: bool) -> Tuple[List[str], List[str]]:
+def _get_dims(dataset: xr.Dataset, main: bool) -> tuple[list[str], list[str]]:
     """Return main or secondary dimensions."""
     dims = set()
     for vars_or_coords in (dataset.coords.values(), dataset.data_vars.values()):
@@ -215,7 +217,7 @@ def _get_dims(dataset: xr.Dataset, main: bool) -> Tuple[List[str], List[str]]:
 
 
 # FIXME add as a dataset property to the quantify dataset # pylint: disable=fixme
-def get_main_dims(dataset: xr.Dataset) -> List[str]:
+def get_main_dims(dataset: xr.Dataset) -> list[str]:
     """Determines the 'main' dimensions in the dataset.
 
     Each of the dimensions returned is the outermost dimension for an main
@@ -251,7 +253,7 @@ def get_main_dims(dataset: xr.Dataset) -> List[str]:
 
 
 # FIXME add as a dataset property to the quantify dataset # pylint: disable=fixme
-def get_secondary_dims(dataset: xr.Dataset) -> List[str]:
+def get_secondary_dims(dataset: xr.Dataset) -> list[str]:
     """Returns the 'main' secondary dimensions.
 
     For details see :func:`~.get_main_dims`, :attr:`~.QVarAttrs.is_main_var`
@@ -274,7 +276,7 @@ def get_secondary_dims(dataset: xr.Dataset) -> List[str]:
 
 def _get_all_variables(
     dataset: xr.Dataset, var_type: Literal["coord", "var"], is_main: bool
-) -> Tuple[List[str], List[str]]:
+) -> tuple[list[str], list[str]]:
     """Shared internal logic used to retrieve variables/coordinates names."""
     variables = dataset.data_vars if var_type == "var" else dataset.coords
 
@@ -287,7 +289,7 @@ def _get_all_variables(
 
 
 # FIXME add as a dataset property to the quantify dataset # pylint: disable=fixme
-def get_main_vars(dataset: xr.Dataset) -> List[str]:
+def get_main_vars(dataset: xr.Dataset) -> list[str]:
     """
     Finds the main variables in the dataset (except secondary variables).
 
@@ -310,7 +312,7 @@ def get_main_vars(dataset: xr.Dataset) -> List[str]:
 
 
 # FIXME add as a dataset property to the quantify dataset # pylint: disable=fixme
-def get_secondary_vars(dataset: xr.Dataset) -> List[str]:
+def get_secondary_vars(dataset: xr.Dataset) -> list[str]:
     """
     Finds the secondary variables in the dataset.
 
@@ -333,7 +335,7 @@ def get_secondary_vars(dataset: xr.Dataset) -> List[str]:
 
 
 # FIXME add as a dataset property to the quantify dataset # pylint: disable=fixme
-def get_main_coords(dataset: xr.Dataset) -> List[str]:
+def get_main_coords(dataset: xr.Dataset) -> list[str]:
     """
     Finds the main coordinates in the dataset (except secondary coordinates).
 
@@ -356,7 +358,7 @@ def get_main_coords(dataset: xr.Dataset) -> List[str]:
 
 
 # FIXME add as a dataset property to the quantify dataset # pylint: disable=fixme
-def get_secondary_coords(dataset: xr.Dataset) -> List[str]:
+def get_secondary_coords(dataset: xr.Dataset) -> list[str]:
     """
     Finds the secondary coordinates in the dataset.
 

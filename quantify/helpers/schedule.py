@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Schedule helper functions."""
+
 from __future__ import annotations
 
 from collections.abc import Hashable
@@ -17,6 +18,8 @@ from quantify.schedules.schedule import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+
     from quantify.operations.operation import Operation
 
 
@@ -190,12 +193,12 @@ def extract_acquisition_metadata_from_acquisition_protocols(
 
         if acq_protocol["protocol"] != protocol:
             conflicts.append(
-                f'acquisition protocol: found {protocol} and {acq_protocol["protocol"]}'
+                f"acquisition protocol: found {protocol} and {acq_protocol['protocol']}"
             )
         if acq_protocol["bin_mode"] != bin_mode:
             conflicts.append(
                 f"bin mode: found {bin_mode.__class__.__name__}.{bin_mode.name} and "
-                f'{acq_protocol["bin_mode"].__class__.__name__}.{acq_protocol["bin_mode"].name}'
+                f"{acq_protocol['bin_mode'].__class__.__name__}.{acq_protocol['bin_mode'].name}"
             )
 
         if conflicts:
@@ -245,6 +248,6 @@ def _extract_port_clocks_used(operation: Operation | Schedule) -> set[tuple]:
     else:
         raise RuntimeError(
             f"Operation {operation.name} is not a valid pulse or acquisition."
-            f" Please check whether the device compilation has been performed successfully."
-            f" Operation data: {repr(operation)}"
+            f" Please check whether the device compilation has been performed "
+            f"successfully. Operation data: {repr(operation)}"
         )

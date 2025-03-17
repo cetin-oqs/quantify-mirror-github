@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing pydantic validators."""
+
 from collections.abc import Hashable
 
 import numpy as np
@@ -32,7 +33,7 @@ class Numbers(validators.Numbers):
 
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         min_value: numbertypes = -np.inf,
         max_value: numbertypes = np.inf,
@@ -73,7 +74,7 @@ class Numbers(validators.Numbers):
 
 
 class _Durations(Numbers):
-    """Validator used for durations. It allows all numbers greater than or equal to 0."""
+    """Validator used for durations. It allows all numbers greater than or equal to 0."""  # noqa: E501
 
     def __init__(
         self,

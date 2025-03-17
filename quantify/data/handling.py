@@ -11,7 +11,7 @@ import os
 import sys
 from copy import deepcopy
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, List
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import numpy as np
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
     from qcodes.parameters import ParameterBase
 
-    from quantify.measurement.types import Gettable, Settable
+    from quantify.measurement.types import Gettable, Settable  # type: ignore
 
 # this is a pointer to the module object instance itself.
 this = sys.modules[__name__]
@@ -165,7 +165,7 @@ def set_datadir(datadir: Path | str | None = None) -> None:
     ----------
     datadir
         Path of the data directory. If set to ``None``, resets the datadir to the
-        default datadir (``<top_level>/data``).
+        default datadir (``<top_level>/data``)
 
     """
     if datadir is None:
@@ -699,7 +699,7 @@ def concat_dataset(
         Concatenated dataset with new TUID and references to the old TUIDs.
 
     """
-    if not isinstance(tuids, List):
+    if not isinstance(tuids, list):
         raise TypeError(f"type(tuids)={type(tuids)} should be a list of TUIDs")
 
     dataset_list = []
@@ -763,7 +763,7 @@ def get_varying_parameter_values(
 
     """
     value = []
-    if not isinstance(tuids, List):
+    if not isinstance(tuids, list):
         TypeError(  # noqa :PLW0133
             f"type(tuids)={type(tuids)} should be a list of TUIDs"
         )
@@ -1189,9 +1189,7 @@ def snapshot(update: bool = False, clean: bool = True) -> dict:
 
     # Instances of Instrument subclasses are recorded inside their subclasses
     for instrument_class in get_subclasses(Instrument, include_base=True):
-        for (
-            instrument
-        ) in (
+        for instrument in (
             instrument_class.instances()
         ):  # qcodes.Instrument.instances() returns valid objects only
             snap["instruments"][instrument.name] = instrument.snapshot(update=update)

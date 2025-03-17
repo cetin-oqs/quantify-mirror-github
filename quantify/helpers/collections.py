@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Helpers for various collections."""
+
 from __future__ import annotations
 
 from collections import UserDict
@@ -11,7 +12,7 @@ import numpy as np
 import xxhash
 
 
-def make_hash(obj: Any) -> int:
+def make_hash(obj: Any) -> int:  # noqa: ANN401
     """
     Make a hash from a dictionary, list, tuple or set to any level.
 
@@ -71,7 +72,10 @@ def without(dict_in: dict, keys: list) -> dict:
     return new_d
 
 
-def find_inner_dicts_containing_key(d: MutableMapping, key: Any) -> list[dict]:
+def find_inner_dicts_containing_key(
+    d: MutableMapping,
+    key: Any,  # noqa: ANN401
+) -> list[dict]:
     """
     Generate a list of the first dictionaries encountered that contain a certain key.
 
@@ -92,9 +96,8 @@ def find_inner_dicts_containing_key(d: MutableMapping, key: Any) -> list[dict]:
 
     """
     dicts_found = []
-    if isinstance(d, dict):
-        if key in d:
-            dicts_found.append(d)
+    if isinstance(d, dict) and key in d:
+        dicts_found.append(d)
     for val in d.values():
         if isinstance(val, (dict, UserDict)):
             dicts_found.extend(find_inner_dicts_containing_key(val, key))
@@ -160,12 +163,18 @@ def find_port_clock_path(hardware_config: dict, port: str, clock: str) -> list:
     Returns
     -------
     :
-        A list representing the keys to the port-clock combination in the hardware config.
-        If the port-clock location is in a list, the list index is also included in this path.
+        A list representing the keys to the port-clock combination in the hardware
+        config. If the port-clock location is in a list, the list index is also
+        included in this path.
 
     """
 
-    def recursive_find(hardware_config, port, clock, path) -> list | None:
+    def recursive_find(
+        hardware_config,  # noqa: ANN001
+        port,  # noqa: ANN001
+        clock,  # noqa: ANN001
+        path,  # noqa: ANN001
+    ) -> list | None:  # noqa: ANN001
         for k, v in hardware_config.items():
             # If key is port, we are done
             if k == "port":
@@ -199,7 +208,8 @@ def find_port_clock_path(hardware_config: dict, port: str, clock: str) -> list:
     port_clock_path = recursive_find(hardware_config, port, clock, path=[])
     if port_clock_path is None:
         raise KeyError(
-            f"The combination of {port=} and {clock=} could not be found in {hardware_config=}."
+            f"The combination of {port=} and {clock=} could not be "
+            f"found in {hardware_config=}."
         )
     else:
         return port_clock_path

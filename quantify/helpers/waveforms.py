@@ -1,12 +1,13 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing helper functions related to waveforms."""
+
 from __future__ import annotations
 
 import inspect
 import math
 from functools import partial
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 
@@ -14,7 +15,9 @@ from quantify import math as math_helpers
 from quantify import waveforms
 from quantify.helpers import schedule as schedule_helpers
 from quantify.helpers.importers import import_python_object_from_string
-from quantify.schedules.schedule import Schedule
+
+if TYPE_CHECKING:
+    from quantify.schedules.schedule import Schedule
 
 
 class GetWaveformPartial(Protocol):  # typing.Protocol
@@ -70,7 +73,7 @@ def resize_waveforms(waveforms_dict: dict[int, np.ndarray], granularity: int) ->
 
     """
     # Modify the list while iterating to avoid copies
-    for pulse_id in waveforms_dict:
+    for pulse_id in waveforms_dict:  # noqa: PLC0206
         waveforms_dict[pulse_id] = resize_waveform(
             waveforms_dict[pulse_id], granularity
         )
@@ -341,7 +344,7 @@ def exec_custom_waveform_function(
     # in pulse info
     par_map = inspect.signature(function).parameters
     wf_kwargs = {}
-    for key in par_map.keys():
+    for key in par_map:
         if key in pulse_info:
             wf_kwargs[key] = pulse_info[key]
 
@@ -386,7 +389,7 @@ def apply_mixer_skewness_corrections(
 
     """
 
-    def skew_real(_waveform: np.ndarray, alpha: float, phi: float):
+    def skew_real(_waveform: np.ndarray, alpha: float, phi: float) -> np.ndarray:
         original_amp = np.max(np.abs(_waveform.real))
         intermediate_wf = _waveform.real + _waveform.imag * np.tan(phi)
         new_amp = np.max(np.abs(intermediate_wf))
@@ -397,7 +400,7 @@ def apply_mixer_skewness_corrections(
         )
         return intermediate_wf * original_amp * np.sqrt(alpha)
 
-    def skew_imag(_waveform: np.ndarray, alpha: float, phi: float):
+    def skew_imag(_waveform: np.ndarray, alpha: float, phi: float) -> np.ndarray:
         original_amp = np.max(np.abs(_waveform.imag))
         intermediate_wf = _waveform.imag / np.cos(phi)
         new_amp = np.max(np.abs(intermediate_wf))

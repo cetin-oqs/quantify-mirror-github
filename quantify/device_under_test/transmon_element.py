@@ -35,7 +35,12 @@ if TYPE_CHECKING:
 class Ports(InstrumentChannel):
     """Submodule containing the ports."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.microwave = Parameter(
@@ -64,9 +69,14 @@ class Ports(InstrumentChannel):
 
 
 class ClocksFrequencies(InstrumentChannel):
-    """Submodule containing the clock frequencies specifying the transitions to address."""
+    """Submodule containing the clock frequencies specifying the transitions to address."""  # noqa: E501
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.f01 = ManualParameter(
@@ -103,7 +113,12 @@ class ClocksFrequencies(InstrumentChannel):
 class IdlingReset(InstrumentChannel):
     """Submodule containing parameters for doing a reset by idling."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.duration = ManualParameter(
@@ -123,7 +138,12 @@ class RxyDRAG(InstrumentChannel):
     The Rxy operation uses a DRAG pulse.
     """
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
         self.amp180 = ManualParameter(
             name="amp180",
@@ -169,7 +189,12 @@ class RxyDRAG(InstrumentChannel):
 class PulseCompensationModule(InstrumentChannel):
     """Submodule containing parameters for performing a PulseCompensation operation."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
         self.max_compensation_amp = ManualParameter(
             name="max_compensation_amp",
@@ -207,7 +232,12 @@ class DispersiveMeasurement(InstrumentChannel):
     :func:`~quantify.operations.measurement_factories.dispersive_measurement_transmon`.
     """
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         pulse_types = validators.Enum("SquarePulse")
@@ -375,7 +405,12 @@ class ReferenceMagnitude(InstrumentChannel):
     automatically set to nan.
     """
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:
+    def __init__(  # noqa: D107
+        self,
+        parent: InstrumentBase,
+        name: str,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.dBm = Parameter(
@@ -403,7 +438,7 @@ class ReferenceMagnitude(InstrumentChannel):
             vals=Numbers(allow_nan=True),
         )
 
-    def _set_parameter(self, value: float, parameter: str):
+    def _set_parameter(self, value: float, parameter: str) -> None:
         """
         Set the value of one of the unit parameters.
 
@@ -459,7 +494,7 @@ class BasicTransmonElement(DeviceElement):
 
     """
 
-    def __init__(self, name: str, **kwargs):
+    def __init__(self, name: str, **kwargs) -> None:  # noqa: D107
         submodules_to_add = {
             "reset": IdlingReset,
             "rxy": RxyDRAG,
@@ -518,7 +553,7 @@ class BasicTransmonElement(DeviceElement):
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.01",
                         "duration": self.rxy.duration(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
+                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
                             self.rxy.reference_magnitude
                         ),
                     },
@@ -547,7 +582,7 @@ class BasicTransmonElement(DeviceElement):
                     factory_kwargs={
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.01",
-                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),
+                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),  # noqa: E501
                         "time_grid": self.pulse_compensation.time_grid(),
                         "sampling_rate": self.pulse_compensation.sampling_rate(),
                     },
@@ -567,12 +602,12 @@ class BasicTransmonElement(DeviceElement):
                         "acq_channel": self.measure.acq_channel(),
                         "acq_protocol_default": "SSBIntegrationComplex",
                         "reset_clock_phase": self.measure.reset_clock_phase(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
+                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
                             self.measure.reference_magnitude
                         ),
                         "acq_weights_a": self.measure.acq_weights_a(),
                         "acq_weights_b": self.measure.acq_weights_b(),
-                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),
+                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),  # noqa: E501
                         "acq_rotation": self.measure.acq_rotation(),
                         "acq_threshold": self.measure.acq_threshold(),
                         "num_points": self.measure.num_points(),
@@ -595,7 +630,8 @@ class BasicTransmonElement(DeviceElement):
         Generate a valid device config.
 
         The config will be used for the quantify-scheduler making use of the
-        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
+        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
+        function.
 
         This enables the settings of this device element to be used in isolation.
 

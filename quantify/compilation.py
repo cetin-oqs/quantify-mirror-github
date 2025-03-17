@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Compiler for the quantify."""
+
 from __future__ import annotations
 
 import logging
@@ -135,9 +136,9 @@ def _determine_absolute_timing_schedule(  # noqa: PLR0912
         ):
             # Gates do not have a defined duration, so only ideal timing is defined
             raise RuntimeError(
-                f"Operation {schedule.operations[op_key].name} is not a valid pulse or acquisition."
-                f" Please check whether the device compilation has been performed."
-                f" Operation data: {repr(schedule.operations[op_key])}"
+                f"Operation {schedule.operations[op_key].name} is not a valid pulse or "
+                f"acquisition. Please check whether the device compilation has been "
+                f"performed. Operation data: {repr(schedule.operations[op_key])}"
             )
 
     scheduling_strategy = "asap"

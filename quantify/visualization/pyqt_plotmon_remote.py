@@ -8,12 +8,10 @@ import itertools
 import os
 import warnings
 from collections import deque
-from collections.abc import Iterable
 from multiprocessing import Event, Queue
-from typing import Union
+from typing import TYPE_CHECKING
 
 import numpy as np
-import xarray as xr
 from filelock import FileLock
 from pyqtgraph.Qt import QtCore
 from qcodes_loop.plots.colors import color_cycle
@@ -32,6 +30,11 @@ from quantify.utilities.general import last_modified
 from quantify.visualization import _appnope
 from quantify.visualization.color_utilities import make_fadded_colors
 from quantify.visualization.plot_interpolation import interpolate_heatmap
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    import xarray as xr
 
 # warning that is send out when a dataset is empty.
 warnings.filterwarnings(
@@ -57,7 +60,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
     color_map = "viridis"
     """The color_map to use for the secondary plot."""
 
-    def __init__(self, instr_name: str, dataset_locks_dir: str):
+    def __init__(self, instr_name: str, dataset_locks_dir: str) -> None:  # noqa: D107
         # Used to mirror the name of the instrument in the windows titles
         self.instr_name = instr_name
 
@@ -119,7 +122,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
     # This is intended to be able to instantly liberate the main process
 
-    def _run(self):
+    def _run(self) -> None:
         """
         Start a timer in this process that calls `self._exec_queue`
         periodically.
@@ -144,10 +147,10 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             self.timer_appnope.timeout.connect(_appnope.refresh_nope)
             self.timer_appnope.start(self._appnope_refresh_ms)
 
-    def _exec_queue(self):
+    def _exec_queue(self) -> None:
         """
         To be called periodically by `_run` in order to execute the pending
-        commands in `self.queue`
+        commands in `self.queue`.
         """
         unique_updates = {}
         while not self.queue.empty():
@@ -173,10 +176,12 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
     def stop(self) -> None:
         """
-        To be called by main process to stop timer_queue QTimer before closing the remote process.
+        To be called by main process to stop timer_queue QTimer before closing
+        the remote process.
         """
-        # It would be nicer to wait for is_stopped in this function, but this also blocks the QEventloop / QTimer and
-        # results in a deadlock. This may be solved by putting QTimer in a separate thread.
+        # It would be nicer to wait for is_stopped in this function, but this also
+        # blocks the QEventloop / QTimer and results in a deadlock. This may be solved
+        # by putting QTimer in a separate thread.
         self.to_be_stopped.set()
 
     # ##################################################################
@@ -185,13 +190,11 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self._dsets.pop(tuid, None)
         self._last_modified.pop(tuid, None)
 
-    def _get_tuids_max_num(self):
+    def _get_tuids_max_num(self):  # noqa: ANN202
         return self._tuids_max_num
 
-    def _set_tuids_max_num(self, val):
-        """
-        Used only to update relevant variables
-        """
+    def _set_tuids_max_num(self, val) -> None:  # noqa: ANN001
+        """Used only to update relevant variables."""
         init = len(self._tuids) > val
         self._pop_old_dsets(val)
         if init:
@@ -199,7 +202,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             self._initialize_plot_monitor()
         self._tuids_max_num = val
 
-    def _pop_old_dsets(self, max_tuids):
+    def _pop_old_dsets(self, max_tuids) -> None:  # noqa: ANN001
         while len(self._tuids) > max_tuids:
             discard_tuid = self._tuids.pop()
             if discard_tuid not in self._tuids_extra:
@@ -251,13 +254,11 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self._initialize_plot_monitor()
         return True
 
-    def _get_tuids(self):
+    def _get_tuids(self):  # noqa: ANN202
         return list(self._tuids)
 
-    def _set_tuids(self, tuids: Iterable, datadir: str):
-        """
-        Set cmd for tuids
-        """
+    def _set_tuids(self, tuids: Iterable, datadir: str) -> bool:
+        """Set cmd for tuids."""
         # ensures the same datadir as in the main process
         set_datadir(datadir)
 
@@ -287,16 +288,12 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self._initialize_plot_monitor()
         return True
 
-    def _get_tuids_extra(self):
-        """
-        Set cmd for tuids_extra
-        """
+    def _get_tuids_extra(self):  # noqa: ANN202
+        """Set cmd for tuids_extra."""
         return self._tuids_extra
 
-    def _set_tuids_extra(self, tuids: Iterable, datadir: str):
-        """
-        Set cmd for tuids_extra
-        """
+    def _set_tuids_extra(self, tuids: Iterable, datadir: str) -> bool:
+        """Set cmd for tuids_extra."""
         # ensures the same datadir as in the main process
         set_datadir(datadir)
 
@@ -327,16 +324,18 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self._initialize_plot_monitor()
         return True
 
-    def create_plot_monitor(self):
+    def create_plot_monitor(self) -> None:
         """
         Creates the PyQtGraph plotting monitors.
         Can also be used to recreate these when plotting has crashed.
         """
         if hasattr(self, "main_QtPlot"):
-            self.main_QtPlot.win.close()  # Close window to prevent having multiple windows open
+            # Close window to prevent having multiple windows open
+            self.main_QtPlot.win.close()
             del self.main_QtPlot
         if hasattr(self, "secondary_QtPlot"):
-            self.secondary_QtPlot.win.close()  # Close window to prevent having multiple windows open
+            # Close window to prevent having multiple windows open
+            self.secondary_QtPlot.win.close()
             del self.secondary_QtPlot
 
         self.secondary_QtPlot = QtPlot(
@@ -354,9 +353,10 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         )
 
     # pylint: disable=too-many-statements, too-many-locals, too-many-branches
-    def _initialize_plot_monitor(self):
+    def _initialize_plot_monitor(self) -> None:  # noqa: PLR0915
         """
-        Clears data in plot monitors and sets it up with the data from the dataset
+        Clears data in plot monitors and sets it up with the data from
+        the dataset.
         """
         # Clear the plot monitors if required.
         if self.main_QtPlot.traces:
@@ -497,8 +497,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             shape = (len(x), len(y))
             for yi in get_parnames:
                 # the background values of z_matrix are filled to be np.nan. Note that
-                # qcodes_loop.plots.pyqtgraph.QtPlot._update_image converts np.nan to the
-                # minimum value though it should be possible to have NaNs in pyqtgraph
+                # qcodes_loop.plots.pyqtgraph.QtPlot._update_image converts np.nan to
+                # the minimum value though it should be possible to have NaNs in
+                # pyqtgraph
                 z_matrix = np.full(shape, np.nan)
                 np.fill_diagonal(z_matrix, dset[yi].values)
                 z = np.reshape(z_matrix, shape, order="F").T
@@ -565,10 +566,8 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self.secondary_QtPlot.update_plot()
 
     # pylint: disable=too-many-locals
-    def update(self, tuid: str = None, datadir: str = None):
-        """
-        Updates the plots to reflect the latest data.
-        """
+    def update(self, tuid: str = None, datadir: str = None) -> None:  # noqa: PLR0915
+        """Updates the plots to reflect the latest data."""
         if tuid is not None and tuid not in self._dsets:
             # makes it easy to directly add a dataset and monitor it
             # this avoids having to set the tuid before the file was created
@@ -610,9 +609,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         try:
             self.main_QtPlot.update_plot()
-        except (
-            RuntimeError
-        ):  # Suppress RuntimeError: wrapped C/C++ object of type PlotDataItem has been deleted
+        except RuntimeError:
+            # Suppress RuntimeError: wrapped C/C++ object of typePlotDataItem has
+            # been deleted
             return
 
         ################# SECONDARY PLOT ############################
@@ -689,10 +688,8 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         self.secondary_QtPlot.update_plot()
 
-    def _get_curves_config(self):
-        """
-        For testing purposes only, some objects cannot be pickled to be retrieved
-        """
+    def _get_curves_config(self):  # noqa: ANN202
+        """For testing purposes only, some objects cannot be pickled to be retrieved."""
         curves_dict = {}
         for tuid, xiyi_dict in self.curves.items():
             curves_dict[tuid] = {}
@@ -701,34 +698,35 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         return curves_dict
 
-    def _get_traces_config(self, which="main_QtPlot"):
-        """
-        For testing purposes only, some objects cannot be pickled to be sent
-        """
+    def _get_traces_config(self, which: str = "main_QtPlot"):  # noqa: ANN202
+        """For testing purposes only, some objects cannot be pickled to be sent."""
         traces = [{"config": trace["config"]} for trace in getattr(self, which).traces]
 
         return traces
 
     # pylint: disable=too-many-arguments
-    def _set_qt_plot_geometry(self, x, y, width, height, which="main_QtPlot"):
-        """
-        Sets position and size of the window on screen
-        """
+    def _set_qt_plot_geometry(
+        self,
+        x: float,
+        y: float,
+        width: float,
+        height: float,
+        which: str = "main_QtPlot",
+    ) -> None:
+        """Sets position and size of the window on screen."""
         getattr(self, which).win.setGeometry(x, y, width, height)
 
-    def _get_qt_plot_geometry(self, which="main_QtPlot"):
-        """
-        Gets position and size of the window on screen
-        """
+    def _get_qt_plot_geometry(self, which: str = "main_QtPlot") -> float:
+        """Gets position and size of the window on screen."""
         win = getattr(self, which).win
         return win.x(), win.y(), win.width(), win.height()
 
 
-def _last_modified(tuid) -> float:
+def _last_modified(tuid) -> float:  # noqa: ANN001
     return last_modified(_locate_experiment_file(tuid))
 
 
-def _safe_load_dataset(tuid, dataset_locks_dir) -> Union[xr.Dataset, None]:
+def _safe_load_dataset(tuid, dataset_locks_dir) -> xr.Dataset | None:  # noqa: ANN001
     """
     Attempts to safely load a dataset. Uses FileLock and exception
     handling for common exceptions that should not crash the remote process.
@@ -753,7 +751,7 @@ def _safe_load_dataset(tuid, dataset_locks_dir) -> Union[xr.Dataset, None]:
     return dset
 
 
-def _mk_legend(dset):
+def _mk_legend(dset: xr.Dataset) -> str:
     hh_mm_ss = dset.attrs["tuid"].split("-")[1]
     # HH:mm:SS
     return (

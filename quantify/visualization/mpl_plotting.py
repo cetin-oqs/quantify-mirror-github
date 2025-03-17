@@ -13,14 +13,7 @@ from typing import TYPE_CHECKING, Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
-import xarray as xr
-from matplotlib.axes import Axes
-from matplotlib.collections import Collection, QuadMesh
-from matplotlib.colorbar import Colorbar
-from matplotlib.figure import Figure
-from matplotlib.image import AxesImage
 from matplotlib.lines import Line2D
-from matplotlib.text import Text
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 from quantify.visualization.SI_utilities import (
@@ -30,6 +23,13 @@ from quantify.visualization.SI_utilities import (
 )
 
 if TYPE_CHECKING:
+    import xarray as xr
+    from matplotlib.axes import Axes
+    from matplotlib.collections import Collection, QuadMesh
+    from matplotlib.colorbar import Colorbar
+    from matplotlib.figure import Figure
+    from matplotlib.image import AxesImage
+    from matplotlib.text import Text
     from numpy.typing import NDArray
 
 
@@ -220,7 +220,7 @@ def plot_xr_complex(
 
 
 # pylint: disable=invalid-name
-def plot_xr_complex_on_plane(
+def plot_xr_complex_on_plane(  # noqa D417
     var: xr.DataArray,
     marker: str = "o",
     label: str = "Data on imaginary plane",
@@ -280,7 +280,7 @@ def set_suptitle_from_dataset(
     fig: Figure, dataset: xr.Dataset, prefix: str = ""
 ) -> None:
     """
-    Sets the suptitle of a matplotlib figure based on
+    Sets the suptitle of a matplotlib figure based on.
 
     - (optional) ``prefix``;
     - ``dataset.name``;
@@ -338,7 +338,7 @@ def set_cyclic_colormap(
         image_or_collection.set_cmap(cmap[shifted])
 
 
-def plot_textbox(ax: Axes, text: str, **kw) -> Text:
+def plot_textbox(ax: Axes, text: str, **kw) -> Text:  # noqa D417
     """
     Plot a textbox with sensible defaults using :obj:`~matplotlib.axes.Axes.text`.
 
@@ -372,8 +372,8 @@ def plot_textbox(ax: Axes, text: str, **kw) -> Text:
 
 
 def plot_fit(
-    ax,
-    fit_res,
+    ax,  # noqa D417
+    fit_res,  # noqa D417
     plot_init: bool = True,
     plot_numpoints: int = 1000,
     range_casting: Literal["abs", "angle", "real", "imag"] = "real",
@@ -422,7 +422,8 @@ def plot_fit(
         independent_var = model.independent_vars[0]
     else:
         raise ValueError(
-            "Fit can only be plotted if the model function has one independent variable."
+            "Fit can only be plotted if the model function has one independent "
+            "variable."
         )
 
     x_arr = fit_res.userkws[independent_var]
@@ -451,18 +452,20 @@ def plot_fit(
 
 
 def plot_fit_complex_plane(
-    ax, fit_res, plot_init: bool = True, plot_numpoints: int = 1000
+    ax,  # noqa D417
+    fit_res,  # noqa D417
+    plot_init: bool = True,
+    plot_numpoints: int = 1000,
 ) -> None:
-    """
-    Plot a fit of an lmfit model with a real domain in the complex plane.
-    """
+    """Plot a fit of an lmfit model with a real domain in the complex plane."""
     model = fit_res.model
 
     if len(model.independent_vars) == 1:
         independent_var = model.independent_vars[0]
     else:
         raise ValueError(
-            "Fit can only be plotted if the model function has one independent variable."
+            "Fit can only be plotted if the model function has one independent "
+            "variable."
         )
 
     x_arr = fit_res.userkws[independent_var]
@@ -590,9 +593,9 @@ def flex_colormesh_plot_vs_xy(
 
 # pylint: disable=invalid-name
 def plot_2d_grid(
-    x,
-    y,
-    z,
+    x: float,
+    y: float,
+    z: float,
     xlabel: str,
     xunit: str,
     ylabel: str,
@@ -631,6 +634,8 @@ def plot_2d_grid(
         y unit used in unit aware axis labels.
     zlabel
         Label used for the colorbar.
+    zunit
+        z unit used in unit aware axis labels
     ax
         Axis to which to add the colormesh.
     cax

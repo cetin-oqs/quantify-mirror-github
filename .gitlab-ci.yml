@@ -1,13 +1,13 @@
 variables:
   COV_MODULE: quantify
   default_python_version: "3.12"
- # WEBSITE_DEPLOY_PATH: "docs/quantify" # to be added later  
+ # WEBSITE_DEPLOY_PATH: "docs/quantify" # to be added later
 
 include:
   - project: "quantify-os/ci"
     ref: main
     file: "/common.yml"
-  
+
 
 Build distribution packages:
   image: python:${default_python_version}
@@ -17,20 +17,20 @@ Build distribution packages:
     - pip install build
     - pip install --no-deps .
   script:
-    - python -m build 
+    - python -m build
   artifacts:
     paths:
       - dist
       - "*.egg-info"
 
-# build Docker image 
+# build Docker image
 
 Build docker image:
   image:
     name: gcr.io/kaniko-project/executor:v1.23.0-debug
     entrypoint: [""]
 
-  stage: Build 
+  stage: Build
 
   variables:
     KANIKO_CMD: "/kaniko/executor --compressed-caching=false --use-new-run=true"
@@ -83,5 +83,3 @@ Type checker (pyright):
       when: never
     # In other cases we just normally run on success
     - when: on_success
-
-

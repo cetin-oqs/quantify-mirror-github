@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import datetime
-from typing import Type, cast
+from typing import cast
 
 
 class TUID(str):
@@ -21,7 +21,7 @@ class TUID(str):
 
     __slots__ = ()  # avoid unnecessary overheads
 
-    def __new__(cls: Type[TUID], value: str) -> TUID:
+    def __new__(cls: type[TUID], value: str) -> TUID:  # noqa: D102
         assert cls.is_valid(value)
         # NB instead of creating an instance of this class we just return the object
         # This avoids nasty type conversion issues when saving a dataset using the
@@ -97,7 +97,7 @@ class TUID(str):
 
         if tuid[8] != "-" or tuid[15] != "-" or tuid[19] != "-":
             raise ValueError(
-                "Invalid TUID format: seperator at positions 8, 15 and 19 should be '-'."
+                "Invalid TUID format: seperator at positions 8, 15 and 19 should be '-'."  # noqa: E501
             )
 
         return True

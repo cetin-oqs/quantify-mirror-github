@@ -9,7 +9,6 @@ import json
 import warnings
 from abc import ABC
 from collections import UserDict
-from collections.abc import Hashable
 from copy import copy
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Literal
@@ -30,6 +29,8 @@ from quantify.operations.operation import Operation
 from quantify.resources import Resource
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+
     import plotly.graph_objects as go
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -172,7 +173,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """
         return self["resource_dict"]
 
-    def __hash__(self) -> int:
+    def __hash__(self) -> int:  # noqa: D105
         return make_hash(self.data)
 
     @property
@@ -678,7 +679,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """
         return self.get("duration", None)
 
-    def __getstate__(self) -> dict[str, Any]:
+    def __getstate__(self) -> dict[str, Any]:  # noqa: D105
         data = copy(self.data)
         # For serialization, we need to keep the order
         # of keys in the serialized data too.
@@ -688,7 +689,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
             "data": data,
         }
 
-    def __setstate__(self, state: dict[str, Any]) -> None:
+    def __setstate__(self, state: dict[str, Any]) -> None:  # noqa: D105
         # Logic to allow legacy (old serialized, saved) and current serialization.
         data = (
             state["data"]
@@ -731,9 +732,7 @@ class Schedule(ScheduleBase):
 
     schema_filename = "schedule.json"
 
-    def __init__(
-        self, name: str, repetitions: int = 1, data: dict = None
-    ) -> None:  # noqa: E501
+    def __init__(self, name: str, repetitions: int = 1, data: dict = None) -> None:  # noqa: D107, E501
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
@@ -846,8 +845,8 @@ class Schedule(ScheduleBase):
             and (not any([ref_op is op for op in self.schedulables.values()]))
         ):
             raise ValueError(
-                f"Reference schedulable '{ref_op}' does not exist in this schedule. Please "
-                "ensure that `ref_op` corresponds to a label, for example\n\n"
+                f"Reference schedulable '{ref_op}' does not exist in this schedule. "
+                "Please ensure that `ref_op` corresponds to a label, for example\n\n"
                 "    schedule.add(operationA, label='my_label')\n"
                 "    schedule.add(operationB, ref_op='my_label')\n\n"
                 "or a schedulable that has been added to the schedule, for example\n\n"
@@ -902,8 +901,8 @@ class Schedule(ScheduleBase):
             )
         if control_flow is not None:
             warnings.warn(
-                "Using the `control_flow` argument in `Schedule.add` is deprecated, and "
-                "will be removed from the public interface in quantify-scheduler >= 0.23.0. "
+                "Using the `control_flow` argument in `Schedule.add` is deprecated, and "  # noqa: E501
+                "will be removed from the public interface in quantify-scheduler >= 0.23.0. "  # noqa: E501
                 "Please add control flow operations directly to the schedule instead.",
                 FutureWarning,
             )
@@ -940,7 +939,7 @@ class Schedulable(JSONSchemaValMixin, UserDict):
 
     schema_filename = "schedulable.json"
 
-    def __init__(
+    def __init__(  # noqa: D107
         self, name: str, operation_id: str, control_flow: Operation | None = None
     ) -> None:
         super().__init__()
@@ -1007,7 +1006,7 @@ class Schedulable(JSONSchemaValMixin, UserDict):
         }
         self["timing_constraints"].append(timing_constr)
 
-    def __hash__(self) -> int:
+    def __hash__(self) -> int:  # noqa: D105
         return make_hash(self.data)
 
     @property
@@ -1015,16 +1014,16 @@ class Schedulable(JSONSchemaValMixin, UserDict):
         """A hash based on the contents of the Operation."""
         return str(hash(self))
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         return str(self["name"])
 
-    def __getstate__(self) -> dict[str, Any]:
+    def __getstate__(self) -> dict[str, Any]:  # noqa: D105
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
-    def __setstate__(self, state: dict[str, Any]) -> None:
+    def __setstate__(self, state: dict[str, Any]) -> None:  # noqa: D105
         self.data = state["data"]
 
 
@@ -1045,7 +1044,7 @@ class CompiledSchedule(ScheduleBase):
 
     schema_filename = "schedule.json"
 
-    def __init__(self, schedule: Schedule) -> None:
+    def __init__(self, schedule: Schedule) -> None:  # noqa: D107
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
@@ -1144,14 +1143,14 @@ class AcquisitionChannelMetadata:
     acq_indices: list[int]
     """The indices reserved for this acquisition channel."""
 
-    def __getstate__(self) -> dict[str, Any]:
+    def __getstate__(self) -> dict[str, Any]:  # noqa: D105
         data = dataclasses.asdict(self)
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": data,
         }
 
-    def __setstate__(self, state: dict[str, Any]) -> dict[str, Any]:
+    def __setstate__(self, state: dict[str, Any]) -> dict[str, Any]:  # noqa: D105
         self.__init__(**state["data"])
 
 
@@ -1177,14 +1176,14 @@ class AcquisitionMetadata:
     repetitions: int
     """How many times the acquisition was repeated on this specific sequencer."""
 
-    def __getstate__(self) -> dict[str, Any]:
+    def __getstate__(self) -> dict[str, Any]:  # noqa: D105
         data = dataclasses.asdict(self)
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": data,
         }
 
-    def __setstate__(self, state: dict[str, Any]) -> dict[str, Any]:
+    def __setstate__(self, state: dict[str, Any]) -> dict[str, Any]:  # noqa: D105
         self.__init__(**state["data"])
         self.acq_channels_metadata = {}
         for numeric_key, acq_channel_metadata in state["data"][

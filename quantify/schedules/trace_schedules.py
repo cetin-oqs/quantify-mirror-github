@@ -258,8 +258,8 @@ def long_time_trace(
     where single side band integration (i.e. ``SSBIntegrationComplex``) is
     applied repeatedly. Compared to the Trace schedule which returns one point
     each ns for 16.4 μs (qblox instrument), the long time trace allows the
-    user to customize the integration time and the number of data points in the trace (a minimum of
-    300 ns (qblox instrument) for the integration time is needed in
+    user to customize the integration time and the number of data points in the trace
+    (a minimum of 300 ns (qblox instrument) for the integration time is needed in
     between two points). The resulting :class:`~Schedule` can be used for
     quantum experiments involving dynamic processes (charge transition) and
     time-dependent measurements (Elzerman Readout).
@@ -353,8 +353,8 @@ def long_time_trace_with_qubit(
     repetitions: int = 1,
 ) -> Schedule:
     """
-    Generate a simple schedule similar to a circuit layer to perform long trace acquisition.
-    Wrapper function for :func:~quantify.schedules.long_time_trace to use
+    Generate a simple schedule similar to a circuit layer to perform long trace
+    acquisition. Wrapper function for :func:~quantify.schedules.long_time_trace to use
     with a quantum device element..
 
     Parameters

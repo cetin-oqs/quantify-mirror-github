@@ -5,12 +5,13 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from qcodes.instrument import base, parameter
 from qcodes.utils import validators
 
-from quantify.schedules.schedule import CompiledSchedule
+if TYPE_CHECKING:
+    from quantify.schedules.schedule import CompiledSchedule
 
 
 def instrument_to_component_name(instrument_name: str) -> str:
@@ -55,7 +56,11 @@ class InstrumentCoordinatorComponentBase(base.Instrument):
         _ = self._no_gc_instances.pop(self.instrument_ref())
         super().close()
 
-    def __init__(self, instrument: base.InstrumentBase, **kwargs: Any) -> None:
+    def __init__(  # noqa: D107
+        self,
+        instrument: base.InstrumentBase,
+        **kwargs: Any,  # noqa: ANN401
+    ) -> None:
         super().__init__(instrument_to_component_name(instrument.name), **kwargs)
 
         self.instrument_ref = parameter.InstrumentRefParameter(
@@ -116,11 +121,11 @@ class InstrumentCoordinatorComponentBase(base.Instrument):
         """Stops the InstrumentCoordinator Component."""
 
     @abstractmethod
-    def prepare(self, options: Any) -> None:
+    def prepare(self, options: Any) -> None:  # noqa: ANN401
         """Initializes the InstrumentCoordinator Component with parameters."""
 
     @abstractmethod
-    def retrieve_acquisition(self) -> Any:
+    def retrieve_acquisition(self) -> Any:  # noqa: ANN401
         """Gets and returns acquisition data."""
 
     @abstractmethod

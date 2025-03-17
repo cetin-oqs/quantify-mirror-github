@@ -1,17 +1,18 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Python inspect helper functions."""
+
 import inspect
 import sys
 from types import FunctionType, ModuleType
-from typing import Any, Callable, Dict, List, Optional, Tuple, Type, Union
+from typing import Any, Callable, Optional, Union
 
 from IPython.display import Code, display
 
 
 def get_members_of_module(
     module: ModuleType, predicate: Callable[[Any], bool]
-) -> List[Tuple[str, Union[type, FunctionType]]]:
+) -> list[tuple[str, Union[type, FunctionType]]]:
     """
     Returns all members of a module that match the predicate function.
 
@@ -31,13 +32,12 @@ def get_members_of_module(
     module_name: str = module.__name__
     members = inspect.getmembers(
         sys.modules[module_name],
-        lambda member: predicate(member)
-        and member.__module__ == module_name,  # pylint: disable=cell-var-from-loop
+        lambda member: predicate(member) and member.__module__ == module_name,  # pylint: disable=cell-var-from-loop
     )
     return members
 
 
-def get_classes(*modules: ModuleType) -> Dict[str, Type[Any]]:
+def get_classes(*modules: ModuleType) -> dict[str, type[Any]]:
     """
     Returns a dictionary of class types by class names found in the modules provided
     in the 'modules' parameter.
@@ -62,7 +62,7 @@ def get_classes(*modules: ModuleType) -> Dict[str, Type[Any]]:
     return dict(classes_list)
 
 
-def get_functions(*modules: ModuleType) -> Dict[str, Callable]:
+def get_functions(*modules: ModuleType) -> dict[str, Callable]:
     """
     Returns a dictionary of functions by function names found in the modules provided
     in the 'modules' parameter.

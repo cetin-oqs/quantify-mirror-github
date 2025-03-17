@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
 from copy import deepcopy
 from enum import Enum, auto
 from itertools import chain
@@ -24,6 +23,8 @@ from quantify.schedules._visualization import constants
 from quantify.schedules.schedule import Schedule, ScheduleBase
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
 
@@ -137,7 +138,11 @@ def pulse_modulated(
 
 
 def meter(
-    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+    ax: Axes,
+    time: float,
+    device_element_idxs: list[int],
+    text: str,  # noqa: ARG001
+    **kw,  # noqa: ARG001
 ) -> None:
     """
     A simple meter to depict a measurement.
@@ -170,7 +175,11 @@ def meter(
 
 
 def acq_meter(
-    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+    ax: Axes,
+    time: float,
+    device_element_idxs: list[int],
+    text: str,  # noqa: ARG001
+    **kw,  # noqa: ARG001
 ) -> None:
     """
     Variation of the meter to depict a acquisition.
@@ -230,7 +239,11 @@ def acq_meter_text(
 
 
 def cnot(
-    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+    ax: Axes,
+    time: float,
+    device_element_idxs: list[int],
+    text: str,  # noqa: ARG001
+    **kw,  # noqa: ARG001
 ) -> None:
     """
     Markers to denote a CNOT gate between two qubits.
@@ -259,7 +272,13 @@ def cnot(
     ax.plot([time], device_element_idxs[1], marker="+", markersize=12, color="white")
 
 
-def cz(ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw) -> None:
+def cz(
+    ax: Axes,
+    time: float,
+    device_element_idxs: list[int],
+    text: str,  # noqa: ARG001
+    **kw,  # noqa: ARG001
+) -> None:
     """
     Markers to denote a CZ gate between two qubits.
 
@@ -477,7 +496,7 @@ def _draw_loop(
                 arrowstyle="-",
                 linewidth=constants.CTRL_FLOW_ARROW_LINEWIDTH,
                 facecolor=constants.COLOR_DARK_MODE_LINE,
-                connectionstyle=f"bar,fraction={fraction / (top_device_element - bottom_device_element + 1)}",
+                connectionstyle=f"bar,fraction={fraction / (top_device_element - bottom_device_element + 1)}",  # noqa: E501
             ),
         )
         ax.annotate(
@@ -488,7 +507,7 @@ def _draw_loop(
                 arrowstyle="-",
                 linewidth=constants.CTRL_FLOW_ARROW_LINEWIDTH,
                 facecolor=constants.COLOR_DARK_MODE_LINE,
-                connectionstyle=f"bar,fraction=-{fraction / (top_device_element - bottom_device_element + 1)}",
+                connectionstyle=f"bar,fraction=-{fraction / (top_device_element - bottom_device_element + 1)}",  # noqa: E501
             ),
         )
         ax.text(x_end + 0.1, y_top + 0.05, f"x{reps}")
@@ -628,7 +647,7 @@ def _get_device_element_and_port_map_from_schedule(
 def _get_feedback_label_and_device_element_idx(
     operation: Operation, port_map: dict[str, int], device_element_map: dict[str, int]
 ) -> tuple[str, int] | None:
-    """Check if the operation is an acquisition/measure gate with a feedback trigger label."""
+    """Check if the operation is an acquisition/measure gate with a feedback trigger label."""  # noqa: E501
     if (
         len(operation["acquisition_info"])
         and (
@@ -704,7 +723,8 @@ def circuit_diagram_matplotlib(
             else:
                 draw_time = abs_time
             if (
-                feedback_label_and_device_element_idx := _get_feedback_label_and_device_element_idx(
+                feedback_label_and_device_element_idx
+                := _get_feedback_label_and_device_element_idx(
                     operation, port_map, device_element_map
                 )
             ) is not None:

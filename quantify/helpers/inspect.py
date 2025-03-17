@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Python inspect helper functions."""
+
 from __future__ import annotations
 
 import inspect
@@ -8,8 +9,10 @@ import os
 import subprocess as sp  # nosec B404
 import sys
 from pathlib import Path
-from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 
 def get_classes(*modules: ModuleType) -> dict[str, type[Any]]:

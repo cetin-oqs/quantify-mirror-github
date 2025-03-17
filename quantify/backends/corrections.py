@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import logging
 import warnings
-from collections.abc import Generator
 from typing import TYPE_CHECKING, Any, overload
 
 import numpy as np
@@ -23,6 +22,8 @@ from quantify.operations.pulse_library import NumericalPulse
 from quantify.schedules.schedule import Schedule, ScheduleBase
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
+
     from quantify.operations.operation import Operation
 
 logger = logging.getLogger(__name__)
@@ -33,10 +34,10 @@ def determine_relative_latency_corrections(
     schedule: Schedule | None = None,
 ) -> dict[str, float]:
     """
-    Generates the latency configuration dict for all port-clock combinations that are present in
-    the schedule (or in the hardware config, if an old-style zhinst config is passed).
-    This is done by first setting unspecified latency corrections to zero, and then
-    subtracting the minimum latency from all latency corrections.
+    Generates the latency configuration dict for all port-clock combinations that are
+    present in the schedule (or in the hardware config, if an old-style zhinst config
+    is passed). This is done by first setting unspecified latency corrections to zero,
+    and then subtracting the minimum latency from all latency corrections.
     """
 
     def _extract_port_clocks(hardware_cfg: dict[str, Any]) -> Generator:
@@ -44,7 +45,7 @@ def determine_relative_latency_corrections(
         Extracts all port-clock combinations that are present in a hardware configuration.
         Based on:
         https://stackoverflow.com/questions/9807634/find-all-occurrences-of-a-key-in-nested-dictionaries-and-lists.
-        """
+        """  # noqa: E501
         if hasattr(hardware_cfg, "items"):
             for k, v in hardware_cfg.items():
                 if k == "port":
@@ -164,6 +165,7 @@ def _is_distortion_correctable(operation: Operation) -> bool:
     return operation.valid_pulse and not operation.has_voltage_offset
 
 
+# PLR0912 - too-many-branches. TODO - rewrite this function to have less branches
 @overload
 def apply_software_distortion_corrections(
     operation: Operation, distortion_corrections: dict
@@ -216,8 +218,9 @@ def apply_software_distortion_corrections(
     Returns
     -------
     :
-        The new operation with distortion corrected operations, if it needs to be replaced.
-        If it doesn't need to be replaced in the schedule or control flow, it returns ``None``.
+        The new operation with distortion corrected operations, if it needs to be
+        replaced. If it doesn't need to be replaced in the schedule or control flow,
+        it returns ``None``.
 
     Warns
     -----
