@@ -673,7 +673,7 @@ def _get_feedback_label_and_device_element_idx(
 
 
 def circuit_diagram_matplotlib(
-    schedule: Schedule,
+    schedule: Schedule | ScheduleBase,
     figsize: tuple[int, int] | None = None,
     ax: Axes | None = None,
 ) -> tuple[Figure | None, Axes]:
