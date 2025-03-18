@@ -71,7 +71,7 @@ def determine_relative_latency_corrections(
 
         port_clocks = [
             "-".join(map(str, port_clock))
-            for port_clock in schedule.get_used_port_clocks()
+            for port_clock in schedule.get_used_port_clocks()  # type:ignore
         ]
 
         latency_corrections = hardware_cfg.hardware_options.latency_corrections
