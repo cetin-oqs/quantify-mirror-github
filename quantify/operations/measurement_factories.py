@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
 import numpy as np
 
@@ -39,21 +39,18 @@ from quantify.operations.pulse_library import (
 )
 from quantify.schedules.schedule import Schedule
 
-if TYPE_CHECKING:
-    from collections.abc import Hashable
-
 
 def _dispersive_measurement(  # noqa: PLR0915
     pulse_amp: float,
     pulse_duration: float,
     port: str,
-    gate_pulse_amp: float | None,
+    gate_pulse_amp: complex | None,
     gate_port: str | None,
     clock: str,
     acq_duration: float,
     acq_delay: float,
-    acq_channel: Hashable,
-    acq_channel_override: Hashable | None,
+    acq_channel: int,
+    acq_channel_override: int | None,
     acq_index: int,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"],
@@ -164,6 +161,12 @@ def _dispersive_measurement(  # noqa: PLR0915
             )
 
         if gate_pulse_amp is not None or gate_port is not None:
+            assert isinstance(gate_pulse_amp, complex), (
+                f"gate_pulse_amp must of type complex but is f{type(gate_pulse_amp)}"
+            )
+            assert isinstance(gate_port, str), (
+                f"gate_port must be of type str but is {type(gate_port)}"
+            )
             subschedule.add(
                 SquarePulse(
                     amp=gate_pulse_amp,
@@ -266,6 +269,12 @@ def _dispersive_measurement(  # noqa: PLR0915
                 ref_pt="start",
             )
     elif acq_protocol == "ThresholdedAcquisition":
+        assert isinstance(acq_rotation, float), (
+            f"acq_rotation must be of type float but is {type(acq_rotation)}"
+        )
+        assert isinstance(acq_threshold, float), (
+            f"acq_threshold must be of type float but is {type(acq_threshold)}"
+        )
         subschedule.add(
             ThresholdedAcquisition(
                 port=port,
@@ -317,6 +326,12 @@ def _dispersive_measurement(  # noqa: PLR0915
         subschedule.add(pulse_op)
 
         if gate_pulse_amp is not None or gate_port is not None:
+            assert isinstance(gate_pulse_amp, complex), (
+                f"gate_pulse_amp must of type complex but is f{type(gate_pulse_amp)}"
+            )
+            assert isinstance(gate_port, str), (
+                f"gate_port must be of type str but is {type(gate_port)}"
+            )
             gate_pulse_op = SquarePulse(
                 amp=np.real(gate_pulse_amp),
                 duration=num_points * acq_duration,
@@ -379,8 +394,8 @@ def dispersive_measurement_transmon(
     clock: str,
     acq_duration: float,
     acq_delay: float,
-    acq_channel: Hashable,
-    acq_channel_override: Hashable | None,
+    acq_channel: int,
+    acq_channel_override: int | None,
     acq_index: int,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"] = "SquarePulse",
@@ -493,8 +508,8 @@ def dispersive_measurement_spin(
     clock: str,
     acq_duration: float,
     acq_delay: float,
-    acq_channel: Hashable,
-    acq_channel_override: Hashable | None,
+    acq_channel: int,
+    acq_channel_override: int | None,
     acq_index: int,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"] = "SquarePulse",
@@ -611,8 +626,8 @@ def optical_measurement(
     acq_delay: float,
     acq_port: str,
     acq_clock: str,
-    acq_channel: Hashable,
-    acq_channel_override: Hashable | None,
+    acq_channel: int,
+    acq_channel_override: int | None,
     acq_index: int,
     bin_mode: BinMode | None,
     acq_protocol: Literal["Trace", "TriggerCount", "Timetag", "TimetagTrace"] | None,
