@@ -57,7 +57,7 @@ class ControlFlowOperation(Operation, metaclass=ABCMeta):
             in the body of this control flow operation uses.
 
         """
-        return self.body.get_used_port_clocks()
+        return self.body.get_used_port_clocks()  # type: ignore
 
 
 class LoopOperation(ControlFlowOperation):
