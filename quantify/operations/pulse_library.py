@@ -6,15 +6,18 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
-from qcodes import InstrumentChannel, validators
+from qcodes import InstrumentChannel, validators  # type: ignore
 
 from quantify.helpers.deprecation import deprecated_arg_alias
 from quantify.helpers.waveforms import area_pulses
 from quantify.operations.operation import Operation
 from quantify.resources import BasebandClockResource, DigitalClockResource
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 @dataclass
@@ -797,7 +800,7 @@ class DRAGPulse(Operation):
         port: str,
         clock: str,
         reference_magnitude: ReferenceMagnitude | None = None,
-        sigma: float = None,
+        sigma: float | None = None,
         t0: float = 0,
     ) -> None:
         super().__init__(name=self.__class__.__name__)
@@ -865,7 +868,7 @@ class GaussPulse(Operation):
         port: str,
         clock: str = BasebandClockResource.IDENTITY,
         reference_magnitude: ReferenceMagnitude | None = None,
-        sigma: float = None,
+        sigma: float | None = None,
         t0: float = 0,
     ) -> None:
         super().__init__(name=self.__class__.__name__)
@@ -1073,15 +1076,15 @@ class NumericalPulse(Operation):
 
     def __init__(  # noqa: D107
         self,
-        samples: np.ndarray | list,
-        t_samples: np.ndarray | list,
+        samples: NDArray[np.float64] | list[float],
+        t_samples: NDArray[np.float64] | list[float],
         port: str,
         clock: str = BasebandClockResource.IDENTITY,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
         interpolation: str = "linear",
     ) -> None:
-        def make_list_from_array(val: np.ndarray[float] | list[float]) -> list[float]:
+        def make_list_from_array(val: NDArray[np.float64] | list[float]) -> list[float]:
             """Needed since numpy arrays break the (de)serialization code (#146)."""
             if isinstance(val, np.ndarray):
                 new_val: list[float] = val.tolist()
