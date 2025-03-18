@@ -7,10 +7,10 @@ import pathlib
 from collections.abc import Iterator, MutableMapping
 from typing import Any, Optional, TypeVar
 
-from qcodes.utils.helpers import NumpyJSONEncoder
+from qcodes.utils.helpers import NumpyJSONEncoder  # type: ignore
 
 
-def delete_keys_from_dict(dictionary: dict, keys: set) -> dict:
+def delete_keys_from_dict(dictionary: dict | MutableMapping, keys: set) -> dict:
     """
     Delete keys from dictionary recursively.
 
