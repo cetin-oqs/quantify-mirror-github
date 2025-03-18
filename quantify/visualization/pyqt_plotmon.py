@@ -8,9 +8,9 @@ import warnings
 from pathlib import Path
 
 import pyqtgraph.multiprocess as pgmp
-from qcodes import Instrument, Parameter
+from qcodes import Instrument, Parameter  # type: ignore
 from qcodes import validators as vals
-from qcodes.utils.helpers import strip_attrs
+from qcodes.utils.helpers import strip_attrs  # type: ignore
 
 from quantify.data.handling import get_datadir
 
@@ -51,7 +51,7 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
             "quantify.visualization.pyqt_plotmon_remote", timeout=timeout
         )
         # the interface to the remote object
-        self._remote_plotmon = self._remote_ppr.RemotePlotmon(
+        self._remote_plotmon = self._remote_ppr.RemotePlotmon(  # type: ignore
             instr_name=self.name, dataset_locks_dir=_DATASET_LOCKS_DIR
         )
 
@@ -70,7 +70,7 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
 
         # `initial_cache_value` avoid set_cmd being called at __init__
         self.tuids = Parameter(
-            initial_cache_value=[],
+            initial_cache_value=[],  # type: ignore
             vals=vals.Lists(elt_validator=vals.Strings()),
             get_cmd=self._get_tuids,
             set_cmd=self._set_tuids,
@@ -85,7 +85,7 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
 
         # `initial_cache_value` avoid set_cmd being called at __init__
         self.tuids_extra = Parameter(
-            initial_cache_value=[],
+            initial_cache_value=[],  # type: ignore
             vals=vals.Lists(elt_validator=vals.Strings()),
             set_cmd=self._set_tuids_extra,
             get_cmd=self._get_tuids_extra,
@@ -137,7 +137,7 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
         # Without queue it will be:
         # self._remote_plotmon.create_plot_monitor()
 
-    def update(self, tuid: str = None) -> None:
+    def update(self, tuid: str | None = None) -> None:
         """
         Updates the curves/heatmaps of a specific dataset.
 
@@ -153,7 +153,7 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
         except Exception as e:  # pylint: disable=broad-except
             warnings.warn(f"At update encountered: {e}", Warning)
 
-    def tuids_append(self, tuid: str = None) -> None:
+    def tuids_append(self, tuid: str | None = None) -> None:
         """
         Appends a tuid to :attr:`.tuids` and also discards older datasets
         according to :attr:`.tuids_max_num`.
