@@ -79,7 +79,7 @@ class ScheduledInfo:
 
 
 def get_sampled_pulses_from_voltage_offsets(
-    schedule: Schedule | CompiledSchedule,
+    schedule: Schedule | CompiledSchedule | ScheduleBase,
     offset_infos: dict[str, dict[str, list[ScheduledInfo]]],
     x_min: float,
     x_max: float,
@@ -419,7 +419,7 @@ def _extract_schedule_infos(
 
 
 def sample_schedule(
-    schedule: Schedule | CompiledSchedule,
+    schedule: Schedule | CompiledSchedule | ScheduleBase,
     port_list: list[str] | None = None,
     modulation: Literal["off", "if", "clock"] = "off",
     modulation_if: float = 0.0,
