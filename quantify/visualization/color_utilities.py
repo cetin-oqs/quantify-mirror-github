@@ -5,13 +5,17 @@
 from __future__ import annotations
 
 import colorsys
+from typing import TYPE_CHECKING
 
 import matplotlib.colors as mplc
 import numpy as np
 
+if TYPE_CHECKING:
+    from matplotlib.typing import ColorType
+
 
 def set_hlsa(
-    color: tuple,
+    color: ColorType,
     h: float | None = None,
     l: float | None = None,
     s: float | None = None,
@@ -68,7 +72,7 @@ def set_hlsa(
 
 def make_fadded_colors(  # noqa: D103
     num: int = 5,
-    color: str = "#1f77b4",
+    color: ColorType = "#1f77b4",
     min_alpha: float = 0.3,
     sat_power: int = 2,
     to_hex: bool = False,
