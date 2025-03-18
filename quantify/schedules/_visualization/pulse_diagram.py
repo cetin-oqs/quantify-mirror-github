@@ -32,7 +32,12 @@ from quantify.visualization.SI_utilities import set_xlabel, set_ylabel
 from quantify.waveforms import interpolated_complex_waveform
 
 if TYPE_CHECKING:
-    from quantify import CompiledSchedule, Operation, Schedule
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
+    from numpy.typing import NDArray
+
+    from quantify.operations import Operation
+    from quantify.schedules import CompiledSchedule, Schedule
 
 logger = logging.getLogger(__name__)
 
@@ -123,8 +128,8 @@ def get_sampled_pulses_from_voltage_offsets(
         sampled_pulses = defaultdict(list)
     for port in offset_infos:  # noqa: PLC0206
         for clock, info_list in offset_infos[port].items():
-            time: list[float] = []
-            signal: list[float] = []
+            time: list[float] | NDArray[np.float64] = []
+            signal: list[float] | NDArray[np.float64] = []
             for info in info_list:
                 if len(time) > 0:
                     # Each offset is a point, so the previous offset is extended to a
@@ -137,6 +142,10 @@ def get_sampled_pulses_from_voltage_offsets(
                 signal.append(
                     info.op_info["offset_path_I"] + 1j * info.op_info["offset_path_Q"]
                 )
+            assert isinstance(schedule.duration, float), (
+                f"schedule.duration must be of type float but is "
+                f"{type(schedule.duration)}"
+            )
             time.append(schedule.duration)
             signal.append(signal[-1])
 
@@ -164,11 +173,17 @@ def get_sampled_pulses_from_voltage_offsets(
                 time = new_time
             if modulation == "clock":
                 signal = modulate_waveform(
-                    time, signal, schedule.resources[clock]["freq"]
+                    time,  # type: ignore
+                    signal,
+                    schedule.resources[clock]["freq"],
                 )
 
             elif modulation == "if":
-                signal = modulate_waveform(time, signal, modulation_if)
+                signal = modulate_waveform(
+                    time,  # type: ignore
+                    signal,
+                    modulation_if,
+                )
 
             signal = np.real_if_close(signal)
             sampled_pulses[port].append(
@@ -359,6 +374,10 @@ def _extract_schedule_infos(
         )
     elif isinstance(operation, LoopOperation):
         for i in range(operation.repetitions):
+            assert isinstance(operation.body.duration, float), (
+                f"operation.body.duration must be of type float but is "
+                f"{type(operation.body.duration)}"
+            )
             _extract_schedule_infos(
                 operation.body,
                 port_list,
@@ -453,7 +472,7 @@ def sample_schedule(
 
     _extract_schedule_infos(
         schedule,
-        port_list,
+        port_list,  # type: ignore
         0,
         offset_infos,
         pulse_infos,
@@ -659,7 +678,7 @@ def pulse_diagram_plotly(
     return fig
 
 
-def deduplicate_legend_handles_labels(ax: mpl.axes.Axes) -> None:
+def deduplicate_legend_handles_labels(ax: Axes) -> None:
     """
     Remove duplicate legend entries.
 
@@ -672,9 +691,9 @@ def deduplicate_legend_handles_labels(ax: mpl.axes.Axes) -> None:
 
 def plot_single_subplot_mpl(
     sampled_schedule: dict[str, list[SampledPulse]],
-    ax: mpl.axes.Axes | None = None,
+    ax: Axes | None = None,
     title: str = "Pulse diagram",
-) -> tuple[mpl.figure.Figure, mpl.axes.Axes]:
+) -> tuple[Figure, Axes]:
     """
     Plot all pulses for all ports in the schedule in the same subplot.
 
@@ -725,13 +744,13 @@ def plot_single_subplot_mpl(
     set_ylabel(label="Amplitude", unit="V", axis=ax)
 
     ax.set_title(title)
-    return fig, ax
+    return fig, ax  # type: ignore
 
 
 def plot_multiple_subplots_mpl(
     sampled_schedule: dict[str, list[SampledPulse]],
     title: str = "Pulse diagram",
-) -> tuple[mpl.figure.Figure, list[mpl.axes.Axes]]:
+) -> tuple[Figure, list[Axes]]:
     """
     Plot pulses in a different subplot for each port in the sampled schedule.
 
@@ -800,9 +819,9 @@ def pulse_diagram_matplotlib(
         str, tuple[list[SampledPulse], list[SampledAcquisition]]
     ],
     multiple_subplots: bool = False,
-    ax: mpl.axes.Axes | None = None,
+    ax: Axes | None = None,
     title: str = "Pulse diagram",
-) -> tuple[mpl.figure.Figure, mpl.axes.Axes | list[mpl.axes.Axes]]:
+) -> tuple[Figure, Axes | list[Axes]]:
     """
     Plots a schedule using matplotlib.
 
@@ -868,6 +887,10 @@ def get_window_operations(
     for _, schedulable in enumerate(schedule.schedulables.values()):
         operation = schedule.operations[schedulable["operation_id"]]
         if isinstance(operation, pl.WindowOperation):
+            # set t0 and t1, otherwise
+            # error: "t0" is possibly unbound
+            # error: "t1" is possibly unbound
+            t0, t1 = 0.0, 0.0
             for pulse_info in operation["pulse_info"]:
                 t0 = schedulable["abs_time"] + pulse_info["t0"]
                 t1 = t0 + pulse_info["duration"]
@@ -878,9 +901,9 @@ def get_window_operations(
 
 def plot_window_operations(
     schedule: Schedule,
-    ax: mpl.axes.Axes | None = None,
+    ax: Axes | None = None,
     time_scale_factor: float = 1,
-) -> tuple[mpl.figure.Figure, mpl.axes.Axes]:
+) -> tuple[Figure, Axes]:
     """
     Plot the window operations in a schedule.
 
@@ -910,7 +933,7 @@ def plot_window_operations(
     cmap = mpl.colormaps.get_cmap("jet")
 
     for idx, (t0, t1, operation) in enumerate(window_operations):
-        window_name = operation.window_name
+        window_name = operation.window_name  # type: ignore
         logging.debug(f"plot_window_operations: window {window_name}: {t0}, {t1}")
         colormap = cmap(idx / (1 + len(window_operations)))
         label = window_name
@@ -922,11 +945,11 @@ def plot_window_operations(
             label=label,
         )
 
-    return ax.get_figure(), ax
+    return ax.get_figure(), ax  # type: ignore
 
 
 def plot_acquisition_operations(
-    schedule: Schedule, ax: mpl.axes.Axes | None = None, **kwargs
+    schedule: Schedule, ax: Axes | None = None, **kwargs
 ) -> list[Any]:
     """
     Plot the acquisition operations in a schedule.

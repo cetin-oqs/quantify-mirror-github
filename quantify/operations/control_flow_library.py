@@ -111,6 +111,11 @@ class LoopOperation(ControlFlowOperation):
             * self.data["control_flow_info"]["body"].duration
         )
 
+    @property
+    def repetitions(self) -> int:
+        """Number of repetitions of a control flow."""
+        return self.data["control_flow_info"]["repetitions"]
+
 
 class ConditionalOperation(ControlFlowOperation):
     """
