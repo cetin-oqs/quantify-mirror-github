@@ -33,12 +33,12 @@ def _determine_absolute_timing(
 ) -> Schedule: ...
 @overload
 def _determine_absolute_timing(
-    schedule: Operation,
+    schedule: Operation | Schedule | ScheduleBase,
     time_unit: Literal["physical", "ideal", None] = "physical",
     config: CompilationConfig | None = None,
 ) -> Operation | Schedule: ...
 def _determine_absolute_timing(  # noqa: PLR0912
-    schedule: Operation | Schedule,
+    schedule: Operation | Schedule | ScheduleBase,
     time_unit: Literal[
         "physical", "ideal", None
     ] = "physical",  # should be included in CompilationConfig
