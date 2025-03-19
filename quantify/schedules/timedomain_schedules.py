@@ -71,13 +71,15 @@ def rabi_sched(
     elif len(durations) == 1:
         durations = np.ones(np.shape(amps)) * durations
     elif len(durations) != len(amps):
-        assert isinstance(pulse_amp, np.ndarray), (
-            f"pulse_amp must be of type np.ndarray here but is {type(pulse_amp)}"
-        )
-        assert isinstance(pulse_duration, np.ndarray), (
-            f"pulse_duration must be of type np.ndarray here but "
-            f"is {type(pulse_duration)}"
-        )
+        if not isinstance(pulse_amp, np.ndarray):
+            raise TypeError(
+                f"pulse_amp must be of type np.ndarray here but is {type(pulse_amp)}"
+            )
+        if not isinstance(pulse_duration, np.ndarray):
+            raise TypeError(
+                f"pulse_duration must be of type np.ndarray here but "
+                f"is {type(pulse_duration)}"
+            )
         raise ValueError(
             f"Shapes of pulse_amplitude ({pulse_amp.shape}) and "
             f"pulse_duration ({pulse_duration.shape}) are incompatible."
