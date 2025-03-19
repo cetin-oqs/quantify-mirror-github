@@ -502,10 +502,11 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 )
         elif isinstance(operation, LoopOperation):
             for i in range(operation.data["control_flow_info"]["repetitions"]):
-                assert operation.body.duration is not None, (
-                    f"operation.body.duration must be of type float but "
-                    f"is {type(operation.body.duration)}"
-                )
+                if not isinstance(operation.body.duration, float):
+                    raise TypeError(
+                        f"operation.body.duration must be of type float but "
+                        f"is {type(operation.body.duration)}"
+                    )
                 cls._generate_timing_table_list(
                     operation.body,
                     time_offset + i * operation.body.duration,
@@ -882,7 +883,8 @@ class Schedule(ScheduleBase):
     ) -> Schedulable:
         operation_id = operation.hash
         self["operation_dict"][operation_id] = operation
-        assert isinstance(label, str), f"label must be of type str but is {type(label)}"
+        if not isinstance(label, str):
+            raise TypeError(f"label must be of type str but is {type(label)}")
         element = Schedulable(name=label, operation_id=operation_id)
         element.add_timing_constraint(
             rel_time=rel_time,
