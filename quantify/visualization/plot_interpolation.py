@@ -3,36 +3,45 @@
 """Plot interpolations."""
 
 import logging
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
-from scipy import interpolate
+from numpy.typing import ArrayLike, NDArray
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 
 
-def areas(ip) -> float:  # noqa: ANN001, D103
+def areas(ip: LinearNDInterpolator) -> NDArray:  # noqa: D103
     p = ip.tri.points[ip.tri.simplices]
     q = p[:, :-1, :] - p[:, -1, None, :]
     areas = abs(q[:, 0, 0] * q[:, 1, 1] - q[:, 0, 1] * q[:, 1, 0]) / 2
     return areas
 
 
-def scale(points, xy_mean, xy_scale):  # noqa: ANN001, ANN201, D103
+def scale(  # noqa: D103
+    points: ArrayLike,
+    xy_mean: tuple[np.floating[Any], np.floating[Any]],
+    xy_scale: tuple[np.floating[Any], np.floating[Any]],
+) -> NDArray:
     points = np.asarray(points, dtype=float)
     return (points - xy_mean) / xy_scale
 
 
-def unscale(points, xy_mean, xy_scale):  # noqa: ANN001, ANN201, D103
+def unscale(  # noqa: D103
+    points: ArrayLike,
+    xy_mean: tuple[np.floating[Any], np.floating[Any]],
+    xy_scale: tuple[np.floating[Any], np.floating[Any]],
+) -> NDArray:
     points = np.asarray(points, dtype=float)
     return points * xy_scale + xy_mean
 
 
 def interpolate_heatmap(
-    x: np.ndarray,
-    y: np.ndarray,
-    z: np.ndarray,
-    n: int = None,
+    x: NDArray,
+    y: NDArray,
+    z: NDArray,
+    n: int | None = None,
     interp_method: Literal["linear", "nearest", "deg"] = "linear",
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[NDArray, NDArray, NDArray]:
     """
     The output of this method can directly be used for
     plt.imshow(z_grid, extent=extent, aspect='auto') where the extent is determined by
@@ -75,9 +84,7 @@ def interpolate_heatmap(
     # to an assumption in the interpolation that the scale of the experiment
     # is chosen sensibly. N.B. even if interp_method == "nearest" the linear
     # interpolation is used to determine the amount of grid points.
-    ip = interpolate.LinearNDInterpolator(
-        scale(points, xy_mean=xy_mean, xy_scale=xy_scale), z
-    )
+    ip = LinearNDInterpolator(scale(points, xy_mean=xy_mean, xy_scale=xy_scale), z)
 
     if n is None:
         # Calculate how many grid points are needed.
@@ -97,9 +104,7 @@ def interpolate_heatmap(
     if interp_method == "linear":
         z_grid = ip(x_lin[:, None], y_lin[None, :]).squeeze()
     elif interp_method == "nearest":
-        ip = interpolate.NearestNDInterpolator(
-            scale(points, xy_mean=xy_mean, xy_scale=xy_scale), z
-        )
+        ip = NearestNDInterpolator(scale(points, xy_mean=xy_mean, xy_scale=xy_scale), z)
         z_grid = ip(x_lin[:, None], y_lin[None, :]).squeeze()
     elif interp_method == "deg":
         # Circular interpolation in deg units
@@ -107,12 +112,12 @@ def interpolate_heatmap(
         newdata_cos = np.cos(phases)
         newdata_sin = np.sin(phases)
 
-        ip_cos = interpolate.LinearNDInterpolator(
+        ip_cos = LinearNDInterpolator(
             scale(points, xy_mean=xy_mean, xy_scale=xy_scale), newdata_cos
         )
         newdata_cos = ip_cos(x_lin[:, None], y_lin[None, :]).squeeze()
 
-        ip_sin = interpolate.LinearNDInterpolator(
+        ip_sin = LinearNDInterpolator(
             scale(points, xy_mean=xy_mean, xy_scale=xy_scale), newdata_sin
         )
         newdata_sin = ip_sin(x_lin[:, None], y_lin[None, :]).squeeze()
