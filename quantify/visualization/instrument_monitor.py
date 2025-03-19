@@ -193,10 +193,10 @@ class InstrumentMonitor(Instrument):
         # Although _update_thread is cancelled, _update may still be running; wait
         # for it to finish
         with self._update_lock:
-            if hasattr(self.proc, "join"):
-                self.proc.join()
-            else:
-                raise AttributeError("self.proc doesn't have the method 'join'")
+            assert hasattr(self.proc, "join"), (
+                "self.proc doesn't have the method 'join'"
+            )
+            self.proc.join()  # type: ignore
 
             strip_attrs(self, whitelist=["_name"])
             self.remove_instance(self)
