@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
-from qcodes import InstrumentChannel, validators  # type: ignore
+from qcodes import validators
 
 from quantify.helpers.deprecation import deprecated_arg_alias
 from quantify.helpers.waveforms import area_pulses
@@ -18,6 +18,7 @@ from quantify.resources import BasebandClockResource, DigitalClockResource
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
+    from qcodes.instrument.channel import InstrumentChannel
 
 
 @dataclass
