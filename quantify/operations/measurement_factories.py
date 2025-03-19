@@ -161,12 +161,15 @@ def _dispersive_measurement(  # noqa: PLR0915
             )
 
         if gate_pulse_amp is not None or gate_port is not None:
-            assert isinstance(gate_pulse_amp, complex), (
-                f"gate_pulse_amp must of type complex but is f{type(gate_pulse_amp)}"
-            )
-            assert isinstance(gate_port, str), (
-                f"gate_port must be of type str but is {type(gate_port)}"
-            )
+            if not isinstance(gate_pulse_amp, complex):
+                raise TypeError(
+                    f"gate_pulse_amp must of type complex but is {type(gate_pulse_amp)}"
+                )
+
+            if not isinstance(gate_port, str):
+                raise TypeError(
+                    f"gate_port must be of type str but is {type(gate_port)}"
+                )
             subschedule.add(
                 SquarePulse(
                     amp=gate_pulse_amp,
