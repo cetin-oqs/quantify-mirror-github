@@ -4,7 +4,7 @@
 
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import xarray as xr
 
@@ -31,9 +31,7 @@ class QuantifyExperiment:
     initial interface for other data storage backends.
     """
 
-    def __init__(
-        self, tuid: Optional[str], dataset: Optional[xr.Dataset] = None
-    ) -> None:
+    def __init__(self, tuid: str | None, dataset: xr.Dataset | None = None) -> None:
         """
         Creates an instance of the QuantifyExperiment.
 
@@ -154,7 +152,7 @@ class QuantifyExperiment:
         """
         return load_json(full_path=self.experiment_directory / SNAPSHOT_FILENAME)
 
-    def save_snapshot(self, snapshot: Optional[dict[str, Any]] = None) -> None:
+    def save_snapshot(self, snapshot: dict[str, Any] | None = None) -> None:
         """
         Writes the snapshot to disk as specified by
         `~.experiment_directory`.
@@ -191,7 +189,7 @@ class QuantifyExperiment:
         """
         return load_json(full_path=self.experiment_directory / METADATA_FILENAME)
 
-    def save_metadata(self, metadata: Optional[dict[str, Any]] = None) -> None:
+    def save_metadata(self, metadata: dict[str, Any] | None = None) -> None:
         """
         Writes the metadata to disk as specified by
         `~.experiment_directory`.
