@@ -107,7 +107,7 @@ def _determine_absolute_timing(  # noqa: PLR0912
 
 
 def _determine_absolute_timing_schedule(  # noqa: PLR0912
-    schedule: Schedule,
+    schedule: Schedule | ScheduleBase,
     time_unit: Literal["physical", "ideal", None],
     config: CompilationConfig | None,
 ) -> Schedule:
