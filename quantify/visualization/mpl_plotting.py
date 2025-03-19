@@ -201,7 +201,8 @@ def plot_xr_complex(
     var.real.plot(ax=ax, label=label_real, **kwargs_line)
     var.imag.plot(ax=ax, label=label_imag, **kwargs_line)
 
-    assert isinstance(ax, Axes), f"ax must be of type Axes but is {type(ax)}"
+    if not isinstance(ax, Axes):
+        raise TypeError(f"ax must be of type Axes but is {type(ax)}")
     for vals in (var.real, var.imag):
         ax.scatter(
             next(iter(var.coords.values())).values,
@@ -265,7 +266,8 @@ def plot_xr_complex_on_plane(  # noqa D417
     if c is None:
         c = np.arange(0, len(var))
 
-    assert isinstance(ax, Axes), f"ax must be of type Axes but is {type(ax)}"
+    if not isinstance(ax, Axes):
+        raise TypeError(f"ax must be of type Axes but is {type(ax)}")
     ax.scatter(var.real, var.imag, marker=marker, label=label, c=c, cmap=cmap, **kwargs)
 
     unit_str = get_unit_from_attrs(var)
@@ -577,7 +579,8 @@ def flex_colormesh_plot_vs_xy(
             zvals[xx] = np.log(zvals[xx]) / np.log(10)
 
     # add blocks to plot
-    assert isinstance(ax, Axes), f"ax must be of type Axes but is {type(ax)}"
+    if not isinstance(ax, Axes):
+        raise TypeError(f"ax must be of type Axes but is {type(ax)}")
     if transpose:
         colormap = ax.pcolormesh(
             ygrid.transpose(),
