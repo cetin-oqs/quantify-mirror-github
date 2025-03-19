@@ -142,10 +142,11 @@ def get_sampled_pulses_from_voltage_offsets(
                 signal.append(
                     info.op_info["offset_path_I"] + 1j * info.op_info["offset_path_Q"]
                 )
-            assert isinstance(schedule.duration, float), (
-                f"schedule.duration must be of type float but is "
-                f"{type(schedule.duration)}"
-            )
+            if not isinstance(schedule.duration, float):
+                raise TypeError(
+                    f"schedule.duration must be of type float but is "
+                    f"{type(schedule.duration)}"
+                )
             time.append(schedule.duration)
             signal.append(signal[-1])
 
@@ -374,10 +375,11 @@ def _extract_schedule_infos(
         )
     elif isinstance(operation, LoopOperation):
         for i in range(operation.repetitions):
-            assert isinstance(operation.body.duration, float), (
-                f"operation.body.duration must be of type float but is "
-                f"{type(operation.body.duration)}"
-            )
+            if not isinstance(operation.body.duration, float):
+                raise TypeError(
+                    f"operation.body.duration must be of type float but is "
+                    f"{type(operation.body.duration)}"
+                )
             _extract_schedule_infos(
                 operation.body,
                 port_list,
