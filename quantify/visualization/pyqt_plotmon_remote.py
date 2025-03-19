@@ -172,10 +172,11 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         if self.to_be_stopped.is_set():
             self.is_stopped.set()
         else:  # Reload timer
-            assert isinstance(self.timer_queue, QtCore.QTimer), (
-                f"self.timer_queue must be of type QtCore.QTimer but is "
-                f"{type(self.timer_queue)}"
-            )
+            if not isinstance(self.timer_queue, QtCore.QTimer):
+                raise TypeError(
+                    f"self.timer_queue must be of type QtCore.QTimer but is "
+                    f"{type(self.timer_queue)}"
+                )
             self.timer_queue.start(self._update_interval_ms)
 
     def stop(self) -> None:
@@ -470,9 +471,8 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             "grid_2d_uniformly_spaced", dset.attrs.get("2D-grid", False)
         )  # "2D-grid" is for legacy datasets support
         if is_uniformly_spaced:
-            assert isinstance(dset, xr.Dataset), (
-                f"dset must be of type xr.Dataset but is {type(dset)}"
-            )
+            if not isinstance(dset, xr.Dataset):
+                raise TypeError(f"dset must be of type xr.Dataset but is {type(dset)}")
             plot_idx = 1
             for yi in get_parnames:
                 x = dset["x0"].values[: dset.attrs["xlen"]]
@@ -580,9 +580,8 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         if tuid is not None and tuid not in self._dsets:
             # makes it easy to directly add a dataset and monitor it
             # this avoids having to set the tuid before the file was created
-            assert isinstance(datadir, str), (
-                f"datadir must be of type str but is {type(datadir)}"
-            )
+            if not isinstance(datadir, str):
+                raise TypeError(f"datadir must be of type str but is {type(datadir)}")
             success = self.tuids_append(tuid, datadir)
             if not success:
                 # Nothing to update as appending dataset to tuid failed
@@ -703,9 +702,10 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
     def _get_curves_config(self):  # noqa: ANN202
         """For testing purposes only, some objects cannot be pickled to be retrieved."""
         curves_dict = {}
-        assert isinstance(self.curves, dict), (
-            f"self.curves must be of type dict but is {type(self.curves)}"
-        )
+        if not isinstance(self.curves, dict):
+            raise TypeError(
+                f"self.curves must be of type dict but is {type(self.curves)}"
+            )
         for tuid, xiyi_dict in self.curves.items():
             curves_dict[tuid] = {}
             for xiyi, items in xiyi_dict.items():
