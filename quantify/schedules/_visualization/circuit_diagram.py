@@ -23,7 +23,7 @@ from quantify.schedules._visualization import constants
 from quantify.schedules.schedule import Schedule, ScheduleBase
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Generator, Iterable, Iterator
 
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -348,9 +348,9 @@ class _ControlFlowEnd(Enum):
 
 def _walk_schedule(
     sched_or_op: ScheduleBase | Operation, time_offset: int = 0
-) -> Iterator[tuple[int, Operation | Schedule | _ControlFlowEnd]]:
+) -> Generator[tuple[int, Operation | ScheduleBase | _ControlFlowEnd]]:
     if isinstance(sched_or_op, ScheduleBase):
-        yield time_offset, sched_or_op  # type: ignore
+        yield time_offset, sched_or_op
         for schedulable in sched_or_op.schedulables.values():
             operation = sched_or_op.operations[schedulable["operation_id"]]
             yield from _walk_schedule(
