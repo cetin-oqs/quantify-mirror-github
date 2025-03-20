@@ -351,7 +351,7 @@ def merge_pulses_and_offsets(operations: list[SampledPulse]) -> SampledPulse:
 
 def _extract_schedule_infos(
     operation: Operation | ScheduleBase,
-    port_list: list[str],
+    port_list: list[str] | None,
     time_offset: float,
     offset_infos: dict[str, dict[str, list[ScheduledInfo]]],
     pulse_infos: dict[str, list[ScheduledInfo]],
@@ -421,7 +421,7 @@ def _extract_schedule_infos(
 
 
 def sample_schedule(
-    schedule: Schedule | CompiledSchedule | ScheduleBase,
+    schedule: ScheduleBase,
     port_list: list[str] | None = None,
     modulation: Literal["off", "if", "clock"] = "off",
     modulation_if: float = 0.0,
@@ -474,7 +474,7 @@ def sample_schedule(
 
     _extract_schedule_infos(
         schedule,
-        port_list,  # type: ignore
+        port_list,
         0,
         offset_infos,
         pulse_infos,
