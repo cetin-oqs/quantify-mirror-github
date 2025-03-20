@@ -128,8 +128,8 @@ def get_sampled_pulses_from_voltage_offsets(
         sampled_pulses = defaultdict(list)
     for port in offset_infos:  # noqa: PLC0206
         for clock, info_list in offset_infos[port].items():
-            time: list[float] | NDArray[np.float64] = []
-            signal: list[float] | NDArray[np.float64] = []
+            time: list[float] = []
+            signal: list[float] = []
             for info in info_list:
                 if len(time) > 0:
                     # Each offset is a point, so the previous offset is extended to a
@@ -162,35 +162,38 @@ def get_sampled_pulses_from_voltage_offsets(
             time = time[start_idx:stop_idx]
             signal = signal[start_idx:stop_idx]
 
-            time = np.array(time)
-            signal = np.array(signal)
+            time_as_array: NDArray[np.float64] = np.array(time)
+            signal_as_array: NDArray[np.float64] = np.array(signal)
+
             if modulation != "off":
                 new_time = np.linspace(
-                    time[0], time[-1], round((time[-1] - time[0]) * sampling_rate) + 1
+                    time_as_array[0],
+                    time_as_array[-1],
+                    round((time_as_array[-1] - time_as_array[0]) * sampling_rate) + 1,
                 )
-                signal = interpolated_complex_waveform(
-                    t=new_time, samples=signal, t_samples=time
+                signal_as_array = interpolated_complex_waveform(
+                    t=new_time, samples=signal_as_array, t_samples=time_as_array
                 )
-                time = new_time
+                time_as_array = new_time
             if modulation == "clock":
-                signal = modulate_waveform(
-                    time,  # type: ignore
-                    signal,
+                signal_as_array = modulate_waveform(
+                    time_as_array,
+                    signal_as_array,
                     schedule.resources[clock]["freq"],
                 )
 
             elif modulation == "if":
-                signal = modulate_waveform(
-                    time,  # type: ignore
-                    signal,
+                signal_as_array = modulate_waveform(
+                    time_as_array,
+                    signal_as_array,
                     modulation_if,
                 )
 
-            signal = np.real_if_close(signal)
+            signal_as_array = np.real_if_close(signal_as_array)
             sampled_pulses[port].append(
                 SampledPulse(
-                    time=np.array(time),
-                    signal=np.array(signal),
+                    time=np.array(time_as_array),
+                    signal=np.array(signal_as_array),
                     label=f"VoltageOffset, clock {clock}",
                 )
             )
