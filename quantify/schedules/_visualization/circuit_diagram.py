@@ -7,7 +7,7 @@ from __future__ import annotations
 from copy import deepcopy
 from enum import Enum, auto
 from itertools import chain
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import matplotlib
 
@@ -347,7 +347,7 @@ class _ControlFlowEnd(Enum):
 
 
 def _walk_schedule(
-    sched_or_op: Schedule | ScheduleBase | Operation, time_offset: int = 0
+    sched_or_op: ScheduleBase | Operation, time_offset: int = 0
 ) -> Iterator[tuple[int, Operation | Schedule | _ControlFlowEnd]]:
     if isinstance(sched_or_op, ScheduleBase):
         yield time_offset, sched_or_op  # type: ignore
@@ -377,7 +377,7 @@ def _walk_schedule(
 
 
 def _walk_schedule_only_operations(
-    sched_or_op: Schedule | ScheduleBase | Operation,
+    sched_or_op: ScheduleBase | Operation,
 ) -> Iterator[Operation]:
     if isinstance(sched_or_op, ScheduleBase):
         for operation in sched_or_op.operations.values():
@@ -610,7 +610,7 @@ def _draw_conditional(
 
 
 def _get_device_element_and_port_map_from_schedule(
-    schedule: Schedule | ScheduleBase,
+    schedule: ScheduleBase,
 ) -> tuple[dict[str, int], dict[str, int]]:
     ports: set[str] = set()
     device_elements: set[str] = set()
@@ -673,12 +673,14 @@ def _get_feedback_label_and_device_element_idx(
 
 
 def circuit_diagram_matplotlib(
-    schedule: Schedule | ScheduleBase,
+    schedule: ScheduleBase,
     figsize: tuple[int, int] | None = None,
     ax: Axes | None = None,
 ) -> tuple[Figure | None, Axes]:
     # to prevent the original input schedule from being modified.
-    schedule = _determine_absolute_timing(deepcopy(schedule), "ideal")  # type: ignore
+    schedule = cast(
+        ScheduleBase, _determine_absolute_timing(deepcopy(schedule), "ideal")
+    )
 
     device_element_map, port_map = _get_device_element_and_port_map_from_schedule(
         schedule
