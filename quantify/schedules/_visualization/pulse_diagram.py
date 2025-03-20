@@ -79,7 +79,7 @@ class ScheduledInfo:
 
 
 def get_sampled_pulses_from_voltage_offsets(
-    schedule: Schedule | CompiledSchedule | ScheduleBase,
+    schedule: ScheduleBase,
     offset_infos: dict[str, dict[str, list[ScheduledInfo]]],
     x_min: float,
     x_max: float,
