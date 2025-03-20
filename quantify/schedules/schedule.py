@@ -321,7 +321,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         x_range: tuple[float, float] = (-np.inf, np.inf),
         combine_waveforms_on_same_port: bool = False,
         **backend_kwargs,
-    ) -> tuple[Figure, Axes] | go.Figure | tuple[Any, Any | list]:
+    ) -> tuple[Figure, Axes] | go.Figure | tuple[Any, Any]:
         """
         Create a visualization of all the pulses in a schedule using the specified plotting backend.
 
