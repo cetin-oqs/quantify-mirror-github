@@ -1057,18 +1057,6 @@ class CompiledSchedule(ScheduleBase):
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
-        self._hardware_timing_table: pd.DataFrame = pd.DataFrame()
-
-        # TODO - Can this be removed? => hardware-dependent
-        # N.B. this relies on a bit of a dirty monkey patch way of adding these
-        # properties. Not so nice.
-        # if hasattr(schedule, "_hardware_timing_table"):
-        #     self._hardware_timing_table = schedule._hardware_timing_table
-
-        # self._hardware_waveform_dict: dict[str, np.ndarray] = {}
-        # if hasattr(schedule, "_hardware_waveform_dict"):
-        #     self._hardware_waveform_dict = schedule._hardware_waveform_dict
-
         # ensure keys exist
         self["compiled_instructions"] = {}
 
@@ -1103,46 +1091,6 @@ class CompiledSchedule(ScheduleBase):
             return isinstance(object_to_be_validated, CompiledSchedule)
 
         return False
-
-    @property
-    def hardware_timing_table(self) -> pd.io.formats.style.StylerRenderer:
-        """
-        Return a timing table representing all operations at the Control-hardware layer.
-
-        Note that this timing table is typically different from the `.timing_table` in
-        that it contains more hardware specific information such as channels, clock
-        cycles and samples and corrections for things such as gain.
-
-        This hardware timing table is intended to provide a more
-
-        This table is constructed based on the timing_table and modified during
-        compilation in one of the hardware back ends and optionally added to the
-        schedule. Not all back ends support this feature.
-        """
-        styled_hardware_timing_table = self._hardware_timing_table.style.format(
-            {
-                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",
-                "duration": lambda val: f"{val * 1e9:,.1f} ns",
-                "clock_cycle_start": lambda val: f"{val:,.1f}",
-                "sample_start": lambda val: f"{val:,.1f}",
-            }
-        )
-
-        return styled_hardware_timing_table
-
-    # TODO - Can this be removed? => hardware-dependent
-    # @property
-    # def hardware_waveform_dict(self) -> dict[str, np.ndarray]:
-    #     """
-    #     Return a waveform dictionary representing all waveforms at the Control-hardware layer.  # noqa: E501
-
-    #     Where the waveforms are represented as abstract waveforms in the Operations,
-    #     this dictionary contains the numerical arrays that are uploaded to the hardware.  # noqa: E501
-
-    #     This dictionary is constructed during compilation in the hardware back ends and  # noqa: E501
-    #      optionally added to the schedule. Not all back ends support this feature.
-    #     """  # noqa: E501
-    #     return self._hardware_waveform_dict
 
 
 @dataclasses.dataclass
