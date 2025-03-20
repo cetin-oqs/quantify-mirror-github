@@ -33,12 +33,12 @@ def _determine_absolute_timing(
 ) -> Schedule: ...
 @overload
 def _determine_absolute_timing(
-    schedule: Operation | Schedule | ScheduleBase,
+    schedule: Operation | ScheduleBase,
     time_unit: Literal["physical", "ideal", None] = "physical",
     config: CompilationConfig | None = None,
 ) -> Operation | Schedule: ...
 def _determine_absolute_timing(  # noqa: PLR0912
-    schedule: Operation | Schedule | ScheduleBase,
+    schedule: Operation | ScheduleBase,
     time_unit: Literal[
         "physical", "ideal", None
     ] = "physical",  # should be included in CompilationConfig
@@ -107,10 +107,10 @@ def _determine_absolute_timing(  # noqa: PLR0912
 
 
 def _determine_absolute_timing_schedule(  # noqa: PLR0912
-    schedule: Schedule | ScheduleBase,
+    schedule: ScheduleBase,
     time_unit: Literal["physical", "ideal", None],
     config: CompilationConfig | None,
-) -> Schedule | ScheduleBase:
+) -> ScheduleBase:
     for op_key in schedule.operations:
         if isinstance(schedule.operations[op_key], Schedule):
             if schedule.operations[op_key].get("duration", None) is None:
@@ -201,7 +201,7 @@ def determine_absolute_timing(  # noqa: PLR0912
 
 
 def _get_start_time(
-    schedule: Schedule | ScheduleBase,
+    schedule: ScheduleBase,
     t_constr: dict[str, str | float],
     curr_op: Operation | Schedule,
     time_unit: Literal["physical", "ideal", None],
