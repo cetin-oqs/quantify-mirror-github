@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
     from quantify.operations import Operation
-    from quantify.schedules import CompiledSchedule, Schedule
+    from quantify.schedules import Schedule
 
 logger = logging.getLogger(__name__)
 
@@ -162,8 +162,8 @@ def get_sampled_pulses_from_voltage_offsets(
             time = time[start_idx:stop_idx]
             signal = signal[start_idx:stop_idx]
 
-            time_as_array: NDArray[np.float64] = np.array(time)
-            signal_as_array: NDArray[np.float64] = np.array(signal)
+            time_as_array: NDArray[np.float64] = np.array(time, dtype=np.float64)
+            signal_as_array: NDArray[np.float64] = np.array(signal, dtype=np.float64)
 
             if modulation != "off":
                 new_time = np.linspace(
@@ -201,7 +201,7 @@ def get_sampled_pulses_from_voltage_offsets(
 
 
 def get_sampled_pulses(
-    schedule: Schedule | CompiledSchedule | ScheduleBase,
+    schedule: ScheduleBase,
     pulse_infos: dict[str, list[ScheduledInfo]],
     x_min: float,
     x_max: float,
