@@ -25,8 +25,8 @@ def rabi_sched(
     pulse_duration: np.ndarray | float,
     frequency: float,
     qubit: str,
-    port: str = None,
-    clock: str = None,
+    port: str | None = None,
+    clock: str | None = None,
     repetitions: int = 1,
 ) -> Schedule:
     """
