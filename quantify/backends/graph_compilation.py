@@ -179,7 +179,8 @@ class DeviceCompilationConfig(DataStructure):
     The scheduling strategy used when determining the absolute timing of each
     operation of the schedule.
     """
-    compilation_passes: list[dict[str, str]] = Field(
+    # Do not modify the type! Pydantic needs it!
+    compilation_passes: list[SimpleNodeConfig] = Field(  # type: ignore
         default=[
             {
                 "name": "circuit_to_device",
