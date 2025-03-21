@@ -28,6 +28,7 @@ from quantify.structure.model import (
     deserialize_class,
     deserialize_function,
 )
+from quantify.structure.types import Graph, NDArray  # noqa: F401 pydantic needs it
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -639,4 +640,4 @@ class SerialCompilationConfig(CompilationConfig):
 
 
 # See <https://docs.pydantic.dev/2.10/errors/usage_errors/#class-not-fully-defined>.
-# SerialCompilationConfig.model_rebuild()
+SerialCompilationConfig.model_rebuild()
