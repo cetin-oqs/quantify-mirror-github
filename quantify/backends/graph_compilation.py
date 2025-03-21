@@ -2,7 +2,7 @@
 # Licensed according to the LICENCE file on the main branch
 """Graph compilation backend of quantify-scheduler."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from copy import deepcopy
 from typing import (
@@ -34,6 +34,8 @@ from quantify.structure.model import (
     deserialize_class,
     deserialize_function,
 )
+
+from quantify.structure.types import NDArray, Graph  # noqa: F401 pydantic needs it
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -642,4 +644,4 @@ class SerialCompilationConfig(CompilationConfig):
 
 
 # See <https://docs.pydantic.dev/2.10/errors/usage_errors/#class-not-fully-defined>.
-# SerialCompilationConfig.model_rebuild()
+SerialCompilationConfig.model_rebuild()
