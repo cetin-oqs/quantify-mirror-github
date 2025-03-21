@@ -4,7 +4,6 @@
 
 import inspect
 import sys
-from inspect import _SourceObjectType
 from types import FunctionType, ModuleType
 from typing import Any, Callable, Union
 
@@ -89,7 +88,8 @@ def get_functions(*modules: ModuleType) -> dict[str, Callable]:
 
 
 def display_source_code(
-    obj: _SourceObjectType, exec_display: bool = True
+    obj: Any,  # noqa: ANN401
+    exec_display: bool = True,
 ) -> Code | DisplayHandle | None:
     """Displays the source code of a python object in a IPython kernel.
 
