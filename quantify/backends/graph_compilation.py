@@ -30,8 +30,6 @@ from quantify.structure.model import (
 )
 from quantify.structure.types import Graph, NDArray  # noqa: F401 pydantic needs it
 
-from quantify.structure.types import NDArray, Graph  # noqa: F401 pydantic needs it
-
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
