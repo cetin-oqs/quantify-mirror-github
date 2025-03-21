@@ -6,13 +6,16 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from quantify.enums import BinMode, TimeRef, TimeSource
 from quantify.operations.operation import Operation
 from quantify.resources import DigitalClockResource
+
+if TYPE_CHECKING:
+    from collections.abc import Hashable
 
 
 class Acquisition(Operation):
@@ -82,8 +85,8 @@ class Trace(Acquisition):
         duration: float,
         port: str,
         clock: str,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.AVERAGE,
         t0: float = 0,
     ) -> None:
@@ -174,8 +177,8 @@ class WeightedIntegratedSeparated(Acquisition):
         port: str,
         clock: str,
         duration: float,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         phase: float = 0,
         t0: float = 0,
@@ -254,8 +257,8 @@ class SSBIntegrationComplex(Acquisition):
         port: str,
         clock: str,
         duration: float,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.AVERAGE,
         phase: float = 0,
         t0: float = 0,
@@ -391,8 +394,8 @@ class ThresholdedAcquisition(Acquisition):
         port: str,
         clock: str,
         duration: float,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.AVERAGE,
         feedback_trigger_label: str | None = None,
         phase: float = 0,
@@ -513,8 +516,8 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
         weights_b: list[complex] | np.ndarray,
         weights_sampling_rate: float = 1e9,
         interpolation: str = "linear",
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         phase: float = 0,
         t0: float = 0,
@@ -658,8 +661,8 @@ class NumericalWeightedIntegration(NumericalSeparatedWeightedIntegration):
         weights_b: list[complex] | np.ndarray,
         weights_sampling_rate: float = 1e9,
         interpolation: str = "linear",
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         phase: float = 0,
         t0: float = 0,
@@ -727,8 +730,8 @@ class TriggerCount(Acquisition):
         port: str,
         clock: str,
         duration: float,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         t0: float = 0,
     ) -> None:
@@ -824,8 +827,8 @@ class TimetagTrace(Acquisition):
         duration: float,
         port: str,
         clock: str = DigitalClockResource.IDENTITY,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         time_ref: TimeRef | str = TimeRef.START,
         t0: float = 0,
@@ -923,8 +926,8 @@ class Timetag(Acquisition):
         duration: float,
         port: str,
         clock: str = DigitalClockResource.IDENTITY,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         time_source: TimeSource | str = TimeSource.FIRST,
         time_ref: TimeRef | str = TimeRef.START,

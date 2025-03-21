@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from abc import abstractmethod
 from copy import deepcopy
-from typing import Any, Callable
+from typing import Callable
 
 import xarray as xr
 
@@ -146,7 +146,7 @@ class AdapterH5NetCDF(DatasetAdapterBase):
     def attrs_convert(
         attrs: dict,
         inplace: bool = False,
-        vals_converter: Callable[Any, Any] = json.dumps,  # type: ignore
+        vals_converter: Callable = json.dumps,  # type: ignore
     ) -> dict:
         """
         Converts to/from JSON string the values of the keys which are not listed in the
@@ -175,7 +175,7 @@ class AdapterH5NetCDF(DatasetAdapterBase):
     def _transform(
         cls,
         dataset: xr.Dataset,
-        vals_converter: Callable[Any, Any] = json.dumps,  # type: ignore
+        vals_converter: Callable = json.dumps,  # type: ignore
     ) -> xr.Dataset:
         dataset = xr.Dataset(
             dataset,

@@ -5,9 +5,9 @@
 import inspect
 import sys
 from types import FunctionType, ModuleType
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Union
 
-from IPython.display import Code, display
+from IPython.display import Code, DisplayHandle, display
 
 
 def get_members_of_module(
@@ -87,7 +87,10 @@ def get_functions(*modules: ModuleType) -> dict[str, Callable]:
     return dict(function_list)
 
 
-def display_source_code(obj: object, exec_display: bool = True) -> Optional[Code]:
+def display_source_code(
+    obj: Any,  # noqa: ANN401
+    exec_display: bool = True,
+) -> Code | DisplayHandle | None:
     """Displays the source code of a python object in a IPython kernel.
 
     Parameters

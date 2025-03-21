@@ -9,9 +9,9 @@ from threading import Event, Lock, Thread
 import pyqtgraph as pg
 import pyqtgraph.multiprocess as pgmp
 from pyqtgraph.multiprocess.remoteproxy import ClosedError
-from qcodes import Instrument, ManualParameter, Parameter
+from qcodes import Instrument, ManualParameter, Parameter  # type: ignore
 from qcodes.utils import validators as vals
-from qcodes.utils.helpers import strip_attrs
+from qcodes.utils.helpers import strip_attrs  # type: ignore
 
 from quantify.data.handling import snapshot
 from quantify.utilities.general import traverse_dict
@@ -128,9 +128,13 @@ class InstrumentMonitor(Instrument):
         self.__class__.proc = pgmp.QtProcess(
             processRequests=False
         )  # pyqtgraph multiprocessing
+        if not isinstance(self.proc, pgmp.QtProcess):
+            raise TypeError(
+                f"self.proc must be of type pgmp.QtProcess but is {type(self.proc)}"
+            )
         self.__class__.rpg = self.proc._import("pyqtgraph", timeout=timeout)
         qc_widget = "quantify.visualization.ins_mon_widget.qc_snapshot_widget"
-        self.__class__.rwidget = self.proc._import(qc_widget, timeout=timeout)
+        self.__class__.rwidget = self.proc._import(qc_widget, timeout=timeout)  # type: ignore
 
     def create_widget(self, window_size: tuple = (1000, 600)) -> None:
         """
@@ -190,7 +194,9 @@ class InstrumentMonitor(Instrument):
         # Although _update_thread is cancelled, _update may still be running; wait
         # for it to finish
         with self._update_lock:
-            self.proc.join()
+            if not hasattr(self.proc, "join"):
+                raise AttributeError("self.proc doesn't have the method 'join'")
+            self.proc.join()  # type: ignore
 
             strip_attrs(self, whitelist=["_name"])
             self.remove_instance(self)

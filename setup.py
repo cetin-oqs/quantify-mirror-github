@@ -1,8 +1,4 @@
 #!/usr/bin/env python
-import os
-import sys
-from distutils.util import strtobool
-
 from setuptools import setup
 
 

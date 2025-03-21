@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 from deepdiff import DeepDiff  # type: ignore
-from qcodes.instrument import Instrument, InstrumentChannel
+from qcodes.instrument import Instrument, InstrumentBase, InstrumentChannel
 from qcodes.parameters import Parameter
 
 from quantify.data.handling import get_latest_tuid, load_snapshot
@@ -21,9 +21,9 @@ if TYPE_CHECKING:
 
 # pylint: disable=broad-except
 def load_settings_onto_instrument(  # noqa PLR0915
-    instrument: Instrument | InstrumentChannel | Parameter,
+    instrument: Instrument | InstrumentChannel,
     tuid: TUID | None = None,
-    datadir: str = None,
+    datadir: str | None = None,
     exception_handling: Literal["raise", "warn"] = "raise",
 ) -> None:
     """
@@ -99,6 +99,11 @@ def load_settings_onto_instrument(  # noqa PLR0915
             )
 
     parents = get_all_parents(instrument)
+    # declare variable here otherwise
+    # error: "instr_mod_snap" is possibly unbound
+    # error: "instr_mod_snap_numpy_array" is possibly unbound
+    instr_mod_snap = instruments[parents[0].name]
+    instr_mod_snap_numpy_array = instruments_numpy_array[parents[0].name]
 
     # Find the snapshot for this instrument, submodule or parameter
     for parent in parents:
@@ -161,7 +166,7 @@ def load_settings_onto_instrument(  # noqa PLR0915
                 _set_params_instr_mod(
                     instr_mod_snap=module_snap,
                     instr_mod_snap_np=module_snap_np,
-                    instr_mod=submodule,
+                    instr_mod=submodule,  # type: ignore
                 )
 
     # set the top-level parameters and then recursively set parameters of submodules
@@ -205,7 +210,9 @@ def compare_snapshots(old_snapshot: dict, new_snapshot: dict) -> dict:
     )
 
 
-def get_all_parents(instr_mod: Instrument | InstrumentChannel | Parameter) -> list:
+def get_all_parents(
+    instr_mod: Instrument | InstrumentChannel | InstrumentBase,
+) -> list:
     """
     Get a list of all the parent submodules and instruments of a given QCodes
     instrument, submodule or parameter.

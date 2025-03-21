@@ -9,7 +9,7 @@ from enum import Enum
 from typing import Any, Optional
 
 from pyqtgraph.Qt import QtCore, QtWidgets
-from qcodes.utils.helpers import NumpyJSONEncoder
+from qcodes.utils.helpers import NumpyJSONEncoder  # type: ignore
 
 from quantify.visualization import _appnope
 from quantify.visualization.SI_utilities import SI_val_to_msg_str
@@ -145,7 +145,10 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
                 self._add_single_parameter(param_snap, param_name, node, node_key)
 
     @staticmethod
-    def _convert_to_str(value: Any, unit: Optional[str]) -> tuple[str, str]:  # noqa: ANN401
+    def _convert_to_str(
+        value: Any,  # noqa: ANN401
+        unit: Optional[str],
+    ) -> tuple[str, str] | tuple[type, str | None]:
         """If no unit is given, convert to string and apply nice formatting.
         Otherwise make sure to interpret SI unit appropriately.
 
@@ -177,7 +180,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
         # If node does not yet exist, create a node
         if param_node_key not in self.nodes:
             param_node = QtWidgets.QTreeWidgetItem(
-                [param_name, value_str, unit, latest_str]
+                [param_name, value_str, unit, latest_str]  # type: ignore
             )
             node.addChild(param_node)
             self.nodes[param_node_key] = param_node
@@ -220,15 +223,15 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
         # pylint: disable-next=too-few-public-methods
         class _QTreeWidgetEncoder(NumpyJSONEncoder):
-            def default(self, obj: Any) -> Any:  # noqa: ANN401
+            def default(self, o: Any) -> Any:  # noqa: ANN401
                 """Dedicated encoding method for QTreeWidgetItem."""
-                if isinstance(obj, QtWidgets.QTreeWidgetItem):
+                if isinstance(o, QtWidgets.QTreeWidgetItem):
                     return {
-                        f"{key}{col}": getattr(obj, key)(col)
+                        f"{key}{col}": getattr(o, key)(col)
                         for key in ["text"]
-                        for col in range(obj.columnCount())
+                        for col in range(o.columnCount())
                     }
 
-                return super().default(obj)
+                return super().default(o)
 
         return json.dumps(self.nodes, cls=_QTreeWidgetEncoder)
