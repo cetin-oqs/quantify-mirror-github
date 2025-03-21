@@ -74,9 +74,10 @@ class Trace(Acquisition):
         modules.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         duration: float,
         port: str,
@@ -108,7 +109,7 @@ class Trace(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -163,9 +164,10 @@ class WeightedIntegratedSeparated(Acquisition):
     Raises
     ------
     NotImplementedError
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         waveform_a: dict[str, Any],
         waveform_b: dict[str, Any],
@@ -203,7 +205,7 @@ class WeightedIntegratedSeparated(Acquisition):
             self.data["acquisition_info"][0]["acq_return_type"] = complex
             self.data["acquisition_info"][0]["protocol"] = "WeightedIntegratedSeparated"
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -244,9 +246,10 @@ class SSBIntegrationComplex(Acquisition):
         The phase of the pulse and acquisition in degrees, by default 0.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
@@ -300,7 +303,7 @@ class SSBIntegrationComplex(Acquisition):
             self.data["acquisition_info"][0]["acq_return_type"] = complex
             self.data["acquisition_info"][0]["protocol"] = "SSBIntegrationComplex"
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -343,7 +346,9 @@ class ThresholdedAcquisition(Acquisition):
 
             # basic schedule
             schedule = Schedule("thresholded acquisition")
-            schedule.add(ThresholdedAcquisition(port="q0:res", clock="q0.ro", duration=1e-6))
+            schedule.add(ThresholdedAcquisition(
+                port="q0:res", clock="q0.ro", duration=1e-6)
+            )
 
 
     Parameters
@@ -378,9 +383,10 @@ class ThresholdedAcquisition(Acquisition):
         The phase of the pulse and acquisition in degrees, by default 0.
     t0 : float
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
@@ -436,14 +442,15 @@ class ThresholdedAcquisition(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
 
 class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
     r"""
-    Subclass of :class:`~WeightedIntegratedSeparated` with parameterized waveforms as weights.
+    Subclass of :class:`~WeightedIntegratedSeparated` with parameterized waveforms as
+    weights.
 
     A WeightedIntegratedSeparated class using parameterized waveforms and
     interpolation as the integration weights.
@@ -495,9 +502,10 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
         The phase of the pulse and acquisition in degrees, by default 0.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
@@ -548,7 +556,7 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
         )
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         weights_a = np.array2string(
             acq_info["waveforms"][0]["samples"], separator=", ", precision=9
@@ -573,7 +581,7 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
             f"{acq_channel=}, {acq_index=}, {bin_mode=}, {phase=}, {t0=})"
         )
 
-    def __repr__(self) -> str:
+    def __repr__(self) -> str:  # noqa: D105
         return str(self)
 
 
@@ -595,7 +603,8 @@ class NumericalWeightedIntegrationComplex(WeightedIntegratedSeparated):
 
 class NumericalWeightedIntegration(NumericalSeparatedWeightedIntegration):
     """
-    Subclass of :class:`~NumericalSeparatedWeightedIntegration` returning a complex number.
+    Subclass of :class:`~NumericalSeparatedWeightedIntegration` returning a complex
+    number.
 
     Parameters
     ----------
@@ -638,9 +647,10 @@ class NumericalWeightedIntegration(NumericalSeparatedWeightedIntegration):
         The phase of the pulse and acquisition in degrees, by default 0.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
@@ -709,9 +719,10 @@ class TriggerCount(Acquisition):
         new result and the old register value, by default BinMode.APPEND.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
@@ -724,7 +735,7 @@ class TriggerCount(Acquisition):
         if bin_mode == BinMode.AVERAGE:
             warnings.warn(
                 (
-                    f"{bin_mode} is deprecated for the TriggerCount acquisition protocol, "
+                    f"{bin_mode} is deprecated for the TriggerCount acquisition protocol, "  # noqa: E501
                     f"and will be removed in quantify-scheduler>=0.24.0. "
                     f"Use {BinMode.DISTRIBUTION} instead, which has the same effect."
                 ),
@@ -736,7 +747,7 @@ class TriggerCount(Acquisition):
             # and currently we do not support multiple indices for this,
             # or starting the counting from a predefined count number.
             raise NotImplementedError(
-                "Using nonzero acq_index is not yet implemented for AVERAGE bin mode for "
+                "Using nonzero acq_index is not yet implemented for AVERAGE bin mode for "  # noqa: E501
                 "the trigger count protocol"
             )
 
@@ -757,7 +768,7 @@ class TriggerCount(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -801,12 +812,14 @@ class TimetagTrace(Acquisition):
         * end: record relative to the end of the window. Note that this always yields a
           negative timetag.
         * first: syntactic sugar for first#, where # is the current channel.
-        * timestamp: record relative to the timestamp marked using the ``Timestamp`` operation.
+        * timestamp: record relative to the timestamp marked using the ``Timestamp``
+          operation.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         duration: float,
         port: str,
@@ -845,7 +858,7 @@ class TimetagTrace(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -902,9 +915,10 @@ class Timetag(Acquisition):
           :class:`~quantify.operations.pulse_library.Timestamp` operation.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         duration: float,
         port: str,
@@ -941,6 +955,6 @@ class Timetag(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)

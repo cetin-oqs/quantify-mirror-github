@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Utilities for dataset (python object) handling."""
+
 # pylint: disable=too-many-instance-attributes
 from __future__ import annotations
 
@@ -64,6 +65,7 @@ class DatasetAdapterIdentity:
         -------
         :
             Same dataset with no modifications.
+
         """
         return dataset
 
@@ -74,6 +76,7 @@ class DatasetAdapterIdentity:
         -------
         :
             Same dataset with no modifications.
+
         """
         return dataset
 
@@ -112,8 +115,8 @@ class AdapterH5NetCDF(DatasetAdapterBase):
         :
             Dataset in which the attributes have been replaced with their JSON strings
             version.
-        """
 
+        """
         return cls._transform(dataset, vals_converter=json.dumps)
 
     @classmethod
@@ -135,15 +138,15 @@ class AdapterH5NetCDF(DatasetAdapterBase):
         :
             Dataset in which the attributes have been replaced with their python objects
             version.
-        """
 
+        """
         return cls._transform(dataset, vals_converter=json.loads)
 
     @staticmethod
     def attrs_convert(
         attrs: dict,
         inplace: bool = False,
-        vals_converter: Callable[Any, Any] = json.dumps,
+        vals_converter: Callable[Any, Any] = json.dumps,  # type: ignore
     ) -> dict:
         """
         Converts to/from JSON string the values of the keys which are not listed in the
@@ -156,6 +159,9 @@ class AdapterH5NetCDF(DatasetAdapterBase):
         inplace
             If ``True`` the values are replaced in place, otherwise a deepcopy of
             ``attrs`` is performed first.
+        vals_converter
+            Callable function to convertert a value.
+
         """
         json_serialize_exclude = attrs.get("json_serialize_exclude", [])
 
@@ -167,7 +173,9 @@ class AdapterH5NetCDF(DatasetAdapterBase):
 
     @classmethod
     def _transform(
-        cls, dataset: xr.Dataset, vals_converter: Callable[Any, Any] = json.dumps
+        cls,
+        dataset: xr.Dataset,
+        vals_converter: Callable[Any, Any] = json.dumps,  # type: ignore
     ) -> xr.Dataset:
         dataset = xr.Dataset(
             dataset,
@@ -176,7 +184,7 @@ class AdapterH5NetCDF(DatasetAdapterBase):
             ),
         )
 
-        for var_name in dataset.variables.keys():
+        for var_name in dataset.variables:
             # The new dataset generated above has already a deepcopy of the attributes.
             _ = cls.attrs_convert(
                 dataset[var_name].attrs, inplace=True, vals_converter=vals_converter

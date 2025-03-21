@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Functions for drawing pulse diagrams."""
+
 from __future__ import annotations
 
 import logging
@@ -17,7 +18,6 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 import quantify.operations.pulse_library as pl
-from quantify.visualization.SI_utilities import set_xlabel, set_ylabel
 from quantify.helpers.waveforms import (
     exec_waveform_function,
     modulate_waveform,
@@ -28,6 +28,7 @@ from quantify.operations.control_flow_library import (
     LoopOperation,
 )
 from quantify.schedules.schedule import ScheduleBase
+from quantify.visualization.SI_utilities import set_xlabel, set_ylabel
 from quantify.waveforms import interpolated_complex_waveform
 
 if TYPE_CHECKING:
@@ -83,7 +84,8 @@ def get_sampled_pulses_from_voltage_offsets(
     sampled_pulses: dict[str, list[SampledPulse]] | None = None,
 ) -> dict[str, list[SampledPulse]]:
     """
-    Generate :class:`.SampledPulse` objects from :class:`.VoltageOffset` pulse_info dicts.
+    Generate :class:`.SampledPulse` objects from :class:`.VoltageOffset` pulse_info
+    dicts.
 
     This function groups all VoltageOffset operations by port-clock combination and
     turns each of those groups of operations into a single SampledPulse. The returned
@@ -115,10 +117,11 @@ def get_sampled_pulses_from_voltage_offsets(
     -------
     dict[str, list[SampledPulse]] :
         SampledPulse objects grouped by port.
+
     """
     if sampled_pulses is None:
         sampled_pulses = defaultdict(list)
-    for port in offset_infos:
+    for port in offset_infos:  # noqa: PLC0206
         for clock, info_list in offset_infos[port].items():
             time: list[float] = []
             signal: list[float] = []
@@ -219,6 +222,7 @@ def get_sampled_pulses(
     -------
     dict[str, list[SampledPulse]] :
         SampledPulse objects grouped by port.
+
     """
     if sampled_pulses is None:
         sampled_pulses = defaultdict(list)
@@ -279,7 +283,7 @@ def get_sampled_pulses(
 
 
 def get_sampled_acquisitions(
-    acq_infos: dict[str, list[ScheduledInfo]]
+    acq_infos: dict[str, list[ScheduledInfo]],
 ) -> dict[str, list[SampledAcquisition]]:
     """
     Generate :class:`.SampledAcquisition` objects from acquisition_info dicts.
@@ -293,6 +297,7 @@ def get_sampled_acquisitions(
     -------
     dict[str, list[SampledAcquisition]] :
         SampledAcquisition objects grouped by port.
+
     """
     sampled_acqs: dict[str, list[SampledAcquisition]] = defaultdict(list)
     for port, info_list in acq_infos.items():
@@ -438,6 +443,7 @@ def sample_schedule(
     -------
     dict[str, tuple[list[SampledPulse], list[SampledAcquisition]]] :
         SampledPulse and SampledAcquisition objects grouped by port.
+
     """
     offset_infos: dict[str, dict[str, list[ScheduledInfo]]] = defaultdict(
         lambda: defaultdict(list)
@@ -514,6 +520,7 @@ def pulse_diagram_plotly(
     -------
     :class:`plotly.graph_objects.Figure` :
         the plot
+
     """
     n_rows = len(sampled_pulses_and_acqs)
     fig = make_subplots(rows=n_rows, cols=1, shared_xaxes=True, vertical_spacing=0.02)
@@ -691,6 +698,7 @@ def plot_single_subplot_mpl(
 
     ax :
         The Axes of the subplot belonging to the Figure.
+
     """
     if ax is None:
         fig, ax = plt.subplots()
@@ -744,6 +752,7 @@ def plot_multiple_subplots_mpl(
 
     axs :
         An array of Axes objects belonging to the Figure.
+
     """
     fig, axs = plt.subplots(len(sampled_schedule), 1, sharex=True)
 
@@ -821,6 +830,7 @@ def pulse_diagram_matplotlib(
     ax :
         The Axes object belonging to the Figure, or an array of Axes if
         ``multiple_subplots=True``.
+
     """
     pulses = {port: pulses for port, (pulses, _) in sampled_pulses_and_acqs.items()}
 
@@ -852,6 +862,7 @@ def get_window_operations(
     -------
     :
         List of all window operations in the schedule.
+
     """
     window_operations = []
     for _, schedulable in enumerate(schedule.schedulables.values()):
@@ -889,6 +900,7 @@ def plot_window_operations(
         The matplotlib figure.
     ax
         The matplotlib ax.
+
     """
     if ax is None:
         ax = plt.gca()
@@ -932,6 +944,7 @@ def plot_acquisition_operations(
     -------
     :
         List of handles
+
     """
     if ax is None:
         ax = plt.gca()

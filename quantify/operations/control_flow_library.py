@@ -78,7 +78,9 @@ class LoopOperation(ControlFlowOperation):
 
     """
 
-    def __init__(self, body: Operation | Schedule, repetitions: int, t0: float = 0.0) -> None:
+    def __init__(  # noqa: D107
+        self, body: Operation | Schedule, repetitions: int, t0: float = 0.0
+    ) -> None:
         super().__init__(name="LoopOperation")
         self.data.update(
             {
@@ -159,7 +161,7 @@ class ConditionalOperation(ControlFlowOperation):
 
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         body: Operation | Schedule,
         qubit_name: str,
@@ -233,7 +235,7 @@ class Loop(ControlFlowSpec):
 
     """
 
-    def __init__(self, repetitions: int, t0: float = 0.0) -> None:
+    def __init__(self, repetitions: int, t0: float = 0.0) -> None:  # noqa: D107
         self.repetitions = repetitions
         self.t0 = t0
 
@@ -257,7 +259,7 @@ class Conditional(ControlFlowSpec):
 
     """
 
-    def __init__(self, qubit_name: str, t0: float = 0.0) -> None:
+    def __init__(self, qubit_name: str, t0: float = 0.0) -> None:  # noqa: D107
         self.device_element_name = qubit_name
         self.t0 = t0
 

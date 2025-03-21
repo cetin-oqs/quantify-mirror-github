@@ -35,22 +35,25 @@ class InstrumentMonitor(Instrument):
         Switch to use a remote instance of the pyqtgraph class.
     update_interval
         Interval in seconds between two updates
+
     """
 
     proc = None
     rpg = None
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
-        name,
+        name: str,
         window_size: tuple = (600, 600),
         remote: bool = True,
         update_interval: int = 5,
-    ):
+    ) -> None:
         super().__init__(name=name)
 
         self._update_lock = Lock()
-        self._update_thread = RepeatTimer(interval=update_interval, function=self._update)
+        self._update_thread = RepeatTimer(
+            interval=update_interval, function=self._update
+        )
 
         self.update_interval = Parameter(
             get_cmd=self._get_update_interval,
@@ -94,16 +97,14 @@ class InstrumentMonitor(Instrument):
 
         self._update_thread.start()  # Only start updating after widget is created
 
-    def _get_update_interval(self):
+    def _get_update_interval(self):  # noqa: ANN202
         return self._update_thread.interval
 
-    def _set_update_interval(self, value):
+    def _set_update_interval(self, value) -> None:  # noqa: ANN001
         self._update_thread.interval = value
 
     def _update(self) -> None:
-        """
-        Updates the Qc widget with the current snapshot of the instruments.
-        """
+        """Updates the Qc widget with the current snapshot of the instruments."""
         if (
             not self._update_lock.locked()
         ):  # skip if already updating instead of waiting for lock to be released
@@ -113,13 +114,14 @@ class InstrumentMonitor(Instrument):
                 try:
                     self.widget.setData(snap["instruments"])
                 except AttributeError as e:
-                    # This is to catch any potential pickling problems with the snapshot.
-                    # We do so by converting all lowest elements of the snapshot to string.
+                    # This is to catch any potential pickling problems with the
+                    # snapshot. We do so by converting all lowest elements of
+                    # the napshot to string.
                     snap_collated = traverse_dict(snap["instruments"])
                     self.widget.setData(snap_collated)
                     warnings.warn(f"Encountered: {e}", Warning)
 
-    def _init_qt(self, timeout=60):
+    def _init_qt(self, timeout: int = 60) -> None:
         # starting the process for the pyqtgraph plotting
         # You do not want a new process to be created every time you start a
         # run, so this only starts once and stores the process in the class
@@ -130,7 +132,7 @@ class InstrumentMonitor(Instrument):
         qc_widget = "quantify.visualization.ins_mon_widget.qc_snapshot_widget"
         self.__class__.rwidget = self.proc._import(qc_widget, timeout=timeout)
 
-    def create_widget(self, window_size: tuple = (1000, 600)):
+    def create_widget(self, window_size: tuple = (1000, 600)) -> None:
         """
         Saves an instance of the
         :class:`!quantify.visualization.ins_mon_widget.qc_snapshot_widget.QcSnapshotWidget`
@@ -143,6 +145,7 @@ class InstrumentMonitor(Instrument):
         window_size
             The size of the :class:`.InstrumentMonitor`
             window in px.
+
         """  # pylint: disable=line-too-long
         self.widget = self.rwidget.QcSnapshotWidget()
         self._update()
@@ -150,8 +153,8 @@ class InstrumentMonitor(Instrument):
         self.widget.setWindowTitle(self.name)
         self.widget.resize(*window_size)
 
-    def setGeometry(self, x: int, y: int, w: int, h: int):
-        """Set the geometry of the main widget window
+    def setGeometry(self, x: int, y: int, w: int, h: int) -> None:  # noqa N802
+        """Set the geometry of the main widget window.
 
         Parameters
         ----------
@@ -163,17 +166,18 @@ class InstrumentMonitor(Instrument):
             Width of the window.
         h
             Height of the window.
+
         """
         self.widget.setGeometry(x, y, w, h)
 
     def close(self) -> None:
         """
-        (Modified from Instrument class)
-
         Irreversibly stop this instrument and free its resources.
 
         Subclasses should override this if they have other specific
         resources to close.
+
+        (Modified from Instrument class)
         """
         self._update_thread.cancel()
         self._update_thread.join()
@@ -183,7 +187,8 @@ class InstrumentMonitor(Instrument):
 
         # Essential!!!
         # Close the process
-        # Although _update_thread is cancelled, _update may still be running; wait for it to finish
+        # Although _update_thread is cancelled, _update may still be running; wait
+        # for it to finish
         with self._update_lock:
             self.proc.join()
 
@@ -191,8 +196,8 @@ class InstrumentMonitor(Instrument):
             self.remove_instance(self)
 
 
-class RepeatTimer(Thread):
-    def __init__(self, interval, function, args=None, kwargs=None):
+class RepeatTimer(Thread):  # noqa: D101
+    def __init__(self, interval, function, args=None, kwargs=None) -> None:  # noqa: ANN001, D107
         super().__init__()
         self.function = function
         self.args = args if args is not None else []
@@ -202,33 +207,37 @@ class RepeatTimer(Thread):
         self._interval_lock = Lock()
         self.interval = interval
 
-    def run(self):
+    def run(self) -> None:
         """Function called in separate thread after calling .start() on the instance."""
         while not self.finished.wait(self.interval):
             if not self._paused.is_set():
                 self.function(*self.args, **self.kwargs)
 
-    def cancel(self):
+    def cancel(self) -> None:
         """Stop the timer (and exit the loop/thread)."""
         self.finished.set()
 
-    def pause(self):
-        """Pause the timer, i.e. do not execute the function, but stay in the loop/thread."""
+    def pause(self) -> None:
+        """
+        Pause the timer.
+
+        i.e. do not execute the function, but stay in the loop/thread.
+        """
         self._paused.set()
 
-    def unpause(self):
+    def unpause(self) -> None:
         """Unpause the timer, i.e. execute the function in the loop again."""
         self._paused.clear()
 
     @property
-    def interval(self):
+    def interval(self):  # noqa: ANN201, D102
         with (
             self._interval_lock
         ):  # not completely sure if an instance attribute is atomic, so let's be sure
             return self._interval
 
     @interval.setter
-    def interval(self, value):
+    def interval(self, value) -> None:  # noqa: ANN001
         with (
             self._interval_lock
         ):  # not completely sure if an instance attribute is atomic, so let's be sure

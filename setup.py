@@ -20,7 +20,6 @@ def get_version_and_cmdclass(pkg_path):
     return module.__version__, module.get_cmdclass(pkg_path)
 
 
-
 package = "quantify"
 version, cmdclass = get_version_and_cmdclass(package)
 

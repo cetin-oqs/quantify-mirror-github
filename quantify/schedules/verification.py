@@ -4,17 +4,21 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
-from numpy.typing import NDArray
 
 from quantify import Schedule
 from quantify.operations.acquisition_library import SSBIntegrationComplex
 from quantify.operations.pulse_library import IdlePulse, SquarePulse
 from quantify.resources import ClockResource
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
 
 def acquisition_staircase_sched(
-    readout_pulse_amps: NDArray[np.ScalarType],
+    readout_pulse_amps: NDArray[np.ScalarType],  # type: ignore
     readout_pulse_duration: float,
     readout_frequency: float,
     acquisition_delay: float,
@@ -106,7 +110,7 @@ def acquisition_staircase_sched(
 
 
 def awg_staircase_sched(
-    pulse_amps: NDArray[np.ScalarType],
+    pulse_amps: NDArray[np.ScalarType],  # type: ignore
     pulse_duration: float,
     readout_frequency: float,
     acquisition_delay: float,
@@ -166,6 +170,7 @@ def awg_staircase_sched(
     weighted acquisition in combination with the synchronization between the readout
     module (e.g., Qblox QRM or ZI UHFQA) and the pulse generating module
     (e.g., Qblox QCM or ZI HDAWG).
+
     """
     sched = Schedule(name="AWG staircase", repetitions=repetitions)
 
@@ -207,7 +212,7 @@ def awg_staircase_sched(
 
 
 def multiplexing_staircase_sched(
-    pulse_amps: NDArray[np.ScalarType],
+    pulse_amps: NDArray[np.ScalarType],  # type: ignore
     pulse_duration: float,
     acquisition_delay: float,
     integration_time: float,
@@ -257,9 +262,10 @@ def multiplexing_staircase_sched(
     -------
     :
         The generated schedule.
+
     """
 
-    def add_staircase_step(sched, ref_op, amp, clock, acq_channel, acq_index, delay):
+    def add_staircase_step(sched, ref_op, amp, clock, acq_channel, acq_index, delay):  # noqa: ANN001, ANN202
         pulse = sched.add(
             SquarePulse(
                 duration=pulse_duration,

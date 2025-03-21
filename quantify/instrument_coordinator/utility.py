@@ -36,7 +36,7 @@ def search_settable_param(
     root_param = instrument
     split_params = nested_parameter_name.split(".")
 
-    def _search_next_level(child_parameter_name, root_attr_dicts_list):
+    def _search_next_level(child_parameter_name, root_attr_dicts_list) -> None:  # noqa: ANN001
         for root_attr_dict in root_attr_dicts_list:
             if callable(child_parameter_name):
                 return child_parameter_name
@@ -71,7 +71,9 @@ def search_settable_param(
 
 
 def parameter_value_same_as_cache(
-    instrument: InstrumentBase, parameter_name: str, val: Any
+    instrument: InstrumentBase,
+    parameter_name: str,
+    val: Any,  # noqa: ANN401
 ) -> bool:
     """
     Returns whether the value of a QCoDeS parameter is the same as the value in cache.
@@ -93,11 +95,12 @@ def parameter_value_same_as_cache(
     parameter = search_settable_param(
         instrument=instrument, nested_parameter_name=parameter_name
     )
-    # parameter.cache() throws for non-gettable parameters if the cache is invalid. This order prevents the exception.
+    # parameter.cache() throws for non-gettable parameters if the cache is invalid.
+    # This order prevents the exception.
     return parameter.cache.valid and parameter.cache() == val
 
 
-def lazy_set(instrument: InstrumentBase, parameter_name: str, val: Any) -> None:
+def lazy_set(instrument: InstrumentBase, parameter_name: str, val: Any) -> None:  # noqa: ANN401
     """
     Set the value of a QCoDeS parameter only if it is different from the value in cache.
 
@@ -109,11 +112,13 @@ def lazy_set(instrument: InstrumentBase, parameter_name: str, val: Any) -> None:
         Name of the parameter to set.
     val:
         Value to set it to.
+
     """
     parameter = search_settable_param(
         instrument=instrument, nested_parameter_name=parameter_name
     )
-    # parameter.cache() throws for non-gettable parameters if the cache is invalid. This order prevents the exception.
+    # parameter.cache() throws for non-gettable parameters if the cache is invalid.
+    # This order prevents the exception.
     if not parameter_value_same_as_cache(instrument, parameter_name, val):
         parameter.set(val)
     else:
@@ -124,7 +129,7 @@ def lazy_set(instrument: InstrumentBase, parameter_name: str, val: Any) -> None:
 
 def check_already_existing_acquisition(
     new_dataset: xarray.Dataset, current_dataset: xarray.Dataset
-):
+) -> None:
     """
     Verifies non-overlapping data in new_dataset and current_dataset.
 
@@ -136,17 +141,22 @@ def check_already_existing_acquisition(
         New dataset.
     current_dataset
         Current dataset.
+
     """
     conflicting_indices_str = []
     for acq_channel, _data_array in new_dataset.items():
         if acq_channel in current_dataset:
-            # The return values are two `DataArray`s with only coordinates which are common in the inputs.
+            # The return values are two `DataArray`s with only coordinates which are
+            # common in the inputs.
             common_0, common_1 = xarray.align(
                 new_dataset[acq_channel], current_dataset[acq_channel], join="inner"
             )
+
             # We need to check if the values are `math.nan`, because if they are,
             # that means there is no value at that position (xarray standard).
-            mask_func = lambda x, y: 0 if (np.isnan(x) or np.isnan(y)) else 1
+            def mask_func(x, y) -> int:  # noqa: ANN001
+                return 0 if (np.isnan(x) or np.isnan(y)) else 1
+
             conflict_mask = xarray.apply_ufunc(
                 mask_func, common_0, common_1, vectorize=True
             )
@@ -163,7 +173,7 @@ def check_already_existing_acquisition(
         conflicting_indices_str = "\n".join(conflicting_indices_str)
         raise RuntimeError(
             f"Attempting to gather acquisitions. "
-            f"Make sure an acq_channel, acq_index corresponds to not more than one acquisition.\n"
-            f"The following indices are defined multiple times.\n"
+            f"Make sure an acq_channel, acq_index corresponds to not more than one "
+            f"acquisition.\nThe following indices are defined multiple times.\n"
             f"{conflicting_indices_str}"
         )

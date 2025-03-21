@@ -226,7 +226,9 @@ class CompilationConfig(DataStructure):
     name: str
     """The name of the compiler."""
     version: str = "v0.6"
-    """The version of the ``CompilationConfig`` to facilitate backwards compatibility."""
+    """
+    The version of the ``CompilationConfig`` to facilitate backwards compatibility.
+    """
     keep_original_schedule: bool = True
     """
     If ``True``, the compiler will not modify the schedule argument.
@@ -237,11 +239,13 @@ class CompilationConfig(DataStructure):
     the original schedule after compilation in this case!
     """
     backend: type[QuantifyCompiler]
-    """A reference string to the :class:`~QuantifyCompiler` class used in the compilation."""
+    """
+    A reference string to the :class:`~QuantifyCompiler` class used in the compilation.
+    """
     device_compilation_config: DeviceCompilationConfig | None = None
     """
-    The :class:`~DeviceCompilationConfig` used in the compilation from the quantum-circuit
-    layer to the quantum-device layer.
+    The :class:`~DeviceCompilationConfig` used in the compilation from the
+    quantum-circuit layer to the quantum-device layer.
     """
     hardware_compilation_config: HardwareCompilationConfig | None = None
     """
@@ -286,7 +290,7 @@ class CompilationNode:
 
     """
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str) -> None:  # noqa: D107
         self.name = name
 
     # used as the key in a networkx graph so we like this to be a simple string.
@@ -355,10 +359,13 @@ class SimpleNode(CompilationNode):
     """
 
     def __init__(self, name: str, compilation_func: Callable) -> None:
+        """Initialize a CompilationNode."""
         super().__init__(name=name)
         self.compilation_func = compilation_func
 
-    def _compilation_func(self, schedule: Schedule, config: DataStructure | dict) -> Schedule:
+    def _compilation_func(
+        self, schedule: Schedule, config: DataStructure | dict
+    ) -> Schedule:
         # note that in contrast to the CompilationNode parent class, the compilation
         # function has a much stricter type hint as this is for use in a SerialCompiler
         # which constitutes a linear graph.
@@ -387,7 +394,9 @@ class QuantifyCompiler(CompilationNode):
 
     """
 
-    def __init__(self, name: str, quantum_device: QuantumDevice | None = None) -> None:
+    def __init__(  # noqa: D107
+        self, name: str, quantum_device: QuantumDevice | None = None
+    ) -> None:
         super().__init__(name=name)
 
         # current implementations use networkx directed graph to store the task graph
@@ -463,7 +472,9 @@ class QuantifyCompiler(CompilationNode):
         """Construct the compilation graph based on a provided config."""
         raise NotImplementedError
 
-    def draw(self, ax: Axes = None, figsize: tuple[float, float] = (20, 10), **options) -> Axes:
+    def draw(
+        self, ax: Axes = None, figsize: tuple[float, float] = (20, 10), **options
+    ) -> Axes:
         """
         Draws the graph defined by this backend using matplotlib.
 
@@ -536,9 +547,13 @@ class SerialCompiler(QuantifyCompiler):
 
         compilation_passes = []
         if config.device_compilation_config is not None:
-            compilation_passes.extend(config.device_compilation_config.compilation_passes)
+            compilation_passes.extend(
+                config.device_compilation_config.compilation_passes
+            )
         if config.hardware_compilation_config is not None:
-            compilation_passes.extend(config.hardware_compilation_config.compilation_passes)
+            compilation_passes.extend(
+                config.hardware_compilation_config.compilation_passes
+            )
 
         node = None
         last_added_node = None
@@ -578,9 +593,13 @@ class SerialCompiler(QuantifyCompiler):
             path = [self.input_node]
         else:
             try:
-                path = nx.shortest_path(self._task_graph, self.input_node, self.output_node)
+                path = nx.shortest_path(
+                    self._task_graph, self.input_node, self.output_node
+                )
             except nx.exception.NetworkXNoPath as e:
-                raise CompilationError("No path between the input and output nodes") from e
+                raise CompilationError(
+                    "No path between the input and output nodes"
+                ) from e
 
         # exclude the input and output from the path to use to compile
         for node in path:
@@ -623,4 +642,4 @@ class SerialCompilationConfig(CompilationConfig):
 
 
 # See <https://docs.pydantic.dev/2.10/errors/usage_errors/#class-not-fully-defined>.
-SerialCompilationConfig.model_rebuild()
+# SerialCompilationConfig.model_rebuild()

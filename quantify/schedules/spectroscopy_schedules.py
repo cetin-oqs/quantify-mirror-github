@@ -55,6 +55,7 @@ def heterodyne_spec_sched(
     port_out
         Output port on the device where the pulse should be applied. If `None`, then use
         the same as `port`.
+
     """
     sched = Schedule("Heterodyne spectroscopy", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequency))
@@ -119,7 +120,8 @@ def heterodyne_spec_sched_nco(
             from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import heterodyne_spec_sched_nco
+            from quantify.schedules.spectroscopy_schedules import
+            heterodyne_spec_sched_nco
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -183,6 +185,7 @@ def heterodyne_spec_sched_nco(
     port_out
         Output port on the device where the pulse should be applied. If `None`, then use
         the same as `port`.
+
     """
     sched = Schedule("Fast heterodyne spectroscopy (NCO sweep)", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequencies.flat[0]))
@@ -280,6 +283,7 @@ def two_tone_spec_sched(
         The relaxation time or dead time.
     repetitions
         The amount of times the Schedule will be repeated.
+
     """
     sched = Schedule("Two-tone spectroscopy", repetitions)
     sched.add_resource(ClockResource(name=spec_pulse_clock, freq=spec_pulse_frequency))
@@ -368,7 +372,8 @@ def two_tone_spec_sched_nco(
             from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import two_tone_spec_sched_nco
+            from quantify.schedules.spectroscopy_schedules import
+            two_tone_spec_sched_nco
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -448,6 +453,7 @@ def two_tone_spec_sched_nco(
         The relaxation time or dead time.
     repetitions
         The amount of times the Schedule will be repeated.
+
     """
     sched = Schedule("Fast two-tone spectroscopy (NCO sweep)", repetitions)
     sched.add_resources(

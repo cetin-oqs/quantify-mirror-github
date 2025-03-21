@@ -6,11 +6,12 @@ A module containing factory functions for measurements on the quantum-device lay
 These factories are used to take a parametrized representation of on a operation
 and use that to create an instance of the operation itself.
 """
+
 from __future__ import annotations
 
 import math
 import warnings
-from typing import Hashable, Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
@@ -37,6 +38,9 @@ from quantify.operations.pulse_library import (
     VoltageOffset,
 )
 from quantify.schedules.schedule import Schedule
+
+if TYPE_CHECKING:
+    from collections.abc import Hashable
 
 
 def _dispersive_measurement(  # noqa: PLR0915
@@ -130,6 +134,7 @@ def _dispersive_measurement(  # noqa: PLR0915
     -------
     :
         The resulting schedule for the dispersive measurement.
+
     """
     if bin_mode is None:
         bin_mode = BinMode.AVERAGE
@@ -137,7 +142,6 @@ def _dispersive_measurement(  # noqa: PLR0915
     subschedule = Schedule("dispersive_measurement")
 
     if acq_protocol != "LongTimeTrace":
-
         if reset_clock_phase:
             subschedule.add(ResetClockPhase(clock=clock))
 
@@ -449,6 +453,7 @@ def dispersive_measurement_transmon(
     -------
     :
         The resulting schedule for the dispersive measurement.
+
     """
     return _dispersive_measurement(
         pulse_amp=pulse_amp,
@@ -566,6 +571,7 @@ def dispersive_measurement_spin(
     -------
     :
         The resulting schedule for the dispersive measurement.
+
     """
     return _dispersive_measurement(
         pulse_amp=pulse_amp,
@@ -682,6 +688,7 @@ def optical_measurement(
         If first four function arguments do not have the same length.
     NotImplementedError
         If an unknown ``pulse_type`` or ``acq_protocol`` are used.
+
     """
     # ensures default argument is used if not specified at gate level.
     # ideally, this input would not be accepted, but this is a workaround for #267
@@ -704,7 +711,8 @@ def optical_measurement(
         )
 
     # If acq_delay >= 0, the pulse starts at 0 and the acquisition at acq_delay
-    # If acq_delay < 0, the acquisition starts at 0 and the pulse at -acq_delay (which is positive)
+    # If acq_delay < 0, the acquisition starts at 0 and the pulse at -acq_delay
+    # (which is positive)
     t0_pulse = max(0, -acq_delay)
     t0_acquisition = max(0, acq_delay)
 
