@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 class CZ(InstrumentChannel):
     """Submodule containing parameters for performing a CZ operation."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: float) -> None:
+    def __init__(self, parent: InstrumentBase, name: str, **kwargs: float) -> None:  # noqa: D107
         super().__init__(parent=parent, name=name)
         self.square_amp = ManualParameter(
             "square_amp",
@@ -74,7 +74,7 @@ class CompositeSquareEdge(Edge):
     phase corrections for the CZ operation between the two BasicTransmonElements.
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         parent_element_name: str,
         child_element_name: str,
@@ -96,7 +96,8 @@ class CompositeSquareEdge(Edge):
 
         Fills in the edges information to produce a valid device config for the
         quantify-scheduler making use of the
-        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
+        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
+        function.
         """
         edge_op_config = {
             f"{self.name}": {
@@ -110,11 +111,15 @@ class CompositeSquareEdge(Edge):
                         "virt_z_parent_qubit_phase": self.cz.parameters[
                             f"{self._parent_element_name}_phase_correction"
                         ](),
-                        "virt_z_parent_qubit_clock": f"{self.parent_device_element.name}.01",
+                        "virt_z_parent_qubit_clock": (
+                            f"{self.parent_device_element.name}.01"
+                        ),
                         "virt_z_child_qubit_phase": self.cz.parameters[
                             f"{self._child_element_name}_phase_correction"
                         ](),
-                        "virt_z_child_qubit_clock": f"{self.child_device_element.name}.01",
+                        "virt_z_child_qubit_clock": (
+                            f"{self.child_device_element.name}.01"
+                        ),
                     },
                 ),
             }
