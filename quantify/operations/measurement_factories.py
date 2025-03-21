@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
@@ -39,6 +39,9 @@ from quantify.operations.pulse_library import (
 )
 from quantify.schedules.schedule import Schedule
 
+if TYPE_CHECKING:
+    from collections.abc import Hashable
+
 
 def _dispersive_measurement(  # noqa: PLR0915
     pulse_amp: float,
@@ -49,8 +52,8 @@ def _dispersive_measurement(  # noqa: PLR0915
     clock: str,
     acq_duration: float,
     acq_delay: float,
-    acq_channel: int,
-    acq_channel_override: int | None,
+    acq_channel: Hashable,
+    acq_channel_override: Hashable | None,
     acq_index: int,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"],
@@ -401,8 +404,8 @@ def dispersive_measurement_transmon(
     clock: str,
     acq_duration: float,
     acq_delay: float,
-    acq_channel: int,
-    acq_channel_override: int | None,
+    acq_channel: Hashable,
+    acq_channel_override: Hashable | None,
     acq_index: int,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"] = "SquarePulse",
@@ -515,8 +518,8 @@ def dispersive_measurement_spin(
     clock: str,
     acq_duration: float,
     acq_delay: float,
-    acq_channel: int,
-    acq_channel_override: int | None,
+    acq_channel: Hashable,
+    acq_channel_override: Hashable | None,
     acq_index: int,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"] = "SquarePulse",
@@ -633,8 +636,8 @@ def optical_measurement(
     acq_delay: float,
     acq_port: str,
     acq_clock: str,
-    acq_channel: int,
-    acq_channel_override: int | None,
+    acq_channel: Hashable,
+    acq_channel_override: Hashable | None,
     acq_index: int,
     bin_mode: BinMode | None,
     acq_protocol: Literal["Trace", "TriggerCount", "Timetag", "TimetagTrace"] | None,
