@@ -301,7 +301,7 @@ def interval(  # noqa: D417
     y_offs: float = 0.0,
     height: float = 1.5,
     label: str | None = None,
-    label_height: str | None = None,
+    label_height: float | None = None,
     vlines: bool = True,
     color: str = "k",
     arrowstyle: str = "<|-|>",

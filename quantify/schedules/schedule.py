@@ -221,10 +221,10 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
 
     def plot_circuit_diagram(
         self,
-        figsize: tuple[int, int] = None,
+        figsize: tuple[int, int] | None = None,
         ax: Axes | None = None,
         plot_backend: Literal["mpl"] = "mpl",
-    ) -> tuple[Figure, Axes | list[Axes]]:
+    ) -> tuple[Figure | None, Axes]:
         """
         Create a circuit diagram visualization of the schedule using the specified plotting backend.
 
@@ -321,7 +321,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         x_range: tuple[float, float] = (-np.inf, np.inf),
         combine_waveforms_on_same_port: bool = False,
         **backend_kwargs,
-    ) -> tuple[Figure, Axes] | go.Figure:
+    ) -> tuple[Figure, Axes] | go.Figure | tuple[Any, Any]:
         """
         Create a visualization of all the pulses in a schedule using the specified plotting backend.
 
@@ -502,6 +502,11 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 )
         elif isinstance(operation, LoopOperation):
             for i in range(operation.data["control_flow_info"]["repetitions"]):
+                if not isinstance(operation.body.duration, float):
+                    raise TypeError(
+                        f"operation.body.duration must be of type float but "
+                        f"is {type(operation.body.duration)}"
+                    )
                 cls._generate_timing_table_list(
                     operation.body,
                     time_offset + i * operation.body.duration,
@@ -535,7 +540,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 timing_table_list.append(pd.DataFrame(df_row, index=range(1)))
 
     @property
-    def timing_table(self) -> pd.io.formats.style.Styler:
+    def timing_table(self) -> pd.io.formats.style.StylerRenderer:
         """
         A styled pandas dataframe containing the absolute timing of pulses and acquisitions in a schedule.
 
@@ -732,7 +737,9 @@ class Schedule(ScheduleBase):
 
     schema_filename = "schedule.json"
 
-    def __init__(self, name: str, repetitions: int = 1, data: dict = None) -> None:  # noqa: D107, E501
+    def __init__(  # noqa: D107
+        self, name: str, repetitions: int = 1, data: dict | None = None
+    ) -> None:  # noqa: E501
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
@@ -876,6 +883,8 @@ class Schedule(ScheduleBase):
     ) -> Schedulable:
         operation_id = operation.hash
         self["operation_dict"][operation_id] = operation
+        if not isinstance(label, str):
+            raise TypeError(f"label must be of type str but is {type(label)}")
         element = Schedulable(name=label, operation_id=operation_id)
         element.add_timing_constraint(
             rel_time=rel_time,
@@ -891,7 +900,7 @@ class Schedule(ScheduleBase):
         self,
         operation: Operation | Schedule,
         label: str,
-        control_flow: Operation | None,
+        control_flow: Operation | ControlFlowSpec | None,
     ) -> None:
         if not isinstance(operation, (Operation, Schedule)):
             raise ValueError(
@@ -1048,17 +1057,6 @@ class CompiledSchedule(ScheduleBase):
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
-        self._hardware_timing_table: pd.DataFrame = pd.DataFrame()
-
-        # N.B. this relies on a bit of a dirty monkey patch way of adding these
-        # properties. Not so nice.
-        if hasattr(schedule, "_hardware_timing_table"):
-            self._hardware_timing_table = schedule._hardware_timing_table
-
-        self._hardware_waveform_dict: dict[str, np.ndarray] = {}
-        if hasattr(schedule, "_hardware_waveform_dict"):
-            self._hardware_waveform_dict = schedule._hardware_waveform_dict
-
         # ensure keys exist
         self["compiled_instructions"] = {}
 
@@ -1094,45 +1092,6 @@ class CompiledSchedule(ScheduleBase):
 
         return False
 
-    @property
-    def hardware_timing_table(self) -> pd.io.formats.style.Styler:
-        """
-        Return a timing table representing all operations at the Control-hardware layer.
-
-        Note that this timing table is typically different from the `.timing_table` in
-        that it contains more hardware specific information such as channels, clock
-        cycles and samples and corrections for things such as gain.
-
-        This hardware timing table is intended to provide a more
-
-        This table is constructed based on the timing_table and modified during
-        compilation in one of the hardware back ends and optionally added to the
-        schedule. Not all back ends support this feature.
-        """
-        styled_hardware_timing_table = self._hardware_timing_table.style.format(
-            {
-                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",
-                "duration": lambda val: f"{val * 1e9:,.1f} ns",
-                "clock_cycle_start": lambda val: f"{val:,.1f}",
-                "sample_start": lambda val: f"{val:,.1f}",
-            }
-        )
-
-        return styled_hardware_timing_table
-
-    @property
-    def hardware_waveform_dict(self) -> dict[str, np.ndarray]:
-        """
-        Return a waveform dictionary representing all waveforms at the Control-hardware layer.
-
-        Where the waveforms are represented as abstract waveforms in the Operations,
-        this dictionary contains the numerical arrays that are uploaded to the hardware.
-
-        This dictionary is constructed during compilation in the hardware back ends and
-         optionally added to the schedule. Not all back ends support this feature.
-        """  # noqa: E501
-        return self._hardware_waveform_dict
-
 
 @dataclasses.dataclass
 class AcquisitionChannelMetadata:
@@ -1150,7 +1109,7 @@ class AcquisitionChannelMetadata:
             "data": data,
         }
 
-    def __setstate__(self, state: dict[str, Any]) -> dict[str, Any]:  # noqa: D105
+    def __setstate__(self, state: dict[str, Any]) -> None:  # noqa: D105
         self.__init__(**state["data"])
 
 
@@ -1183,7 +1142,7 @@ class AcquisitionMetadata:
             "data": data,
         }
 
-    def __setstate__(self, state: dict[str, Any]) -> dict[str, Any]:  # noqa: D105
+    def __setstate__(self, state: dict[str, Any]) -> None:  # noqa: D105
         self.__init__(**state["data"])
         self.acq_channels_metadata = {}
         for numeric_key, acq_channel_metadata in state["data"][

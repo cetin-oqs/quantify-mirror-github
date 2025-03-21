@@ -4,7 +4,7 @@
 
 import os
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import xarray as xr
 
@@ -31,7 +31,7 @@ class QuantifyExperiment:
     initial interface for other data storage backends.
     """
 
-    def __init__(self, tuid: Optional[str], dataset=None) -> None:  # noqa: ANN001
+    def __init__(self, tuid: str | None, dataset: xr.Dataset | None = None) -> None:
         """
         Creates an instance of the QuantifyExperiment.
 
@@ -44,12 +44,11 @@ class QuantifyExperiment:
 
         """
         if tuid is None:
-            self.tuid = dataset.tuid
+            self.tuid = TUID(dataset.tuid)  # type: ignore
             self.dataset = dataset
         else:
-            self.tuid = tuid
+            self.tuid = TUID(tuid)
             self.dataset = None
-        self.tuid = TUID(self.tuid)
 
     def __repr__(self) -> str:  # noqa: D105
         classname = ".".join([self.__module__, self.__class__.__qualname__])
@@ -153,7 +152,7 @@ class QuantifyExperiment:
         """
         return load_json(full_path=self.experiment_directory / SNAPSHOT_FILENAME)
 
-    def save_snapshot(self, snapshot: Optional[dict[str, Any]] = None) -> None:
+    def save_snapshot(self, snapshot: dict[str, Any] | None = None) -> None:
         """
         Writes the snapshot to disk as specified by
         `~.experiment_directory`.
@@ -190,7 +189,7 @@ class QuantifyExperiment:
         """
         return load_json(full_path=self.experiment_directory / METADATA_FILENAME)
 
-    def save_metadata(self, metadata: dict[str, Any] = None) -> None:
+    def save_metadata(self, metadata: dict[str, Any] | None = None) -> None:
         """
         Writes the metadata to disk as specified by
         `~.experiment_directory`.

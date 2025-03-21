@@ -5,13 +5,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    Callable,
-    Literal,
-    NoReturn,
-)
+from typing import TYPE_CHECKING, Any, Callable, Literal
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -34,6 +28,7 @@ from quantify.structure.model import (
     deserialize_class,
     deserialize_function,
 )
+from quantify.structure.types import Graph, NDArray  # noqa: F401 pydantic needs it
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -185,7 +180,8 @@ class DeviceCompilationConfig(DataStructure):
     The scheduling strategy used when determining the absolute timing of each
     operation of the schedule.
     """
-    compilation_passes: list[SimpleNodeConfig] = Field(
+    # Do not modify the type! Pydantic needs it!
+    compilation_passes: list[SimpleNodeConfig] = Field(  # type: ignore
         default=[
             {
                 "name": "circuit_to_device",
@@ -210,8 +206,8 @@ class DeviceCompilationConfig(DataStructure):
         validate_default=True,
     )
     """
-    The list of compilation nodes that should be called in succession to compile a
-    schedule to the quantum-device layer.
+    The list of compilation nodes arguments that should be called in succession to
+    compile a schedule to the quantum-device layer.
     """
 
 
@@ -302,8 +298,8 @@ class CompilationNode:
         return self.name
 
     def _compilation_func(
-        self, schedule: Schedule | DataStructure, config: DataStructure
-    ) -> Schedule | DataStructure:
+        self, schedule: Schedule, config: CompilationConfig
+    ) -> CompiledSchedule:
         """
         Private compilation method of this CompilationNode.
 
@@ -320,8 +316,8 @@ class CompilationNode:
         raise NotImplementedError
 
     def compile(
-        self, schedule: Schedule | DataStructure, config: DataStructure
-    ) -> Schedule | DataStructure:
+        self, schedule: Schedule, config: CompilationConfig
+    ) -> CompiledSchedule:
         """
         Execute a compilation pass.
 
@@ -364,8 +360,8 @@ class SimpleNode(CompilationNode):
         self.compilation_func = compilation_func
 
     def _compilation_func(
-        self, schedule: Schedule, config: DataStructure | dict
-    ) -> Schedule:
+        self, schedule: Schedule, config: CompilationConfig
+    ) -> CompiledSchedule:
         # note that in contrast to the CompilationNode parent class, the compilation
         # function has a much stricter type hint as this is for use in a SerialCompiler
         # which constitutes a linear graph.
@@ -403,7 +399,7 @@ class QuantifyCompiler(CompilationNode):
         # that is (typically) determined at compile time. It's fine for subclasses
         # to specify a different type for this datastructure as long as the public
         # interfaces are the same.
-        self._task_graph: nx.DiGraph = None
+        self._task_graph: nx.DiGraph | None = None
 
         self._input_node = None
         self._output_node = None
@@ -451,7 +447,7 @@ class QuantifyCompiler(CompilationNode):
         return self._compilation_func(schedule=schedule, config=config)
 
     @property
-    def input_node(self) -> SimpleNode:
+    def input_node(self) -> SimpleNode | None:
         """
         Node designated as the default input for compilation.
 
@@ -468,12 +464,12 @@ class QuantifyCompiler(CompilationNode):
         """
         return self._output_node
 
-    def construct_graph(self, config: CompilationConfig) -> NoReturn:
+    def construct_graph(self, config: CompilationConfig) -> None:
         """Construct the compilation graph based on a provided config."""
         raise NotImplementedError
 
     def draw(
-        self, ax: Axes = None, figsize: tuple[float, float] = (20, 10), **options
+        self, ax: Axes | None = None, figsize: tuple[float, float] = (20, 10), **options
     ) -> Axes:
         """
         Draws the graph defined by this backend using matplotlib.
@@ -531,7 +527,7 @@ class QuantifyCompiler(CompilationNode):
 class SerialCompiler(QuantifyCompiler):
     """A compiler that executes compilation passes sequentially."""
 
-    def construct_graph(self, config: SerialCompilationConfig) -> None:
+    def construct_graph(self, config: CompilationConfig) -> None:
         """
         Construct the compilation graph based on a provided config.
 
@@ -572,7 +568,7 @@ class SerialCompiler(QuantifyCompiler):
         self._output_node = node
 
     def _compilation_func(
-        self, schedule: Schedule, config: SerialCompilationConfig
+        self, schedule: Schedule, config: CompilationConfig
     ) -> CompiledSchedule:
         """
         Compile a schedule using the backend and the information provided in the config.
@@ -593,17 +589,19 @@ class SerialCompiler(QuantifyCompiler):
             path = [self.input_node]
         else:
             try:
-                path = nx.shortest_path(
-                    self._task_graph, self.input_node, self.output_node
+                path = nx.shortest_path(  # type: ignore
+                    self._task_graph,  # type: ignore
+                    self.input_node,
+                    self.output_node,
                 )
-            except nx.exception.NetworkXNoPath as e:
+            except nx.exception.NetworkXNoPath as e:  # type: ignore
                 raise CompilationError(
                     "No path between the input and output nodes"
                 ) from e
 
         # exclude the input and output from the path to use to compile
         for node in path:
-            schedule = node.compile(
+            schedule = node.compile(  # type: ignore
                 schedule=schedule,
                 config=config,
             )
@@ -624,7 +622,7 @@ class SerialCompilationConfig(CompilationConfig):
     Specifies compilation as a list of compilation passes.
     """
 
-    backend: type[SerialCompiler] = SerialCompiler
+    backend: type[QuantifyCompiler] = SerialCompiler
 
     @field_serializer("backend")
     def _serialize_backend_func(self, v: object) -> str:
@@ -634,12 +632,12 @@ class SerialCompilationConfig(CompilationConfig):
     @classmethod
     def _import_backend_if_str(
         cls,
-        class_: type[SerialCompiler] | str,  # noqa: N805
-    ) -> type[SerialCompiler]:
+        class_: type[QuantifyCompiler] | str,  # noqa: N805
+    ) -> type[QuantifyCompiler]:
         if isinstance(class_, str):
             return deserialize_class(class_)
         return class_  # type: ignore
 
 
 # See <https://docs.pydantic.dev/2.10/errors/usage_errors/#class-not-fully-defined>.
-# SerialCompilationConfig.model_rebuild()
+SerialCompilationConfig.model_rebuild()

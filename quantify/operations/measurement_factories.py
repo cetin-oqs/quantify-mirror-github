@@ -47,7 +47,7 @@ def _dispersive_measurement(  # noqa: PLR0915
     pulse_amp: float,
     pulse_duration: float,
     port: str,
-    gate_pulse_amp: float | None,
+    gate_pulse_amp: complex | None,
     gate_port: str | None,
     clock: str,
     acq_duration: float,
@@ -164,6 +164,15 @@ def _dispersive_measurement(  # noqa: PLR0915
             )
 
         if gate_pulse_amp is not None or gate_port is not None:
+            if not isinstance(gate_pulse_amp, complex):
+                raise TypeError(
+                    f"gate_pulse_amp must of type complex but is {type(gate_pulse_amp)}"
+                )
+
+            if not isinstance(gate_port, str):
+                raise TypeError(
+                    f"gate_port must be of type str but is {type(gate_port)}"
+                )
             subschedule.add(
                 SquarePulse(
                     amp=gate_pulse_amp,
@@ -266,6 +275,14 @@ def _dispersive_measurement(  # noqa: PLR0915
                 ref_pt="start",
             )
     elif acq_protocol == "ThresholdedAcquisition":
+        if not isinstance(acq_rotation, float):
+            raise TypeError(
+                f"acq_rotation must be of type float but is {type(acq_rotation)}"
+            )
+        if not isinstance(acq_threshold, float):
+            raise TypeError(
+                f"acq_threshold must be of type float but is {type(acq_threshold)}"
+            )
         subschedule.add(
             ThresholdedAcquisition(
                 port=port,
@@ -317,6 +334,14 @@ def _dispersive_measurement(  # noqa: PLR0915
         subschedule.add(pulse_op)
 
         if gate_pulse_amp is not None or gate_port is not None:
+            if not isinstance(gate_pulse_amp, complex):
+                raise TypeError(
+                    f"gate_pulse_amp must of type complex but is {type(gate_pulse_amp)}"
+                )
+            if not isinstance(gate_port, str):
+                raise TypeError(
+                    f"gate_port must be of type str but is {type(gate_port)}"
+                )
             gate_pulse_op = SquarePulse(
                 amp=np.real(gate_pulse_amp),
                 duration=num_points * acq_duration,

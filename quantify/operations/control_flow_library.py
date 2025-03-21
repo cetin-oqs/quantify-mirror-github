@@ -57,7 +57,7 @@ class ControlFlowOperation(Operation, metaclass=ABCMeta):
             in the body of this control flow operation uses.
 
         """
-        return self.body.get_used_port_clocks()
+        return self.body.get_used_port_clocks()  # type: ignore
 
 
 class LoopOperation(ControlFlowOperation):
@@ -110,6 +110,11 @@ class LoopOperation(ControlFlowOperation):
             self.data["control_flow_info"]["repetitions"]
             * self.data["control_flow_info"]["body"].duration
         )
+
+    @property
+    def repetitions(self) -> int:
+        """Number of repetitions of a control flow."""
+        return self.data["control_flow_info"]["repetitions"]
 
 
 class ConditionalOperation(ControlFlowOperation):

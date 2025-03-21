@@ -9,9 +9,10 @@ import os
 import warnings
 from collections import deque
 from multiprocessing import Event, Queue
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import xarray as xr
 from filelock import FileLock
 from pyqtgraph.Qt import QtCore
 from qcodes_loop.plots.colors import color_cycle
@@ -34,7 +35,6 @@ from quantify.visualization.plot_interpolation import interpolate_heatmap
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    import xarray as xr
 
 # warning that is send out when a dataset is empty.
 warnings.filterwarnings(
@@ -172,6 +172,11 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         if self.to_be_stopped.is_set():
             self.is_stopped.set()
         else:  # Reload timer
+            if not isinstance(self.timer_queue, QtCore.QTimer):
+                raise TypeError(
+                    f"self.timer_queue must be of type QtCore.QTimer but is "
+                    f"{type(self.timer_queue)}"
+                )
             self.timer_queue.start(self._update_interval_ms)
 
     def stop(self) -> None:
@@ -319,7 +324,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         _ = [self._dsets.pop(t, None) for t in self._tuids_extra if t not in tuids]
 
         self._dsets.update(extra_dsets)
-        self._tuids_extra = tuids
+        self._tuids_extra: Iterable = tuids
 
         self._initialize_plot_monitor()
         return True
@@ -382,7 +387,8 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             num=len(self._tuids), color=color_cycle[0], to_hex=True
         )
         extra_colors = tuple(
-            self.colors[i % len(self.colors)] for i in range(len(self._tuids_extra))
+            self.colors[i % len(self.colors)]
+            for i in range(len(self._tuids_extra))  # type: ignore
         )
         all_colors = fadded_colors + extra_colors
         all_colors = tuple(reversed(all_colors))
@@ -393,14 +399,14 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         )
         # In case only extra datasets are present
         symbols = (symbols + ("o",)) if fadded_colors else symbols
-        symbols_brush = fadded_colors + ((0, 0, 0, 0),) * len(self._tuids_extra)
+        symbols_brush = fadded_colors + ((0, 0, 0, 0),) * len(self._tuids_extra)  # type: ignore
         symbols_brush = tuple(reversed(symbols_brush))
 
         plot_idx = 1
         for yi in get_parnames:
             for xi in set_parnames:
                 for tuid, symb, symb_brush, color in zip(
-                    itertools.chain(reversed(self._tuids_extra), reversed(self._tuids)),
+                    itertools.chain(reversed(self._tuids_extra), reversed(self._tuids)),  # type: ignore
                     symbols,
                     symbols_brush,
                     all_colors,
@@ -442,7 +448,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self._tuids_2d = tuple(
             tuid
             for tuid in all_tuids_it
-            if (len(_get_parnames(self._dsets[tuid], "x")) == 2)
+            if (len(_get_parnames(self._dsets[tuid], "x")) == 2)  # type: ignore
         )
         self._tuid_2d = self._tuids_2d[0] if self._tuids_2d else None
 
@@ -465,6 +471,8 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             "grid_2d_uniformly_spaced", dset.attrs.get("2D-grid", False)
         )  # "2D-grid" is for legacy datasets support
         if is_uniformly_spaced:
+            if not isinstance(dset, xr.Dataset):
+                raise TypeError(f"dset must be of type xr.Dataset but is {type(dset)}")
             plot_idx = 1
             for yi in get_parnames:
                 x = dset["x0"].values[: dset.attrs["xlen"]]
@@ -474,7 +482,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
                     "x": x,
                     "y": y,
                     "z": z,
-                    **plot_info_xy,
+                    **plot_info_xy,  # type: ignore
                     "zlabel": dset[yi].attrs["long_name"],
                     "zunit": dset[yi].attrs["units"],
                     "subplot": plot_idx,
@@ -486,9 +494,10 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         #############################################################
         # if data has two uniformly spaced settables in 1D, do not interpolate
         # (because it fails) and just put the values on the diagonal
+
         elif (
             dset
-            and len(set_parnames) == 2
+            and len(set_parnames) == 2  # type: ignore
             and dset.attrs["1d_2_settables_uniformly_spaced"]
         ):
             plot_idx = 1
@@ -507,7 +516,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
                     "x": x,
                     "y": y,
                     "z": z,
-                    **plot_info_xy,
+                    **plot_info_xy,  # type: ignore
                     "zlabel": dset[yi].attrs["long_name"],
                     "zunit": dset[yi].attrs["units"],
                     "subplot": plot_idx,
@@ -519,14 +528,14 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         #############################################################
         # if data is not on a uniformly spaced grid but is 2D then interpolate
-        elif dset and len(set_parnames) == 2:
+        elif dset and len(set_parnames) == 2:  # type: ignore
             plot_idx = 1
             for yi in get_parnames:
                 config_dict = {
                     "x": [0, 1],
                     "y": [0, 1],
                     "z": np.zeros([2, 2]),
-                    **plot_info_xy,
+                    **plot_info_xy,  # type: ignore
                     "zlabel": dset[yi].attrs["long_name"],
                     "zunit": dset[yi].attrs["units"],
                     "subplot": plot_idx,
@@ -545,7 +554,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
                     symbol="o",
                     symbolSize=4,
                     subplot=plot_idx,
-                    **plot_info_xy,
+                    **plot_info_xy,  # type: ignore
                 )
                 self._im_scatters.append(self.secondary_QtPlot.traces[-1])
 
@@ -558,7 +567,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
                     symbol="o",
                     symbolSize=7,
                     subplot=plot_idx,
-                    **plot_info_xy,
+                    **plot_info_xy,  # type: ignore
                 )
                 self._im_scatters_last.append(self.secondary_QtPlot.traces[-1])
                 plot_idx += 1
@@ -566,11 +575,13 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self.secondary_QtPlot.update_plot()
 
     # pylint: disable=too-many-locals
-    def update(self, tuid: str = None, datadir: str = None) -> None:  # noqa: PLR0915
+    def update(self, tuid: str | None = None, datadir: str | None = None) -> None:  # noqa: PLR0915
         """Updates the plots to reflect the latest data."""
         if tuid is not None and tuid not in self._dsets:
             # makes it easy to directly add a dataset and monitor it
             # this avoids having to set the tuid before the file was created
+            if not isinstance(datadir, str):
+                raise TypeError(f"datadir must be of type str but is {type(datadir)}")
             success = self.tuids_append(tuid, datadir)
             if not success:
                 # Nothing to update as appending dataset to tuid failed
@@ -604,8 +615,8 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         for yi in get_parnames:
             for xi in set_parnames:
                 key = xi + yi
-                self.curves[tuid][key]["config"]["x"] = dset[xi].values
-                self.curves[tuid][key]["config"]["y"] = dset[yi].values
+                self.curves[tuid][key]["config"]["x"] = dset[xi].values  # type: ignore
+                self.curves[tuid][key]["config"]["y"] = dset[yi].values  # type: ignore
 
         try:
             self.main_QtPlot.update_plot()
@@ -633,7 +644,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         # (because it fails) and just put the values on the diagonal
         elif (
             update_2d
-            and len(set_parnames) == 2
+            and len(set_parnames) == 2  # type: ignore
             and dset.attrs["1d_2_settables_uniformly_spaced"]
         ):
             for yidx, yi in enumerate(get_parnames):
@@ -649,7 +660,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         #############################################################
         # if data is not on a grid but is 2D it makes sense to interpolate
-        elif update_2d and len(set_parnames) == 2:
+        elif update_2d and len(set_parnames) == 2:  # type: ignore
             for yidx, yi in enumerate(get_parnames):
                 # exists to force reset the x- and y-axis scale
                 new_sc = TransformState(0, 1, True)
@@ -691,6 +702,10 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
     def _get_curves_config(self):  # noqa: ANN202
         """For testing purposes only, some objects cannot be pickled to be retrieved."""
         curves_dict = {}
+        if not isinstance(self.curves, dict):
+            raise TypeError(
+                f"self.curves must be of type dict but is {type(self.curves)}"
+            )
         for tuid, xiyi_dict in self.curves.items():
             curves_dict[tuid] = {}
             for xiyi, items in xiyi_dict.items():
@@ -716,14 +731,18 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         """Sets position and size of the window on screen."""
         getattr(self, which).win.setGeometry(x, y, width, height)
 
-    def _get_qt_plot_geometry(self, which: str = "main_QtPlot") -> float:
+    def _get_qt_plot_geometry(
+        self, which: str = "main_QtPlot"
+    ) -> tuple[Any, Any, Any, Any]:
         """Gets position and size of the window on screen."""
         win = getattr(self, which).win
         return win.x(), win.y(), win.width(), win.height()
 
 
 def _last_modified(tuid) -> float:  # noqa: ANN001
-    return last_modified(_locate_experiment_file(tuid))
+    return last_modified(
+        _locate_experiment_file(tuid)  # type: ignore
+    )  # type: igmore
 
 
 def _safe_load_dataset(tuid, dataset_locks_dir) -> xr.Dataset | None:  # noqa: ANN001

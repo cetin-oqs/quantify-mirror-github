@@ -682,7 +682,7 @@ class Measure(Operation):
         self,
         *qubits: str,
         acq_channel: Hashable | None = None,
-        acq_index: tuple[int, ...] | int | None = None,
+        acq_index: list[int] | int | None = None,
         # These are the currently supported acquisition protocols.
         acq_protocol: (
             Literal[

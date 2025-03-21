@@ -25,8 +25,8 @@ def rabi_sched(
     pulse_duration: np.ndarray | float,
     frequency: float,
     qubit: str,
-    port: str = None,
-    clock: str = None,
+    port: str | None = None,
+    clock: str | None = None,
     repetitions: int = 1,
 ) -> Schedule:
     """
@@ -71,6 +71,15 @@ def rabi_sched(
     elif len(durations) == 1:
         durations = np.ones(np.shape(amps)) * durations
     elif len(durations) != len(amps):
+        if not isinstance(pulse_amp, np.ndarray):
+            raise TypeError(
+                f"pulse_amp must be of type np.ndarray here but is {type(pulse_amp)}"
+            )
+        if not isinstance(pulse_duration, np.ndarray):
+            raise TypeError(
+                f"pulse_duration must be of type np.ndarray here but "
+                f"is {type(pulse_duration)}"
+            )
         raise ValueError(
             f"Shapes of pulse_amplitude ({pulse_amp.shape}) and "
             f"pulse_duration ({pulse_duration.shape}) are incompatible."
@@ -198,9 +207,6 @@ def ramsey_sched(
     times = times.reshape(times.shape or (1,))
 
     schedule = Schedule("Ramsey", repetitions)
-
-    if isinstance(times, float):
-        times = [times]
 
     for i, tau in enumerate(times):
         schedule.add(Reset(qubit), label=f"Reset {i}")

@@ -3,7 +3,7 @@
 """Utility functions for the instrument coordinator and components."""
 
 import logging
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 import xarray
@@ -33,10 +33,12 @@ def search_settable_param(
     Parameter:
 
     """
-    root_param = instrument
+    root_param: Any = instrument
     split_params = nested_parameter_name.split(".")
 
-    def _search_next_level(child_parameter_name, root_attr_dicts_list) -> None:  # noqa: ANN001
+    def _search_next_level(
+        child_parameter_name: str, root_attr_dicts_list: list[dict]
+    ) -> Callable | Parameter | None:
         for root_attr_dict in root_attr_dicts_list:
             if callable(child_parameter_name):
                 return child_parameter_name
@@ -50,10 +52,10 @@ def search_settable_param(
     for child_parameter_name in split_params:
         # On the types: _search_next_level returns either None or an object that has the
         # parameters below. Types are omitted because of their complexity.
-        root_attr_dicts_list = [
-            root_param.parameters,  # type: ignore
-            root_param.submodules,  # type: ignore
-            root_param.functions,  # type: ignore
+        root_attr_dicts_list: list[dict] = [
+            root_param.parameters,
+            root_param.submodules,
+            root_param.functions,
         ]
         root_param = _search_next_level(child_parameter_name, root_attr_dicts_list)
         if root_param is None:

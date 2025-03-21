@@ -7,7 +7,7 @@ from __future__ import annotations
 from copy import deepcopy
 from enum import Enum, auto
 from itertools import chain
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import matplotlib
 
@@ -23,7 +23,7 @@ from quantify.schedules._visualization import constants
 from quantify.schedules.schedule import Schedule, ScheduleBase
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Generator, Iterable, Iterator
 
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -347,8 +347,8 @@ class _ControlFlowEnd(Enum):
 
 
 def _walk_schedule(
-    sched_or_op: Schedule | Operation, time_offset: int = 0
-) -> Iterator[tuple[int, Operation | Schedule | _ControlFlowEnd]]:
+    sched_or_op: ScheduleBase | Operation, time_offset: int = 0
+) -> Generator[tuple[int, Operation | ScheduleBase | _ControlFlowEnd]]:
     if isinstance(sched_or_op, ScheduleBase):
         yield time_offset, sched_or_op
         for schedulable in sched_or_op.schedulables.values():
@@ -377,7 +377,7 @@ def _walk_schedule(
 
 
 def _walk_schedule_only_operations(
-    sched_or_op: Schedule | Operation,
+    sched_or_op: ScheduleBase | Operation,
 ) -> Iterator[Operation]:
     if isinstance(sched_or_op, ScheduleBase):
         for operation in sched_or_op.operations.values():
@@ -610,7 +610,7 @@ def _draw_conditional(
 
 
 def _get_device_element_and_port_map_from_schedule(
-    schedule: Schedule,
+    schedule: ScheduleBase,
 ) -> tuple[dict[str, int], dict[str, int]]:
     ports: set[str] = set()
     device_elements: set[str] = set()
@@ -673,12 +673,14 @@ def _get_feedback_label_and_device_element_idx(
 
 
 def circuit_diagram_matplotlib(
-    schedule: Schedule,
+    schedule: ScheduleBase,
     figsize: tuple[int, int] | None = None,
     ax: Axes | None = None,
 ) -> tuple[Figure | None, Axes]:
     # to prevent the original input schedule from being modified.
-    schedule = _determine_absolute_timing(deepcopy(schedule), "ideal")
+    schedule = cast(
+        ScheduleBase, _determine_absolute_timing(deepcopy(schedule), "ideal")
+    )
 
     device_element_map, port_map = _get_device_element_and_port_map_from_schedule(
         schedule

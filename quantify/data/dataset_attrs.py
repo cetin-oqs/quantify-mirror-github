@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING, Any, Literal
 from dataclasses_json import DataClassJsonMixin
 
 if TYPE_CHECKING:
+    from collections.abc import ValuesView
+
     import xarray as xr
 
 
@@ -199,7 +201,7 @@ class QDatasetAttrs(DataClassJsonMixin):
     """
 
 
-def _get_dims(dataset: xr.Dataset, main: bool) -> tuple[list[str], list[str]]:
+def _get_dims(dataset: xr.Dataset, main: bool) -> list[set[ValuesView]]:
     """Return main or secondary dimensions."""
     dims = set()
     for vars_or_coords in (dataset.coords.values(), dataset.data_vars.values()):
@@ -217,7 +219,7 @@ def _get_dims(dataset: xr.Dataset, main: bool) -> tuple[list[str], list[str]]:
 
 
 # FIXME add as a dataset property to the quantify dataset # pylint: disable=fixme
-def get_main_dims(dataset: xr.Dataset) -> list[str]:
+def get_main_dims(dataset: xr.Dataset) -> list[set[ValuesView]]:
     """Determines the 'main' dimensions in the dataset.
 
     Each of the dimensions returned is the outermost dimension for an main
@@ -253,7 +255,7 @@ def get_main_dims(dataset: xr.Dataset) -> list[str]:
 
 
 # FIXME add as a dataset property to the quantify dataset # pylint: disable=fixme
-def get_secondary_dims(dataset: xr.Dataset) -> list[str]:
+def get_secondary_dims(dataset: xr.Dataset) -> list[set[ValuesView]]:
     """Returns the 'main' secondary dimensions.
 
     For details see :func:`~.get_main_dims`, :attr:`~.QVarAttrs.is_main_var`
@@ -276,7 +278,7 @@ def get_secondary_dims(dataset: xr.Dataset) -> list[str]:
 
 def _get_all_variables(
     dataset: xr.Dataset, var_type: Literal["coord", "var"], is_main: bool
-) -> tuple[list[str], list[str]]:
+) -> list[str]:
     """Shared internal logic used to retrieve variables/coordinates names."""
     variables = dataset.data_vars if var_type == "var" else dataset.coords
 

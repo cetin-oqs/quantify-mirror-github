@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
@@ -24,10 +25,9 @@ from quantify.visualization.SI_utilities import (
 
 if TYPE_CHECKING:
     import xarray as xr
-    from matplotlib.axes import Axes
     from matplotlib.collections import Collection, QuadMesh
     from matplotlib.colorbar import Colorbar
-    from matplotlib.figure import Figure
+    from matplotlib.figure import Figure, SubFigure
     from matplotlib.image import AxesImage
     from matplotlib.text import Text
     from numpy.typing import NDArray
@@ -41,7 +41,7 @@ def plot_complex_points(
     legend: bool = True,
     ax: Axes | None = None,
     **kwargs,
-) -> tuple[Figure, Axes]:
+) -> tuple[Figure | SubFigure | None, Axes]:
     """Plots complex points with (by default) different colors and markers on
     the imaginary plane using :meth:`matplotlib.axes.Axes.plot`.
 
@@ -82,8 +82,8 @@ def plot_complex_points(
         labels = [f"|{i}>" for i in range(len(points))]
 
     if markers is None:
-        markers = Line2D.filled_markers
-        markers = [markers[i % len(Line2D.filled_markers)] for i in range(len(points))]
+        markers = Line2D.filled_markers  # type: ignore
+        markers = [markers[i % len(Line2D.filled_markers)] for i in range(len(points))]  # type: ignore
 
     if "linestyle" not in kwargs:
         kwargs["linestyle"] = ""
@@ -152,7 +152,7 @@ def plot_xr_complex(
     title: str = "{} [{}]; shape = {}",
     legend: bool = True,
     ax: object = None,
-) -> tuple[Figure, Axes]:
+) -> tuple[Figure | SubFigure | None, Axes]:
     """Plots the real and imaginary parts of complex data. Points are colored by default
     according to their order in the array.
 
@@ -201,6 +201,8 @@ def plot_xr_complex(
     var.real.plot(ax=ax, label=label_real, **kwargs_line)
     var.imag.plot(ax=ax, label=label_imag, **kwargs_line)
 
+    if not isinstance(ax, Axes):
+        raise TypeError(f"ax must be of type Axes but is {type(ax)}")
     for vals in (var.real, var.imag):
         ax.scatter(
             next(iter(var.coords.values())).values,
@@ -231,7 +233,7 @@ def plot_xr_complex_on_plane(  # noqa D417
     legend: bool = True,
     ax: object = None,
     **kwargs,
-) -> tuple[Figure, Axes]:
+) -> tuple[Figure | SubFigure | None, Axes]:
     """Plots complex data on the imaginary plane. Points are colored by default
     according to their order in the array.
 
@@ -264,9 +266,12 @@ def plot_xr_complex_on_plane(  # noqa D417
     if c is None:
         c = np.arange(0, len(var))
 
+    if not isinstance(ax, Axes):
+        raise TypeError(f"ax must be of type Axes but is {type(ax)}")
     ax.scatter(var.real, var.imag, marker=marker, label=label, c=c, cmap=cmap, **kwargs)
 
     unit_str = get_unit_from_attrs(var)
+
     ax.set_xlabel(xlabel.format(" ", var.name, unit_str))
     ax.set_ylabel(ylabel.format(" ", var.name, unit_str))
 
@@ -367,7 +372,7 @@ def plot_textbox(ax: Axes, text: str, **kw) -> Text:  # noqa D417
 
     new_kw_with_defaults.update(kw)
 
-    t_obj = ax.text(**new_kw_with_defaults)
+    t_obj = ax.text(**new_kw_with_defaults)  # type: ignore
     return t_obj
 
 
@@ -379,7 +384,7 @@ def plot_fit(
     range_casting: Literal["abs", "angle", "real", "imag"] = "real",
     fit_kwargs: dict | None = None,
     init_kwargs: dict | None = None,
-) -> list[plt.Line2D]:
+) -> list[Line2D]:
     """
     Plot a fit of an lmfit model with a real domain.
 
@@ -574,6 +579,8 @@ def flex_colormesh_plot_vs_xy(
             zvals[xx] = np.log(zvals[xx]) / np.log(10)
 
     # add blocks to plot
+    if not isinstance(ax, Axes):
+        raise TypeError(f"ax must be of type Axes but is {type(ax)}")
     if transpose:
         colormap = ax.pcolormesh(
             ygrid.transpose(),
@@ -593,8 +600,8 @@ def flex_colormesh_plot_vs_xy(
 
 # pylint: disable=invalid-name
 def plot_2d_grid(
-    x: float,
-    y: float,
+    x: list | NDArray,
+    y: list | NDArray,
     z: float,
     xlabel: str,
     xunit: str,
@@ -671,9 +678,9 @@ def plot_2d_grid(
     # grid of zvals. Ensure that these unique values are sorted in the same order that
     # the values first appear in the original arrays.
     _, indices_x = np.unique(x, return_index=True)
-    xi = x[sorted(indices_x)]
+    xi = x[sorted(indices_x)]  # type: ignore
     _, indices_y = np.unique(y, return_index=True)
-    yi = y[sorted(indices_y)]
+    yi = y[sorted(indices_y)]  # type: ignore
     zarr = np.array(z)  # to make this work natively with an xarray
     # to account for matlab style column ordering of pcolormesh
     zi = np.reshape(zarr, newshape=(len(yi), len(xi)))
