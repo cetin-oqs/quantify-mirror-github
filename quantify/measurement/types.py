@@ -70,7 +70,9 @@ def is_object_or_function(checker: Callable, instance: Any) -> bool:
     -------
         `True` if the `instance` is an object or a function, `False` otherwise
     """
-    return Draft7Validator.TYPE_CHECKER.is_type(instance, "object") or callable(instance)
+    return Draft7Validator.TYPE_CHECKER.is_type(instance, "object") or callable(
+        instance
+    )
 
 
 type_checker = Draft7Validator.TYPE_CHECKER.redefine("object", is_object_or_function)

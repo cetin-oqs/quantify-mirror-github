@@ -210,7 +210,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             str_out += f"    gettables: {gettable_names}\n"
 
         if hasattr(self, "_setpoints_input") and self._setpoints_input is not None:
-            input_shapes = [np.asarray(points).shape for points in self._setpoints_input]
+            input_shapes = [
+                np.asarray(points).shape for points in self._setpoints_input
+            ]
             str_out += f"    setpoints_grid input shapes: {input_shapes}\n"
 
         # Report the transposed shape to keep consistency with the UI (self.setpoints).
@@ -248,7 +250,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         """Print short representation of the object to stdout."""
         print(self.__repr__full__())
 
-    def set_experiment_data(self, experiment_data: Dict[str, Any], overwrite: bool = True):
+    def set_experiment_data(
+        self, experiment_data: Dict[str, Any], overwrite: bool = True
+    ):
         """
         Populates the experiment_data submodule with experiment_data parameters
 
@@ -294,7 +298,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         self.experiment_data.parameters = {}
 
     @staticmethod
-    def _reshape_data(acq_protocol: str, vals: NDArray, real_imag: bool) -> list[NDArray]:
+    def _reshape_data(
+        acq_protocol: str, vals: NDArray, real_imag: bool
+    ) -> list[NDArray]:
         """Convert an array of complex numbers into two arrays of real numbers."""
         if acq_protocol == "TriggerCount":
             return [vals.real.astype(np.uint64)]
@@ -320,7 +326,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 ret_val.append(np.angle(vals, deg=True))
                 return ret_val
 
-        raise NotImplementedError(f"Acquisition protocol {acq_protocol} is not supported.")
+        raise NotImplementedError(
+            f"Acquisition protocol {acq_protocol} is not supported."
+        )
 
     @classmethod
     def _process_acquired_data(  # noqa: PLR0912
@@ -805,7 +813,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                         # This is deprecated if val is an np.ndarray with ndim > 0
                         yi_dataarray_values[idx] = val
                 else:
-                    averaged = (val + old_val * self._loop_count) / (1 + self._loop_count)
+                    averaged = (val + old_val * self._loop_count) / (
+                        1 + self._loop_count
+                    )
                     yi_dataarray_values[idx] = averaged
                 y_offset += 1
 
@@ -940,9 +950,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         if self.verbose() and not hasattr(self, "pbar") and progress_message is None:
             # when you use `unit` instead of `postfix` it removes unintended comma
             # see https://github.com/tqdm/tqdm/issues/712
-            custom_bar_format = (
-                "{l_bar}{bar} [ elapsed time: {elapsed} | time left: {remaining} ] {unit}"
-            )
+            custom_bar_format = "{l_bar}{bar} [ elapsed time: {elapsed} | time left: {remaining} ] {unit}"
             self.pbar = tqdm(total=100, desc="Completed", bar_format=custom_bar_format)
 
         progress_percent = self._get_fracdone() * 100
@@ -956,7 +964,11 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 self.pbar.unit = ""
             self.pbar.update(progress_diff)
 
-        if self.verbose() and hasattr(self, "pbar") and math.floor(progress_percent) >= 100:
+        if (
+            self.verbose()
+            and hasattr(self, "pbar")
+            and math.floor(progress_percent) >= 100
+        ):
             self.pbar.close()
             del self.pbar
 
@@ -973,7 +985,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         the experiment container.
         """
         # Multiprocess safe
-        lockfile = _DATASET_LOCKS_DIR / f"{self._dataset.attrs['tuid']}-{DATASET_NAME}.lock"
+        lockfile = (
+            _DATASET_LOCKS_DIR / f"{self._dataset.attrs['tuid']}-{DATASET_NAME}.lock"
+        )
         with FileLock(lockfile, 5):
             self._experiment.write_dataset(self._dataset)
 
@@ -1141,14 +1155,16 @@ def grid_setpoints(
         settables = [None] * len(setpoints)
 
     coordinates_batched = [i for i, spar in enumerate(settables) if is_batched(spar)]
-    coordinates_iterative = [i for i, spar in enumerate(settables) if not is_batched(spar)][
-        ::-1
-    ]
+    coordinates_iterative = [
+        i for i, spar in enumerate(settables) if not is_batched(spar)
+    ][::-1]
 
     stack_order = coordinates_iterative
     if len(coordinates_batched):
         batch_sizes = [
-            getattr(spar, "batch_size", np.inf) for spar in settables if is_batched(spar)
+            getattr(spar, "batch_size", np.inf)
+            for spar in settables
+            if is_batched(spar)
         ]
         inner_coord = coordinates_batched[np.argmin(batch_sizes)]
         coordinates_batched.remove(inner_coord)
