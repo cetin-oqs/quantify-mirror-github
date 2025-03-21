@@ -23,6 +23,7 @@ from qcodes.instrument import (
     InstrumentBase,
     InstrumentModule,
 )
+from qcodes.parameters import ParameterBase
 
 import quantify.data.dataset_adapters as da
 from quantify.data.types import TUID
@@ -30,8 +31,6 @@ from quantify.utilities.general import delete_keys_from_dict, get_subclasses
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-
-    from qcodes.parameters import ParameterBase
 
     from quantify.measurement.types import Gettable, Settable  # type: ignore
 
@@ -1349,7 +1348,7 @@ def _is_uniformly_spaced_array(
 
 def _instrument_submodules_settable(
     settable: Settable,
-) -> list[ParameterBase | InstrumentBase]:
+) -> list[ParameterBase | InstrumentBase | Settable]:
     """
     Returns a list containing the root instrument, submodules and settable (typically a
     :class:`Parameter`).
@@ -1372,7 +1371,7 @@ def _instrument_submodules_settable(
     def _recursive_add_submodules(
         modules: list,
         root: InstrumentBase | InstrumentModule | ChannelTuple,
-        parameter: ParameterBase,
+        parameter: ParameterBase | Settable,
     ) -> bool:
         # Special case for ChannelTuples
         if isinstance(root, ChannelTuple):
@@ -1400,6 +1399,11 @@ def _instrument_submodules_settable(
                 return True
         return False
 
+    if not isinstance(settable, (ParameterBase, InstrumentBase)):
+        raise TypeError(
+            f"settable must of type ParameterBase or InstrumentBase but is "
+            f"{type(settable)}"
+        )
     try:
         root = settable.root_instrument
     except AttributeError:
@@ -1428,6 +1432,11 @@ def _generate_long_name(settable: Settable) -> str:
     sublabels = []
     for x in path:
         # the "label" attribute is only presente in the InstrumentBase class
+        if not isinstance(x, (ParameterBase, InstrumentBase)):
+            raise TypeError(
+                f"x must of type ParameterBase or InstrumentBase but is "
+                f"{type(settable)}"
+            )
         if hasattr(x, "label") and isinstance(x, InstrumentBase):
             sublabels.append(x.label)
         elif hasattr(x, "short_name"):
@@ -1447,6 +1456,11 @@ def _generate_name(settable: Settable) -> str:
     path = _instrument_submodules_settable(settable)
     subnames = []
     for x in path:
+        if not isinstance(x, (ParameterBase, InstrumentBase)):
+            raise TypeError(
+                f"x must of type ParameterBase or InstrumentBase but is "
+                f"{type(settable)}"
+            )
         if hasattr(x, "short_name"):
             subnames.append(x.short_name)
         else:
