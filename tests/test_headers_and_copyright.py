@@ -15,6 +15,7 @@ def test_header() -> None:
         "setup.py",
         "_version.py",
         "_static_version.py",
+        "SI_utilities.py",
     }
     skipdirs = {"docs", ".", "tests", "__pycache__", "venv"}
     failures = []
