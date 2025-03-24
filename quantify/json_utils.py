@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing quantify JSON utilities."""
+
 from __future__ import annotations
 
 import functools
@@ -38,12 +39,12 @@ DEFAULT_TYPES = [
 ]
 
 
-def validate_json(data, schema):
+def validate_json(data, schema):  # noqa: ANN001, ANN201
     """Validate schema using jsonschema-rs."""
     return fastjsonschema.validate(schema, data)
 
 
-def load_json_schema(relative_to: str | pathlib.Path, filename: str):
+def load_json_schema(relative_to: str | pathlib.Path, filename: str) -> Any:  # noqa: ANN401
     """
     Load a JSON schema from file. Expects a 'schemas' directory in the same directory
     as ``relative_to``.
@@ -64,6 +65,7 @@ def load_json_schema(relative_to: str | pathlib.Path, filename: str):
     -------
     dict
         the schema
+
     """
     path = pathlib.Path(relative_to).resolve().parent.joinpath("schemas", filename)
     with path.open(mode="r", encoding="utf-8") as file:
@@ -88,6 +90,7 @@ def load_json_validator(relative_to: str | pathlib.Path, filename: str) -> Calla
     -------
     Callable
         The validator
+
     """
     definition = load_json_schema(relative_to, filename)
     validator = fastjsonschema.compile(definition, handlers={}, formats={})
@@ -109,7 +112,7 @@ class JSONSchemaValMixin:
     schema_filename: str
 
     @classmethod
-    def is_valid(cls, object_to_be_validated) -> bool:
+    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401
         """
         Checks if the object is valid according to its schema.
 
@@ -153,11 +156,12 @@ class SchedulerJSONDecoder(json.JSONDecoder):
     -----------------
     modules : list[ModuleType], *optional*
         A list of custom modules containing serializable classes, by default []
+
     """  # noqa: D416
 
     _classes: dict[str, type[Any]]
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:  # noqa D107
         extended_modules: list[ModuleType] = kwargs.pop("modules", [])
         invalid_modules = list(
             filter(lambda o: not isinstance(o, ModuleType), extended_modules)
@@ -193,6 +197,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         :
             The deserialized result.
+
         """
         # If "deserialization_type" is present in `obj` it means the object was
         # serialized using `__getstate__` and should be deserialized using
@@ -202,7 +207,8 @@ class SchedulerJSONDecoder(json.JSONDecoder):
                 class_type = self._get_type_from_string(obj["deserialization_type"])
             except UnknownDeserializationTypeError as exc:
                 raise UnknownDeserializationTypeError(
-                    f"Object '{obj}' cannot be deserialized to type '{obj['deserialization_type']}'"
+                    f"Object '{obj}' cannot be deserialized to type "
+                    f"'{obj['deserialization_type']}'"
                 ) from exc
 
             if "mode" in obj and obj["mode"] == "__init__":
@@ -236,6 +242,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         :
             The deserialized result.
+
         """
         if isinstance(obj, dict):
             return self.decode_dict(obj)
@@ -269,6 +276,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         Type
             The ``Type`` found.
+
         """
         try:
             return self._classes[deserialization_type]
@@ -293,21 +301,18 @@ def _get_type_from_string_deprecated(deserialization_type: str) -> type:
     # 'quantify')
 
     from quantify import resources
-    from quantify.backends.qblox.operations.stitched_pulse import (
-        StitchedPulse as QbloxStitchedPulse,
-    )
     from quantify.device_under_test import transmon_element
-    from quantify.device_under_test.composite_square_edge import (
-        CompositeSquareEdge,
-    )
+
+    # Should this be included?
+    # from quantify.device_under_test.composite_square_edge import (
+    #     CompositeSquareEdge,
+    # )
     from quantify.device_under_test.quantum_device import QuantumDevice
     from quantify.operations import (
         acquisition_library,
         gate_library,
-        nv_native_library,
         operation,
         pulse_library,
-        shared_native_library,
     )
     from quantify.schedules.schedule import AcquisitionMetadata, Schedulable
 
@@ -317,8 +322,6 @@ def _get_type_from_string_deprecated(deserialization_type: str) -> type:
         acquisition_library,
         gate_library,
         pulse_library,
-        nv_native_library,
-        shared_native_library,
         resources,
     )
     classes.update(
@@ -328,11 +331,10 @@ def _get_type_from_string_deprecated(deserialization_type: str) -> type:
                 AcquisitionMetadata,
                 Schedulable,
                 QuantumDevice,
-                CompositeSquareEdge,
+                # CompositeSquareEdge,
             ]
         }
     )
-    classes.update({"StitchedPulse": QbloxStitchedPulse})
 
     class_type = classes[deserialization_type]
     # Only warn if we succeed
@@ -351,7 +353,7 @@ class SchedulerJSONEncoder(json.JSONEncoder):
     string.
     """
 
-    def default(self, o):
+    def default(self, o: Any) -> Any:  # noqa: ANN401
         """
         Overloads the json.JSONEncoder default method that returns a serializable
         object. It will try 3 different serialization methods which are, in order,

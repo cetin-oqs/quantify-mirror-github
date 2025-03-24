@@ -1,11 +1,12 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing methods to import and export objects by string."""
+
 import importlib
 from typing import Any
 
 
-def import_python_object_from_string(function_string: str) -> Any:
+def import_python_object_from_string(function_string: str) -> Any:  # noqa: ANN401
     """
     Import a python object from a string.
 
@@ -20,7 +21,7 @@ def import_python_object_from_string(function_string: str) -> Any:
     return func
 
 
-def export_python_object_to_path_string(obj: Any) -> str:
+def export_python_object_to_path_string(obj: Any) -> str:  # noqa: ANN401
     """
     Get the absolute path (dot-separated) to a python object.
 
@@ -36,11 +37,9 @@ def export_python_object_to_path_string(obj: Any) -> str:
     -------
     str
         A string containing a dot-separated absolute path to the object.
+
     """
     module = obj.__module__
     name = obj.__name__
-    if module == "__main__":
-        path = name
-    else:
-        path = ".".join([module, name])
+    path = name if module == "__main__" else ".".join([module, name])
     return path

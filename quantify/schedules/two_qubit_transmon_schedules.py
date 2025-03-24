@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing schedules for common two qubit experiments (transmon)."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -72,6 +73,7 @@ def chevron_cz_sched(
     -------
     :
         An experiment schedule.
+
     """
     sched = Schedule("Two-qubit Chevron CZ schedule", repetitions)
 

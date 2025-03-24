@@ -1,19 +1,28 @@
-# Repository: https://gitlab.com/quantify-os/quantify-core
+# Repository: https://gitlab.com/quantify-os/quantify-core  # noqa: N999
 # Licensed according to the LICENCE file on the main branch
 # pylint: disable=all
 """Utilities for managing SI units with plotting systems."""
+
 from __future__ import annotations
 
 import math
 import re
 import string
-import warnings
+from typing import TYPE_CHECKING, Any
 
-import lmfit
-import matplotlib
+import lmfit  # type: ignore
 import matplotlib.pyplot as plt
 import numpy as np
 import uncertainties
+from matplotlib.ticker import Formatter, FuncFormatter
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from matplotlib.axes import Axes
+    from matplotlib.colorbar import Colorbar
+    from numpy.typing import NDArray
+
 
 golden_mean = (np.sqrt(5) - 1.0) / 2.0  # Aesthetic ratio
 single_col_figsize = (3.39, golden_mean * 3.39)
@@ -22,7 +31,7 @@ thesis_col_figsize = (12.2 / 2.54, golden_mean * 12.2 / 2.54)
 
 
 def _get_scale_factor_and_offset_and_prefix(
-    ticks: list[float], unit: str | None = None, precision: int = 4
+    ticks: list[float] | NDArray, unit: str | None = None, precision: int = 4
 ) -> tuple[float, float, str]:
     """Return a convenient scale factor, offset and SI prefix based on the tick values.
 
@@ -58,6 +67,7 @@ def _get_scale_factor_and_offset_and_prefix(
     ...     precision=4,
     ... )
     (1.0, 2100000, 'Hz')
+
     """
     max_v, min_v = max(ticks), min(ticks)
     resolution = (max_v - min_v) / len(ticks)
@@ -68,9 +78,7 @@ def _get_scale_factor_and_offset_and_prefix(
     return scale_factor, offset, unit
 
 
-def _set_offset_string(
-    formatter: matplotlib.ticker.Formatter, offset: float, unit: str
-) -> None:
+def _set_offset_string(formatter: Formatter, offset: float, unit: str) -> None:
     """Set the offset string of the Formatter to a conveniently scaled offset.
 
     This function scales the given offset and unit using
@@ -85,19 +93,20 @@ def _set_offset_string(
         The value to scale and display.
     unit
         The unit of the value.
+
     """
     offset_scale, offset_unit = SI_prefix_and_scale_factor(offset, unit)
     disp_offset = offset * offset_scale
-    formatter.set_offset_string(f"{disp_offset:+g} {offset_unit}")
+    formatter.set_offset_string(f"{disp_offset:+g} {offset_unit}")  # type: ignore
 
 
 def set_xlabel(
-    label: str | plt.Axes,
+    label: str,
     unit: str | None = None,
-    axis: plt.Axes | None = None,
+    axis: Axes | None = None,
     auto_scale: bool = True,
     **kw,
-) -> plt.Axes:
+) -> Axes:
     """
     Add a unit aware x-label to an axis object.
 
@@ -113,17 +122,8 @@ def set_xlabel(
         matplotlib axis object to set label on
     **kw
         keyword argument to be passed to matplotlib.set_xlabel
-    """
-    if isinstance(label, plt.Axes):
-        warnings.warn(
-            "Passing axis as a first argument is deprecated and will be removed "
-            "in quantify-core >= 0.10.0. Please use the new syntax "
-            "set_xlabel(label, unit = None, axis = None)",
-            FutureWarning,
-            stacklevel=2,
-        )
-        axis, label, unit = label, unit, axis
 
+    """
     if axis is None:
         axis = plt.gca()
 
@@ -134,7 +134,7 @@ def set_xlabel(
             xticks, unit, precision
         )
 
-        formatter = matplotlib.ticker.FuncFormatter(
+        formatter = FuncFormatter(
             lambda x, _pos: f"{x * scale_factor - offset:.{precision}g}"
         )
 
@@ -151,12 +151,12 @@ def set_xlabel(
 
 
 def set_ylabel(
-    label: str | plt.Axes,
+    label: str,
     unit: str | None = None,
-    axis: plt.Axes | None = None,
+    axis: Axes | None = None,
     auto_scale: bool = True,
     **kw,
-) -> plt.Axes | None:
+) -> Axes | None:
     """
     Add a unit aware y-label to an axis object.
 
@@ -172,17 +172,8 @@ def set_ylabel(
         If True, then automatically scale the units
     **kw
         keyword argument to be passed to matplotlib.set_ylabel
-    """
-    if isinstance(label, plt.Axes):
-        warnings.warn(
-            "Passing axis as a first argument is deprecated and will be removed"
-            " in quantify-core >= 0.10.0. Please use the new syntax"
-            " set_ylabel(label, unit = None, axis = None)",
-            FutureWarning,
-            stacklevel=2,
-        )
-        axis, label, unit = label, unit, axis  # type: ignore
 
+    """
     if axis is None:
         axis = plt.gca()
 
@@ -193,7 +184,7 @@ def set_ylabel(
             yticks, unit, precision=precision
         )
 
-        formatter = matplotlib.ticker.FuncFormatter(
+        formatter = FuncFormatter(
             lambda x, _pos: f"{x * scale_factor - offset:.{precision}g}"
         )
 
@@ -211,8 +202,8 @@ def set_ylabel(
 
 
 def set_cbarlabel(
-    cbar: matplotlib.colorbar.Colorbar, label: str, unit: str | None = None, **kw
-):
+    cbar: Colorbar, label: str, unit: str | None = None, **kw
+) -> Colorbar:
     """
     Add a unit aware z-label to a colorbar object.
 
@@ -226,6 +217,7 @@ def set_cbarlabel(
         the unit
     **kw
         keyword argument to be passed to cbar.set_label
+
     """
     if unit:
         zticks = cbar.get_ticks()
@@ -234,7 +226,7 @@ def set_cbarlabel(
             zticks, unit, precision=precision
         )
 
-        formatter = matplotlib.ticker.FuncFormatter(
+        formatter = FuncFormatter(
             lambda x, _pos: f"{x * scale_factor - offset:.{precision}g}"
         )
 
@@ -249,7 +241,7 @@ def set_cbarlabel(
     return cbar
 
 
-def adjust_axeslabels_SI(ax) -> None:
+def adjust_axeslabels_SI(ax: Axes) -> None:  # noqa: N802
     """Auto adjust the labels of a plot generated by xarray to SI-unit aware labels."""
     xlabel = ax.get_xlabel()
     idxl = xlabel.find("[")
@@ -291,7 +283,7 @@ _si_regex = "(" + "|".join(map(re.escape, SI_UNITS)) + ")"
 _prefixed_si_regex = re.compile(f"{_prefix_regexp}{_si_regex}$")
 
 
-def SI_prefix_and_scale_factor(
+def SI_prefix_and_scale_factor(  # noqa: N802
     val: float, unit: str | None = None
 ) -> tuple[float, str]:
     """
@@ -320,6 +312,7 @@ def SI_prefix_and_scale_factor(
         scale_factor needed to convert value
     scaled_unit
         unit including the prefix
+
     """
     if unit and val is not None and (match := _prefixed_si_regex.match(unit)):
         scale_part = match.group(1)
@@ -358,7 +351,9 @@ def SI_prefix_and_scale_factor(
     return scale_factor, scaled_unit
 
 
-def SI_val_to_msg_str(val: float | int, unit: str = None, return_type=str):
+def SI_val_to_msg_str(  # noqa: N802
+    val: float | int, unit: str | None = None, return_type: type = str
+) -> tuple[type, str | None]:
     """
     Takes in a value  with optional unit and returns a string tuple consisting of
     (value_str, unit) where the value and unit are rescaled according to SI prefixes,
@@ -395,13 +390,16 @@ class SafeFormatter(string.Formatter):
     Notes
     -----
     Based on https://stackoverflow.com/questions/20248355/how-to-get-python-to-gracefully-format-none-and-non-existing-fields
+
     """
 
-    def __init__(self, missing: str = "~~", bad_fmt: str = "!!"):
+    def __init__(self, missing: str = "~~", bad_fmt: str = "!!") -> None:  # noqa: D107
         self.missing, self.bad_fmt = missing, bad_fmt
 
-    def get_field(self, field_name, args, kwargs):  # noqa: D102
-        # Handle a key not found
+    def get_field(
+        self, field_name: str, args: Sequence[Any], kwargs: Mapping[str, Any]
+    ) -> Any | tuple[None, str]:  # noqa: ANN401
+        """Handle a key not found."""
         try:
             val = super().get_field(field_name, args, kwargs)
             # Python 3, 'super().get_field(field_name, args, kwargs)' works
@@ -409,8 +407,8 @@ class SafeFormatter(string.Formatter):
             val = None, field_name
         return val
 
-    def format_field(self, value, format_spec):  # noqa: D102
-        # handle an invalid format
+    def format_field(self, value: Any, format_spec: str) -> str:  # noqa: ANN401
+        """Handle an invalid format."""
         if value is None:
             return self.missing
         try:
@@ -429,8 +427,8 @@ def format_value_string(
         | uncertainties.core.AffineScalarFunc
         | float
     ),
-    end_char="",
-    unit=None,
+    end_char: str = "",
+    unit: str | None = None,
 ) -> str:
     """
     Format an lmfit parameter or uncertainties ufloat to a string of value with
@@ -460,6 +458,7 @@ def format_value_string(
     -------
     :
         The parameter and its error formatted as a string
+
     """
     if isinstance(
         parameter, (uncertainties.core.Variable, uncertainties.core.AffineScalarFunc)
@@ -469,8 +468,8 @@ def format_value_string(
         if np.isnan(stderr):
             stderr = None
     elif isinstance(parameter, lmfit.Parameter):
-        value = parameter.value
-        stderr = parameter.stderr
+        value = parameter.value  # type: ignore
+        stderr = parameter.stderr  # type: ignore
     else:
         value = parameter
         stderr = None
@@ -493,7 +492,7 @@ def format_value_string(
     return val_string
 
 
-def value_precision(val: float, stderr=None) -> tuple[str, str]:
+def value_precision(val: float, stderr: int | float | None = None) -> tuple[str, str]:
     """
     Calculate the precision to which a parameter is to be specified, according to
     its standard error. Returns the appropriate format specifier string.
@@ -516,6 +515,7 @@ def value_precision(val: float, stderr=None) -> tuple[str, str]:
         python format specifier which sets the precision of the parameter value
     err_format_specifier
         python format specifier which set the precision of the error
+
     """
     if stderr is None or stderr == 0 or math.isnan(stderr):
         return "{:.5g}", "{:.1f}"

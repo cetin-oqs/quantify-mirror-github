@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Functions for drawing pulse diagrams."""
+
 from __future__ import annotations
 
 import logging
@@ -17,7 +18,6 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 import quantify.operations.pulse_library as pl
-from quantify.visualization.SI_utilities import set_xlabel, set_ylabel
 from quantify.helpers.waveforms import (
     exec_waveform_function,
     modulate_waveform,
@@ -28,10 +28,16 @@ from quantify.operations.control_flow_library import (
     LoopOperation,
 )
 from quantify.schedules.schedule import ScheduleBase
+from quantify.visualization.SI_utilities import set_xlabel, set_ylabel
 from quantify.waveforms import interpolated_complex_waveform
 
 if TYPE_CHECKING:
-    from quantify import CompiledSchedule, Operation, Schedule
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
+    from numpy.typing import NDArray
+
+    from quantify.operations import Operation
+    from quantify.schedules import Schedule
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +79,7 @@ class ScheduledInfo:
 
 
 def get_sampled_pulses_from_voltage_offsets(
-    schedule: Schedule | CompiledSchedule,
+    schedule: ScheduleBase,
     offset_infos: dict[str, dict[str, list[ScheduledInfo]]],
     x_min: float,
     x_max: float,
@@ -83,7 +89,8 @@ def get_sampled_pulses_from_voltage_offsets(
     sampled_pulses: dict[str, list[SampledPulse]] | None = None,
 ) -> dict[str, list[SampledPulse]]:
     """
-    Generate :class:`.SampledPulse` objects from :class:`.VoltageOffset` pulse_info dicts.
+    Generate :class:`.SampledPulse` objects from :class:`.VoltageOffset` pulse_info
+    dicts.
 
     This function groups all VoltageOffset operations by port-clock combination and
     turns each of those groups of operations into a single SampledPulse. The returned
@@ -115,10 +122,11 @@ def get_sampled_pulses_from_voltage_offsets(
     -------
     dict[str, list[SampledPulse]] :
         SampledPulse objects grouped by port.
+
     """
     if sampled_pulses is None:
         sampled_pulses = defaultdict(list)
-    for port in offset_infos:
+    for port in offset_infos:  # noqa: PLC0206
         for clock, info_list in offset_infos[port].items():
             time: list[float] = []
             signal: list[float] = []
@@ -133,6 +141,11 @@ def get_sampled_pulses_from_voltage_offsets(
                 time.append(info.time)
                 signal.append(
                     info.op_info["offset_path_I"] + 1j * info.op_info["offset_path_Q"]
+                )
+            if not isinstance(schedule.duration, float):
+                raise TypeError(
+                    f"schedule.duration must be of type float but is "
+                    f"{type(schedule.duration)}"
                 )
             time.append(schedule.duration)
             signal.append(signal[-1])
@@ -149,29 +162,38 @@ def get_sampled_pulses_from_voltage_offsets(
             time = time[start_idx:stop_idx]
             signal = signal[start_idx:stop_idx]
 
-            time = np.array(time)
-            signal = np.array(signal)
+            time_as_array: NDArray[np.float64] = np.array(time, dtype=np.float64)
+            signal_as_array: NDArray[np.float64] = np.array(signal, dtype=np.float64)
+
             if modulation != "off":
                 new_time = np.linspace(
-                    time[0], time[-1], round((time[-1] - time[0]) * sampling_rate) + 1
+                    time_as_array[0],
+                    time_as_array[-1],
+                    round((time_as_array[-1] - time_as_array[0]) * sampling_rate) + 1,
                 )
-                signal = interpolated_complex_waveform(
-                    t=new_time, samples=signal, t_samples=time
+                signal_as_array = interpolated_complex_waveform(
+                    t=new_time, samples=signal_as_array, t_samples=time_as_array
                 )
-                time = new_time
+                time_as_array = new_time
             if modulation == "clock":
-                signal = modulate_waveform(
-                    time, signal, schedule.resources[clock]["freq"]
+                signal_as_array = modulate_waveform(
+                    time_as_array,
+                    signal_as_array,
+                    schedule.resources[clock]["freq"],
                 )
 
             elif modulation == "if":
-                signal = modulate_waveform(time, signal, modulation_if)
+                signal_as_array = modulate_waveform(
+                    time_as_array,
+                    signal_as_array,
+                    modulation_if,
+                )
 
-            signal = np.real_if_close(signal)
+            signal_as_array = np.real_if_close(signal_as_array)
             sampled_pulses[port].append(
                 SampledPulse(
-                    time=np.array(time),
-                    signal=np.array(signal),
+                    time=np.array(time_as_array),
+                    signal=np.array(signal_as_array),
                     label=f"VoltageOffset, clock {clock}",
                 )
             )
@@ -179,7 +201,7 @@ def get_sampled_pulses_from_voltage_offsets(
 
 
 def get_sampled_pulses(
-    schedule: Schedule | CompiledSchedule,
+    schedule: ScheduleBase,
     pulse_infos: dict[str, list[ScheduledInfo]],
     x_min: float,
     x_max: float,
@@ -219,6 +241,7 @@ def get_sampled_pulses(
     -------
     dict[str, list[SampledPulse]] :
         SampledPulse objects grouped by port.
+
     """
     if sampled_pulses is None:
         sampled_pulses = defaultdict(list)
@@ -279,7 +302,7 @@ def get_sampled_pulses(
 
 
 def get_sampled_acquisitions(
-    acq_infos: dict[str, list[ScheduledInfo]]
+    acq_infos: dict[str, list[ScheduledInfo]],
 ) -> dict[str, list[SampledAcquisition]]:
     """
     Generate :class:`.SampledAcquisition` objects from acquisition_info dicts.
@@ -293,6 +316,7 @@ def get_sampled_acquisitions(
     -------
     dict[str, list[SampledAcquisition]] :
         SampledAcquisition objects grouped by port.
+
     """
     sampled_acqs: dict[str, list[SampledAcquisition]] = defaultdict(list)
     for port, info_list in acq_infos.items():
@@ -330,7 +354,7 @@ def merge_pulses_and_offsets(operations: list[SampledPulse]) -> SampledPulse:
 
 def _extract_schedule_infos(
     operation: Operation | ScheduleBase,
-    port_list: list[str],
+    port_list: list[str] | None,
     time_offset: float,
     offset_infos: dict[str, dict[str, list[ScheduledInfo]]],
     pulse_infos: dict[str, list[ScheduledInfo]],
@@ -354,6 +378,11 @@ def _extract_schedule_infos(
         )
     elif isinstance(operation, LoopOperation):
         for i in range(operation.repetitions):
+            if not isinstance(operation.body.duration, float):
+                raise TypeError(
+                    f"operation.body.duration must be of type float but is "
+                    f"{type(operation.body.duration)}"
+                )
             _extract_schedule_infos(
                 operation.body,
                 port_list,
@@ -395,7 +424,7 @@ def _extract_schedule_infos(
 
 
 def sample_schedule(
-    schedule: Schedule | CompiledSchedule,
+    schedule: ScheduleBase,
     port_list: list[str] | None = None,
     modulation: Literal["off", "if", "clock"] = "off",
     modulation_if: float = 0.0,
@@ -438,6 +467,7 @@ def sample_schedule(
     -------
     dict[str, tuple[list[SampledPulse], list[SampledAcquisition]]] :
         SampledPulse and SampledAcquisition objects grouped by port.
+
     """
     offset_infos: dict[str, dict[str, list[ScheduledInfo]]] = defaultdict(
         lambda: defaultdict(list)
@@ -514,6 +544,7 @@ def pulse_diagram_plotly(
     -------
     :class:`plotly.graph_objects.Figure` :
         the plot
+
     """
     n_rows = len(sampled_pulses_and_acqs)
     fig = make_subplots(rows=n_rows, cols=1, shared_xaxes=True, vertical_spacing=0.02)
@@ -652,7 +683,7 @@ def pulse_diagram_plotly(
     return fig
 
 
-def deduplicate_legend_handles_labels(ax: mpl.axes.Axes) -> None:
+def deduplicate_legend_handles_labels(ax: Axes) -> None:
     """
     Remove duplicate legend entries.
 
@@ -665,9 +696,9 @@ def deduplicate_legend_handles_labels(ax: mpl.axes.Axes) -> None:
 
 def plot_single_subplot_mpl(
     sampled_schedule: dict[str, list[SampledPulse]],
-    ax: mpl.axes.Axes | None = None,
+    ax: Axes | None = None,
     title: str = "Pulse diagram",
-) -> tuple[mpl.figure.Figure, mpl.axes.Axes]:
+) -> tuple[Figure, Axes]:
     """
     Plot all pulses for all ports in the schedule in the same subplot.
 
@@ -691,6 +722,7 @@ def plot_single_subplot_mpl(
 
     ax :
         The Axes of the subplot belonging to the Figure.
+
     """
     if ax is None:
         fig, ax = plt.subplots()
@@ -717,13 +749,13 @@ def plot_single_subplot_mpl(
     set_ylabel(label="Amplitude", unit="V", axis=ax)
 
     ax.set_title(title)
-    return fig, ax
+    return fig, ax  # type: ignore
 
 
 def plot_multiple_subplots_mpl(
     sampled_schedule: dict[str, list[SampledPulse]],
     title: str = "Pulse diagram",
-) -> tuple[mpl.figure.Figure, list[mpl.axes.Axes]]:
+) -> tuple[Figure, list[Axes]]:
     """
     Plot pulses in a different subplot for each port in the sampled schedule.
 
@@ -744,6 +776,7 @@ def plot_multiple_subplots_mpl(
 
     axs :
         An array of Axes objects belonging to the Figure.
+
     """
     fig, axs = plt.subplots(len(sampled_schedule), 1, sharex=True)
 
@@ -791,9 +824,9 @@ def pulse_diagram_matplotlib(
         str, tuple[list[SampledPulse], list[SampledAcquisition]]
     ],
     multiple_subplots: bool = False,
-    ax: mpl.axes.Axes | None = None,
+    ax: Axes | None = None,
     title: str = "Pulse diagram",
-) -> tuple[mpl.figure.Figure, mpl.axes.Axes | list[mpl.axes.Axes]]:
+) -> tuple[Figure, Axes | list[Axes]]:
     """
     Plots a schedule using matplotlib.
 
@@ -821,6 +854,7 @@ def pulse_diagram_matplotlib(
     ax :
         The Axes object belonging to the Figure, or an array of Axes if
         ``multiple_subplots=True``.
+
     """
     pulses = {port: pulses for port, (pulses, _) in sampled_pulses_and_acqs.items()}
 
@@ -852,11 +886,16 @@ def get_window_operations(
     -------
     :
         List of all window operations in the schedule.
+
     """
     window_operations = []
     for _, schedulable in enumerate(schedule.schedulables.values()):
         operation = schedule.operations[schedulable["operation_id"]]
         if isinstance(operation, pl.WindowOperation):
+            # set t0 and t1, otherwise
+            # error: "t0" is possibly unbound
+            # error: "t1" is possibly unbound
+            t0, t1 = 0.0, 0.0
             for pulse_info in operation["pulse_info"]:
                 t0 = schedulable["abs_time"] + pulse_info["t0"]
                 t1 = t0 + pulse_info["duration"]
@@ -867,9 +906,9 @@ def get_window_operations(
 
 def plot_window_operations(
     schedule: Schedule,
-    ax: mpl.axes.Axes | None = None,
+    ax: Axes | None = None,
     time_scale_factor: float = 1,
-) -> tuple[mpl.figure.Figure, mpl.axes.Axes]:
+) -> tuple[Figure, Axes]:
     """
     Plot the window operations in a schedule.
 
@@ -889,6 +928,7 @@ def plot_window_operations(
         The matplotlib figure.
     ax
         The matplotlib ax.
+
     """
     if ax is None:
         ax = plt.gca()
@@ -898,7 +938,7 @@ def plot_window_operations(
     cmap = mpl.colormaps.get_cmap("jet")
 
     for idx, (t0, t1, operation) in enumerate(window_operations):
-        window_name = operation.window_name
+        window_name = operation.window_name  # type: ignore
         logging.debug(f"plot_window_operations: window {window_name}: {t0}, {t1}")
         colormap = cmap(idx / (1 + len(window_operations)))
         label = window_name
@@ -910,11 +950,11 @@ def plot_window_operations(
             label=label,
         )
 
-    return ax.get_figure(), ax
+    return ax.get_figure(), ax  # type: ignore
 
 
 def plot_acquisition_operations(
-    schedule: Schedule, ax: mpl.axes.Axes | None = None, **kwargs
+    schedule: Schedule, ax: Axes | None = None, **kwargs
 ) -> list[Any]:
     """
     Plot the acquisition operations in a schedule.
@@ -932,6 +972,7 @@ def plot_acquisition_operations(
     -------
     :
         List of handles
+
     """
     if ax is None:
         ax = plt.gca()

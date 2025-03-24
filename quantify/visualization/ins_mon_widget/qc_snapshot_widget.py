@@ -3,13 +3,13 @@
 """Module containing the pyqtgraph based plotting monitor."""
 
 import json
-from enum import Enum
 import pprint
-from typing import Any, Optional, Tuple
 from collections import OrderedDict
+from enum import Enum
+from typing import Any, Optional
 
 from pyqtgraph.Qt import QtCore, QtWidgets
-from qcodes.utils.helpers import NumpyJSONEncoder
+from qcodes.utils.helpers import NumpyJSONEncoder  # type: ignore
 
 from quantify.visualization import _appnope
 from quantify.visualization.SI_utilities import SI_val_to_msg_str
@@ -21,7 +21,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
     Heavily inspired by the DataTreeWidget.
     """
 
-    def __init__(self, parent=None, data=None):
+    def __init__(self, parent=None, data=None) -> None:  # noqa: ANN001, D107
         QtWidgets.QTreeWidget.__init__(self, parent)
         self.setVerticalScrollMode(self.ScrollPerPixel)
         self.setData(data)
@@ -41,15 +41,17 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             self.timer_appnope.timeout.connect(_appnope.refresh_nope)
             self.timer_appnope.start(30)  # milliseconds
 
-    def setData(self, data):
+    def setData(self, data) -> None:  # noqa: ANN001, N802
         """
-        data should be a snapshot dict: See :class: `~quantify.data.handling.snapshot`
+        Data should be a snapshot dict.
+
+        See :class: `~quantify.data.handling.snapshot`.
         """
         self.buildTreeSnapshot(snapshot=data)
         self.resizeColumnToContents(0)
 
-    def buildTreeSnapshot(self, snapshot):
-        # exists so that function can be called with no data in construction
+    def buildTreeSnapshot(self, snapshot) -> None:  # noqa: ANN001, N802
+        """Exist so that function can be called with no data in construction."""
         if snapshot is None:
             return
 
@@ -66,7 +68,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             node = self._add_node(parent, instrument_label, instrument_name)
             self._fill_node_recursively(sub_snap, node, instrument_name)
 
-    def _add_node(self, parent, display_string, node_key):
+    def _add_node(self, parent, display_string, node_key):  # noqa: ANN001, ANN202
         if node_key in self.nodes:
             # if node exists, update its string
             self.nodes[node_key].setData(0, 0, display_string)
@@ -76,7 +78,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             parent.addChild(self.nodes[node_key])
         return self.nodes[node_key]
 
-    def _fill_node_recursively(self, snapshot, node, node_key):
+    def _fill_node_recursively(self, snapshot, node, node_key) -> None:  # noqa: ANN001
         """Takes an existing ``node``. Fills it with new nodes based on ``snapshot``.
 
         Parameters
@@ -87,6 +89,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             Node to be filled with information
         node_key
             Key of the existing ``node``
+
         """
         sub_snaps = {}
         for key in ["submodules", "channels"]:
@@ -96,7 +99,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             sub_snap = sub_snaps[sub_snapshot_key]
             # Some names contain higher nodes, remove them (with underscore) for brevity
             for node_key_part in node_key.split("."):
-                sub_snapshot_key = QcSnapshotWidget._remove_left(
+                sub_snapshot_key = QcSnapshotWidget._remove_left(  # noqa: PLW2901
                     sub_snapshot_key, node_key_part
                 )
             sub_node_key = f"{node_key}.{sub_snapshot_key}"
@@ -118,7 +121,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             param_snap = param_snaps[param_name]
             # Depending on the type of data stored in value do different things,
             # currently only blocks non-dicts
-            if not "value" in param_snap.keys():
+            if "value" not in param_snap:
                 # Some parameters do not have a value, these are not shown
                 # in the instrument monitor.
                 continue
@@ -142,7 +145,10 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
                 self._add_single_parameter(param_snap, param_name, node, node_key)
 
     @staticmethod
-    def _convert_to_str(value: Any, unit: Optional[str]) -> Tuple[str, str]:
+    def _convert_to_str(
+        value: Any,  # noqa: ANN401
+        unit: Optional[str],
+    ) -> tuple[str, str] | tuple[type, str | None]:
         """If no unit is given, convert to string and apply nice formatting.
         Otherwise make sure to interpret SI unit appropriately.
 
@@ -157,6 +163,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
         -------
         :
             new value and new unit
+
         """
         if not unit:
             if isinstance(value, Enum):
@@ -165,18 +172,15 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             return str(value), ""
         return SI_val_to_msg_str(value, unit)
 
-    def _add_single_parameter(self, param_snap, param_name, node, node_key):
+    def _add_single_parameter(self, param_snap, param_name, node, node_key) -> None:  # noqa: ANN001
         value_str, unit = self._convert_to_str(param_snap["value"], param_snap["unit"])
         # Omits printing of the date to make it more readable
-        if param_snap["ts"] is not None:
-            latest_str = param_snap["ts"][11:]
-        else:
-            latest_str = ""
+        latest_str = param_snap["ts"][11:] if param_snap["ts"] is not None else ""
         param_node_key = f"{node_key}.{param_name}"
         # If node does not yet exist, create a node
         if param_node_key not in self.nodes:
             param_node = QtWidgets.QTreeWidgetItem(
-                [param_name, value_str, unit, latest_str]
+                [param_name, value_str, unit, latest_str]  # type: ignore
             )
             node.addChild(param_node)
             self.nodes[param_node_key] = param_node
@@ -187,9 +191,8 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             param_node.setData(3, 0, latest_str)
 
     @staticmethod
-    def _remove_left(
-        in_string, to_be_removed
-    ):  # todo: replace this method with str.removeprefix when at Python 3.9
+    def _remove_left(in_string: str, to_be_removed: str) -> str:
+        # todo: replace this method with str.removeprefix when at Python 3.9
         # Do not remove if to_be_removed matches the whole in_string
         if in_string != to_be_removed:
             try:
@@ -200,10 +203,10 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
         return in_string
 
-    def getNodes(self):
+    def getNodes(self):  # noqa: ANN201, D102, N802
         return pprint.pformat(self.nodes)
 
-    def _get_entries_json(self):
+    def _get_entries_json(self):  # noqa: ANN202
         """Get json encoding of entries of instrument monitor.
 
         This method is only used for testing. ``self.node`` cannot be returned
@@ -220,15 +223,15 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
         # pylint: disable-next=too-few-public-methods
         class _QTreeWidgetEncoder(NumpyJSONEncoder):
-            def default(self, obj: Any) -> Any:
-                """Dedicated encoding method for QTreeWidgetItem"""
-                if isinstance(obj, QtWidgets.QTreeWidgetItem):
+            def default(self, o: Any) -> Any:  # noqa: ANN401
+                """Dedicated encoding method for QTreeWidgetItem."""
+                if isinstance(o, QtWidgets.QTreeWidgetItem):
                     return {
-                        f"{key}{col}": getattr(obj, key)(col)
+                        f"{key}{col}": getattr(o, key)(col)
                         for key in ["text"]
-                        for col in range(obj.columnCount())
+                        for col in range(o.columnCount())
                     }
 
-                return super().default(obj)
+                return super().default(o)
 
         return json.dumps(self.nodes, cls=_QTreeWidgetEncoder)
