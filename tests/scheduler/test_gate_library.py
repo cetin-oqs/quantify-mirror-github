@@ -4,7 +4,6 @@ from unittest import TestCase
 import numpy as np
 import pytest
 
-from quantify.schedules import Schedulable, Schedule
 from quantify.json_utils import SchedulerJSONDecoder, SchedulerJSONEncoder
 from quantify.operations.gate_library import (
     CNOT,
@@ -22,6 +21,7 @@ from quantify.operations.gate_library import (
     Z,
 )
 from quantify.operations.operation import Operation
+from quantify.schedules import Schedulable, Schedule
 
 
 def test_schedule_add_schedulables() -> None:

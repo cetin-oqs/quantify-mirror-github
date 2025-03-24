@@ -3,7 +3,6 @@
 """Unit tests acquisition protocols for use with the quantify."""
 
 import json
-from copy import deepcopy
 from itertools import combinations
 from unittest import TestCase
 
@@ -20,7 +19,6 @@ from quantify.operations.acquisition_library import (
     NumericalWeightedIntegration,
     SSBIntegrationComplex,
     ThresholdedAcquisition,
-    # ThresholdedTriggerCount,
     Timetag,
     TimetagTrace,
     Trace,
