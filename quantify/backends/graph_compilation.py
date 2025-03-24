@@ -2,7 +2,7 @@
 # Licensed according to the LICENCE file on the main branch
 """Graph compilation backend of quantify-scheduler."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Callable, Literal
