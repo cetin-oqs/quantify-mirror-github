@@ -33,14 +33,21 @@ def test_header() -> None:
         for file_name in files:
             if file_name[-3:] == ".py" and file_name not in skipfiles:
                 file_path = Path(root) / file_name
-                with open(file_path) as file:
-                    lines_iter = (line.strip() for line in file)
-                    line_matches = [
-                        expected_line == line
-                        for expected_line, line in zip(header_lines, lines_iter)
-                    ]
-                    if not all(line_matches):
-                        failures.append(str(file_path))
+                try:
+                    with open(file_path) as file:
+                        lines_iter = (line.strip() for line in file)
+                        line_matches = [
+                            expected_line == line
+                            for expected_line, line in zip(header_lines, lines_iter)
+                        ]
+                        if not all(line_matches):
+                            failures.append(str(file_path))
+                except OSError:
+                    pytest.fail(
+                        f"There was a problem while opening the following file: "
+                        f"{file_path}"
+                    )
+
     if failures:
         pytest.fail(f"Bad headers:\n{pprint.pformat(failures)}")
 
