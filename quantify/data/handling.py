@@ -11,7 +11,7 @@ import os
 import sys
 from copy import deepcopy
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, List
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import numpy as np
@@ -23,6 +23,7 @@ from qcodes.instrument import (
     InstrumentBase,
     InstrumentModule,
 )
+from qcodes.parameters import ParameterBase
 
 import quantify.data.dataset_adapters as da
 from quantify.data.types import TUID
@@ -31,13 +32,11 @@ from quantify.utilities.general import delete_keys_from_dict, get_subclasses
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from qcodes.parameters import ParameterBase
-
-    from quantify.measurement.types import Gettable, Settable
+    from quantify.measurement.types import Gettable, Settable  # type: ignore
 
 # this is a pointer to the module object instance itself.
 this = sys.modules[__name__]
-this._datadir = None
+this._datadir = None  # type: ignore
 
 # FIXME: This environment variable is needed to avoid locking when loading a dataset.
 # Remove when dataset v2 gets implemented and merged!
@@ -95,6 +94,7 @@ def default_datadir(verbose: bool = True) -> Path:
     -------
     :
         The ``Path.home() / "quantify-data"`` path.
+
     """
     datadir = (Path.home() / "quantify-data").resolve()
     if verbose:
@@ -115,6 +115,7 @@ def gen_tuid(time_stamp: datetime.datetime | None = None) -> TUID:
     -------
     :
         Timestamp based uid.
+
     """
     if time_stamp is None:
         time_stamp = datetime.datetime.now()
@@ -138,6 +139,7 @@ def get_datadir() -> str:
     -------
     :
         The current data directory.
+
     """
     set_datadir_import = "from " + this.__name__ + " import set_datadir"
 
@@ -162,7 +164,8 @@ def set_datadir(datadir: Path | str | None = None) -> None:
     ----------
     datadir
         Path of the data directory. If set to ``None``, resets the datadir to the
-        default datadir (``<top_level>/data``).
+        default datadir (``<top_level>/data``)
+
     """
     if datadir is None:
         datadir = default_datadir()
@@ -170,7 +173,7 @@ def set_datadir(datadir: Path | str | None = None) -> None:
     if not os.path.isdir(datadir):
         os.mkdir(datadir)
 
-    this._datadir = datadir
+    this._datadir = datadir  # type: ignore
 
 
 def locate_experiment_container(tuid: TUID, datadir: Path | str | None = None) -> str:
@@ -195,6 +198,7 @@ def locate_experiment_container(tuid: TUID, datadir: Path | str | None = None) -
     ------
     FileNotFoundError
         Experiment container not found.
+
     """
     if datadir is None:
         datadir = get_datadir()
@@ -259,6 +263,7 @@ def load_dataset(
     ------
     FileNotFoundError
         No data found for specified date.
+
     """
     return load_dataset_from_path(_locate_experiment_file(tuid, datadir, name))
 
@@ -285,9 +290,13 @@ def load_dataset_from_path(path: Path | str) -> xr.Dataset:
     -------
     :
         The loaded dataset.
+
     """  # pylint: disable=line-too-long
     exceptions = []
     engines = ["h5netcdf", "netcdf4", None]
+    # engine is declared here otherwise pyright returns an errors as the variable
+    # `engine` might be unbound (instead of just in the for loop)
+    engine: str | None = engines[0]
     for engine in engines:
         try:
             dataset = xr.load_dataset(path, engine=engine)
@@ -300,13 +309,16 @@ def load_dataset_from_path(path: Path | str) -> xr.Dataset:
             return dataset
 
     # Do not let exceptions pass silently
+    # the `exception` variable gets declared before the for loop to specify its type
+    # to pyright
+    exception: Exception | None = None
     for exception, engine in zip(exceptions, engines[: engines.index(engine)]):
         print(
             f"Failed loading dataset with '{engine}' engine. "
             f"Raised '{exception.__class__.__name__}':\n    {exception}",
         )
     # raise the last exception
-    raise exception
+    raise exception  # type: ignore
 
 
 def load_quantities_of_interest(tuid: TUID, analysis_name: str) -> dict:
@@ -324,6 +336,7 @@ def load_quantities_of_interest(tuid: TUID, analysis_name: str) -> dict:
     -------
     :
         A dictionary containing the loaded quantities of interest.
+
     """
     # Get Analysis directory from TUID
     exp_folder = Path(locate_experiment_container(tuid, get_datadir()))
@@ -357,6 +370,7 @@ def load_processed_dataset(tuid: TUID, analysis_name: str) -> xr.Dataset:
     -------
     :
         A dataset containing the results of the analysis.
+
     """
     # Get Analysis directory from TUID
     exp_folder = Path(locate_experiment_container(tuid, get_datadir()))
@@ -416,6 +430,7 @@ def write_dataset(path: Path | str, dataset: xr.Dataset) -> None:
         Path to the file including filename and extension
     dataset
         The :class:`~xarray.Dataset` to be written to file.
+
     """  # pylint: disable=line-too-long
     _xarray_numpy_bool_patch(dataset)  # See issue #161 in quantify-core
     # Only quantify_dataset_version=>2.0.0 requires the adapter
@@ -457,6 +472,7 @@ def load_snapshot(
     ------
     FileNotFoundError
         No data found for specified date.
+
     """
     with open(_locate_experiment_file(tuid, datadir, file)) as snap:
         return json.load(snap, cls=DecodeToNumpy, list_to_ndarray=list_to_ndarray)
@@ -487,6 +503,7 @@ def create_exp_folder(
     :
         Full path of the experiment folder following format:
         ``/datadir/YYYYmmDD/YYYYmmDD-HHMMSS-sss-******-name/``.
+
     """
     TUID.is_valid(tuid)
 
@@ -522,6 +539,7 @@ def initialize_dataset(
     -------
     :
         The dataset.
+
     """
     darrs = []
     coords = []
@@ -591,6 +609,7 @@ def grow_dataset(dataset: xr.Dataset) -> xr.Dataset:
     -------
     :
         The resized dataset.
+
     """
     darrs = []
 
@@ -626,6 +645,7 @@ def trim_dataset(dataset: xr.Dataset) -> xr.Dataset:
     -------
     :
         The dataset, trimmed and resized if necessary or unchanged.
+
     """
     coords = tuple(dataset.coords.keys())
     for i, val in enumerate(reversed(dataset["y0"].values)):
@@ -654,9 +674,9 @@ def trim_dataset(dataset: xr.Dataset) -> xr.Dataset:
 
 def concat_dataset(
     tuids: list[TUID],
-    dim: str = "dim_0",
-    name: str = None,
-    analysis_name: str = None,
+    dim: str | None = "dim_0",
+    name: str | None = None,
+    analysis_name: str | None = None,
 ) -> xr.Dataset:
     """Takes in a list of TUIDs and concatenates the corresponding
     datasets. It adds the TUIDs as a coordinate in the new dataset.
@@ -684,7 +704,7 @@ def concat_dataset(
         Concatenated dataset with new TUID and references to the old TUIDs.
 
     """
-    if not isinstance(tuids, List):
+    if not isinstance(tuids, list):
         raise TypeError(f"type(tuids)={type(tuids)} should be a list of TUIDs")
 
     dataset_list = []
@@ -745,9 +765,10 @@ def get_varying_parameter_values(
     -------
     :
         The values of the varying parameter.
+
     """
     value = []
-    if not isinstance(tuids, List):
+    if not isinstance(tuids, list):
         TypeError(  # noqa :PLW0133
             f"type(tuids)={type(tuids)} should be a list of TUIDs"
         )
@@ -793,6 +814,7 @@ def extract_parameter_from_snapshot(
     :
         The dict specifying the parameter properties which was extracted from the
         snapshot
+
     """
     parameter_address = parameter.split(".")
     if len(parameter_address) < 2:
@@ -865,6 +887,7 @@ def multi_experiment_data_extractor(
     -------
     :
         The compiled quantify dataset.
+
     """
     # Get the tuids of the relevant experiments
     if not isinstance(experiment, str):
@@ -927,7 +950,7 @@ def multi_experiment_data_extractor(
 def to_gridded_dataset(
     quantify_dataset: xr.Dataset,
     dimension: str = "dim_0",
-    coords_names: Iterable | None = None,
+    coords_names: Any = None,  # noqa: ANN401
 ) -> xr.Dataset:
     """Converts a flattened (a.k.a. "stacked") dataset as the one generated by the
     :func:`~initialize_dataset` to a dataset in which the measured values are mapped
@@ -968,6 +991,7 @@ def to_gridded_dataset(
     -------
     :
         The new dataset.
+
     """
     if dimension not in (dims := tuple(quantify_dataset.dims)):
         raise ValueError(f"Dimension {dimension} not in dims {dims}.")
@@ -975,7 +999,9 @@ def to_gridded_dataset(
     if coords_names is None:
         # for compatibility with older datasets we use `variables` instead of `coords`
         coords_names = sorted(
-            v for v in quantify_dataset.variables if v.startswith("x")
+            v
+            for v in quantify_dataset.variables
+            if v.startswith("x")  # type: ignore
         )
     else:
         for coord in coords_names:
@@ -1038,6 +1064,7 @@ def get_latest_tuid(contains: str = "") -> TUID:
     ------
     FileNotFoundError
         No data found.
+
     """
     # `max_results=1, reverse=True` makes sure the tuid is found efficiently asap
     return get_tuids_containing(contains, max_results=1, reverse=True)[0]
@@ -1085,6 +1112,7 @@ def get_tuids_containing(
     ------
     FileNotFoundError
         No data found.
+
     """
     datadir = get_datadir()
     if isinstance(t_start, str):
@@ -1162,6 +1190,7 @@ def snapshot(update: bool = False, clean: bool = True) -> dict:
     clean
         If True, removes certain keys from the snapshot to create a more
         readable and compact snapshot.
+
     """
     snap = {"instruments": {}, "parameters": {}}
 
@@ -1246,6 +1275,7 @@ def _is_batched(obj: Settable | Gettable) -> bool:
     -------
     :
         The `.batched` attribute of the settable/gettable `obj`, `False` if not present.
+
     """
     return getattr(obj, "batched", False)
 
@@ -1288,6 +1318,7 @@ def _is_uniformly_spaced_array(
     False
 
     Additionally, assumes monotonously increasing or decreasing values.
+
     """
     points = np.asarray(points)
     assert len(np.shape(points)) == 1, "Points must be 1-dimensional."
@@ -1317,7 +1348,7 @@ def _is_uniformly_spaced_array(
 
 def _instrument_submodules_settable(
     settable: Settable,
-) -> list[ParameterBase | InstrumentBase]:
+) -> list[ParameterBase | InstrumentBase | Settable]:
     """
     Returns a list containing the root instrument, submodules and settable (typically a
     :class:`Parameter`).
@@ -1334,12 +1365,13 @@ def _instrument_submodules_settable(
     -------
     :
         A list with the root instrument, all submodules and the settable.
+
     """
 
     def _recursive_add_submodules(
         modules: list,
         root: InstrumentBase | InstrumentModule | ChannelTuple,
-        parameter: ParameterBase,
+        parameter: ParameterBase | Settable,
     ) -> bool:
         # Special case for ChannelTuples
         if isinstance(root, ChannelTuple):
@@ -1367,6 +1399,11 @@ def _instrument_submodules_settable(
                 return True
         return False
 
+    if not isinstance(settable, (ParameterBase, InstrumentBase)):
+        raise TypeError(
+            f"settable must of type ParameterBase or InstrumentBase but is "
+            f"{type(settable)}"
+        )
     try:
         root = settable.root_instrument
     except AttributeError:
@@ -1394,7 +1431,13 @@ def _generate_long_name(settable: Settable) -> str:
     path = _instrument_submodules_settable(settable)
     sublabels = []
     for x in path:
-        if hasattr(x, "label"):
+        # the "label" attribute is only presente in the InstrumentBase class
+        if not isinstance(x, (ParameterBase, InstrumentBase)):
+            raise TypeError(
+                f"x must of type ParameterBase or InstrumentBase but is "
+                f"{type(settable)}"
+            )
+        if hasattr(x, "label") and isinstance(x, InstrumentBase):
             sublabels.append(x.label)
         elif hasattr(x, "short_name"):
             sublabels.append(x.short_name)
@@ -1413,6 +1456,11 @@ def _generate_name(settable: Settable) -> str:
     path = _instrument_submodules_settable(settable)
     subnames = []
     for x in path:
+        if not isinstance(x, (ParameterBase, InstrumentBase)):
+            raise TypeError(
+                f"x must of type ParameterBase or InstrumentBase but is "
+                f"{type(settable)}"
+            )
         if hasattr(x, "short_name"):
             subnames.append(x.short_name)
         else:

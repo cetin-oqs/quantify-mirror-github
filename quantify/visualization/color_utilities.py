@@ -1,17 +1,21 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
-"""Module containing utilities for color manipulation"""
+"""Module containing utilities for color manipulation."""
 
 from __future__ import annotations
 
 import colorsys
+from typing import TYPE_CHECKING
 
 import matplotlib.colors as mplc
 import numpy as np
 
+if TYPE_CHECKING:
+    from matplotlib.typing import ColorType
+
 
 def set_hlsa(
-    color,
+    color: ColorType,
     h: float | None = None,
     l: float | None = None,
     s: float | None = None,
@@ -19,7 +23,7 @@ def set_hlsa(
     to_hex: bool = False,
 ) -> tuple:
     """
-    Create an RGB(A) color specification from HLS(A)  values.
+    Create an RGB(A) color specification from HLS(A) values.
 
     Accepts a  Matplotlib HLS(A) color specification (hue/lightness/saturation and
     optionally alpha value) and returns an RGB (red/green/blue) color with
@@ -29,6 +33,8 @@ def set_hlsa(
 
     Parameters
     ----------
+    color
+        HLS(A) color values
     h
         The value of the first hue.
     l
@@ -45,8 +51,12 @@ def set_hlsa(
     -------
     :
         Color RGB(A)
+
     """
-    clip = lambda x: np.clip(x, 0, 1)
+
+    def clip(x):  # noqa: ANN001, ANN202
+        return np.clip(x, 0, 1)
+
     rgb = mplc.to_rgb(color)
     hls = colorsys.rgb_to_hls(*mplc.to_rgb(rgb))
     new_hls = (old if new is None else clip(new) for old, new in zip(hls, (h, l, s)))
@@ -60,9 +70,13 @@ def set_hlsa(
     return col
 
 
-def make_fadded_colors(
-    num=5, color="#1f77b4", min_alpha=0.3, sat_power=2, to_hex=False
-):
+def make_fadded_colors(  # noqa: D103
+    num: int = 5,
+    color: ColorType = "#1f77b4",
+    min_alpha: float = 0.3,
+    sat_power: int = 2,
+    to_hex: bool = False,
+) -> tuple:
     hls = colorsys.rgb_to_hls(*mplc.to_rgb(mplc.to_rgb(color)))
     sat_vals = (np.linspace(1.0, 0.0, num) ** sat_power) * hls[2]
     alpha_vals = np.linspace(1.0, min_alpha, num)

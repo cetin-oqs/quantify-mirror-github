@@ -12,12 +12,14 @@ the flux sensitivity and interaction strengths and qubit frequencies.
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, Sized
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy import interpolate, signal
 
 if TYPE_CHECKING:
+    from collections.abc import Sized
+
     from numpy.typing import NDArray
 
 
@@ -60,6 +62,7 @@ def staircase(
     -------
     :
         The real valued waveform.
+
     """
     amp_step = (final_amp - start_amp) / (num_steps - 1)
     t_arr_plateau_len = int(len(t) // num_steps)
@@ -129,6 +132,7 @@ def chirp(t: np.ndarray, amp: float, start_freq: float, end_freq: float) -> np.n
     -------
     :
         The complex waveform.
+
     """
     chirp_rate = (end_freq - start_freq) / (t[-1] - t[0])
     return amp * np.exp(1.0j * 2 * np.pi * (chirp_rate * t / 2 + start_freq) * t)
@@ -136,8 +140,8 @@ def chirp(t: np.ndarray, amp: float, start_freq: float, end_freq: float) -> np.n
 
 def drag(
     t: np.ndarray,
-    G_amp: float,
-    D_amp: float,
+    G_amp: float,  # noqa: N803
+    D_amp: float,  # noqa: N803
     duration: float,
     nr_sigma: float,
     sigma: float | int | None = None,
@@ -177,7 +181,8 @@ def drag(
     nr_sigma
         After how many sigma the Gaussian is cut off.
     sigma
-        Width of the Gaussian envelope. If None, it is calculated with nr_sigma, which is set to 4.
+        Width of the Gaussian envelope. If None, it is calculated with nr_sigma,
+        which is set to 4.
     phase
         Phase of the pulse in degrees.
     subtract_offset
@@ -237,9 +242,9 @@ def drag(
 
 def sudden_net_zero(
     t: np.ndarray,
-    amp_A: float,
-    amp_B: float,
-    net_zero_A_scale: float,
+    amp_A: float,  # noqa: N803
+    amp_B: float,  # noqa: N803
+    net_zero_A_scale: float,  # noqa: N803
     t_pulse: float,
     t_phi: float,
     t_integral_correction: float,
@@ -305,6 +310,7 @@ def sudden_net_zero(
     t_integral_correction
         The duration in which any non-zero pulse amplitude needs to be
         corrected. The duration is rounded to the sample rate of the ``t`` array.
+
     """
     sampling_rate = t[1] - t[0]
     single_arm_samples = int(t_pulse / 2 / sampling_rate)
@@ -362,26 +368,28 @@ def interpolated_complex_waveform(
     -------
     :
         An array containing the interpolated values.
+
     """
     samples = np.array(samples)
 
     if ("bounds_error" in kwargs) or ("fill_value" in kwargs):
         warnings.warn(
-            "Extrapolation should not be used, and the `bounds_error` and `fill_value` parameters"
-            " can no longer be specified as of quantify-scheduler >= 0.19.0",
+            "Extrapolation should not be used, and the `bounds_error` and `fill_value` "
+            "parameters can no longer be specified as of quantify-scheduler >= 0.19.0",
             FutureWarning,
         )
     else:
         # Allow extrapolation only when t starts less than one t_sample before the start
-        # of t_samples, and when t ends less than one t_sample after the end of t_samples.
+        # of t_samples, and when t ends less than one t_sample after the end of
+        # t_samples.
         delta_t_samples = t_samples[1] - t_samples[0]
         if (
             t[0] < t_samples[0] - delta_t_samples
             or t[-1] > t_samples[-1] + delta_t_samples
         ):
             raise ValueError(
-                "Interpolation out of bounds: 't' should start at or after the first 't_sample'"
-                " and end at or before the last 't_sample'"
+                "Interpolation out of bounds: 't' should start at or after the first "
+                "'t_sample' and end at or before the last 't_sample'"
             )
 
     bounds_error = kwargs.pop("bounds_error", False)
@@ -432,6 +440,7 @@ def rotate_wave(wave: np.ndarray, phase: float) -> np.ndarray:
     -------
     :
         Rotated complex waveform.
+
     """
     angle = np.deg2rad(phase)
 

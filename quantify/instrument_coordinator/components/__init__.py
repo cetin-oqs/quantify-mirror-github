@@ -1,13 +1,13 @@
 """
 .. list-table::
     :header-rows: 1
-    :widths: auto
+    :widths: auto.
 
     * - Import alias
       - Maps to
     * - :class:`!quantify.instrument_coordinator.components.InstrumentCoordinatorComponentBase`
       - :class:`.InstrumentCoordinatorComponentBase`
-"""
+"""  # noqa: E501
 
 from .base import InstrumentCoordinatorComponentBase
 

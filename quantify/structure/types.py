@@ -77,6 +77,7 @@ class NDArray(np.ndarray):
             Dictionary that has ``"data"``, ``"shape"`` and ``"dtype"`` keys.",
             where data is a base64-encoded bytes array, shape is a tuple and dtype is
             a string representation of a Numpy data type.
+
         """
         return (
             np.frombuffer(
@@ -100,7 +101,7 @@ class Graph(nx.Graph):
     # Avoid showing inherited init docstring (which leads to cross-reference issues)
     def __init__(
         self,
-        incoming_graph_data=None,
+        incoming_graph_data=None,  # noqa: ANN001
         **attr,  # noqa: ANN001, ANN003
     ) -> None:
         """Create a new graph instance."""

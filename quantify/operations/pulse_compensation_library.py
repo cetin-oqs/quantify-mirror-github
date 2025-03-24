@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterable
+from typing import TYPE_CHECKING
 
 from quantify.operations.operation import Operation
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from quantify.schedules.schedule import Schedule
 
 Port = str
@@ -19,12 +21,14 @@ class PulseCompensation(Operation):
     """
     Apply pulse compensation to an operation or schedule.
 
-    Inserts a pulse at the end of the operation or schedule set in ``body`` for each port.
+    Inserts a pulse at the end of the operation or schedule set in ``body``
+    for each port.
     The compensation pulses are calculated so that the integral of all pulses
     (including the compensation pulses) are zero for each port.
     Moreover, the compensating pulses are square pulses, and start just after the last
     pulse on each port individually, and their maximum amplitude is the one
-    specified in the ``max_compensation_amp``. Their duration is divisible by ``duration_grid``.
+    specified in the ``max_compensation_amp``. Their duration is divisible
+    by ``duration_grid``.
     The clock is assumed to be the baseband clock; any other clock is not allowed.
 
     Parameters
@@ -34,7 +38,8 @@ class PulseCompensation(Operation):
     qubits
         For circuit-level operations, this is a list of device element names.
     max_compensation_amp
-        Dictionary for each port the maximum allowed amplitude for the compensation pulse.
+        Dictionary for each port the maximum allowed amplitude for the compensation
+        pulse.
     time_grid
         Grid time of the duration of the compensation pulse.
     sampling_rate
@@ -42,7 +47,7 @@ class PulseCompensation(Operation):
 
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         body: Operation | Schedule,
         qubits: str | Iterable[str] | None = None,
@@ -59,9 +64,10 @@ class PulseCompensation(Operation):
                 or sampling_rate is not None
             ):
                 raise ValueError(
-                    "PulseCompensation can only be defined on gate-level or device-level, "
-                    "but not both. If 'qubit' is defined, then 'max_compensation_amp', "
-                    "'time_grid' and 'sampling_rate' must be 'None'."
+                    "PulseCompensation can only be defined on gate-level or "
+                    "device-level, but not both. If 'qubit' is defined"
+                    ", then 'max_compensation_amp', 'time_grid' and "
+                    "'sampling_rate' must be 'None'."
                 )
 
             if isinstance(device_elements, str):

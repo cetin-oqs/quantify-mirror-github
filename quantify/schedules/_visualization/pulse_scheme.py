@@ -8,16 +8,18 @@ using matplotlib.
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 import matplotlib.patches
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.axes import Axes
 
 # For type hints, import modules to avoid circular dependencies
-from matplotlib.figure import Figure
-
 from quantify.schedules._visualization import constants
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 logger = logging.getLogger(__name__)
 
@@ -85,14 +87,14 @@ def new_pulse_subplot(fig: Figure, *args, **kwargs) -> Axes:
     return ax
 
 
-def mwPulse(
+def mwPulse(  # noqa: N802, D417
     ax: Axes,
     pos: float,
     y_offs: float = 0.0,
     width: float = 1.5,
     amp: float = 1,
     label: str | None = None,
-    phase=0,
+    phase: int = 0,
     label_height: float = 1.3,
     color: str = constants.COLOR_ORANGE,
     modulation: str = "normal",
@@ -162,7 +164,7 @@ def mwPulse(
     return pos + width
 
 
-def fluxPulse(
+def fluxPulse(  # noqa: N802, D417
     ax: Axes,
     pos: float,
     y_offs: float = 0.0,
@@ -232,7 +234,7 @@ def fluxPulse(
     return pos + width
 
 
-def ramZPulse(
+def ramZPulse(  # noqa: N802, D417
     ax: Axes,
     pos: float,
     y_offs: float = 0.0,
@@ -292,14 +294,14 @@ def ramZPulse(
     return pos + width
 
 
-def interval(
+def interval(  # noqa: D417
     ax: Axes,
     start: float,
     stop: float,
     y_offs: float = 0.0,
     height: float = 1.5,
     label: str | None = None,
-    label_height: str | None = None,
+    label_height: float | None = None,
     vlines: bool = True,
     color: str = "k",
     arrowstyle: str = "<|-|>",
@@ -361,7 +363,7 @@ def interval(
         ).set_clip_on(True)
 
 
-def meter(
+def meter(  # noqa: D417
     ax: Axes,
     x0: float,
     y0: float,
@@ -401,10 +403,7 @@ def meter(
     :
 
     """
-    if fillcolor is None:
-        fill = False
-    else:
-        fill = True
+    fill = fillcolor is not None
     p1 = matplotlib.patches.Rectangle(
         (x0 - width / 2, y0 - height / 2 + y_offs),
         width,
@@ -439,7 +438,7 @@ def meter(
     )
 
 
-def box_text(
+def box_text(  # noqa: D417
     ax: Axes,
     x0: float,
     y0: float,
@@ -482,10 +481,7 @@ def box_text(
     :
 
     """
-    if fillcolor is None:
-        fill = False
-    else:
-        fill = True
+    fill = fillcolor is not None
     p1 = matplotlib.patches.Rectangle(
         (x0 - width / 2, y0 - height / 2),
         width,

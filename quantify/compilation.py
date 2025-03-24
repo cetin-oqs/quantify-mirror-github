@@ -33,12 +33,12 @@ def _determine_absolute_timing(
 ) -> Schedule: ...
 @overload
 def _determine_absolute_timing(
-    schedule: Operation,
+    schedule: Operation | ScheduleBase,
     time_unit: Literal["physical", "ideal", None] = "physical",
     config: CompilationConfig | None = None,
 ) -> Operation | Schedule: ...
 def _determine_absolute_timing(  # noqa: PLR0912
-    schedule: Operation | Schedule,
+    schedule: Operation | ScheduleBase,
     time_unit: Literal[
         "physical", "ideal", None
     ] = "physical",  # should be included in CompilationConfig
@@ -84,6 +84,7 @@ def _determine_absolute_timing(  # noqa: PLR0912
     ------
     NotImplementedError
         If the scheduling strategy is not "asap"
+
     """
     time_unit = time_unit or "physical"
     if time_unit not in (valid_time_units := ("physical", "ideal")):
@@ -106,10 +107,10 @@ def _determine_absolute_timing(  # noqa: PLR0912
 
 
 def _determine_absolute_timing_schedule(  # noqa: PLR0912
-    schedule: Schedule,
+    schedule: ScheduleBase,
     time_unit: Literal["physical", "ideal", None],
     config: CompilationConfig | None,
-) -> Schedule:
+) -> ScheduleBase:
     for op_key in schedule.operations:
         if isinstance(schedule.operations[op_key], Schedule):
             if schedule.operations[op_key].get("duration", None) is None:
@@ -135,9 +136,9 @@ def _determine_absolute_timing_schedule(  # noqa: PLR0912
         ):
             # Gates do not have a defined duration, so only ideal timing is defined
             raise RuntimeError(
-                f"Operation {schedule.operations[op_key].name} is not a valid pulse or acquisition."
-                f" Please check whether the device compilation has been performed."
-                f" Operation data: {repr(schedule.operations[op_key])}"
+                f"Operation {schedule.operations[op_key].name} is not a valid pulse or "
+                f"acquisition. Please check whether the device compilation has been "
+                f"performed. Operation data: {repr(schedule.operations[op_key])}"
             )
 
     scheduling_strategy = "asap"
@@ -200,7 +201,7 @@ def determine_absolute_timing(  # noqa: PLR0912
 
 
 def _get_start_time(
-    schedule: Schedule,
+    schedule: ScheduleBase,
     t_constr: dict[str, str | float],
     curr_op: Operation | Schedule,
     time_unit: Literal["physical", "ideal", None],
@@ -269,6 +270,7 @@ def validate_config(config: dict, scheme_fn: str) -> bool:
     -------
     :
         True if valid
+
     """
     scheme = load_json_schema(__file__, scheme_fn)
     validate_json(config, scheme)
