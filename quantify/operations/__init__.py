@@ -25,6 +25,12 @@ from quantify.operations.acquisition_library import (
     TriggerCount,
     WeightedIntegratedSeparated,
 )
+from quantify.operations.control_flow_library import (
+    ConditionalOperation,
+    ControlFlowOperation,
+    ControlFlowSpec,
+    LoopOperation,
+)
 from quantify.operations.gate_library import (
     CNOT,
     CZ,
@@ -40,8 +46,16 @@ from quantify.operations.gate_library import (
     Y,
     Z,
 )
+from quantify.operations.measurement_factories import (
+    NumericalWeightedIntegrationComplex,
+)
 from quantify.operations.operation import Operation
+from quantify.operations.pulse_compensation_library import (
+    PulseCompensation,
+)
 from quantify.operations.pulse_factories import (
+    composite_square_pulse,
+    nv_spec_pulse_mw,
     phase_shift,
     rxy_drag_pulse,
     rxy_gauss_pulse,
