@@ -10,11 +10,13 @@ import pytest
 
 def test_header() -> None:
     skipfiles = {
-        "__init__.py",
         "conftest.py",
         "setup.py",
         "_version.py",
         "_static_version.py",
+        # The "SI_utilities.py" throw a ruff error because its name starts with capital
+        # letters. A "# noqa: N999" needs to be added for ruff to not ignore it but that
+        # breaks the test. It was decided to skip this file.
         "SI_utilities.py",
     }
     skipdirs = {"docs", ".", "tests", "__pycache__", "venv"}
