@@ -138,7 +138,7 @@ def test_rotation_unitaries() -> None:
     # Could be increased to allow for less pretty computations with more round-off
     # error.
 
-    atol = 1 * np.finfo(np.complex128).eps
+    atol = float(1 * np.finfo(np.complex128).eps)
     # Test Rxy for all angles:
     # The tests are written in form: target, desired
     np.testing.assert_allclose(
