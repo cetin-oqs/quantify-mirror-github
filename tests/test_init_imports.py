@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import importlib
+from typing import TYPE_CHECKING
 
 import pytest
 
+if TYPE_CHECKING:
+    from types import ModuleType
 
-def _get_public_items(module):
+
+def _get_public_items(module: ModuleType) -> set[str]:
     """Get public items that are defined in the module, handling decorated functions."""
 
     def is_defined_in_module(obj, module_name):
@@ -76,7 +80,8 @@ def test_aliases(main_module: str, sub_modules: list[str], exceptions: set[str] 
     error_message = []
     if exceptions - expected_items != set():
         error_message.append(
-            f"Items in exceptions don't exist in the indicated submodules in {main_module}:"
+            f"Items in exceptions don't exist in the indicated submodules in "
+            f"{main_module}:"
         )
         for item in sorted(exceptions - expected_items):
             error_message.append(f"  - {item}")
