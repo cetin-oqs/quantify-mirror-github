@@ -221,21 +221,6 @@ def test_trigger_count_invalid_index_distribution_mode():
     )
 
 
-def test_trigger_count_average_mode_warning():
-    with pytest.warns(
-        FutureWarning,
-        match="0.24.0",
-    ):
-        _ = TriggerCount(
-            port="q0:res",
-            clock="q0.ro",
-            duration=0.001,
-            acq_channel=0,
-            bin_mode=BinMode.AVERAGE,
-            t0=12e-9,
-        )
-
-
 def test_weighted_acquisition():
     weighted = NumericalSeparatedWeightedIntegration(
         port="q0:res",
