@@ -138,47 +138,47 @@ def test_rotation_unitaries() -> None:
     # Could be increased to allow for less pretty computations with more round-off
     # error.
 
-    atol = 1 * np.finfo(np.complex128).eps
+    atol = float(1 * np.finfo(np.complex128).eps)
     # Test Rxy for all angles:
     # The tests are written in form: target, desired
     np.testing.assert_allclose(
-        Rxy(theta=0, phi=0, qubit=None).data["gate_info"]["unitary"],
+        Rxy(theta=0, phi=0, qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) * np.array([[1, 0], [0, 1]]),
         atol=atol,
     )
     np.testing.assert_allclose(
-        Rxy(theta=90, phi=0, qubit=None).data["gate_info"]["unitary"],
+        Rxy(theta=90, phi=0, qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) / np.sqrt(2) * np.array([[1, -1j], [-1j, 1]]),
         atol=atol,
     )
 
     np.testing.assert_allclose(
-        Rxy(theta=-90, phi=90, qubit=None).data["gate_info"]["unitary"],
+        Rxy(theta=-90, phi=90, qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) / np.sqrt(2) * np.array([[1, 1], [-1, 1]]),
         atol=atol,
     )
 
     # Test for the X180, X90, Y180 and Y90 gates which are derived from Rxy
     np.testing.assert_allclose(
-        X(qubit=None).data["gate_info"]["unitary"],
+        X(qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) * np.array([[0, -1j], [-1j, 0]]),
         atol=atol,
     )
 
     np.testing.assert_allclose(
-        X90(qubit=None).data["gate_info"]["unitary"],
+        X90(qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) / np.sqrt(2) * np.array([[1, -1j], [-1j, 1]]),
         atol=atol,
     )
 
     np.testing.assert_allclose(
-        Y(qubit=None).data["gate_info"]["unitary"],
+        Y(qubit="None").data["gate_info"]["unitary"],
         -(1.0 + 0.0j) * np.array([[0, 1], [-1, 0]]),
         atol=atol,
     )
 
     np.testing.assert_allclose(
-        Y90(qubit=None).data["gate_info"]["unitary"],
+        Y90(qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) / np.sqrt(2) * np.array([[1, -1], [1, 1]]),
         atol=atol,
     )
@@ -186,31 +186,31 @@ def test_rotation_unitaries() -> None:
     # Test Rz for all angles:
     # The tests are written in form: target, desired
     np.testing.assert_allclose(
-        Rz(theta=0, qubit=None).data["gate_info"]["unitary"],
+        Rz(theta=0, qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) * np.array([[1, 0], [0, 1]]),
         atol=atol,
     )
     np.testing.assert_allclose(
-        Rz(theta=90, qubit=None).data["gate_info"]["unitary"],
+        Rz(theta=90, qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) / np.sqrt(2) * np.array([[1 - 1j, 0], [0, 1 + 1j]]),
         atol=atol,
     )
 
     np.testing.assert_allclose(
-        Rz(theta=-90, qubit=None).data["gate_info"]["unitary"],
+        Rz(theta=-90, qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) / np.sqrt(2) * np.array([[1 + 1j, 0], [0, 1 - 1j]]),
         atol=atol,
     )
 
     # Test for the Z180, Z90 gates which are derived from Rz
     np.testing.assert_allclose(
-        Z(qubit=None).data["gate_info"]["unitary"],
+        Z(qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) * np.array([[-1j, 0], [0, 1j]]),
         atol=atol,
     )
 
     np.testing.assert_allclose(
-        Z90(qubit=None).data["gate_info"]["unitary"],
+        Z90(qubit="None").data["gate_info"]["unitary"],
         (1.0 + 0.0j) / np.sqrt(2) * np.array([[1 - 1j, 0], [0, 1 + 1j]]),
         atol=atol,
     )
