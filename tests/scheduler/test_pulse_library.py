@@ -1,3 +1,7 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENCE file on the main branch
+"""Unit tests for pulse library for use with quantify."""
+
 import json
 from unittest import TestCase
 

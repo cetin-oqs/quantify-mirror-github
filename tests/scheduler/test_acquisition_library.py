@@ -1,6 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
-"""Unit tests acquisition protocols for use with the quantify."""
+"""Unit tests acquisition protocols for use with quantify."""
 
 import json
 from itertools import combinations
