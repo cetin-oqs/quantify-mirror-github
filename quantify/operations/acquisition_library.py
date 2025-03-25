@@ -6,13 +6,16 @@
 from __future__ import annotations
 
 import warnings
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from quantify.enums import BinMode, TimeRef, TimeSource
 from quantify.operations.operation import Operation
 from quantify.resources import DigitalClockResource
+
+if TYPE_CHECKING:
+    from collections.abc import Hashable
 
 
 class Acquisition(Operation):
@@ -58,7 +61,7 @@ class Trace(Acquisition):
     acq_channel
         The data channel in which the acquisition is stored, is by default 0.
         Describes the "where" information of the  measurement, which typically
-        corresponds to a qubit idx.
+        corresponds to a device element idx.
     acq_index
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label or
@@ -74,15 +77,16 @@ class Trace(Acquisition):
         modules.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         duration: float,
         port: str,
         clock: str,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.AVERAGE,
         t0: float = 0,
     ) -> None:
@@ -108,7 +112,7 @@ class Trace(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -144,7 +148,7 @@ class WeightedIntegratedSeparated(Acquisition):
     acq_channel
         The data channel in which the acquisition is stored, by default 0.
         Describes the "where" information of the  measurement, which typically
-        corresponds to a qubit idx.
+        corresponds to a device element idx.
     acq_index
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label or
@@ -163,17 +167,18 @@ class WeightedIntegratedSeparated(Acquisition):
     Raises
     ------
     NotImplementedError
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         waveform_a: dict[str, Any],
         waveform_b: dict[str, Any],
         port: str,
         clock: str,
         duration: float,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         phase: float = 0,
         t0: float = 0,
@@ -203,7 +208,7 @@ class WeightedIntegratedSeparated(Acquisition):
             self.data["acquisition_info"][0]["acq_return_type"] = complex
             self.data["acquisition_info"][0]["protocol"] = "WeightedIntegratedSeparated"
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -229,7 +234,7 @@ class SSBIntegrationComplex(Acquisition):
     acq_channel
         The data channel in which the acquisition is stored, by default 0.
         Describes the "where" information of the  measurement, which typically
-        corresponds to a qubit idx.
+        corresponds to a device element idx.
     acq_index
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label or
@@ -244,15 +249,16 @@ class SSBIntegrationComplex(Acquisition):
         The phase of the pulse and acquisition in degrees, by default 0.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
         duration: float,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.AVERAGE,
         phase: float = 0,
         t0: float = 0,
@@ -300,7 +306,7 @@ class SSBIntegrationComplex(Acquisition):
             self.data["acquisition_info"][0]["acq_return_type"] = complex
             self.data["acquisition_info"][0]["protocol"] = "SSBIntegrationComplex"
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -312,8 +318,8 @@ class ThresholdedAcquisition(Acquisition):
     This acquisition protocol is similar to the :class:`~.SSBIntegrationComplex`
     acquisition protocol, but the complex result is now rotated and thresholded
     to produce a "0" or a "1", as controlled by the parameters for rotation
-    angle `<qubit>.measure.acq_rotation` and threshold value
-    `<qubit>.measure.acq_threshold` in the device configuration (see example
+    angle `<device_element>.measure.acq_rotation` and threshold value
+    `<device_element>.measure.acq_threshold` in the device configuration (see example
     below).
 
     The rotation angle and threshold value for each qubit can be set through
@@ -333,17 +339,19 @@ class ThresholdedAcquisition(Acquisition):
             from quantify.operations.acquisition_library import ThresholdedAcquisition
 
             # set up qubit
-            qubit = BasicTransmonElement("q0")
-            qubit.clock_freqs.readout(8.0e9)
+            device_element = BasicTransmonElement("q0")
+            device_element.clock_freqs.readout(8.0e9)
 
             # set rotation and threshold value
             rotation, threshold = 20, -0.1
-            qubit.measure.acq_rotation(rotation)
-            qubit.measure.acq_threshold(threshold)
+            device_element.measure.acq_rotation(rotation)
+            device_element.measure.acq_threshold(threshold)
 
             # basic schedule
             schedule = Schedule("thresholded acquisition")
-            schedule.add(ThresholdedAcquisition(port="q0:res", clock="q0.ro", duration=1e-6))
+            schedule.add(ThresholdedAcquisition(
+                port="q0:res", clock="q0.ro", duration=1e-6)
+            )
 
 
     Parameters
@@ -357,7 +365,7 @@ class ThresholdedAcquisition(Acquisition):
     acq_channel : int
         The data channel in which the acquisition is stored, by default 0.
         Describes the "where" information of the  measurement, which
-        typically corresponds to a qubit idx.
+        typically corresponds to a device element idx.
     acq_index : int
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label
@@ -378,15 +386,16 @@ class ThresholdedAcquisition(Acquisition):
         The phase of the pulse and acquisition in degrees, by default 0.
     t0 : float
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
         duration: float,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.AVERAGE,
         feedback_trigger_label: str | None = None,
         phase: float = 0,
@@ -436,14 +445,15 @@ class ThresholdedAcquisition(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
 
 class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
     r"""
-    Subclass of :class:`~WeightedIntegratedSeparated` with parameterized waveforms as weights.
+    Subclass of :class:`~WeightedIntegratedSeparated` with parameterized waveforms as
+    weights.
 
     A WeightedIntegratedSeparated class using parameterized waveforms and
     interpolation as the integration weights.
@@ -480,7 +490,7 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
     acq_channel
         The data channel in which the acquisition is stored, by default 0.
         Describes the "where" information of the  measurement, which typically
-        corresponds to a qubit idx.
+        corresponds to a device element idx.
     acq_index
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label or
@@ -495,9 +505,10 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
         The phase of the pulse and acquisition in degrees, by default 0.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
@@ -505,8 +516,8 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
         weights_b: list[complex] | np.ndarray,
         weights_sampling_rate: float = 1e9,
         interpolation: str = "linear",
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         phase: float = 0,
         t0: float = 0,
@@ -548,7 +559,7 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
         )
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         weights_a = np.array2string(
             acq_info["waveforms"][0]["samples"], separator=", ", precision=9
@@ -573,7 +584,7 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
             f"{acq_channel=}, {acq_index=}, {bin_mode=}, {phase=}, {t0=})"
         )
 
-    def __repr__(self) -> str:
+    def __repr__(self) -> str:  # noqa: D105
         return str(self)
 
 
@@ -595,7 +606,8 @@ class NumericalWeightedIntegrationComplex(WeightedIntegratedSeparated):
 
 class NumericalWeightedIntegration(NumericalSeparatedWeightedIntegration):
     """
-    Subclass of :class:`~NumericalSeparatedWeightedIntegration` returning a complex number.
+    Subclass of :class:`~NumericalSeparatedWeightedIntegration` returning a complex
+    number.
 
     Parameters
     ----------
@@ -623,7 +635,7 @@ class NumericalWeightedIntegration(NumericalSeparatedWeightedIntegration):
     acq_channel
         The data channel in which the acquisition is stored, by default 0.
         Describes the "where" information of the  measurement, which typically
-        corresponds to a qubit idx.
+        corresponds to a device element idx.
     acq_index
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label or
@@ -638,9 +650,10 @@ class NumericalWeightedIntegration(NumericalSeparatedWeightedIntegration):
         The phase of the pulse and acquisition in degrees, by default 0.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
@@ -648,8 +661,8 @@ class NumericalWeightedIntegration(NumericalSeparatedWeightedIntegration):
         weights_b: list[complex] | np.ndarray,
         weights_sampling_rate: float = 1e9,
         interpolation: str = "linear",
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         phase: float = 0,
         t0: float = 0,
@@ -696,7 +709,7 @@ class TriggerCount(Acquisition):
     acq_channel
         The data channel in which the acquisition is stored, by default 0.
         Describes the "where" information of the measurement, which typically
-        corresponds to a qubit idx.
+        corresponds to a device element idx.
     acq_index
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label or
@@ -709,22 +722,23 @@ class TriggerCount(Acquisition):
         new result and the old register value, by default BinMode.APPEND.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         clock: str,
         duration: float,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         t0: float = 0,
     ) -> None:
         if bin_mode == BinMode.AVERAGE:
             warnings.warn(
                 (
-                    f"{bin_mode} is deprecated for the TriggerCount acquisition protocol, "
+                    f"{bin_mode} is deprecated for the TriggerCount acquisition protocol, "  # noqa: E501
                     f"and will be removed in quantify-scheduler>=0.24.0. "
                     f"Use {BinMode.DISTRIBUTION} instead, which has the same effect."
                 ),
@@ -736,7 +750,7 @@ class TriggerCount(Acquisition):
             # and currently we do not support multiple indices for this,
             # or starting the counting from a predefined count number.
             raise NotImplementedError(
-                "Using nonzero acq_index is not yet implemented for AVERAGE bin mode for "
+                "Using nonzero acq_index is not yet implemented for AVERAGE bin mode for "  # noqa: E501
                 "the trigger count protocol"
             )
 
@@ -757,7 +771,7 @@ class TriggerCount(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -783,7 +797,7 @@ class TimetagTrace(Acquisition):
     acq_channel
         The data channel in which the acquisition is stored, is by default 0.
         Describes the "where" information of the  measurement, which typically
-        corresponds to a qubit idx.
+        corresponds to a device element idx.
     acq_index
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label or
@@ -801,18 +815,20 @@ class TimetagTrace(Acquisition):
         * end: record relative to the end of the window. Note that this always yields a
           negative timetag.
         * first: syntactic sugar for first#, where # is the current channel.
-        * timestamp: record relative to the timestamp marked using the ``Timestamp`` operation.
+        * timestamp: record relative to the timestamp marked using the ``Timestamp``
+          operation.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         duration: float,
         port: str,
         clock: str = DigitalClockResource.IDENTITY,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         time_ref: TimeRef | str = TimeRef.START,
         t0: float = 0,
@@ -845,7 +861,7 @@ class TimetagTrace(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)
 
@@ -871,7 +887,7 @@ class Timetag(Acquisition):
     acq_channel
         The data channel in which the acquisition is stored, by default 0.
         Describes the "where" information of the  measurement, which typically
-        corresponds to a qubit idx.
+        corresponds to a device element idx.
     acq_index
         The data register in which the acquisition is stored, by default 0.
         Describes the "when" information of the measurement, used to label or
@@ -902,15 +918,16 @@ class Timetag(Acquisition):
           :class:`~quantify.operations.pulse_library.Timestamp` operation.
     t0
         The acquisition start time in seconds, by default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         duration: float,
         port: str,
         clock: str = DigitalClockResource.IDENTITY,
-        acq_channel: int = 0,
-        acq_index: int = 0,
+        acq_channel: Hashable = 0,
+        acq_index: Hashable = 0,
         bin_mode: BinMode | str = BinMode.APPEND,
         time_source: TimeSource | str = TimeSource.FIRST,
         time_ref: TimeRef | str = TimeRef.START,
@@ -941,6 +958,6 @@ class Timetag(Acquisition):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         acq_info = self.data["acquisition_info"][0]
         return self._get_signature(acq_info)

@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Python inspect helper functions."""
+
 from __future__ import annotations
 
 import inspect
@@ -8,8 +9,10 @@ import os
 import subprocess as sp  # nosec B404
 import sys
 from pathlib import Path
-from types import ModuleType
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 
 def get_classes(*modules: ModuleType) -> dict[str, type[Any]]:
@@ -34,6 +37,7 @@ def get_classes(*modules: ModuleType) -> dict[str, type[Any]]:
     -------
     :
         A dictionary containing the class names by class reference.
+
     """
     classes = list()
     for module in modules:
@@ -65,6 +69,7 @@ def make_uml_diagram(
     -------
     :
         The name of the generated ``png`` image
+
     """
     basic_options = ["--colorized", "-m", "n"]
 

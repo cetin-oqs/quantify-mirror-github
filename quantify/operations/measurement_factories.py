@@ -6,11 +6,12 @@ A module containing factory functions for measurements on the quantum-device lay
 These factories are used to take a parametrized representation of on a operation
 and use that to create an instance of the operation itself.
 """
+
 from __future__ import annotations
 
 import math
 import warnings
-from typing import Hashable, Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
@@ -38,12 +39,15 @@ from quantify.operations.pulse_library import (
 )
 from quantify.schedules.schedule import Schedule
 
+if TYPE_CHECKING:
+    from collections.abc import Hashable
+
 
 def _dispersive_measurement(  # noqa: PLR0915
     pulse_amp: float,
     pulse_duration: float,
     port: str,
-    gate_pulse_amp: float | None,
+    gate_pulse_amp: complex | None,
     gate_port: str | None,
     clock: str,
     acq_duration: float,
@@ -130,6 +134,7 @@ def _dispersive_measurement(  # noqa: PLR0915
     -------
     :
         The resulting schedule for the dispersive measurement.
+
     """
     if bin_mode is None:
         bin_mode = BinMode.AVERAGE
@@ -137,7 +142,6 @@ def _dispersive_measurement(  # noqa: PLR0915
     subschedule = Schedule("dispersive_measurement")
 
     if acq_protocol != "LongTimeTrace":
-
         if reset_clock_phase:
             subschedule.add(ResetClockPhase(clock=clock))
 
@@ -160,6 +164,15 @@ def _dispersive_measurement(  # noqa: PLR0915
             )
 
         if gate_pulse_amp is not None or gate_port is not None:
+            if not isinstance(gate_pulse_amp, complex):
+                raise TypeError(
+                    f"gate_pulse_amp must of type complex but is {type(gate_pulse_amp)}"
+                )
+
+            if not isinstance(gate_port, str):
+                raise TypeError(
+                    f"gate_port must be of type str but is {type(gate_port)}"
+                )
             subschedule.add(
                 SquarePulse(
                     amp=gate_pulse_amp,
@@ -262,6 +275,14 @@ def _dispersive_measurement(  # noqa: PLR0915
                 ref_pt="start",
             )
     elif acq_protocol == "ThresholdedAcquisition":
+        if not isinstance(acq_rotation, float):
+            raise TypeError(
+                f"acq_rotation must be of type float but is {type(acq_rotation)}"
+            )
+        if not isinstance(acq_threshold, float):
+            raise TypeError(
+                f"acq_threshold must be of type float but is {type(acq_threshold)}"
+            )
         subschedule.add(
             ThresholdedAcquisition(
                 port=port,
@@ -313,6 +334,14 @@ def _dispersive_measurement(  # noqa: PLR0915
         subschedule.add(pulse_op)
 
         if gate_pulse_amp is not None or gate_port is not None:
+            if not isinstance(gate_pulse_amp, complex):
+                raise TypeError(
+                    f"gate_pulse_amp must of type complex but is {type(gate_pulse_amp)}"
+                )
+            if not isinstance(gate_port, str):
+                raise TypeError(
+                    f"gate_port must be of type str but is {type(gate_port)}"
+                )
             gate_pulse_op = SquarePulse(
                 amp=np.real(gate_pulse_amp),
                 duration=num_points * acq_duration,
@@ -449,6 +478,7 @@ def dispersive_measurement_transmon(
     -------
     :
         The resulting schedule for the dispersive measurement.
+
     """
     return _dispersive_measurement(
         pulse_amp=pulse_amp,
@@ -566,6 +596,7 @@ def dispersive_measurement_spin(
     -------
     :
         The resulting schedule for the dispersive measurement.
+
     """
     return _dispersive_measurement(
         pulse_amp=pulse_amp,
@@ -682,6 +713,7 @@ def optical_measurement(
         If first four function arguments do not have the same length.
     NotImplementedError
         If an unknown ``pulse_type`` or ``acq_protocol`` are used.
+
     """
     # ensures default argument is used if not specified at gate level.
     # ideally, this input would not be accepted, but this is a workaround for #267
@@ -704,7 +736,8 @@ def optical_measurement(
         )
 
     # If acq_delay >= 0, the pulse starts at 0 and the acquisition at acq_delay
-    # If acq_delay < 0, the acquisition starts at 0 and the pulse at -acq_delay (which is positive)
+    # If acq_delay < 0, the acquisition starts at 0 and the pulse at -acq_delay
+    # (which is positive)
     t0_pulse = max(0, -acq_delay)
     t0_acquisition = max(0, acq_delay)
 

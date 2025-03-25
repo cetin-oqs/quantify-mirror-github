@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import contextlib
-from typing import Any, Union
+from typing import Any
 
 import pytest
-from qcodes import Instrument
+from qcodes.instrument import Instrument
 
 from quantify.device_under_test.mock_setup import (
     set_standard_params_transmon,

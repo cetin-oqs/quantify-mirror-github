@@ -1,3 +1,5 @@
+import numpy as np
+
 from quantify.backends import SerialCompiler
 from quantify.schedules import timedomain_schedules as ts
 
@@ -105,7 +107,7 @@ class TestRabiSched:
 
     def test_batched_variant_single_val(self, device_compile_config_basic_transmon):
         sched = ts.rabi_sched(
-            pulse_amp=[0.5],
+            pulse_amp=np.array([0.5]),
             pulse_duration=20e-9,
             frequency=6.02e9,
             qubit="q0",

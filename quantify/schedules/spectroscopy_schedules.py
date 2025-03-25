@@ -55,6 +55,7 @@ def heterodyne_spec_sched(
     port_out
         Output port on the device where the pulse should be applied. If `None`, then use
         the same as `port`.
+
     """
     sched = Schedule("Heterodyne spectroscopy", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequency))
@@ -119,7 +120,8 @@ def heterodyne_spec_sched_nco(
             from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import heterodyne_spec_sched_nco
+            from quantify.schedules.spectroscopy_schedules import
+            heterodyne_spec_sched_nco
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -134,16 +136,16 @@ def heterodyne_spec_sched_nco(
             quantum_device.cfg_sched_repetitions(5)
 
             # Configure the gettable
-            qubit = quantum_device.get_element("q0")
+            device_element = quantum_device.get_element("q0")
             schedule_kwargs = {
-                "pulse_amp": qubit.measure.pulse_amp(),
-                "pulse_duration": qubit.measure.pulse_duration(),
+                "pulse_amp": device_element.measure.pulse_amp(),
+                "pulse_duration": device_element.measure.pulse_duration(),
                 "frequencies": ro_freqs,
-                "acquisition_delay": qubit.measure.acq_delay(),
-                "integration_time": qubit.measure.integration_time(),
-                "port": qubit.ports.readout(),
-                "clock": qubit.name + ".ro",
-                "init_duration": qubit.reset.duration(),
+                "acquisition_delay": device_element.measure.acq_delay(),
+                "integration_time": device_element.measure.integration_time(),
+                "port": device_element.ports.readout(),
+                "clock": device_element.name + ".ro",
+                "init_duration": device_element.reset.duration(),
             }
             spec_gettable = ScheduleGettable(
                 quantum_device=quantum_device,
@@ -183,6 +185,7 @@ def heterodyne_spec_sched_nco(
     port_out
         Output port on the device where the pulse should be applied. If `None`, then use
         the same as `port`.
+
     """
     sched = Schedule("Fast heterodyne spectroscopy (NCO sweep)", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequencies.flat[0]))
@@ -280,6 +283,7 @@ def two_tone_spec_sched(
         The relaxation time or dead time.
     repetitions
         The amount of times the Schedule will be repeated.
+
     """
     sched = Schedule("Two-tone spectroscopy", repetitions)
     sched.add_resource(ClockResource(name=spec_pulse_clock, freq=spec_pulse_frequency))
@@ -368,7 +372,8 @@ def two_tone_spec_sched_nco(
             from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import two_tone_spec_sched_nco
+            from quantify.schedules.spectroscopy_schedules import
+            two_tone_spec_sched_nco
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -383,21 +388,21 @@ def two_tone_spec_sched_nco(
             quantum_device.cfg_sched_repetitions(5)
 
             # Configure the gettable
-            qubit = quantum_device.get_element("q0")
+            device_element = quantum_device.get_element("q0")
             schedule_kwargs = {
                 "spec_pulse_amp": 0.5,
                 "spec_pulse_duration": 8e-6,
-                "spec_pulse_port": qubit.ports.microwave(),
-                "spec_pulse_clock": qubit.name + ".01",
+                "spec_pulse_port": device_element.ports.microwave(),
+                "spec_pulse_clock": device_element.name + ".01",
                 "spec_pulse_frequencies": spec_freqs,
-                "ro_pulse_amp": qubit.measure.pulse_amp(),
-                "ro_pulse_duration": qubit.measure.pulse_duration(),
+                "ro_pulse_amp": device_element.measure.pulse_amp(),
+                "ro_pulse_duration": device_element.measure.pulse_duration(),
                 "ro_pulse_delay": 300e-9,
-                "ro_pulse_port": qubit.ports.readout(),
-                "ro_pulse_clock": qubit.name + ".ro",
+                "ro_pulse_port": device_element.ports.readout(),
+                "ro_pulse_clock": device_element.name + ".ro",
                 "ro_pulse_frequency": 7.04e9,
-                "ro_acquisition_delay": qubit.measure.acq_delay(),
-                "ro_integration_time": qubit.measure.integration_time(),
+                "ro_acquisition_delay": device_element.measure.acq_delay(),
+                "ro_integration_time": device_element.measure.integration_time(),
                 "init_duration": 300e-6,
             }
             spec_gettable = ScheduleGettable(
@@ -448,6 +453,7 @@ def two_tone_spec_sched_nco(
         The relaxation time or dead time.
     repetitions
         The amount of times the Schedule will be repeated.
+
     """
     sched = Schedule("Fast two-tone spectroscopy (NCO sweep)", repetitions)
     sched.add_resources(

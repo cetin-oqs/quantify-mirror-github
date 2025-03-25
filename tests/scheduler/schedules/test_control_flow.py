@@ -1,6 +1,6 @@
-from quantify.operations.gate_library import Measure, Rxy, X
-from quantify.schedules.schedule import Schedule
 from quantify.operations.control_flow_library import LoopOperation
+from quantify.operations.gate_library import Measure, Rxy
+from quantify.schedules.schedule import Schedule
 
 
 class TestSubschedules:

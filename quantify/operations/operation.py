@@ -1,11 +1,13 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Module containing the core concepts of the scheduler."""
+
 from __future__ import annotations
 
 import inspect
 import logging
 from collections import UserDict
+from copy import deepcopy
 from enum import Enum
 from pydoc import locate
 
@@ -20,10 +22,10 @@ class Operation(JSONSchemaValMixin, UserDict):
     """
     A representation of quantum circuit operations.
 
-    The :class:`~Operation` class is a JSON-compatible data structure that contains information
-    on how to represent the operation on the quantum-circuit and/or the quantum-device
-    layer. It also contains information on where the operation should be applied: the
-    :class:`~quantify.resources.Resource` s used.
+    The :class:`~Operation` class is a JSON-compatible data structure that contains
+    information on how to represent the operation on the quantum-circuit and/or the
+    quantum-device layer. It also contains information on where the operation should be
+    applied: the :class:`~quantify.resources.Resource` s used.
 
     An operation always has the following attributes:
 
@@ -60,7 +62,7 @@ class Operation(JSONSchemaValMixin, UserDict):
     schema_filename = "operation.json"
     _class_signature = None
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str) -> None:  # noqa: D107
         super().__init__()
 
         # ensure keys exist
@@ -71,7 +73,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         self.data["logic_info"] = {}
         self._duration: float = 0
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other) -> bool:  # noqa: ANN001
         """
         Returns the equality of two instances based on its hash.
 
@@ -83,6 +85,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         Returns
         -------
         :
+
         """
         return hash(self) == hash(other)
 
@@ -98,23 +101,36 @@ class Operation(JSONSchemaValMixin, UserDict):
         """
         return f"{self.__class__.__name__}(name='{self.name}')"
 
-    def __getstate__(self):
+    def __getstate__(self):  # noqa: ANN204, D105
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
-    def __setstate__(self, state):
+    def __setstate__(self, state):  # noqa: ANN001, ANN204, D105
         self.data = state["data"]
+        data = state["data"]
+        # This is to make sure we can be backwards compatible
+        # when the "qubits" is used instead of "device_elements"
+        # in the legacy serialized objects.
+        if ((gate_info := data.get("gate_info")) is not None) and (
+            (qubits := gate_info.get("qubits")) is not None
+        ):
+            new_gate_info = deepcopy(gate_info)
+            if gate_info.get("device_elements") is not None:
+                gate_info["device_elements"] = qubits
+            new_gate_info.pop("qubits")
+            data["gate_info"] = new_gate_info
+        self.data = data
         self._update()
 
-    def __hash__(self) -> int:
+    def __hash__(self) -> int:  # noqa: D105
         return make_hash(self.data)
 
     def _update(self) -> None:
         """Update the Operation's internals."""
 
-        def _get_operation_end(info) -> float:
+        def _get_operation_end(info) -> float:  # noqa: ANN001
             """Return the operation end in seconds."""
             return info["t0"] + info["duration"]
 
@@ -167,13 +183,14 @@ class Operation(JSONSchemaValMixin, UserDict):
         Returns
         -------
         :
+
         """
         if cls._class_signature is None:
             logging.info(f"Caching signature for class {cls.__name__}")
             cls._class_signature = inspect.signature(cls)
         signature = cls._class_signature
 
-        def to_kwarg(key) -> str:
+        def to_kwarg(key) -> str:  # noqa: ANN001
             """
             Returns a key-value pair in string format of a keyword argument.
 
@@ -185,6 +202,7 @@ class Operation(JSONSchemaValMixin, UserDict):
             Returns
             -------
             :
+
             """
             value = parameters[key]
             if isinstance(value, Enum):
@@ -196,7 +214,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         required_params = list(signature.parameters.keys())
         kwargs_list = map(to_kwarg, required_params)
 
-        return f'{cls.__name__}({",".join(kwargs_list)})'
+        return f"{cls.__name__}({','.join(kwargs_list)})"
 
     def add_gate_info(self, gate_operation: Operation) -> None:
         """
@@ -206,6 +224,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         ----------
         gate_operation
             an operation containing gate_info.
+
         """
         self.data["gate_info"].update(gate_operation.data["gate_info"])
 
@@ -218,6 +237,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         device_operation
             an operation containing the pulse_info and/or acquisition info describing
             how to represent the current operation at the quantum-device layer.
+
         """
         self.add_pulse(device_operation)
         self.add_acquisition(device_operation)
@@ -230,6 +250,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         ----------
         pulse_operation
             an operation containing pulse_info.
+
         """
         self.data["pulse_info"] += pulse_operation.data["pulse_info"]
         self._update()
@@ -242,12 +263,13 @@ class Operation(JSONSchemaValMixin, UserDict):
         ----------
         acquisition_operation
             an operation containing acquisition_info.
+
         """
         self.data["acquisition_info"] += acquisition_operation.data["acquisition_info"]
         self._update()
 
     @classmethod
-    def is_valid(cls, object_to_be_validated) -> bool:
+    def is_valid(cls, object_to_be_validated) -> bool:  # noqa: ANN001
         """
         Validates the object's contents against the schema.
 
@@ -267,12 +289,18 @@ class Operation(JSONSchemaValMixin, UserDict):
 
     @property
     def valid_pulse(self) -> bool:
-        """An operation is a valid pulse if it has pulse-level representation details."""
+        """
+        An operation is a valid pulse if it has pulse-level
+        representation details.
+        """
         return len(self.data["pulse_info"]) > 0
 
     @property
     def valid_acquisition(self) -> bool:
-        """An operation is a valid acquisition if it has pulse-level acquisition representation details."""
+        """
+        An operation is a valid acquisition if it has pulse-level acquisition
+        representation details.
+        """
         return len(self.data["acquisition_info"]) > 0
 
     @property
@@ -297,6 +325,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         -------
         bool
             Whether the operation is a control flow operation.
+
         """
         return self.data.get("control_flow_info") is not None
 

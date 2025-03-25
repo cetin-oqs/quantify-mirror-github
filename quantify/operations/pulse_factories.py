@@ -51,7 +51,8 @@ def rxy_drag_pulse(
     -------
     :
         DRAGPulse operation.
-    """
+
+    """  # noqa: E501
     # G_amp is the gaussian amplitude introduced in
     # https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.103.110501
     # 180 refers to the normalization, theta is in degrees, and
@@ -81,8 +82,9 @@ def rxy_gauss_pulse(
     reference_magnitude: pulse_library.ReferenceMagnitude | None = None,
 ) -> pulse_library.GaussPulse:
     """
-    Generate a Gaussian drive with :class:`~.operations.pulse_library.GaussPulse` that achieves
-    the right rotation angle ``theta`` based on a calibrated pi-pulse amplitude.
+    Generate a Gaussian drive with :class:`~.operations.pulse_library.GaussPulse`
+    that achieves the right rotation angle ``theta`` based on a calibrated
+    pi-pulse amplitude.
 
     Parameters
     ----------
@@ -106,7 +108,8 @@ def rxy_gauss_pulse(
     -------
     :
         GaussPulse operation.
-    """
+
+    """  # noqa: E501
     # theta is in degrees, and
     # amp180 is the amplitude necessary to get the
     # maximum 180 degree theta (experimentally)
@@ -127,8 +130,8 @@ def phase_shift(
     clock: str,
 ) -> pulse_library.ShiftClockPhase:
     """
-    Generate a :class:`~.operations.pulse_library.ShiftClockPhase` that shifts the phase of the
-    ``clock`` by an angle `theta`.
+    Generate a :class:`~.operations.pulse_library.ShiftClockPhase` that shifts
+    the phase of the ``clock`` by an angle `theta`.
 
     Parameters
     ----------
@@ -141,6 +144,7 @@ def phase_shift(
     -------
     :
         ShiftClockPhase operation.
+
     """
     return pulse_library.ShiftClockPhase(
         phase_shift=theta,
@@ -164,7 +168,7 @@ def composite_square_pulse(
     An example composite pulse to implement a CZ gate.
 
     It applies the
-    square pulse and then corrects for the phase shifts on both the qubits.
+    square pulse and then corrects for the phase shifts on both the device elements.
 
     Parameters
     ----------
@@ -195,7 +199,8 @@ def composite_square_pulse(
     -------
     :
         SquarePulse operation.
-    """
+
+    """  # noqa: E501
     # Start the flux pulse
     composite_pulse = pulse_library.SquarePulse(
         amp=square_amp,
@@ -263,7 +268,8 @@ def rxy_hermite_pulse(
     -------
     :
         GaussPulse operation.
-    """
+
+    """  # noqa: E501
     # theta is in degrees, and
     # amp180 is the amplitude necessary to get the
     # maximum 180 degree theta (experimentally)
@@ -314,7 +320,8 @@ def nv_spec_pulse_mw(
     -------
     :
         Hermite pulse operation
-    """
+
+    """  # noqa: E501
     return pulse_library.SkewedHermitePulse(
         duration=duration,
         amplitude=amplitude,

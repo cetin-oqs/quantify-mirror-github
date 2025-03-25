@@ -1,4 +1,5 @@
-import numpy as np
+import numpy as np  # noqa: D100
+
 from quantify.device_under_test.composite_square_edge import (
     CompositeSquareEdge,
 )
