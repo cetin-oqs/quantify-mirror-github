@@ -296,15 +296,6 @@ def test__str__(operation: Operation):
     assert isinstance(eval(str(operation)), type(operation))
 
 
-# def test_str_does_not_modify():
-#     ttc = ThresholdedTriggerCount(
-#         port="port:port", clock="clock.clock", duration=10e-6, threshold=10
-#     )
-#     data_before = deepcopy(ttc.data)
-#     _ = str(ttc)
-#     assert ttc.data == data_before
-
-
 @pytest.mark.parametrize("operation", ALL_ACQUISITION_PROTOCOLS)
 def test_deserialize(operation: Operation):
     # Arrange
