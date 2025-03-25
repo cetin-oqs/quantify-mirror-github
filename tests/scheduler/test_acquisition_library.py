@@ -72,14 +72,6 @@ ALL_ACQUISITION_PROTOCOLS = [
         clock="q0.ro",
         duration=100e-9,
     ),
-    # ThresholdedTriggerCount(
-    #     port="q0:res",
-    #     clock="q0.ro",
-    #     duration=100e-9,
-    #     threshold=10,
-    #     feedback_trigger_condition=TriggerCondition.GREATER_THAN_EQUAL_TO,
-    #     feedback_trigger_label="q0",
-    # ),
 ]
 
 ALL_BIN_MODES = [bin_mode for bin_mode in BinMode]  # type: ignore
