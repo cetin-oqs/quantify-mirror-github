@@ -49,7 +49,7 @@ class Rxy(Operation):
         self,
         theta: float,
         phi: float,
-        qubit: str | None,
+        qubit: str,
         **device_overrides,
     ) -> None:
         if not isinstance(theta, float):
@@ -129,7 +129,7 @@ class X(Rxy):
 
     """
 
-    def __init__(self, qubit: str | None, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         super().__init__(theta=180.0, phi=0, qubit=device_element, **device_overrides)
         self.data["name"] = f"X {device_element}"
@@ -166,7 +166,7 @@ class X90(Rxy):
 
     def __init__(  # noqa: D107
         self,
-        qubit: str | None,
+        qubit: str,
         **device_overrides,
     ) -> None:
         device_element = qubit
@@ -205,7 +205,7 @@ class Y(Rxy):
 
     def __init__(  # noqa: D107
         self,
-        qubit: str | None,
+        qubit: str,
         **device_overrides,
     ) -> None:
         device_element = qubit
@@ -245,7 +245,7 @@ class Y90(Rxy):
 
     """
 
-    def __init__(self, qubit: str | None, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         super().__init__(theta=90.0, phi=90.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Y_90 {device_element}"
@@ -293,7 +293,7 @@ class Rz(Operation):
 
     """
 
-    def __init__(self, theta: float, qubit: str | None, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, theta: float, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         if not isinstance(theta, float):
             theta = float(theta)
@@ -357,7 +357,7 @@ class Z(Rz):
 
     """
 
-    def __init__(self, qubit: str | None, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         super().__init__(theta=180.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Z {device_element}"
@@ -391,7 +391,7 @@ class Z90(Rz):
 
     """  # noqa: E501
 
-    def __init__(self, qubit: str | None, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
         device_element = qubit
         super().__init__(theta=90.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Z_90 {device_element}"
@@ -426,7 +426,7 @@ class H(Operation):
 
     """
 
-    def __init__(self, *qubits: str | None, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, *qubits: str, **device_overrides) -> None:  # noqa: D107
         device_elements = qubits
         tex = r"$H$"
         plot_func = "quantify.schedules._visualization.circuit_diagram.gate_box"
