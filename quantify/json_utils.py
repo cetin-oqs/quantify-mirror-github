@@ -399,8 +399,8 @@ class SchedulerJSONEncoder(json.JSONEncoder):
 
 class JSONSerializableMixin:
     """
-    Mixin to allow de/serialization of arbitrary objects using :class:`~SchedulerJSONEncoder`
-    and :class:`~SchedulerJSONDecoder`.
+    Mixin to allow de/serialization of arbitrary objects using
+    :class:`~SchedulerJSONEncoder`and :class:`~SchedulerJSONDecoder`.
     """
 
     def to_json(self) -> str:

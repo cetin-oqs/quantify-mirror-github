@@ -64,11 +64,11 @@ class TestDeviceElement:
         """
         Normalize a test snapshot in-place to allow for "soft" comparisons.
         Sets the following parameter to `mock.ANY`, which passes any equality check:
-        - "ts", which is missing from serialization and is restored using `now()`, thus failing
-          assertions on clock drift;
+        - "ts", which is missing from serialization and is restored using `now()`, thus
+          failing assertions on clock drift;
         - "value" or "raw_value", which are often `math.nan`, a non-comparable value.
-        It also converts `np.ndarray` values to builtin `list`, to avoid a `ValueError` thrown
-        by numpy on comparison.
+        It also converts `np.ndarray` values to builtin `list`, to avoid a `ValueError`
+        thrown by numpy on comparison.
         """
         for k, v in snap.items():
             if k == "ts" or (isinstance(v, float) and math.isnan(v)):
