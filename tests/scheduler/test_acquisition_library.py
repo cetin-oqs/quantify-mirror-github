@@ -9,7 +9,7 @@ from unittest import TestCase
 import numpy as np
 import pytest
 
-from quantify.enums import BinMode  # , TriggerCondition
+from quantify.enums import BinMode
 from quantify.helpers.schedule import (
     extract_acquisition_metadata_from_schedule,
 )
