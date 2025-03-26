@@ -16,18 +16,12 @@ from qcodes.utils import validators
 from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     SerialCompilationConfig,
-    SimpleNodeConfig,
-)
-from quantify.backends.types.common import (
-    HardwareCompilationConfig,
-    HardwareOptions,
 )
 from quantify.data.handling import get_datadir
 from quantify.device_under_test.device_element import DeviceElement
 from quantify.device_under_test.edge import Edge
 from quantify.helpers.importers import (
     export_python_object_to_path_string,
-    import_python_object_from_string,
 )
 from quantify.json_utils import SchedulerJSONDecoder, SchedulerJSONEncoder
 
@@ -108,18 +102,6 @@ class QuantumDevice(Instrument):
                 "modifying the original schedule after compilation in this case!"
             ),
             vals=validators.Bool(),
-            instrument=self,
-        )
-
-        self.hardware_config = ManualParameter(
-            "hardware_config",
-            docstring=(
-                "The input dictionary used to generate a valid HardwareCompilationConfig "  # noqa: E501
-                "using quantum_device.generate_hardware_compilation_config(). "
-                "This configures the compilation from the quantum-device layer to the "
-                "control-hardware layer."
-            ),
-            initial_value=None,
             instrument=self,
         )
 
@@ -296,25 +278,7 @@ class QuantumDevice(Instrument):
             name="QuantumDevice-generated SerialCompilationConfig",
             keep_original_schedule=self.keep_original_schedule(),
             device_compilation_config=self.generate_device_config(),
-            hardware_compilation_config=self.generate_hardware_compilation_config(),
         )
-
-    def generate_hardware_config(self) -> dict[str, Any]:
-        """
-        Generate a valid hardware configuration describing the quantum device.
-
-        Returns
-        -------
-            The hardware configuration file used for compiling from the quantum-device
-            layer to a hardware backend.
-
-        .. warning:
-
-            The config currently has to be specified by the user using the
-            :code:`hardware_config` parameter.
-
-        """
-        return self.hardware_config()
 
     def generate_device_config(self) -> DeviceCompilationConfig:
         """
@@ -348,60 +312,6 @@ class QuantumDevice(Instrument):
         )
 
         return device_config
-
-    def generate_hardware_compilation_config(self) -> HardwareCompilationConfig | None:
-        """
-        Generate a hardware compilation config.
-
-        The compilation config is used to compile from the quantum-device to the
-        control-hardware layer.
-        """
-        hardware_config = self.hardware_config()
-        if hardware_config is None:
-            return None
-        elif isinstance(hardware_config, HardwareCompilationConfig):
-            # Hardware config is already a valid HardwareCompilationConfig DataStructure
-            return hardware_config
-        elif not any(
-            [
-                key in hardware_config
-                for key in [
-                    "config_type",
-                    "hardware_description",
-                    "hardware_options",
-                    "connectivity",
-                ]
-            ]
-        ):
-            compilation_passes = [
-                SimpleNodeConfig(
-                    name="custom_hardware_backend",
-                    compilation_func=hardware_config["backend"],
-                ),
-            ]
-            hardware_compilation_config = HardwareCompilationConfig(
-                hardware_description={},
-                hardware_options=HardwareOptions(),
-                connectivity=hardware_config,
-                compilation_passes=compilation_passes,
-            )
-        else:
-            # Parse a (backend-specific) HardwareCompilationConfig
-            if "backend" in hardware_config:
-                raise ValueError(
-                    f"`{HardwareCompilationConfig.__name__}` no longer takes a"
-                    f" 'backend' field; instead, specify the 'config_type', which should"  # noqa: E501
-                    " contain a string reference to the backend-specific datastructure"
-                    " that should be parsed."
-                )
-            hardware_compilation_config_model = import_python_object_from_string(
-                hardware_config["config_type"]
-            )
-            hardware_compilation_config = (
-                hardware_compilation_config_model.model_validate(hardware_config)
-            )
-
-        return hardware_compilation_config
 
     def get_element(self, name: str) -> DeviceElement:
         """
