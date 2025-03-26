@@ -205,8 +205,8 @@ class VoltageOffset(Operation):
             {
                 "wf_func": None,
                 "t0": t0,
-                "offset_path_I": offset_path_0,
-                "offset_path_Q": offset_path_1,
+                "offset_path_0": offset_path_0,
+                "offset_path_1": offset_path_1,
                 "clock": clock,
                 "port": port,
                 "duration": 0.0,

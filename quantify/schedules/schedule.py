@@ -838,7 +838,7 @@ class Schedule(ScheduleBase):
         if label is None:
             label = str(uuid4())
 
-        self._validate_add_arguments(operation, label, control_flow)
+        self._validate_add_arguments(operation, label)
 
         # ensure the schedulable name is unique
         if label in self.schedulables:
