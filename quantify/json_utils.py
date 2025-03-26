@@ -247,7 +247,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
             return self.decode_dict(obj)
         return obj
 
-    def _get_type_from_string(self, deserialization_type: str) -> type:
+    def _get_type_from_string(self, deserialization_type: str) -> type:  # type:ignore
         """
         Get the python type based on the description string.
 

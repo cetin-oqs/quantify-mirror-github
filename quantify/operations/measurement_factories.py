@@ -310,8 +310,8 @@ def _dispersive_measurement(  # noqa: PLR0915
             )
 
         pulse_op = VoltageOffset(
-            offset_path_I=np.real(pulse_amp),
-            offset_path_Q=np.imag(pulse_amp),
+            offset_path_0=np.real(pulse_amp),
+            offset_path_1=np.imag(pulse_amp),
             port=port,
             clock=clock,
         )
@@ -360,8 +360,8 @@ def _dispersive_measurement(  # noqa: PLR0915
         )
 
         pulse_op_off = VoltageOffset(
-            offset_path_I=0,
-            offset_path_Q=0,
+            offset_path_0=0,
+            offset_path_1=0,
             port=port,
             clock=clock,
         )

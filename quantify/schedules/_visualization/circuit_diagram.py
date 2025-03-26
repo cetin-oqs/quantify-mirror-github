@@ -87,7 +87,7 @@ def pulse_baseband(
     """
     cartoon_width = 0.6
     for device_element_idx in device_element_idxs:
-        ps.fluxPulse(
+        ps.flux_pulse(
             ax,
             pos=time - cartoon_width / 2,
             y_offs=device_element_idx,
@@ -124,7 +124,7 @@ def pulse_modulated(
     """
     cartoon_width = 0.6
     for device_element_idx in device_element_idxs:
-        ps.mwPulse(
+        ps.mw_pulse(
             ax,
             pos=time - cartoon_width / 2,
             y_offs=device_element_idx,
