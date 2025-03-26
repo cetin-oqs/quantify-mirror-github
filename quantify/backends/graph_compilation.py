@@ -11,9 +11,6 @@ import matplotlib.pyplot as plt
 import networkx as nx
 from pydantic import Field, field_serializer, field_validator
 
-from quantify.backends.types.common import (
-    HardwareCompilationConfig,  # noqa: TCH001 pydantic needs it
-)
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.operations.operation import (
     Operation,  # noqa: TCH001 circular import if moved to TYPE_CHECKING
@@ -242,11 +239,6 @@ class CompilationConfig(DataStructure):
     """
     The :class:`~DeviceCompilationConfig` used in the compilation from the
     quantum-circuit layer to the quantum-device layer.
-    """
-    hardware_compilation_config: HardwareCompilationConfig | None = None
-    """
-    The ``HardwareCompilationConfig`` used in the compilation from the quantum-device
-    layer to the control-hardware layer.
     """
     debug_mode: bool = False
     """
@@ -527,10 +519,6 @@ class SerialCompiler(QuantifyCompiler):
         if config.device_compilation_config is not None:
             compilation_passes.extend(
                 config.device_compilation_config.compilation_passes
-            )
-        if config.hardware_compilation_config is not None:
-            compilation_passes.extend(
-                config.hardware_compilation_config.compilation_passes
             )
 
         node = None
