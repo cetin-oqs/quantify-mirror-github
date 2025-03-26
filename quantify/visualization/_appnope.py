@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Wrapper of appnope to avoid App Nap (macOS) of Quantify process."""
+
 import platform
 import sys
 
@@ -12,9 +13,7 @@ from packaging.version import Version
 
 
 def requires_appnope() -> bool:
-    """
-    Used to check if `appnope` is necessary
-    """
+    """Used to check if `appnope` is necessary."""
     # extracted from `appnope` source
     return (sys.platform == "darwin") and Version(platform.mac_ver()[0]) > Version(
         "10.9"

@@ -14,7 +14,6 @@ from typing import (
 
 import matplotlib.pyplot as plt
 import networkx as nx
-from matplotlib.axes import Axes
 from matplotlib.patches import Rectangle
 from pydantic import (
     ConfigDict,
@@ -30,11 +29,13 @@ from quantify.structure.model import (
     DataStructure,
     deserialize_function,
 )
-from quantify.structure.types import Graph, NDArray
 
 if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+
     from quantify.backends.graph_compilation import SimpleNodeConfig
     from quantify.schedules.schedule import Schedule
+    from quantify.structure.types import Graph, NDArray
 
 LatencyCorrection = float
 """
@@ -111,7 +112,10 @@ class SoftwareDistortionCorrection(DataStructure):
 
     @field_validator("clipping_values")
     @classmethod
-    def _only_two_clipping_values(cls, clipping_values) -> list | None | ValueError:
+    def _only_two_clipping_values(
+        cls,
+        clipping_values,  # noqa: ANN001
+    ) -> list | None | ValueError:  # noqa: ANN001
         if clipping_values and len(clipping_values) != 2:
             raise KeyError(
                 f"Clipping values should contain only two values, min and max.\n"
@@ -233,7 +237,7 @@ class HardwareOptions(DataStructure):
 
 
 class LocalOscillatorDescription(DataStructure):
-    """Information needed to specify a Local Oscillator in the :class:`~.CompilationConfig`."""
+    """Information needed to specify a Local Oscillator in the :class:`~.CompilationConfig`."""  # noqa: E501
 
     instrument_type: Literal["LocalOscillator"]
     """The field discriminator for this HardwareDescription datastructure."""
@@ -258,7 +262,7 @@ class IQMixerDescription(DataStructure):
 
 
 class OpticalModulatorDescription(DataStructure):
-    """Information needed to specify an optical modulator in the :class:`~.CompilationConfig`."""
+    """Information needed to specify an optical modulator in the :class:`~.CompilationConfig`."""  # noqa: E501
 
     instrument_type: Literal["OpticalModulator"]
     """The field discriminator for this HardwareDescription datastructure."""
@@ -284,11 +288,12 @@ class HardwareDescription(DataStructure):
 
 class Connectivity(DataStructure):
     """
-    Connectivity between ports on the quantum device and control hardware inputs/outputs.
+    Connectivity between ports on the quantum device and control hardware
+    inputs/outputs.
 
     The connectivity graph can be parsed from a list of edges, which are given by a
-    set of two strings that each correspond to an input/output on an instrument or a port
-    on the quantum device.
+    set of two strings that each correspond to an input/output on an instrument or
+    a port on the quantum device.
 
     .. note::
         To specify connections between more than one pair of ports at once, one can
@@ -328,7 +333,7 @@ class Connectivity(DataStructure):
 
     @field_validator("graph", mode="before")
     @classmethod
-    def _unroll_lists_of_ports_in_edges_input(cls, graph) -> list[tuple[Any, Any]]:  # type: ignore
+    def _unroll_lists_of_ports_in_edges_input(cls, graph) -> list[tuple[Any, Any]]:  # type: ignore  # noqa: ANN001
         if isinstance(graph, list):
             list_of_edges = []
             for edge_input in graph:
@@ -437,8 +442,8 @@ class HardwareCompilationConfig(DataStructure):
     that can be executed on the control hardware.
 
     This datastructure defines the overall structure of a ``HardwareCompilationConfig``.
-    Specific hardware backends should customize fields within this structure by inheriting
-    from this class and specifying their own `"config_type"`, see e.g.,
+    Specific hardware backends should customize fields within this structure by
+    inheriting from this class and specifying their own `"config_type"`, see e.g.,
     :class:`~quantify.backends.qblox_backend.QbloxHardwareCompilationConfig`,
     :class:`~quantify.backends.zhinst_backend.ZIHardwareCompilationConfig`.
     """
@@ -475,7 +480,7 @@ class HardwareCompilationConfig(DataStructure):
     """
 
     @field_serializer("config_type")
-    def _serialize_backend_func(self, v):
+    def _serialize_backend_func(self, v):  # noqa: ANN001, ANN202
         return export_python_object_to_path_string(v)
 
     @field_validator("config_type", mode="before")
@@ -489,7 +494,7 @@ class HardwareCompilationConfig(DataStructure):
         return config_type  # type: ignore
 
     @model_validator(mode="after")
-    def _check_connectivity_graph_nodes_format(self):
+    def _check_connectivity_graph_nodes_format(self) -> HardwareCompilationConfig:
         if isinstance(self.connectivity, Connectivity):
             for node in self.connectivity.graph:
                 if "." in node:
@@ -514,7 +519,9 @@ class HardwareCompilationConfig(DataStructure):
         return self
 
     @model_validator(mode="after")
-    def _connectivity_old_style_hw_cfg_empty_hw_options_and_descriptions(self):
+    def _connectivity_old_style_hw_cfg_empty_hw_options_and_descriptions(
+        self,
+    ) -> HardwareCompilationConfig:
         if isinstance(self.connectivity, dict):
             if self.hardware_description != {}:
                 raise ValueError(
@@ -537,7 +544,8 @@ class ThresholdedTriggerCountMetadata:
 
     threshold: int
     """The threshold of the ThresholdedTriggerCount acquisition."""
-    condition: TriggerCondition
-    """
-    The comparison condition (greater-equal, less-than) for the ThresholdedTriggerCount acquisition.
-    """
+    # condition: TriggerCondition
+    # """
+    # The comparison condition (greater-equal, less-than) for the
+    # ThresholdedTriggerCount acquisition.
+    # """

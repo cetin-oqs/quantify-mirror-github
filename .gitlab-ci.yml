@@ -1,0 +1,85 @@
+variables:
+  COV_MODULE: quantify
+  default_python_version: "3.12"
+ # WEBSITE_DEPLOY_PATH: "docs/quantify" # to be added later
+
+include:
+  - project: "quantify-os/ci"
+    ref: main
+    file: "/common.yml"
+
+
+Build distribution packages:
+  image: python:${default_python_version}
+  stage: Build
+  before_script:
+    - git config --add --global safe.directory $CI_PROJECT_DIR
+    - pip install build
+    - pip install --no-deps .
+  script:
+    - python -m build
+  artifacts:
+    paths:
+      - dist
+      - "*.egg-info"
+
+# build Docker image
+
+Build docker image:
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.0-debug
+    entrypoint: [""]
+
+  stage: Build
+
+  variables:
+    KANIKO_CMD: "/kaniko/executor --compressed-caching=false --use-new-run=true"
+    KANIKO_CONTEXT: "$CI_PROJECT_DIR"
+    KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
+    KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest"
+    KANIKO_CMD_EXTRA:  '--build-arg PYTHON_VERSION=3.12'
+
+  script:
+    - $KANIKO_CMD
+        --context $KANIKO_CONTEXT
+        --dockerfile $KANIKO_DOCKERFILE
+        --destination $KANIKO_DESTINATION
+        $KANIKO_CMD_EXTRA
+
+Test built docker image:
+  image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
+  stage: Test
+
+  before_script:
+    - pip install dist/*py3-none-any.whl
+  script:
+    - python ./test.py
+
+Pre-commit lints:
+  extends:
+    - Test built docker image
+
+  stage: Test
+  image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
+  before_script:
+    - pip install pre-commit
+
+  script:
+    - pre-commit run --all-files --hook-stage commit --show-diff-on-failure  # see .pre-commit-config.yaml
+
+
+
+Type checker (pyright):
+  extends:
+    - Test built docker image
+
+  image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
+  stage: Test
+  script:
+    - pyright .
+  rules:
+    # Don't run on pushed tags (then we need some different tests)
+    - if: $CI_COMMIT_TAG
+      when: never
+    # In other cases we just normally run on success
+    - when: on_success

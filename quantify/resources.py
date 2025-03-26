@@ -18,9 +18,10 @@ class Resource(UserDict):
     ----------
     name :
         The resource name.
+
     """
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str) -> None:  # noqa: D107
         super().__init__()
         self.data["name"] = name
 
@@ -32,6 +33,7 @@ class Resource(UserDict):
         Returns
         -------
         :
+
         """
         return self.data["name"]
 
@@ -47,6 +49,7 @@ class Resource(UserDict):
         Returns
         -------
         :
+
         """
         return repr(self) == repr(other)
 
@@ -60,16 +63,16 @@ class Resource(UserDict):
         """
         return f"{self.__class__.__name__}(name='{self.name}')"
 
-    def __getstate__(self):
+    def __getstate__(self) -> dict:  # noqa: D105
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
-    def __setstate__(self, state):
+    def __setstate__(self, state) -> None:  # noqa: ANN001, D105
         self.data = state["data"]
 
-    def __hash__(self) -> int:
+    def __hash__(self) -> int:  # noqa: D105
         return make_hash(self.data)
 
     @property
@@ -90,9 +93,10 @@ class ClockResource(Resource):
         the frequency of the clock in Hz
     phase :
         the starting phase of the clock in deg
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         name: str,
         freq: float,
@@ -107,7 +111,7 @@ class ClockResource(Resource):
             "phase": phase,
         }
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         freq = self.data["freq"]
         phase = self.data["phase"]
         return f"{super().__str__()[:-1]}, freq={freq}, phase={phase})"
@@ -123,11 +127,12 @@ class BasebandClockResource(Resource):
     ----------
     name :
         the name of this clock
+
     """
 
     IDENTITY = "cl0.baseband"
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str) -> None:  # noqa: D107
         super().__init__(name)
 
         self.data = {
@@ -148,11 +153,12 @@ class DigitalClockResource(Resource):
     ----------
     name :
         the name of this clock
+
     """
 
     IDENTITY = "digital"
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str) -> None:  # noqa: D107
         super().__init__(name)
 
         self.data = {

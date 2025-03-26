@@ -39,12 +39,12 @@ DEFAULT_TYPES = [
 ]
 
 
-def validate_json(data, schema):
+def validate_json(data, schema):  # noqa: ANN001, ANN201
     """Validate schema using jsonschema-rs."""
     return fastjsonschema.validate(schema, data)
 
 
-def load_json_schema(relative_to: str | pathlib.Path, filename: str):
+def load_json_schema(relative_to: str | pathlib.Path, filename: str) -> Any:  # noqa: ANN401
     """
     Load a JSON schema from file. Expects a 'schemas' directory in the same directory
     as ``relative_to``.
@@ -65,6 +65,7 @@ def load_json_schema(relative_to: str | pathlib.Path, filename: str):
     -------
     dict
         the schema
+
     """
     path = pathlib.Path(relative_to).resolve().parent.joinpath("schemas", filename)
     with path.open(mode="r", encoding="utf-8") as file:
@@ -89,6 +90,7 @@ def load_json_validator(relative_to: str | pathlib.Path, filename: str) -> Calla
     -------
     Callable
         The validator
+
     """
     definition = load_json_schema(relative_to, filename)
     validator = fastjsonschema.compile(definition, handlers={}, formats={})
@@ -110,7 +112,7 @@ class JSONSchemaValMixin:
     schema_filename: str
 
     @classmethod
-    def is_valid(cls, object_to_be_validated) -> bool:
+    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401
         """
         Checks if the object is valid according to its schema.
 
@@ -154,11 +156,12 @@ class SchedulerJSONDecoder(json.JSONDecoder):
     -----------------
     modules : list[ModuleType], *optional*
         A list of custom modules containing serializable classes, by default []
+
     """  # noqa: D416
 
     _classes: dict[str, type[Any]]
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:  # noqa D107
         extended_modules: list[ModuleType] = kwargs.pop("modules", [])
         invalid_modules = list(
             filter(lambda o: not isinstance(o, ModuleType), extended_modules)
@@ -194,6 +197,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         :
             The deserialized result.
+
         """
         # If "deserialization_type" is present in `obj` it means the object was
         # serialized using `__getstate__` and should be deserialized using
@@ -203,7 +207,8 @@ class SchedulerJSONDecoder(json.JSONDecoder):
                 class_type = self._get_type_from_string(obj["deserialization_type"])
             except UnknownDeserializationTypeError as exc:
                 raise UnknownDeserializationTypeError(
-                    f"Object '{obj}' cannot be deserialized to type '{obj['deserialization_type']}'"
+                    f"Object '{obj}' cannot be deserialized to type "
+                    f"'{obj['deserialization_type']}'"
                 ) from exc
 
             if "mode" in obj and obj["mode"] == "__init__":
@@ -237,6 +242,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         :
             The deserialized result.
+
         """
         if isinstance(obj, dict):
             return self.decode_dict(obj)
@@ -268,6 +274,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         -------
         Type
             The ``Type`` found.
+
         """
         try:
             return self._classes[deserialization_type]
@@ -286,7 +293,7 @@ class SchedulerJSONEncoder(json.JSONEncoder):
     string.
     """
 
-    def default(self, o):
+    def default(self, o: Any) -> Any:  # noqa: ANN401
         """
         Overloads the json.JSONEncoder default method that returns a serializable
         object. It will try 3 different serialization methods which are, in order,

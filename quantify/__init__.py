@@ -1,7 +1,8 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """
-Data acquisition framework focused on Quantum Computing and solid-state physics experiments.
+Data acquisition framework focused on Quantum Computing and solid-state physics
+experiments.
 
 .. list-table::
     :header-rows: 1

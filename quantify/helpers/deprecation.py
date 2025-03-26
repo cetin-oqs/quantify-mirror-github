@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Helper functions for code deprecation."""
+
 from __future__ import annotations
 
 import functools
@@ -35,6 +36,7 @@ def deprecated_arg_alias(depr_version: str, **aliases: str) -> Callable:
         The same function or method, that raises a FutureWarning if a deprecated
         argument is passed, or a TypeError if both the new and the deprecated arguments
         are passed.
+
     """
 
     def deco(f: Callable) -> Callable:

@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from typing import Hashable, Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import xarray as xr
@@ -37,11 +37,14 @@ from quantify.schedules.schedule import CompiledSchedule, Schedule
 from quantify.structure.model import DataStructure
 from quantify.structure.types import NDArray  # noqa: TCH001, pydantic
 
+if TYPE_CHECKING:
+    from collections.abc import Hashable
+
 
 class MockReadoutModule:
     """Mock readout module that just supports "TRACE" instruction."""
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         name: str,
         sampling_rate: float = 1e9,
@@ -65,7 +68,9 @@ class MockReadoutModule:
     def execute(self) -> None:
         """Execute the instruction sequence (only "TRACE" is supported)."""
         if self.instructions == []:
-            raise RuntimeError("No instructions available. Did you upload instructions?")
+            raise RuntimeError(
+                "No instructions available. Did you upload instructions?"
+            )
         for instruction in self.instructions:
             if "TRACE" in instruction:
                 self.data = []  # Clear data
@@ -139,16 +144,19 @@ class MockROMSettings(DataStructure):
 class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
     """Mock readout module instrument coordinator component."""
 
-    def __new__(cls, mock_rom: MockReadoutModule) -> InstrumentCoordinatorComponentBase:  # noqa: D102
-        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS instrument
-        # Create a dummy instrument to be compatible with InstrumentCoordinatorComponentBase.__new__
+    def __new__(  # noqa: D102
+        cls, mock_rom: MockReadoutModule
+    ) -> InstrumentCoordinatorComponentBase:  # noqa: D102
+        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS
+        # instrument Create a dummy instrument to be compatible with
+        # InstrumentCoordinatorComponentBase.__new__
         instrument = InstrumentBase(name=mock_rom.name)
         instance = super().__new__(cls, instrument)
         return instance
 
-    def __init__(self, mock_rom: MockReadoutModule) -> None:
-        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS instrument
-        # Create a dummy instrument to be compatible with
+    def __init__(self, mock_rom: MockReadoutModule) -> None:  # noqa: D107
+        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS
+        # instrument Create a dummy instrument to be compatible with
         # InstrumentCoordinatorComponentBase.__init__
         instrument = InstrumentBase(name=mock_rom.name)
         super().__init__(instrument)
@@ -185,7 +193,8 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
             raise RuntimeError(
                 "Attempting to retrieve acquisition from an instrument coordinator"
                 " component that was not prepared. Execute"
-                " MockROMInstrumentCoordinatorComponent.prepare(mock_rom_settings) first."
+                " MockROMInstrumentCoordinatorComponent.prepare(mock_rom_settings)"
+                "first."
             )
         acq_channel_results: list[dict[Hashable, xr.DataArray]] = []
         for acq_channel, acq_protocol in acq_config.acq_protocols.items():
@@ -205,7 +214,9 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
                     }
                 )
             else:
-                raise NotImplementedError(f"Acquisition protocol {acq_protocol} not supported.")
+                raise NotImplementedError(
+                    f"Acquisition protocol {acq_protocol} not supported."
+                )
 
         return xr.merge(acq_channel_results, compat="no_conflicts")
 
@@ -222,7 +233,9 @@ def hardware_compile(  # noqa: PLR0912, PLR0915
 ) -> Schedule:
     """Compile the schedule to the mock ROM."""
     # Type checks and initialization
-    if not isinstance(config.hardware_compilation_config, MockROMHardwareCompilationConfig):
+    if not isinstance(
+        config.hardware_compilation_config, MockROMHardwareCompilationConfig
+    ):
         raise ValueError("Config should be a MockROMHardwareCompilationConfig object.")
     connectivity = config.hardware_compilation_config.connectivity
     if not isinstance(connectivity, Connectivity):
@@ -241,7 +254,9 @@ def hardware_compile(  # noqa: PLR0912, PLR0915
     for schedulable in schedule.schedulables.values():
         op = schedule.operations[schedulable["operation_id"]]
         if isinstance(op, Schedule):
-            raise NotImplementedError("Nested schedules are not supported by the Mock ROM backend.")
+            raise NotImplementedError(
+                "Nested schedules are not supported by the Mock ROM backend."
+            )
         if op.valid_pulse:
             pulse_info = op.data["pulse_info"][0]
             port = pulse_info["port"]
@@ -255,10 +270,14 @@ def hardware_compile(  # noqa: PLR0912, PLR0915
                     "Modulation frequencies must be specified for the Mock ROM backend."
                 )
             else:
-                pc_mod_freqs = hardware_options.modulation_frequencies.get(f"{port}-{clock}")
+                pc_mod_freqs = hardware_options.modulation_frequencies.get(
+                    f"{port}-{clock}"
+                )
             assert pc_mod_freqs is not None
             assert pc_mod_freqs.interm_freq is not None
-            envelope = exec_waveform_function(wf_func=wf_func, t=time_grid, pulse_info=pulse_info)
+            envelope = exec_waveform_function(
+                wf_func=wf_func, t=time_grid, pulse_info=pulse_info
+            )
             modulated_wf = modulate_waveform(
                 time_grid,
                 envelope=envelope,
@@ -278,13 +297,17 @@ def hardware_compile(  # noqa: PLR0912, PLR0915
                     gain_setting is not None
                     and hardware_options.gain[f"{port}-{clock}"] != gain_setting
                 ):
-                    raise ValueError("The gain must be the same for all traces in the schedule.")
+                    raise ValueError(
+                        "The gain must be the same for all traces in the schedule."
+                    )
                 gain_setting = hardware_options.gain[f"{port}-{clock}"]
             n_acquisitions += 1
             acq_protocols[acq_info["acq_channel"]] = acq_info["protocol"]
             bin_mode = acq_info["bin_mode"]
         else:
-            raise NotImplementedError(f"Operation {op} is not supported by the Mock ROM backend.")
+            raise NotImplementedError(
+                f"Operation {op} is not supported by the Mock ROM backend."
+            )
 
     if "compiled_instructions" not in schedule:
         schedule["compiled_instructions"] = {}
@@ -306,16 +329,16 @@ def hardware_compile(  # noqa: PLR0912, PLR0915
     return schedule
 
 
-class MockROMDescription(HardwareDescription):
+class MockROMDescription(HardwareDescription):  # noqa: D101
     instrument_type: Literal["Mock readout module"] = "Mock readout module"
     sampling_rate: float
 
 
-class MockROMHardwareOptions(HardwareOptions):
+class MockROMHardwareOptions(HardwareOptions):  # noqa: D101
     gain: dict[str, float] | None = None
 
 
-class MockROMHardwareCompilationConfig(HardwareCompilationConfig):
+class MockROMHardwareCompilationConfig(HardwareCompilationConfig):  # noqa: D101
     config_type: type[MockROMHardwareCompilationConfig] = Field(  # type: ignore
         default="quantify.backends.mock.mock_rom.MockROMHardwareCompilationConfig",
         validate_default=True,

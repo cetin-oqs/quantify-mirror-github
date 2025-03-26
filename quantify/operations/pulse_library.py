@@ -5,25 +5,32 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
-from qcodes import InstrumentChannel, validators
+from qcodes import validators
 
 from quantify.helpers.waveforms import area_pulses
 from quantify.operations.operation import Operation
 from quantify.resources import BasebandClockResource, DigitalClockResource
 
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+    from qcodes.instrument.channel import InstrumentChannel
+
 
 @dataclass
 class ReferenceMagnitude:
-    """Dataclass defining a reference level for pulse amplitudes in units of 'V', 'dBm', or 'A'."""
+    """
+    Dataclass defining a reference level for pulse amplitudes in units of 'V', 'dBm',
+    or 'A'.
+    """
 
     value: float
     unit: Literal["V", "dBm", "A"]
 
     @classmethod
-    def from_parameter(cls, parameter: InstrumentChannel):
+    def from_parameter(cls, parameter: InstrumentChannel):  # noqa: ANN206
         """Initialize from ReferenceMagnitude QCoDeS InstrumentChannel values."""
         value, unit = parameter.get_val_unit()
         if np.isnan(value):
@@ -33,7 +40,7 @@ class ReferenceMagnitude:
 
         return cls(value, unit)
 
-    def __hash__(self):
+    def __hash__(self):  # noqa: ANN204, D105
         return hash((self.value, self.unit))
 
 
@@ -56,14 +63,15 @@ class ShiftClockPhase(Operation):
     t0
         Time in seconds when to execute the command relative
         to the start time of the Operation in the Schedule.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         phase_shift: float,
         clock: str,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -77,7 +85,7 @@ class ShiftClockPhase(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -90,9 +98,10 @@ class ResetClockPhase(Operation):
     ----------
     clock
         The clock of which to reset the phase.
+
     """
 
-    def __init__(self, clock: str, t0: float = 0):
+    def __init__(self, clock: str, t0: float = 0) -> None:  # noqa: D107
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -106,7 +115,7 @@ class ResetClockPhase(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -126,13 +135,15 @@ class SetClockFrequency(Operation):
     clock
         The clock for which a new frequency is to be set.
     clock_freq_new
-        The new frequency in Hz. If None, it will reset to the clock frequency set by the configuration or resource.
+        The new frequency in Hz. If None, it will reset to the clock frequency set by
+        the configuration or resource.
     t0
         Time in seconds when to execute the command relative to the start time of
         the Operation in the Schedule.
+
     """
 
-    def __init__(self, clock: str, clock_freq_new: float | None, t0: float = 0):
+    def __init__(self, clock: str, clock_freq_new: float | None, t0: float = 0) -> None:  # noqa: D107
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -148,7 +159,7 @@ class SetClockFrequency(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -177,9 +188,10 @@ class VoltageOffset(Operation):
     reference_magnitude :
         Scaling value and unit for the unitless amplitude. Uses settings in
         hardware config if not provided.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         offset_path_0: float,
         offset_path_1: float,
@@ -203,7 +215,7 @@ class VoltageOffset(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -216,9 +228,10 @@ class IdlePulse(Operation):
     ----------
     duration
         The duration of idle time in seconds.
+
     """
 
-    def __init__(self, duration: float):
+    def __init__(self, duration: float) -> None:  # noqa: D107
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -231,14 +244,15 @@ class IdlePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
 
 class RampPulse(Operation):
     r"""
-    RampPulse Operation is a pulse that ramps from zero to a set amplitude over its duration.
+    RampPulse Operation is a pulse that ramps from zero to a set amplitude over its
+    duration.
 
     The pulse is given as a function of time :math:`t` and the parameters offset and
     amplitude by
@@ -267,9 +281,10 @@ class RampPulse(Operation):
         Time in seconds when to start the pulses relative
         to the start time
         of the Operation in the Schedule.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         amp: float,
         duration: float,
@@ -278,7 +293,7 @@ class RampPulse(Operation):
         reference_magnitude: ReferenceMagnitude | None = None,
         offset: float = 0,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -294,7 +309,7 @@ class RampPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -326,9 +341,10 @@ class StaircasePulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         start_amp: float,
         final_amp: float,
@@ -338,7 +354,7 @@ class StaircasePulse(Operation):
         clock: str = BasebandClockResource.IDENTITY,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -355,7 +371,7 @@ class StaircasePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -379,20 +395,22 @@ class MarkerPulse(Operation):
         be specified if a custom clock name is used for a digital channel (for example,
         when a port-clock combination of a device element is used with a digital
         channel).
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         duration: float,
         port: str,
         t0: float = 0,
         clock: str = DigitalClockResource.IDENTITY,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
                 "wf_func": None,
-                "marker_pulse": True,  # This distinguishes MarkerPulse from other operations
+                # This distinguishes MarkerPulse from other operations
+                "marker_pulse": True,
                 "t0": t0,
                 "clock": clock,
                 "port": port,
@@ -401,7 +419,7 @@ class MarkerPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -427,9 +445,10 @@ class SquarePulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         amp: complex,
         duration: float,
@@ -437,7 +456,7 @@ class SquarePulse(Operation):
         clock: str = BasebandClockResource.IDENTITY,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -452,15 +471,17 @@ class SquarePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
-        # Some pulse infos do not have amps in them, we need to select the correct pulse info.
+    def __str__(self) -> str:  # noqa: D105
+        # Some pulse infos do not have amps in them, we need to select the correct
+        # pulse info.
         pulse_info = [d for d in self.data["pulse_info"] if "amp" in d][0]
         return self._get_signature(pulse_info)
 
 
 class SuddenNetZeroPulse(Operation):
     """
-    A pulse that can be used to implement a conditional phase gate in transmon device elements.
+    A pulse that can be used to implement a conditional phase gate in transmon device
+    elements.
 
     The sudden net-zero (SNZ) pulse is defined in
     :cite:t:`negirneac_high_fidelity_2021`.
@@ -492,13 +513,14 @@ class SuddenNetZeroPulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
-        amp_A: float,
-        amp_B: float,
-        net_zero_A_scale: float,
+        amp_A: float,  # noqa: N803
+        amp_B: float,  # noqa: N803
+        net_zero_A_scale: float,  # noqa: N803
         t_pulse: float,
         t_phi: float,
         t_integral_correction: float,
@@ -506,7 +528,7 @@ class SuddenNetZeroPulse(Operation):
         clock: str = BasebandClockResource.IDENTITY,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
-    ):
+    ) -> None:
         duration = t_pulse + t_phi + t_integral_correction
 
         super().__init__(name=self.__class__.__name__)
@@ -529,7 +551,7 @@ class SuddenNetZeroPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -542,7 +564,8 @@ def decompose_long_square_pulse(
 
     Intended to be used for waveform-memory-limited devices. Effectively, only two
     square pulses, at most, will be needed: a main one of duration ``duration_max`` and
-    a second one for potential mismatch between N ``duration_max`` and overall `duration`.
+    a second one for potential mismatch between N ``duration_max`` and overall
+    `duration`.
 
     Parameters
     ----------
@@ -552,8 +575,8 @@ def decompose_long_square_pulse(
         Maximum duration of square pulses to be generated in seconds.
     single_duration
         If ``True``, only square pulses of duration ``duration_max`` will be generated.
-        If ``False``, a square pulse of ``duration`` < ``duration_max`` might be generated if
-        necessary.
+        If ``False``, a square pulse of ``duration`` < ``duration_max`` might
+        be generated if necessary.
     **kwargs
         Other keyword arguments to be passed to the :class:`~SquarePulse`.
 
@@ -561,6 +584,7 @@ def decompose_long_square_pulse(
     -------
     :
         A list of :class`SquarePulse` s equivalent to the desired long pulse.
+
     """
     # Sanity checks
     validator_dur = validators.Numbers(min_value=0.0, max_value=7 * 24 * 3600.0)
@@ -602,9 +626,10 @@ class SoftSquarePulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         amp: float,
         duration: float,
@@ -612,7 +637,7 @@ class SoftSquarePulse(Operation):
         clock: str = BasebandClockResource.IDENTITY,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -627,7 +652,7 @@ class SoftSquarePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -656,9 +681,10 @@ class ChirpPulse(Operation):
         hardware config if not provided.
     t0
         Shift of the start time with respect to the start of the operation.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         amp: float,
         duration: float,
@@ -668,7 +694,7 @@ class ChirpPulse(Operation):
         end_freq: float,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -685,7 +711,7 @@ class ChirpPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -726,20 +752,21 @@ class DRAGPulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
-        G_amp: float,
-        D_amp: float,
+        G_amp: float,  # noqa: N803
+        D_amp: float,  # noqa: N803
         phase: float,
         duration: float,
         port: str,
         clock: str,
         reference_magnitude: ReferenceMagnitude | None = None,
-        sigma: float = None,
+        sigma: float | None = None,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -758,7 +785,7 @@ class DRAGPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -769,7 +796,8 @@ class GaussPulse(Operation):
     amplitude and sigma.
     If sigma is not specified it is set to 1/4 of the duration.
 
-    The waveform is generated using :func:`.waveforms.drag` whith a D_amp set to zero, corresponding to a Gaussian pulse.
+    The waveform is generated using :func:`.waveforms.drag` whith a D_amp set to zero,
+    corresponding to a Gaussian pulse.
 
     Parameters
     ----------
@@ -793,19 +821,20 @@ class GaussPulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
-        G_amp: float,
+        G_amp: float,  # noqa: N803
         phase: float,
         duration: float,
         port: str,
         clock: str = BasebandClockResource.IDENTITY,
         reference_magnitude: ReferenceMagnitude | None = None,
-        sigma: float = None,
+        sigma: float | None = None,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -824,7 +853,7 @@ class GaussPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -835,7 +864,7 @@ def create_dc_compensation_pulse(
     port: str,
     t0: float = 0,
     amp: float | None = None,
-    reference_magnitude: ReferenceMagnitude | None = None,
+    reference_magnitude: ReferenceMagnitude | None = None,  # noqa: ARG001
     duration: float | None = None,
 ) -> SquarePulse:
     """
@@ -883,6 +912,7 @@ def create_dc_compensation_pulse(
     -------
     :
         Returns a SquarePulse object that compensates all pulses passed as argument.
+
     """
 
     def _extract_pulses(pulses: list[Operation], port: str) -> list[dict[str, Any]]:
@@ -917,16 +947,13 @@ def create_dc_compensation_pulse(
     if amp is None and duration is not None:
         if not duration > 0:
             raise ValueError(
-                f"Attempting to create a DC compensation SquarePulse specified by {duration=}. "
-                f"Duration must be a positive number."
+                f"Attempting to create a DC compensation SquarePulse specified "
+                f"by {duration=}. Duration must be a positive number."
             )
         c_duration = duration
         c_amp = -area / c_duration
     elif amp is not None and duration is None:
-        if area > 0:
-            c_amp = -abs(amp)
-        else:
-            c_amp = abs(amp)
+        c_amp = -abs(amp) if area > 0 else abs(amp)
         c_duration = abs(area / c_amp)
     else:
         raise ValueError(
@@ -950,12 +977,12 @@ class WindowOperation(Operation):
     The :class:`~WindowOperation` has a starting time and duration.
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         window_name: str,
         duration: float,
         t0: float = 0.0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -973,7 +1000,7 @@ class WindowOperation(Operation):
         """Return the window name of this operation."""
         return self.data["pulse_info"][0]["window_name"]
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -1008,19 +1035,20 @@ class NumericalPulse(Operation):
     interpolation
         Specifies the type of interpolation used. This is passed as the "kind"
         argument to `scipy.interpolate.interp1d`.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
-        samples: np.ndarray | list,
-        t_samples: np.ndarray | list,
+        samples: NDArray[np.float64] | list[float],
+        t_samples: NDArray[np.float64] | list[float],
         port: str,
         clock: str = BasebandClockResource.IDENTITY,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
         interpolation: str = "linear",
-    ):
-        def make_list_from_array(val: np.ndarray[float] | list[float]) -> list[float]:
+    ) -> None:
+        def make_list_from_array(val: NDArray[np.float64] | list[float]) -> list[float]:
             """Needed since numpy arrays break the (de)serialization code (#146)."""
             if isinstance(val, np.ndarray):
                 new_val: list[float] = val.tolist()
@@ -1078,9 +1106,10 @@ class SkewedHermitePulse(Operation):
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule. By default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         duration: float,
         amplitude: float,
@@ -1090,7 +1119,7 @@ class SkewedHermitePulse(Operation):
         clock: str,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -1107,7 +1136,7 @@ class SkewedHermitePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -1131,14 +1160,15 @@ class Timestamp(Operation):
     t0
         Time offset (in seconds) of this Operation, relative to the start time in the
         Schedule. By default 0.
+
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         port: str,
         t0: float = 0,
         clock: str = DigitalClockResource.IDENTITY,
-    ):
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -1152,6 +1182,6 @@ class Timestamp(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # noqa: D105
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)

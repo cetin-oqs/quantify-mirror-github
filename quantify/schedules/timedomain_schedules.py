@@ -25,8 +25,8 @@ def rabi_sched(
     pulse_duration: np.ndarray | float,
     frequency: float,
     qubit: str,
-    port: str = None,
-    clock: str = None,
+    port: str | None = None,
+    clock: str | None = None,
     repetitions: int = 1,
 ) -> Schedule:
     """
@@ -55,6 +55,7 @@ def rabi_sched(
         infer the clock.
     repetitions
         The amount of times the Schedule will be repeated.
+
     """
     device_element = qubit
     # ensure pulse_amplitude and pulse_duration are iterable.
@@ -70,6 +71,15 @@ def rabi_sched(
     elif len(durations) == 1:
         durations = np.ones(np.shape(amps)) * durations
     elif len(durations) != len(amps):
+        if not isinstance(pulse_amp, np.ndarray):
+            raise TypeError(
+                f"pulse_amp must be of type np.ndarray here but is {type(pulse_amp)}"
+            )
+        if not isinstance(pulse_duration, np.ndarray):
+            raise TypeError(
+                f"pulse_duration must be of type np.ndarray here but "
+                f"is {type(pulse_duration)}"
+            )
         raise ValueError(
             f"Shapes of pulse_amplitude ({pulse_amp.shape}) and "
             f"pulse_duration ({pulse_duration.shape}) are incompatible."
@@ -114,15 +124,16 @@ def t1_sched(
     Schedule sequence
         .. centered:: Reset -- pi -- Idle(tau) -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
-    model of decoherence and the :math:`T_1` experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the
+    Bloch-Redfield model of decoherence and the :math:`T_1` experiment.
 
     Parameters
     ----------
     times
         an array of wait times tau between the start of pi-pulse and the measurement.
     qubit
-        the name of the device element e.g., :code:`"q0"` to perform the T1 experiment on.
+        the name of the device element e.g., :code:`"q0"` to perform the T1 experiment
+        on.
     repetitions
         The amount of times the Schedule will be repeated.
 
@@ -163,8 +174,8 @@ def ramsey_sched(
     Schedule sequence
         .. centered:: Reset -- pi/2 -- Idle(tau) -- pi/2 -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
-    model of decoherence and the Ramsey experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the
+    Bloch-Redfield model of decoherence and the Ramsey experiment.
 
     Parameters
     ----------
@@ -172,13 +183,15 @@ def ramsey_sched(
         an array of wait times tau between the start of the first pi/2 pulse and
         the start of the second pi/2 pulse.
     artificial_detuning
-        frequency in Hz of the software emulated, or ``artificial`` qubit detuning, which is
-        implemented by changing the phase of the second pi/2 (recovery) pulse. The
-        artificial detuning changes the observed frequency of the Ramsey oscillation,
-        which can be useful to distinguish a slow oscillation due to a small physical
-        detuning from the decay of the dephasing noise.
+        frequency in Hz of the software emulated, or ``artificial`` qubit detuning,
+        which is implemented by changing the phase of the second pi/2 (recovery) pulse.
+        The artificial detuning changes the observed frequency of the Ramsey
+        oscillation, which can be useful to distinguish a slow oscillation due
+        to a small physical detuning from the decay of the dephasing noise.
     qubit
-        the name of the device element e.g., :code:`"q0"` to perform the Ramsey experiment on.
+        the name of the device element e.g., :code:`"q0"` to perform the Ramsey
+        experiment
+        on.
     repetitions
         The amount of times the Schedule will be repeated.
 
@@ -188,15 +201,12 @@ def ramsey_sched(
         An experiment schedule.
 
     """
-    device_element = qubit
+    device_element = qubit  # noqa: F841
     # ensure times is an iterable when passing floats.
     times = np.asarray(times)
     times = times.reshape(times.shape or (1,))
 
     schedule = Schedule("Ramsey", repetitions)
-
-    if isinstance(times, float):
-        times = [times]
 
     for i, tau in enumerate(times):
         schedule.add(Reset(qubit), label=f"Reset {i}")
@@ -223,8 +233,8 @@ def echo_sched(
     Schedule sequence
         .. centered:: Reset -- pi/2 -- Idle(tau/2) -- pi -- Idle(tau/2) -- pi/2 -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
-    model of decoherence and the echo experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the
+    Bloch-Redfield model of decoherence and the echo experiment.
 
     Parameters
     ----------
@@ -241,7 +251,8 @@ def echo_sched(
     -------
     :
         An experiment schedule.
-    """
+
+    """  # noqa: E501
     device_element = qubit
     # ensure times is an iterable when passing floats.
     times = np.asarray(times)
@@ -301,7 +312,8 @@ def cpmg_sched(
     -------
     :
         An experiment schedule.
-    """
+
+    """  # noqa: E501
     device_element = qubit
     if variant not in ["X", "Y", "XY"]:
         raise ValueError(
@@ -482,6 +494,7 @@ def readout_calibration_sched(
         If the prepared state is not either 0, 1, or 2.
     NotImplementedError
         If the prepared state is 2.
+
     """
     device_element = qubit
     schedule = Schedule(
@@ -496,7 +509,8 @@ def readout_calibration_sched(
             schedule.add(Rxy(qubit=device_element, theta=180, phi=0))
         elif prep_state == 2:
             raise NotImplementedError(
-                "Preparing the qubit in the second excited (2) state is not supported yet."
+                "Preparing the qubit in the second excited (2) state is not supported "
+                "yet."
             )
         else:
             raise ValueError(f"Prepared state ({prep_state}) must be either 0, 1 or 2.")
@@ -513,8 +527,8 @@ def readout_calibration_sched(
 
 
 def rabi_pulse_sched(
-    mw_G_amp: float,
-    mw_D_amp: float,
+    mw_G_amp: float,  # noqa: N803
+    mw_D_amp: float,  # noqa: N803
     mw_frequency: float,
     mw_clock: str,
     mw_port: str,
@@ -576,6 +590,7 @@ def rabi_pulse_sched(
         The relaxation time or dead time.
     repetitions
         The amount of times the Schedule will be repeated.
+
     """
     schedule = Schedule("Rabi schedule (pulse)", repetitions)
     schedule.add_resource(ClockResource(name=mw_clock, freq=mw_frequency))

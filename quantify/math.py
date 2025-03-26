@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
 # Licensed according to the LICENCE file on the main branch
 """Math utility functions module."""
+
 from __future__ import annotations
 
 
@@ -19,6 +20,7 @@ def closest_number_ceil(number: int | float, multiple: int | float) -> int:
     -------
     :
         The closest next number.
+
     """
     if not number > 0:
         raise ValueError(f"number must be positive. Got {number}.")

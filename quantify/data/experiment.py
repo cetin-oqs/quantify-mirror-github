@@ -4,19 +4,20 @@
 
 import os
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any
 
 import xarray as xr
+
 from quantify.data.handling import (
-    locate_experiment_container,
-    load_dataset,
     DATASET_NAME,
-    write_dataset,
     create_exp_folder,
+    load_dataset,
+    locate_experiment_container,
+    write_dataset,
 )
 from quantify.data.handling import snapshot as create_snapshot
 from quantify.data.types import TUID
-from quantify.utilities.general import save_json, load_json
+from quantify.utilities.general import load_json, save_json
 
 SNAPSHOT_FILENAME = "snapshot.json"
 METADATA_FILENAME = "metadata.json"
@@ -30,7 +31,7 @@ class QuantifyExperiment:
     initial interface for other data storage backends.
     """
 
-    def __init__(self, tuid: Optional[str], dataset=None):
+    def __init__(self, tuid: str | None, dataset: xr.Dataset | None = None) -> None:
         """
         Creates an instance of the QuantifyExperiment.
 
@@ -43,14 +44,13 @@ class QuantifyExperiment:
 
         """
         if tuid is None:
-            self.tuid = dataset.tuid
+            self.tuid = TUID(dataset.tuid)  # type: ignore
             self.dataset = dataset
         else:
-            self.tuid = tuid
+            self.tuid = TUID(tuid)
             self.dataset = None
-        self.tuid = TUID(self.tuid)
 
-    def __repr__(self) -> str:
+    def __repr__(self) -> str:  # noqa: D105
         classname = ".".join([self.__module__, self.__class__.__qualname__])
         idx = f"{id(self)}x"
         return f"<{classname} at %x{idx}>: TUID {self.tuid}"
@@ -119,7 +119,7 @@ class QuantifyExperiment:
         self.dataset = load_dataset(self.tuid)
         return self.dataset
 
-    def write_dataset(self, dataset: xr.Dataset):
+    def write_dataset(self, dataset: xr.Dataset) -> None:
         """
         Writes the quantify dataset to the directory specified by
         `~.experiment_directory`.
@@ -134,7 +134,7 @@ class QuantifyExperiment:
         path = self._get_or_create_experiment_directory(name=name) / DATASET_NAME
         write_dataset(path, dataset)
 
-    def load_snapshot(self) -> Dict[str, Any]:
+    def load_snapshot(self) -> dict[str, Any]:
         """
         Loads the snapshot from the directory specified by
         `~.experiment_directory`.
@@ -152,7 +152,7 @@ class QuantifyExperiment:
         """
         return load_json(full_path=self.experiment_directory / SNAPSHOT_FILENAME)
 
-    def save_snapshot(self, snapshot: Optional[Dict[str, Any]] = None):
+    def save_snapshot(self, snapshot: dict[str, Any] | None = None) -> None:
         """
         Writes the snapshot to disk as specified by
         `~.experiment_directory`.
@@ -171,7 +171,7 @@ class QuantifyExperiment:
             data=snapshot,
         )
 
-    def load_metadata(self) -> Dict[str, Any]:
+    def load_metadata(self) -> dict[str, Any]:
         """
         Loads the metadata from the directory specified by
         `~.experiment_directory`.
@@ -189,7 +189,7 @@ class QuantifyExperiment:
         """
         return load_json(full_path=self.experiment_directory / METADATA_FILENAME)
 
-    def save_metadata(self, metadata: Dict[str, Any] = None):
+    def save_metadata(self, metadata: dict[str, Any] | None = None) -> None:
         """
         Writes the metadata to disk as specified by
         `~.experiment_directory`.

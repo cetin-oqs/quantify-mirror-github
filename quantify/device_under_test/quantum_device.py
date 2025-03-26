@@ -13,7 +13,6 @@ from qcodes.instrument.base import Instrument
 from qcodes.instrument.parameter import InstrumentRefParameter, ManualParameter
 from qcodes.utils import validators
 
-from quantify.data.handling import get_datadir
 from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     SerialCompilationConfig,
@@ -23,6 +22,7 @@ from quantify.backends.types.common import (
     HardwareCompilationConfig,
     HardwareOptions,
 )
+from quantify.data.handling import get_datadir
 from quantify.device_under_test.device_element import DeviceElement
 from quantify.device_under_test.edge import Edge
 from quantify.helpers.importers import (
@@ -49,7 +49,7 @@ class QuantumDevice(Instrument):
     function.
     """
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str) -> None:  # noqa: D107
         super().__init__(name=name)
 
         self.elements = ManualParameter(
@@ -104,8 +104,8 @@ class QuantumDevice(Instrument):
                 "If `False`, the compilation modifies the schedule, thereby "
                 "making the original schedule unusable for further usage; this "
                 "improves compilation time. Warning: if `False`, the returned schedule "
-                "references objects from the original schedule, please refrain from modifying "
-                "the original schedule after compilation in this case!"
+                "references objects from the original schedule, please refrain from"
+                "modifying the original schedule after compilation in this case!"
             ),
             vals=validators.Bool(),
             instrument=self,
@@ -114,9 +114,10 @@ class QuantumDevice(Instrument):
         self.hardware_config = ManualParameter(
             "hardware_config",
             docstring=(
-                "The input dictionary used to generate a valid HardwareCompilationConfig "
-                "using quantum_device.generate_hardware_compilation_config(). This configures "
-                "the compilation from the quantum-device layer to the control-hardware layer."
+                "The input dictionary used to generate a valid HardwareCompilationConfig "  # noqa: E501
+                "using quantum_device.generate_hardware_compilation_config(). "
+                "This configures the compilation from the quantum-device layer to the "
+                "control-hardware layer."
             ),
             initial_value=None,
             instrument=self,
@@ -135,7 +136,7 @@ class QuantumDevice(Instrument):
         """
         Serializes :class:`~QuantumDevice` into a dict containing serialized :class:`~DeviceElement`
         and :class:`~Edge` objects plus ``cfg_sched_repetitions``.
-        """
+        """  # noqa: E501
         data: dict[str, Any] = {"name": self.name}
 
         data["elements"] = {
@@ -163,7 +164,7 @@ class QuantumDevice(Instrument):
         """
         Deserializes a dict of serialized :class:`~DeviceElement` and :class:`~Edge` objects
         into a `QuantumDevice`.
-        """
+        """  # noqa: E501
         self.__init__(state["data"]["name"])
 
         for element_name, serialized_element in state["data"]["elements"].items():
@@ -188,6 +189,7 @@ class QuantumDevice(Instrument):
         -------
         :
             The json string containing the serialized `QuantumDevice`.
+
         """
         device_instruments = []
         if hasattr(self, "elements"):
@@ -208,9 +210,9 @@ class QuantumDevice(Instrument):
                 closed_instruments.append(device_name)
         if closed_instruments:
             raise RuntimeError(
-                f"Cannot serialize '{self.name}'. Instruments '{closed_instruments}' have "
-                f"been closed and their information cannot be retrieved any longer. "
-                f"If you do not wish to include these in the "
+                f"Cannot serialize '{self.name}'. Instruments '{closed_instruments}' "
+                f"have been closed and their information cannot be retrieved any "
+                f"longer. If you do not wish to include these in the "
                 f"serialization, please remove using `QuantumDevice.remove_element` or "
                 f"`QuantumDevice.remove_edge`."
             )
@@ -234,7 +236,8 @@ class QuantumDevice(Instrument):
         -------
         :
             The name of the file containing the serialized `QuantumDevice`.
-        """
+
+        """  # noqa: E501
         if path is None:
             path = get_datadir()
 
@@ -263,6 +266,7 @@ class QuantumDevice(Instrument):
         -------
         :
             The deserialized :class:`~QuantumDevice` object.
+
         """
         return json.loads(data, cls=SchedulerJSONDecoder)
 
@@ -280,13 +284,14 @@ class QuantumDevice(Instrument):
         -------
         :
             The deserialized :class:`~QuantumDevice` object.
+
         """
         with open(filename) as file:
             deserialized_device = cls.from_json(file.read())
         return deserialized_device
 
     def generate_compilation_config(self) -> SerialCompilationConfig:
-        """Generate a config for use with a :class:`~.graph_compilation.QuantifyCompiler`."""
+        """Generate a config for use with a :class:`~.graph_compilation.QuantifyCompiler`."""  # noqa: E501
         return SerialCompilationConfig(
             name="QuantumDevice-generated SerialCompilationConfig",
             keep_original_schedule=self.keep_original_schedule(),
@@ -307,6 +312,7 @@ class QuantumDevice(Instrument):
 
             The config currently has to be specified by the user using the
             :code:`hardware_config` parameter.
+
         """
         return self.hardware_config()
 
@@ -384,7 +390,7 @@ class QuantumDevice(Instrument):
             if "backend" in hardware_config:
                 raise ValueError(
                     f"`{HardwareCompilationConfig.__name__}` no longer takes a"
-                    f" 'backend' field; instead, specify the 'config_type', which should"
+                    f" 'backend' field; instead, specify the 'config_type', which should"  # noqa: E501
                     " contain a string reference to the backend-specific datastructure"
                     " that should be parsed."
                 )
@@ -416,6 +422,7 @@ class QuantumDevice(Instrument):
         ------
         KeyError
             If key ``name`` is not present in `self.elements`.
+
         """
         if name in self.elements():
             return self.find_instrument(name)  # type: ignore
@@ -439,6 +446,7 @@ class QuantumDevice(Instrument):
             If a element with a duplicated name is added to the collection.
         TypeError
             If :code:`element` is not an instance of the base element.
+
         """
         if element.name in self.elements():
             raise ValueError(f"'{element.name}' has already been added.")
@@ -457,6 +465,7 @@ class QuantumDevice(Instrument):
         ----------
         name
             The element name.
+
         """
         self.elements().remove(name)  # list gets updated in place
 
@@ -478,6 +487,7 @@ class QuantumDevice(Instrument):
         ------
         KeyError
             If key ``name`` is not present in ``self.edges``.
+
         """
         if name in self.edges():
             return self.find_instrument(name)
@@ -492,6 +502,7 @@ class QuantumDevice(Instrument):
         edge
             The edge name connecting the elements. Has to follow the convention
             'element_0'-'element_1'
+
         """
         if edge.name in self.edges():
             raise ValueError(f"'{edge.name}' has already been added.")
@@ -510,5 +521,6 @@ class QuantumDevice(Instrument):
         ----------
         edge_name
             The edge name.
+
         """
         self.edges().remove(edge_name)  # list gets updated in place
