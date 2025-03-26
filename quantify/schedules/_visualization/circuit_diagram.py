@@ -679,7 +679,7 @@ def circuit_diagram_matplotlib(
 ) -> tuple[Figure | None, Axes]:
     # to prevent the original input schedule from being modified.
     schedule = cast(
-        ScheduleBase, _determine_absolute_timing(deepcopy(schedule), "ideal")
+        "ScheduleBase", _determine_absolute_timing(deepcopy(schedule), "ideal")
     )
 
     device_element_map, port_map = _get_device_element_and_port_map_from_schedule(
