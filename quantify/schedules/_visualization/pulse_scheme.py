@@ -87,7 +87,7 @@ def new_pulse_subplot(fig: Figure, *args, **kwargs) -> Axes:
     return ax
 
 
-def mw_pulse(
+def mw_pulse(  # noqa: D417
     ax: Axes,
     pos: float,
     y_offs: float = 0.0,
@@ -164,7 +164,7 @@ def mw_pulse(
     return pos + width
 
 
-def flux_pulse(
+def flux_pulse(  # noqa: D417
     ax: Axes,
     pos: float,
     y_offs: float = 0.0,

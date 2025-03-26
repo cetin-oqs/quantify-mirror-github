@@ -23,7 +23,6 @@ from pydantic import (
     model_validator,
 )
 
-from quantify.enums import TriggerCondition
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.structure.model import (
     DataStructure,

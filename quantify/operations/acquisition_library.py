@@ -5,12 +5,7 @@
 
 from __future__ import annotations
 
-<<<<<<< HEAD
-from typing import Any
-=======
-import warnings
 from typing import TYPE_CHECKING, Any
->>>>>>> 6f5a69243e613a7595d7e5f329964f7261b1c519
 
 import numpy as np
 

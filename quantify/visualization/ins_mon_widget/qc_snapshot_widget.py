@@ -3,7 +3,6 @@
 """Module containing the pyqtgraph based plotting monitor."""
 
 import json
-import pprint
 from collections import OrderedDict
 from enum import Enum
 from typing import Any, Optional

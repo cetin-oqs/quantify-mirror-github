@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import warnings
 from abc import ABC
 from collections import UserDict
 from copy import copy

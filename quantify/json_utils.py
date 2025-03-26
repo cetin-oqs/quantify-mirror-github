@@ -8,7 +8,6 @@ import functools
 import json
 import pathlib
 import sys
-import warnings
 from enum import Enum
 from types import ModuleType
 from typing import Any, Callable
