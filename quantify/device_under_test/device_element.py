@@ -54,7 +54,3 @@ class DeviceElement(Instrument):
             "data": element_data,
         }
         return state
-
-    def generate_device_config(self) -> DeviceCompilationConfig:
-        """Generate the device configuration."""
-        raise NotImplementedError

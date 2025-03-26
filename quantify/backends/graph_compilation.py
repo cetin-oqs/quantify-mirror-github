@@ -297,24 +297,6 @@ class CompilationNode:
     def __str__(self) -> str:  # noqa: D105
         return self.name
 
-    def _compilation_func(
-        self, schedule: Schedule, config: CompilationConfig
-    ) -> CompiledSchedule:
-        """
-        Private compilation method of this CompilationNode.
-
-        It should be completely stateless whenever inheriting from the CompilationNode,
-        this is the object that should be modified.
-        """
-        # note that for linear/serial compilation graphs, the input and output is always
-        # a Schedule class but for more advanced compilers, a graph might want to do
-        # several steps in parallel. For this reason the base class supports a more
-        # relaxed Union of types as the type hint.
-        # How this Datastructure is allowed to look like depends
-        # on https://gitlab.com/quantify-os/quantify-scheduler/-/issues/311
-
-        raise NotImplementedError
-
     def compile(
         self, schedule: Schedule, config: CompilationConfig
     ) -> CompiledSchedule:
