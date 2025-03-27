@@ -10,18 +10,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
-import xarray as xr
-from qcodes.instrument.base import InstrumentBase
 
-from quantify.instrument_coordinator.components.base import (
-    InstrumentCoordinatorComponentBase,
-)
 from quantify.structure.model import DataStructure
 from quantify.structure.types import NDArray  # noqa: TCH001, pydantic
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     from quantify.enums import BinMode
 
 
@@ -123,83 +116,3 @@ class MockROMSettings(DataStructure):
     sampling_rate: float = 1e9
     gain: float = 1.0
     acq_config: MockROMAcquisitionConfig
-
-
-class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
-    """Mock readout module instrument coordinator component."""
-
-    def __new__(  # noqa: D102
-        cls, mock_rom: MockReadoutModule
-    ) -> InstrumentCoordinatorComponentBase:  # noqa: D102
-        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS
-        # instrument Create a dummy instrument to be compatible with
-        # InstrumentCoordinatorComponentBase.__new__
-        instrument = InstrumentBase(name=mock_rom.name)
-        instance = super().__new__(cls, instrument)
-        return instance
-
-    def __init__(self, mock_rom: MockReadoutModule) -> None:  # noqa: D107
-        # The InstrumentCoordinatorComponentBase.__new__ currently requires a QCoDeS
-        # instrument Create a dummy instrument to be compatible with
-        # InstrumentCoordinatorComponentBase.__init__
-        instrument = InstrumentBase(name=mock_rom.name)
-        super().__init__(instrument)
-        self.rom = mock_rom
-        self.acq_config = None
-
-    @property
-    def is_running(self) -> bool:  # noqa: D102
-        return True
-
-    def prepare(self, options: MockROMSettings) -> None:
-        """Upload the settings to the ROM."""
-        self.rom.upload_waveforms(options.waveforms)
-        self.rom.upload_instructions(options.instructions)
-        self.rom.sampling_rate = options.sampling_rate
-        self.rom.gain = options.gain
-
-        self.acq_config = options.acq_config
-
-    def start(self) -> None:
-        """Execute the sequence."""
-        self.rom.execute()
-
-    def stop(self) -> None:
-        """Stop the execution."""
-
-    def retrieve_acquisition(self) -> xr.Dataset:
-        """Get the acquired data and return it as an xarray dataset."""
-        data = self.rom.get_results()
-
-        # TODO: convert to xarray dataset
-        acq_config = self.acq_config
-        if acq_config is None:
-            raise RuntimeError(
-                "Attempting to retrieve acquisition from an instrument coordinator"
-                " component that was not prepared. Execute"
-                " MockROMInstrumentCoordinatorComponent.prepare(mock_rom_settings)"
-                "first."
-            )
-        acq_channel_results: list[dict[Hashable, xr.DataArray]] = []
-        for acq_channel, acq_protocol in acq_config.acq_protocols.items():
-            if acq_protocol == "Trace":
-                complex_data = data[2 * acq_channel] + 1j * data[2 * acq_channel + 1]
-                acq_channel_results.append(
-                    {
-                        acq_channel: xr.DataArray(
-                            # Should be one averaged array
-                            complex_data.reshape((1, -1)),
-                            dims=(
-                                f"acq_index_{acq_channel}",
-                                f"trace_index_{acq_channel}",
-                            ),
-                            attrs={"acq_protocol": acq_protocol},
-                        )
-                    }
-                )
-            else:
-                raise NotImplementedError(
-                    f"Acquisition protocol {acq_protocol} not supported."
-                )
-
-        return xr.merge(acq_channel_results, compat="no_conflicts")
