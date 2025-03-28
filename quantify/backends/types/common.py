@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from typing import (
     TYPE_CHECKING,
     Any,
-    Callable,
     Literal,
 )
 
@@ -16,24 +15,16 @@ import matplotlib.pyplot as plt
 import networkx as nx
 from matplotlib.patches import Rectangle
 from pydantic import (
-    ConfigDict,
-    Field,
-    field_serializer,
     field_validator,
-    model_validator,
 )
 
-from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.structure.model import (
     DataStructure,
-    deserialize_function,
 )
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
-    from quantify.backends.graph_compilation import SimpleNodeConfig
-    from quantify.schedules.schedule import Schedule
     from quantify.structure.types import Graph, NDArray
 
 LatencyCorrection = float
