@@ -417,7 +417,7 @@ class JSONSerializableMixin:
 
     def to_json_file(
         self,
-        path: str | None = None,
+        directory: str | None = None,
         add_timestamp: bool = True,
     ) -> str:
         """
@@ -441,7 +441,7 @@ class JSONSerializableMixin:
 
         Parameters
         ----------
-        path
+        directory
             The path to the directory where the file is created. Default
             is `None`, in which case the file will be saved in the directory
             determined by :func:`~quantify_core.data.handling.get_datadir()`.
@@ -456,16 +456,16 @@ class JSONSerializableMixin:
             The name of the file containing the serialized object.
 
         """  # noqa: E501
-        if path is None:
-            path = get_datadir()
+        if directory is None:
+            directory = get_datadir()
 
         name = getattr(self, "name")  # This is to shut up the linter about self.name
 
         if add_timestamp:
             timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")
-            filename = os.path.join(path, f"{name}_{timestamp}.json")
+            filename = os.path.join(directory, f"{name}_{timestamp}.json")
         else:
-            filename = os.path.join(path, f"{name}.json")
+            filename = os.path.join(directory, f"{name}.json")
 
         if os.path.exists(filename):
             warnings.warn(
