@@ -467,6 +467,12 @@ class JSONSerializableMixin:
         else:
             filename = os.path.join(path, f"{name}.json")
 
+        if os.path.exists(filename):
+            warnings.warn(
+                f"The specified filename {filename} to store the object's data"
+                f"structure already exists and will be overwritten."
+            )
+
         with open(filename, "w") as file:
             file.write(self.to_json())
 
