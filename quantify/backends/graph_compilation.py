@@ -304,7 +304,7 @@ class CompilationNode:
 
         # classes inheriting from this node should overwrite the _compilation_func and
         # not the public facing compile.
-        return self._compilation_func(schedule=schedule, config=config)
+        return self._compilation_func(schedule=schedule, config=config)  # type: ignore
 
 
 class SimpleNode(CompilationNode):
@@ -418,7 +418,7 @@ class QuantifyCompiler(CompilationNode):
             schedule = deepcopy(schedule)
         # Reset schedule compiled instructions
         schedule["compiled_instructions"] = {}
-        return self._compilation_func(schedule=schedule, config=config)
+        return self._compilation_func(schedule=schedule, config=config)  # type: ignore
 
     @property
     def input_node(self) -> SimpleNode | None:
