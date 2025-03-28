@@ -21,12 +21,12 @@ def test_header() -> None:
     }
     skipdirs = {"docs", ".", "tests", "__pycache__", "venv"}
     failures = []
-    quantify_scheduler_path = Path(__file__).resolve().parent.parent.resolve()
+    quantify_path = Path(__file__).resolve().parent.parent.resolve()
     header_lines = [
         "# Repository: https://gitlab.com/quantify-os/quantify",
         "# Licensed according to the LICENCE file on the main branch",
     ]
-    for root, _, files in os.walk(quantify_scheduler_path):
+    for root, _, files in os.walk(quantify_path):
         # skip hidden folders, etc
         if any(part.startswith(name) for part in Path(root).parts for name in skipdirs):
             continue
@@ -53,8 +53,8 @@ def test_header() -> None:
 
 
 # def test_docs_copyright() -> None:
-#     quantify_scheduler_path = Path(__file__).resolve().parent.parent.resolve()
-#     conf_file = quantify_scheduler_path / "docs" / "source" / "conf.py"
+#     quantify_path = Path(__file__).resolve().parent.parent.resolve()
+#     conf_file = quantify_path / "docs" / "source" / "conf.py"
 #     copyright_found = False
 #     current_year = str(datetime.datetime.now().year)
 #     cr_match = 'copyright = "2020-20.*Qblox & Orange Quantum Systems'
