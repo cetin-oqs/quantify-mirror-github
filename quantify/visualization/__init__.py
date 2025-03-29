@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENCE file on the main branch
 """
 The visualization module contains tools for real-time visualization as
 well as utilities to help in plotting.

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENCE file on the main branch
 """
 Private module containing visualization tools. To integrate a function
 from this module into the API, create a new method in the :class:`.ScheduleBase` class

@@ -1,4 +1,8 @@
-import numpy as np  # noqa: D100
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENCE file on the main branch
+"""Mock setup for transmon qubits in quantify."""
+
+import numpy as np
 
 from quantify.device_under_test.composite_square_edge import (
     CompositeSquareEdge,
