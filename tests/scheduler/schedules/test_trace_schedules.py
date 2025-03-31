@@ -164,8 +164,8 @@ def test_long_trace_schedule() -> None:
         list(schedule.schedulables.values())[0]["operation_id"]
     ]
     assert voltage_offset_op["name"] == "VoltageOffset"
-    assert voltage_offset_op["pulse_info"][0]["offset_path_0"] == np.real(pulse_amp)
-    assert voltage_offset_op["pulse_info"][0]["offset_path_1"] == np.imag(pulse_amp)
+    assert voltage_offset_op["pulse_info"][0]["offset_path_I"] == np.real(pulse_amp)
+    assert voltage_offset_op["pulse_info"][0]["offset_path_Q"] == np.imag(pulse_amp)
 
     # # Control Flow loop
     control_flow_schedulable = list(schedule.schedulables.values())[1]
@@ -186,5 +186,5 @@ def test_long_trace_schedule() -> None:
         list(schedule.schedulables.values())[2]["operation_id"]
     ]
     assert voltage_offset_op_off["name"] == "VoltageOffset"
-    assert voltage_offset_op_off["pulse_info"][0]["offset_path_0"] == 0
-    assert voltage_offset_op_off["pulse_info"][0]["offset_path_1"] == 0
+    assert voltage_offset_op_off["pulse_info"][0]["offset_path_I"] == 0
+    assert voltage_offset_op_off["pulse_info"][0]["offset_path_Q"] == 0

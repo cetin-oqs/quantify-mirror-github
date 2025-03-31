@@ -193,8 +193,8 @@ class VoltageOffset(Operation):
 
     def __init__(  # noqa: D107
         self,
-        offset_path_0: float,
-        offset_path_1: float,
+        offset_path_I: float,  # noqa: N803
+        offset_path_Q: float,  # noqa: N803
         port: str,
         clock: str = BasebandClockResource.IDENTITY,
         t0: float = 0,
@@ -205,8 +205,8 @@ class VoltageOffset(Operation):
             {
                 "wf_func": None,
                 "t0": t0,
-                "offset_path_0": offset_path_0,
-                "offset_path_1": offset_path_1,
+                "offset_path_I": offset_path_I,
+                "offset_path_Q": offset_path_Q,
                 "clock": clock,
                 "port": port,
                 "duration": 0.0,

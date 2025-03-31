@@ -190,8 +190,8 @@ def test_operation_duration_composite_pulse() -> None:
                 clock="qe0.spec",
             ),
             VoltageOffset(
-                offset_path_0=0.5,
-                offset_path_1=0.1,
+                offset_path_I=0.5,
+                offset_path_Q=0.1,
                 port=port,
                 clock=clock,
             ),

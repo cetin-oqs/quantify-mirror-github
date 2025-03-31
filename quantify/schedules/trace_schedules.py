@@ -304,8 +304,8 @@ def long_time_trace(
     schedule.add_resource(ClockResource(name=clock, freq=frequency))
 
     pulse_op = pl.VoltageOffset(
-        offset_path_0=np.real(pulse_amp),
-        offset_path_1=np.imag(pulse_amp),
+        offset_path_I=np.real(pulse_amp),
+        offset_path_Q=np.imag(pulse_amp),
         port=port,
         clock=clock,
     )
@@ -331,8 +331,8 @@ def long_time_trace(
     )
 
     pulse_op_off = pl.VoltageOffset(
-        offset_path_0=0,
-        offset_path_1=0,
+        offset_path_I=0,
+        offset_path_Q=0,
         port=port,
         clock=clock,
     )
