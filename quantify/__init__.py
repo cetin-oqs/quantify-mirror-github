@@ -40,7 +40,7 @@ experiments.
       - :class:`!quantify.MockLocalOscillator`
 """
 
-from quantify import structure
+from quantify import structure, waveforms
 from quantify._version import __version__
 from quantify.backends import SerialCompiler
 from quantify.device_under_test import (
@@ -74,4 +74,5 @@ __all__ = [
     "DigitalClockResource",
     "Resource",
     "Schedule",
+    "waveforms",
 ]

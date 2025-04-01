@@ -11,10 +11,10 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 
-from quantify import math as math_helpers
 from quantify import waveforms
 from quantify.helpers import schedule as schedule_helpers
 from quantify.helpers.importers import import_python_object_from_string
+from quantify.math import closest_number_ceil
 
 if TYPE_CHECKING:
     from quantify.schedules.schedule import Schedule
@@ -55,7 +55,7 @@ def get_waveform_size(waveform: np.ndarray, granularity: int) -> int:
     """
     size: int = len(waveform)
     if size % granularity != 0:
-        size = math_helpers.closest_number_ceil(size, granularity)
+        size = closest_number_ceil(size, granularity)
 
     return max(size, granularity)
 
@@ -104,7 +104,7 @@ def resize_waveform(waveform: np.ndarray, granularity: int) -> np.ndarray:
     if size % granularity == 0:
         return waveform
 
-    remainder = math_helpers.closest_number_ceil(size, granularity) - size
+    remainder = closest_number_ceil(size, granularity) - size
 
     # Append the waveform with the remainder zeros
     return np.concatenate([waveform, np.zeros(remainder)])
