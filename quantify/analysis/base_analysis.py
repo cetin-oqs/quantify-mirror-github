@@ -29,7 +29,7 @@ from methodtools import lru_cache
 from qcodes.utils import NumpyJSONEncoder
 from uncertainties import ufloat
 
-from quantify_core.data.handling import (
+from quantify.data.handling import (
     DATASET_NAME,
     PROCESSED_DATASET_NAME,
     QUANTITIES_OF_INTEREST_NAME,
@@ -41,9 +41,9 @@ from quantify_core.data.handling import (
     to_gridded_dataset,
     write_dataset,
 )
-from quantify_core.data.types import TUID
-from quantify_core.visualization import mpl_plotting as qpl
-from quantify_core.visualization.SI_utilities import adjust_axeslabels_SI, set_cbarlabel
+from quantify.data.types import TUID
+from quantify.visualization import mpl_plotting as qpl
+from quantify.visualization.SI_utilities import adjust_axeslabels_SI, set_cbarlabel
 
 from .types import AnalysisSettings
 
@@ -79,7 +79,7 @@ These can be overwritten for each instance of an analysis.
 
 Examples
 --------
->>> from quantify_core.analysis import base_analysis as ba
+>>> from quantify.analysis import base_analysis as ba
 ... ba.settings["mpl_dpi"] = 300  # set resolution of matplotlib figures
 """
 
@@ -223,7 +223,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
 
             We highly discourage overriding the class initialization.
             If the analysis requires the user passing in any arguments, the
-            :meth:`~quantify_core.analysis.base_analysis.BaseAnalysis.run()` should be
+            :meth:`~quantify.analysis.base_analysis.BaseAnalysis.run()` should be
             overridden and extended (see its docstring for an example).
 
         .. rubric:: Settings schema:
@@ -282,7 +282,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
     """
     Defines the steps of the analysis specified as an :class:`~enum.Enum`.
     Can be overridden in a subclass in order to define a custom analysis flow.
-    See :class:`~quantify_core.analysis.base_analysis.AnalysisSteps` for a template.
+    See :class:`~quantify.analysis.base_analysis.AnalysisSteps` for a template.
     """
 
     @classmethod
@@ -402,13 +402,13 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         Execute analysis.
 
         This function is at the core of all analysis. It calls
-        :meth:`~quantify_core.analysis.base_analysis.BaseAnalysis.execute_analysis_steps`
+        :meth:`~quantify.analysis.base_analysis.BaseAnalysis.execute_analysis_steps`
         which executes all the methods defined in the.
 
         First step of any analysis is always extracting data, that is not configurable.
         Errors in `extract_data()` are considered fatal for analysis.
         Later steps are configurable by overriding
-        :attr:`~quantify_core.analysis.base_analysis.BaseAnalysis.analysis_steps`.
+        :attr:`~quantify.analysis.base_analysis.BaseAnalysis.analysis_steps`.
         Exceptions in these steps are logged and suppressed and analysis is considered
         partially successful.
 
@@ -423,7 +423,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
 
             .. code-block:: python
 
-                from quantify_core.analysis.base_analysis import BaseAnalysis
+                from quantify.analysis.base_analysis import BaseAnalysis
 
                 class MyAnalysis(BaseAnalysis):
                     def run(self, optional_argument_one: float = 3.5e9):
@@ -441,7 +441,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         -------
         :
             The instance of the analysis object so that
-            :meth:`~quantify_core.analysis.base_analysis.BaseAnalysis.run()`
+            :meth:`~quantify.analysis.base_analysis.BaseAnalysis.run()`
             returns an analysis object.
             You can initialize, run and assign it to a variable on a
             single line:, e.g. :code:`a_obj = MyAnalysis().run()`.
@@ -454,11 +454,11 @@ class BaseAnalysis(metaclass=AnalysisMeta):
     def execute_analysis_steps(self):
         """
         Executes the methods corresponding to the analysis steps as defined by the
-        :attr:`~quantify_core.analysis.base_analysis.BaseAnalysis.analysis_steps`.
+        :attr:`~quantify.analysis.base_analysis.BaseAnalysis.analysis_steps`.
 
         Intended to be called by `.run` when creating a custom analysis that requires
         passing analysis configuration arguments to
-        :meth:`~quantify_core.analysis.base_analysis.BaseAnalysis.run`.
+        :meth:`~quantify.analysis.base_analysis.BaseAnalysis.run`.
         """
         self.logger.debug(f"Executing `.analysis_steps` of {self.name}")
         self.logger.debug(f"extracting data: {self.extract_data}")
@@ -814,7 +814,7 @@ class BasicAnalysis(BaseAnalysis):
 
 class Basic1DAnalysis(BasicAnalysis):
     """
-    Deprecated. Alias of :class:`~quantify_core.analysis.base_analysis.BasicAnalysis`
+    Deprecated. Alias of :class:`~quantify.analysis.base_analysis.BasicAnalysis`
     for backwards compatibility.
     """
 
@@ -990,13 +990,13 @@ def wrap_text(
     A text wrapping (braking over multiple lines) utility.
 
     Intended to be used with
-    :func:`~quantify_core.visualization.mpl_plotting.plot_textbox` in order to avoid
+    :func:`~quantify.visualization.mpl_plotting.plot_textbox` in order to avoid
     too wide figure when, e.g.,
-    :func:`~quantify_core.analysis.base_analysis.check_lmfit` fails and
+    :func:`~quantify.analysis.base_analysis.check_lmfit` fails and
     a warning message is generated.
 
     For usage see, for example, source code of
-    :meth:`~quantify_core.analysis.single_qubit_timedomain.T1Analysis.create_figures`.
+    :meth:`~quantify.analysis.single_qubit_timedomain.T1Analysis.create_figures`.
 
     Parameters
     ----------
@@ -1038,7 +1038,7 @@ def analysis_steps_to_str(
     ----------
     analysis_steps:
         An :class:`~enum.Enum` similar to
-        :class:`quantify_core.analysis.base_analysis.AnalysisSteps`.
+        :class:`quantify.analysis.base_analysis.AnalysisSteps`.
     class_name:
         The class name that has the `analysis_steps` methods and for which the
         `analysis_steps` are intended.
