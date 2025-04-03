@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-core  # noqa: N999
+# Repository: https://gitlab.com/quantify-os/quantify  # noqa: N999
 # Licensed according to the LICENCE file on the main branch
 # pylint: disable=all
 """Utilities for managing SI units with plotting systems."""

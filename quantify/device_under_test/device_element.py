@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """The module contains definitions for device elements."""
 
@@ -9,9 +9,10 @@ from typing import Any
 from qcodes.instrument.base import Instrument
 
 from quantify.helpers.importers import export_python_object_to_path_string
+from quantify.json_utils import JSONSerializableMixin
 
 
-class DeviceElement(Instrument):
+class DeviceElement(JSONSerializableMixin, Instrument):
     """
     Create a device element for managing parameters.
 

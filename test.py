@@ -1,4 +1,6 @@
-# dummy test file to check if package is importable  # noqa: D100
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENCE file on the main branch
+"""Dummy test file to check if package is importable."""
 
 import quantify
 
