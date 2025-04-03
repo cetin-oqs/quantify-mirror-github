@@ -2,7 +2,6 @@
 # Licensed according to the LICENCE file on the main branch
 """Module containing an analysis class for the conditional oscillation experiment."""
 
-
 import lmfit
 import matplotlib.pyplot as plt
 import numpy as np
@@ -177,9 +176,7 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
 
         self.quantities_of_interest["leak"] = ba.lmfit_par_to_ufloat(
             self.fit_results["sin_on"].params["hf_level"]
-        ) - ba.lmfit_par_to_ufloat(
-            self.fit_results["sin_off"].params["hf_level"]
-        )  # type: ignore
+        ) - ba.lmfit_par_to_ufloat(self.fit_results["sin_off"].params["hf_level"])  # type: ignore
 
         # Make fit message
         text_msg = "Summary:\n\n"

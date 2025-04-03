@@ -2,6 +2,7 @@
 # Licensed according to the LICENCE file on the main branch
 # pylint: disable=all
 """Module containing the analysis abstract base class and several basic analyses."""
+
 from __future__ import annotations
 
 import json

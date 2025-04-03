@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Module containing analysis class for time of flight measurement."""
+
 from __future__ import annotations
 
 import matplotlib.pyplot as plt

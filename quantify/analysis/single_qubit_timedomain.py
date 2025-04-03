@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Module containing analyses for common single qubit timedomain experiments."""
+
 from __future__ import annotations
 
 from typing import Literal, Union
