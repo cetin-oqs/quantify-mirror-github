@@ -46,9 +46,6 @@ from quantify.operations.gate_library import (
     Y,
     Z,
 )
-from quantify.operations.measurement_factories import (
-    NumericalWeightedIntegrationComplex,
-)
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_compensation_library import (
     PulseCompensation,
@@ -135,7 +132,6 @@ __all__ = [
     "ControlFlowOperation",
     "ControlFlowSpec",
     "LoopOperation",
-    "NumericalWeightedIntegrationComplex",
     "PulseCompensation",
     "composite_square_pulse",
     "nv_spec_pulse_mw",

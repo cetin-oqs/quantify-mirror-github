@@ -4,15 +4,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from qcodes.instrument.base import Instrument
 
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.json_utils import JSONSerializableMixin
-
-if TYPE_CHECKING:
-    from quantify.backends.graph_compilation import DeviceCompilationConfig
 
 
 class DeviceElement(JSONSerializableMixin, Instrument):
@@ -55,7 +52,3 @@ class DeviceElement(JSONSerializableMixin, Instrument):
             "data": element_data,
         }
         return state
-
-    def generate_device_config(self) -> DeviceCompilationConfig:
-        """Generate the device configuration."""
-        raise NotImplementedError

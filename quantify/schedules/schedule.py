@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import warnings
 from abc import ABC
 from collections import UserDict
 from copy import copy
@@ -839,7 +838,7 @@ class Schedule(ScheduleBase):
         if label is None:
             label = str(uuid4())
 
-        self._validate_add_arguments(operation, label, control_flow)
+        self._validate_add_arguments(operation, label)
 
         # ensure the schedulable name is unique
         if label in self.schedulables:
@@ -900,7 +899,6 @@ class Schedule(ScheduleBase):
         self,
         operation: Operation | Schedule,
         label: str,
-        control_flow: Operation | ControlFlowSpec | None,
     ) -> None:
         if not isinstance(operation, (Operation, Schedule)):
             raise ValueError(
@@ -908,14 +906,6 @@ class Schedule(ScheduleBase):
                 f"The provided object '{operation=}' is not"
                 " an instance of Operation or Schedule"
             )
-        if control_flow is not None:
-            warnings.warn(
-                "Using the `control_flow` argument in `Schedule.add` is deprecated, and "  # noqa: E501
-                "will be removed from the public interface in quantify-scheduler >= 0.23.0. "  # noqa: E501
-                "Please add control flow operations directly to the schedule instead.",
-                FutureWarning,
-            )
-
         # ensure the schedulable name is unique
         if label in self.schedulables:
             raise ValueError(f"Schedulable name '{label}' must be unique.")

@@ -11,9 +11,6 @@ import matplotlib.pyplot as plt
 import networkx as nx
 from pydantic import Field, field_serializer, field_validator
 
-from quantify.backends.types.common import (
-    HardwareCompilationConfig,  # noqa: TCH001 pydantic needs it
-)
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.operations.operation import (
     Operation,  # noqa: TCH001 circular import if moved to TYPE_CHECKING
@@ -243,11 +240,6 @@ class CompilationConfig(DataStructure):
     The :class:`~DeviceCompilationConfig` used in the compilation from the
     quantum-circuit layer to the quantum-device layer.
     """
-    hardware_compilation_config: HardwareCompilationConfig | None = None
-    """
-    The ``HardwareCompilationConfig`` used in the compilation from the quantum-device
-    layer to the control-hardware layer.
-    """
     debug_mode: bool = False
     """
     Debug mode can modify the compilation process,
@@ -297,24 +289,6 @@ class CompilationNode:
     def __str__(self) -> str:  # noqa: D105
         return self.name
 
-    def _compilation_func(
-        self, schedule: Schedule, config: CompilationConfig
-    ) -> CompiledSchedule:
-        """
-        Private compilation method of this CompilationNode.
-
-        It should be completely stateless whenever inheriting from the CompilationNode,
-        this is the object that should be modified.
-        """
-        # note that for linear/serial compilation graphs, the input and output is always
-        # a Schedule class but for more advanced compilers, a graph might want to do
-        # several steps in parallel. For this reason the base class supports a more
-        # relaxed Union of types as the type hint.
-        # How this Datastructure is allowed to look like depends
-        # on https://gitlab.com/quantify-os/quantify-scheduler/-/issues/311
-
-        raise NotImplementedError
-
     def compile(
         self, schedule: Schedule, config: CompilationConfig
     ) -> CompiledSchedule:
@@ -330,7 +304,7 @@ class CompilationNode:
 
         # classes inheriting from this node should overwrite the _compilation_func and
         # not the public facing compile.
-        return self._compilation_func(schedule=schedule, config=config)
+        return self._compilation_func(schedule=schedule, config=config)  # type: ignore
 
 
 class SimpleNode(CompilationNode):
@@ -444,7 +418,7 @@ class QuantifyCompiler(CompilationNode):
             schedule = deepcopy(schedule)
         # Reset schedule compiled instructions
         schedule["compiled_instructions"] = {}
-        return self._compilation_func(schedule=schedule, config=config)
+        return self._compilation_func(schedule=schedule, config=config)  # type: ignore
 
     @property
     def input_node(self) -> SimpleNode | None:
@@ -545,10 +519,6 @@ class SerialCompiler(QuantifyCompiler):
         if config.device_compilation_config is not None:
             compilation_passes.extend(
                 config.device_compilation_config.compilation_passes
-            )
-        if config.hardware_compilation_config is not None:
-            compilation_passes.extend(
-                config.hardware_compilation_config.compilation_passes
             )
 
         node = None

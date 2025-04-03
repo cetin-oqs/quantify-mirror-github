@@ -87,7 +87,7 @@ def pulse_baseband(
     """
     cartoon_width = 0.6
     for device_element_idx in device_element_idxs:
-        ps.fluxPulse(
+        ps.flux_pulse(
             ax,
             pos=time - cartoon_width / 2,
             y_offs=device_element_idx,
@@ -124,7 +124,7 @@ def pulse_modulated(
     """
     cartoon_width = 0.6
     for device_element_idx in device_element_idxs:
-        ps.mwPulse(
+        ps.mw_pulse(
             ax,
             pos=time - cartoon_width / 2,
             y_offs=device_element_idx,
@@ -679,7 +679,7 @@ def circuit_diagram_matplotlib(
 ) -> tuple[Figure | None, Axes]:
     # to prevent the original input schedule from being modified.
     schedule = cast(
-        ScheduleBase, _determine_absolute_timing(deepcopy(schedule), "ideal")
+        "ScheduleBase", _determine_absolute_timing(deepcopy(schedule), "ideal")
     )
 
     device_element_map, port_map = _get_device_element_and_port_map_from_schedule(

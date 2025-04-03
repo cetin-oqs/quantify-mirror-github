@@ -4,12 +4,10 @@
 
 from __future__ import annotations
 
-import warnings
 from dataclasses import dataclass
 from typing import (
     TYPE_CHECKING,
     Any,
-    Callable,
     Literal,
 )
 
@@ -17,24 +15,16 @@ import matplotlib.pyplot as plt
 import networkx as nx
 from matplotlib.patches import Rectangle
 from pydantic import (
-    ConfigDict,
-    Field,
-    field_serializer,
     field_validator,
-    model_validator,
 )
 
-from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.structure.model import (
     DataStructure,
-    deserialize_function,
 )
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
-    from quantify.backends.graph_compilation import SimpleNodeConfig
-    from quantify.schedules.schedule import Schedule
     from quantify.structure.types import Graph, NDArray
 
 LatencyCorrection = float
@@ -124,62 +114,6 @@ class SoftwareDistortionCorrection(DataStructure):
         return clipping_values
 
 
-# @deprecated does not work with pydantic models.
-class DistortionCorrection(DataStructure):
-    """
-    Software distortion correction information for a port-clock combination.
-
-    Note: deprecated and to be removed after 0.23.0. Please use
-    ``SoftwareDistortionCorrection`` instead.
-
-    .. admonition:: Example
-        :class: dropdown
-
-        .. jupyter-execute::
-
-            from quantify.backends.types.common import (
-                SoftwareDistortionCorrection
-            )
-
-            distortion_corrections = {
-                "q0:fl-cl0.baseband": SoftwareDistortionCorrection(
-                    filter_func="scipy.signal.lfilter",
-                    input_var_name="x",
-                    kwargs={
-                        "b": [0, 0.25, 0.5],
-                        "a": [1]
-                    },
-                    clipping_values=[-2.5, 2.5]
-                )
-            }
-    """
-
-    def __init__(self, **data) -> None:  # noqa: D107
-        super().__init__(**data)
-        warnings.warn(
-            "DistortionCorrection is deprecated and will be removed from "
-            "quantify-scheduler after 0.23.0. "
-            "Please use SoftwareDistortionCorrection instead.",
-            FutureWarning,
-        )
-
-    filter_func: str
-    """The function applied to the waveforms."""
-    input_var_name: str
-    """The argument to which the waveforms will be passed in the filter_func."""
-    kwargs: dict[str, list | NDArray]
-    """The keyword arguments that are passed to the filter_func."""
-    clipping_values: list | None = None
-    """
-    The optional boundaries to which the corrected pulses will be clipped,
-    upon exceeding."""
-    sampling_rate: float = 1e9
-
-
-class HardwareDistortionCorrection(DataStructure):
-    """Parent class for hardware distortion correction."""
-
-
 class ModulationFrequencies(DataStructure):
     """
     Modulation frequencies for a port-clock combination.
@@ -240,54 +174,6 @@ class MixerCorrections(DataStructure):
     """The mixer phase error used for this port-clock combination."""
 
 
-class HardwareOptions(DataStructure):
-    """
-    Datastructure containing the hardware options for each port-clock combination.
-
-    This datastructure contains the HardwareOptions that are currently shared among
-    the existing backends. Subclassing is required to add backend-specific options,
-    see e.g.,
-    :class:`~quantify.backends.types.qblox.QbloxHardwareOptions`,
-    :class:`~quantify.backends.types.zhinst.ZIHardwareOptions`.
-    """
-
-    crosstalk: dict[str, dict[str, float | complex]] | None = None
-    """
-    Dictionary containing the crosstalk values between ports on the quantum device.
-    The crosstalk values are given as a dictionary of dictionaries, where the outer
-    dictionary keys are the source ports and the inner dictionary keys are the target
-    ports.
-    """
-    latency_corrections: dict[str, LatencyCorrection] | None = None
-    """
-    Dictionary containing the latency corrections (values) that should be applied
-    to operations on a certain port-clock combination (keys).
-    """
-    distortion_corrections: dict[str, SoftwareDistortionCorrection] | None = None
-    """
-    Dictionary containing the distortion corrections (values) that should be applied
-    to waveforms on a certain port-clock combination (keys).
-    """
-    modulation_frequencies: dict[str, ModulationFrequencies] | None = None
-    """
-    Dictionary containing the modulation frequencies (values) that should be used
-    for signals on a certain port-clock combination (keys).
-    """
-    mixer_corrections: dict[str, MixerCorrections] | None = None
-    """
-    Dictionary containing the mixer corrections (values) that should be used
-    for signals on a certain port-clock combination (keys).
-    """
-    model_config = ConfigDict(
-        extra="forbid",
-        # ensures exceptions are raised when passing extra argument that are not
-        # part of a model when initializing.
-        validate_assignment=True,
-        # run validation when assigning attributes
-        arbitrary_types_allowed=True,
-    )
-
-
 class LocalOscillatorDescription(DataStructure):
     """Information needed to specify a Local Oscillator in the :class:`~.CompilationConfig`."""  # noqa: E501
 
@@ -304,53 +190,6 @@ class LocalOscillatorDescription(DataStructure):
     """The QCoDeS parameter that is used to set the LO power."""
     power: int | None = None
     """The power setting for this Local Oscillator."""
-
-    # @field_validator("generic_icc_name")
-    # @classmethod
-    # def _only_default_generic_icc_name(cls, generic_icc_name) -> str | None:
-    #     if (
-    #         generic_icc_name is not None
-    #         and generic_icc_name != constants.GENERIC_IC_COMPONENT_NAME
-    #     ):
-    #         raise NotImplementedError(
-    #             f"Specified name '{generic_icc_name}' as a generic instrument "
-    #             f"coordinator component, but the Qblox backend currently only "
-    #             f"supports using the default name "
-    #             f"'{constants.GENERIC_IC_COMPONENT_NAME}'"
-    #         )
-    #     return generic_icc_name
-
-
-class IQMixerDescription(DataStructure):
-    """Information needed to specify an IQ Mixer in the :class:`~.CompilationConfig`."""
-
-    instrument_type: Literal["IQMixer"]
-    """The field discriminator for this HardwareDescription datastructure."""
-
-
-class OpticalModulatorDescription(DataStructure):
-    """Information needed to specify an optical modulator in the :class:`~.CompilationConfig`."""  # noqa: E501
-
-    instrument_type: Literal["OpticalModulator"]
-    """The field discriminator for this HardwareDescription datastructure."""
-
-
-class HardwareDescription(DataStructure):
-    """
-    Specifies a piece of hardware and its instrument-specific settings.
-
-    Each supported instrument type should have its own datastructure that inherits from
-    this class.
-    For examples, see :class:`~quantify.backends.types.qblox.ClusterDescription`,
-    :class:`~quantify.backends.types.zhinst.ZIHDAWG4Description`,
-    :class:`~.LocalOscillatorDescription`.
-
-    This datastructure is used to specify the control-hardware ports that
-    are included in the :class:`~.Connectivity` graph.
-    """
-
-    instrument_type: str
-    """The instrument type."""
 
 
 class Connectivity(DataStructure):
@@ -498,111 +337,6 @@ class Connectivity(DataStructure):
         ax.set_axis_off()  # type: ignore
 
         return ax  # type: ignore
-
-
-class HardwareCompilationConfig(DataStructure):
-    """
-    Information required to compile a schedule to the control-hardware layer.
-
-    From a point of view of :ref:`sec-compilation` this information is needed
-    to convert a schedule defined on a quantum-device layer to compiled instructions
-    that can be executed on the control hardware.
-
-    This datastructure defines the overall structure of a ``HardwareCompilationConfig``.
-    Specific hardware backends should customize fields within this structure by
-    inheriting from this class and specifying their own `"config_type"`, see e.g.,
-    :class:`~quantify.backends.qblox_backend.QbloxHardwareCompilationConfig`,
-    :class:`~quantify.backends.zhinst_backend.ZIHardwareCompilationConfig`.
-    """
-
-    config_type: type[HardwareCompilationConfig] = Field(  # type: ignore
-        default="quantify.backends.types.common.HardwareCompilationConfig",
-        validate_default=True,
-    )
-    """
-    A reference to the ``HardwareCompilationConfig`` DataStructure for the backend
-    that is used.
-    """
-    hardware_description: dict[str, HardwareDescription]
-    """
-    Datastructure describing the control hardware instruments in the setup and their
-    high-level settings.
-    """
-    hardware_options: HardwareOptions
-    """
-    The :class:`~quantify.backends.types.common.HardwareOptions` used in the
-    compilation from the quantum-device layer to the control-hardware layer.
-    """
-    connectivity: (
-        Connectivity | dict
-    )  # Dict for legacy support for the old hardware config
-    """
-    Datastructure representing how ports on the quantum device are connected to ports
-    on the control hardware.
-    """
-    compilation_passes: list[SimpleNodeConfig] = []
-    """
-    The list of compilation nodes that should be called in succession to compile a
-    schedule to instructions for the control hardware.
-    """
-
-    @field_serializer("config_type")
-    def _serialize_backend_func(self, v):  # noqa: ANN001, ANN202
-        return export_python_object_to_path_string(v)
-
-    @field_validator("config_type", mode="before")
-    @classmethod
-    def _import_config_type_if_str(
-        cls,
-        config_type: type[HardwareCompilationConfig],  # noqa: N805
-    ) -> Callable[[Schedule, Any], Schedule]:
-        if isinstance(config_type, str):
-            return deserialize_function(config_type)
-        return config_type  # type: ignore
-
-    @model_validator(mode="after")
-    def _check_connectivity_graph_nodes_format(self) -> HardwareCompilationConfig:
-        if isinstance(self.connectivity, Connectivity):
-            for node in self.connectivity.graph:
-                if "." in node:
-                    instrument_name = node.split(sep=".")[0]
-                    if instrument_name not in self.hardware_description:
-                        raise ValueError(
-                            f"Invalid node. Instrument '{instrument_name}'"
-                            f" not found in hardware description."
-                        )
-                    self.connectivity.graph.nodes[node]["instrument_name"] = (
-                        instrument_name
-                    )
-                elif ":" in node:
-                    self.connectivity.graph.nodes[node]["instrument_name"] = (
-                        "QuantumDevice"
-                    )
-                else:
-                    raise ValueError(
-                        "Invalid node format. "
-                        "Must be 'instrument.port' or 'device_element_name:port'."
-                    )
-        return self
-
-    @model_validator(mode="after")
-    def _connectivity_old_style_hw_cfg_empty_hw_options_and_descriptions(
-        self,
-    ) -> HardwareCompilationConfig:
-        if isinstance(self.connectivity, dict):
-            if self.hardware_description != {}:
-                raise ValueError(
-                    "Hardware description must be empty "
-                    "when using old-style hardware config dictionary."
-                )
-            default_hw_options = HardwareOptions()
-            for key, hw_option in self.hardware_options:
-                if hw_option != getattr(default_hw_options, key):
-                    raise ValueError(
-                        "Hardware options must be empty "
-                        "when using old-style hardware config dictionary."
-                    )
-        return self
 
 
 @dataclass

@@ -3,7 +3,6 @@
 """Module containing the pyqtgraph based plotting monitor."""
 
 import json
-import pprint
 from collections import OrderedDict
 from enum import Enum
 from typing import Any, Optional
@@ -202,9 +201,6 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
                 pass
 
         return in_string
-
-    def getNodes(self):  # noqa: ANN201, D102, N802
-        return pprint.pformat(self.nodes)
 
     def _get_entries_json(self):  # noqa: ANN202
         """Get json encoding of entries of instrument monitor.
