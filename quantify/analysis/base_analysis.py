@@ -135,28 +135,30 @@ class AnalysisMeta(ABCMeta):
     and preserve reverse compatibility with present code.
     """
 
-    def __new__(cls, name, bases, namespace, /, **kwargs) -> AnalysisMeta:  # noqa: D102
+    def __new__(  # noqa: D102
+        cls, name: str, bases: tuple[type, ...], namespace: dict, /, **kwargs
+    ) -> AnalysisMeta:
         if "create_figures" in namespace:
             namespace = dict(namespace)
             create_figures_orig = namespace.pop("create_figures")
 
             @wraps(create_figures_orig)
-            def create_figures_patched(self, *args, **kwargs):
+            def create_figures_patched(self, *args, **kwargs) -> None:  # noqa: ANN001
                 self._analyses_figures_cache().initialized = True
                 self._creating_figures = True
                 create_figures_orig(self, *args, **kwargs)
                 self._creating_figures = False
 
-            def _figs_axs_mpl(self):
+            def _figs_axs_mpl(self):  # noqa: ANN001, ANN202
                 cache = self._analyses_figures_cache()
                 if not cache.initialized and not self._creating_figures:
                     create_figures_patched(self)
                 return cache
 
-            def figs_mpl(self):
+            def figs_mpl(self):  # noqa: ANN001, ANN202
                 return self._figs_axs_mpl.figs
 
-            def axs_mpl(self):
+            def axs_mpl(self):  # noqa: ANN001, ANN202
                 return self._figs_axs_mpl.axes
 
             namespace["_creating_figures"] = False
@@ -175,7 +177,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         '<h1>{name}</h1><p style="font-family: monospace">TUID: {tuid}</p>'
     )
 
-    def _repr_html_(self):
+    def _repr_html_(self) -> str:
         """
         An html representation of the analysis class.
 
@@ -215,7 +217,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         label: str = "",
         settings_overwrite: dict = None,
         plot_figures: bool = True,
-    ):
+    ) -> None:
         """
         Initializes the variables used in the analysis and to which data is stored.
 
@@ -246,6 +248,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             See `Settings schema` above for available settings.
         plot_figures:
             Option to create and save figures for analysis.
+
         """
         # NB at least logging.basicConfig() needs to be called in the python kernel
         # in order to see the logger messages
@@ -303,6 +306,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         -------
         :
             The lmfit model result object.
+
         """
         analysis_dir = cls._get_analysis_dir(
             tuid=tuid, name=cls.__name__, create_missing=False
@@ -328,13 +332,13 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         return result
 
     @property
-    def name(self):
+    def name(self) -> str:
         """The name of the analysis, used in data saving."""
         # used to store data and figures resulting from the analysis. Can be overwritten
         return self.__class__.__name__
 
     @staticmethod
-    def _get_analysis_dir(tuid: TUID, name: str, create_missing: bool = True):
+    def _get_analysis_dir(tuid: TUID, name: str, create_missing: bool = True) -> str:
         """
         Generate an analysis dir based on a given tuid and analysis class name.
 
@@ -356,7 +360,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         return analysis_dir
 
     @property
-    def analysis_dir(self):
+    def analysis_dir(self) -> str:
         """
         Analysis dir based on the tuid of the analysis class instance.
         Will create a directory if it does not exist.
@@ -367,7 +371,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         return self._get_analysis_dir(tuid=self.tuid, name=self.name)
 
     @staticmethod
-    def _get_results_dir(analysis_dir: str, create_missing: bool = True):
+    def _get_results_dir(analysis_dir: str, create_missing: bool = True) -> str:
         """
         Generate an results dir based on a given analysis dir path.
 
@@ -386,11 +390,11 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         return results_dir
 
     @lru_cache(maxsize=FIGURES_LRU_CACHE_SIZE)
-    def _analyses_figures_cache(self):
+    def _analyses_figures_cache(self):  # noqa: ANN202
         return _FiguresMplCache({}, {}, False)
 
     @property
-    def results_dir(self):
+    def results_dir(self) -> str:
         """
         Analysis dirrectory for this analysis.
         Will create a directory if it does not exist.
@@ -445,13 +449,14 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             returns an analysis object.
             You can initialize, run and assign it to a variable on a
             single line:, e.g. :code:`a_obj = MyAnalysis().run()`.
+
         """
         # The following two lines must be included when when implementing a custom
         # analysis that requires passing in some (optional) arguments.
         self.execute_analysis_steps()
         return self
 
-    def execute_analysis_steps(self):
+    def execute_analysis_steps(self) -> None:
         """
         Executes the methods corresponding to the analysis steps as defined by the
         :attr:`~quantify.analysis.base_analysis.BaseAnalysis.analysis_steps`.
@@ -489,7 +494,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             if "figures" not in elm.value
         )
 
-    def extract_data(self):
+    def extract_data(self) -> None:
         """
         If no `dataset` is provided, populates :code:`.dataset` with data from
         the experiment matching the tuid/label.
@@ -525,7 +530,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             # Keep a reference to the original dataset.
             self.dataset = load_dataset(tuid=self.tuid)
 
-    def process_data(self):
+    def process_data(self) -> None:
         """
         To be implemented by subclasses.
 
@@ -533,7 +538,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         before starting the analysis.
         """
 
-    def run_fitting(self):
+    def run_fitting(self) -> None:
         """
         To be implemented by subclasses.
 
@@ -541,14 +546,14 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         to the :code:`.fit_results` dictionary.
         """
 
-    def _add_fit_res_to_qoi(self):
+    def _add_fit_res_to_qoi(self) -> None:
         if len(self.fit_results) > 0:
             self.quantities_of_interest["fit_result"] = {}
             for fr_name, fit_result in self.fit_results.items():
                 res = flatten_lmfit_modelresult(fit_result)
                 self.quantities_of_interest["fit_result"][fr_name] = res
 
-    def analyze_fit_results(self):
+    def analyze_fit_results(self) -> None:
         """
         To be implemented by subclasses.
 
@@ -556,7 +561,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         interest to the :code:`.quantities_of_interest` dictionary.
         """
 
-    def create_figures(self):
+    def create_figures(self) -> None:
         """
         To be implemented by subclasses.
 
@@ -565,7 +570,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         respectively.
         """
 
-    def adjust_figures(self):
+    def adjust_figures(self) -> None:
         """
         Perform global adjustments after creating the figures but
         before saving them.
@@ -586,7 +591,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             else:
                 fig.patch.set_alpha(1)
 
-    def save_processed_dataset(self):
+    def save_processed_dataset(self) -> None:
         """
         Saves a copy of the processed :code:`.dataset_processed` in the analysis folder
         of the experiment.
@@ -596,7 +601,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
                 Path(self.analysis_dir) / PROCESSED_DATASET_NAME, self.dataset_processed
             )
 
-    def save_quantities_of_interest(self):
+    def save_quantities_of_interest(self) -> None:
         """
         Saves the :code:`.quantities_of_interest` as a JSON file in the analysis
         directory.
@@ -613,7 +618,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         ) as file:
             json.dump(self.quantities_of_interest, file, cls=NumpyJSONEncoder, indent=4)
 
-    def save_fit_results(self):
+    def save_fit_results(self) -> None:
         """
         Saves the :code:`lmfit.model.model_result` objects for each fit in a
         sub-directory within the analysis directory.
@@ -622,7 +627,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             path = os.path.join(self.results_dir, f"{fr_name}.txt")
             lmfit.model.save_modelresult(fit_result, path)
 
-    def save_figures(self):
+    def save_figures(self) -> None:
         """
         Saves figures to disk. By default saves matplotlib figures.
 
@@ -630,7 +635,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         """
         self.save_figures_mpl()
 
-    def save_figures_mpl(self, close_figs: bool = True):
+    def save_figures_mpl(self, close_figs: bool = True) -> None:
         """
         Saves all the matplotlib figures in the :code:`.figs_mpl` dict.
 
@@ -638,6 +643,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         ----------
         close_figs
             If True, closes matplotlib figures after saving.
+
         """
         dpi = self.settings_overwrite["mpl_dpi"]
         formats = self.settings_overwrite["mpl_fig_formats"]
@@ -654,7 +660,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
                 if close_figs:
                     plt.close(fig)
 
-    def display_figs_mpl(self):
+    def display_figs_mpl(self) -> None:
         """Displays figures in :code:`.figs_mpl` in all frontends."""
         for fig in self.figs_mpl.values():
             display(fig)
@@ -678,6 +684,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         ax_ids
             A list of ax_ids specifying what axes to adjust. Passing None results in
             all axes of an analysis object being adjusted.
+
         """
         axs = self.axs_mpl
         if ax_ids is None:
@@ -706,6 +713,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         ax_ids
             A list of ax_ids specifying what axes to adjust. Passing None results in
             all axes of an analysis object being adjusted.
+
         """
         axs = self.axs_mpl
         if ax_ids is None:
@@ -734,6 +742,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         ax_ids
             A list of ax_ids specifying what axes to adjust. Passing None results in
             all axes of an analysis object being adjusted.
+
         """
         axs = self.axs_mpl
         if ax_ids is None:
@@ -748,7 +757,9 @@ class BaseAnalysis(metaclass=AnalysisMeta):
                 ):
                     image_or_collection.set_clim(vmin, vmax)
 
-    def adjust_cmap(self, cmap: Colormap | str | None, ax_ids: list[str] = None):
+    def adjust_cmap(
+        self, cmap: Colormap | str | None, ax_ids: list[str] = None
+    ) -> None:
         """
         Adjust the cmap of matplotlib figures generated by analysis object.
 
@@ -759,6 +770,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         ax_ids
             A list of ax_ids specifying what axes to adjust. Passing None results in
             all axes of an analysis object being adjusted.
+
         """
         axs = self.axs_mpl
         if ax_ids is None:
@@ -780,7 +792,7 @@ class BasicAnalysis(BaseAnalysis):
     and plots and stores the data in the experiment container.
     """
 
-    def create_figures(self):
+    def create_figures(self) -> None:
         """
         Creates a line plot x vs y for every data variable yi and coordinate xi in the
         dataset.
@@ -829,7 +841,7 @@ class Basic2DAnalysis(BaseAnalysis):
     and plots and stores the data in the experiment container.
     """
 
-    def create_figures(self):  # noqa: D102
+    def create_figures(self) -> None:  # noqa: D102
         gridded_dataset = to_gridded_dataset(self.dataset)
 
         # plot heatmaps of the data
@@ -887,7 +899,7 @@ class Basic2DAnalysis(BaseAnalysis):
             self.axs_mpl[fig_id] = ax
 
 
-def flatten_lmfit_modelresult(model):
+def flatten_lmfit_modelresult(model):  # noqa: ANN001, ANN201
     """
     Flatten an lmfit model result to a dictionary in order to be able to save
     it to disk.
@@ -897,6 +909,7 @@ def flatten_lmfit_modelresult(model):
     We use this method as opposed to :func:`~lmfit.model.save_modelresult` as the
     corresponding :func:`~lmfit.model.load_modelresult` cannot handle loading data with
     a custom fit function.
+
     """
     assert isinstance(model, (lmfit.model.ModelResult, lmfit.minimizer.MinimizerResult))
     dic = {}
@@ -913,7 +926,7 @@ def flatten_lmfit_modelresult(model):
     return dic
 
 
-def lmfit_par_to_ufloat(param: lmfit.parameter.Parameter):
+def lmfit_par_to_ufloat(param: lmfit.parameter.Parameter):  # noqa: ANN201
     """
     Safe conversion of an :class:`lmfit.parameter.Parameter` to
     :code:`uncertainties.ufloat(value, std_dev)`.
@@ -930,6 +943,7 @@ def lmfit_par_to_ufloat(param: lmfit.parameter.Parameter):
     -------
     :class:`!uncertainties.UFloat` :
         An object representing the value and the uncertainty of the parameter.
+
     """
     value = param.value
     stderr = np.nan if param.stderr is None else param.stderr
@@ -954,6 +968,7 @@ def check_lmfit(fit_res: lmfit.model.ModelResult) -> str:
     -------
     :
         A warning message if there is a problem with the fit.
+
     """
     if not fit_res.success:
         fit_warning = "fit failed. lmfit was not able to fit the data."
@@ -1014,6 +1029,7 @@ def wrap_text(
     -------
     :
         The wrapped text (or :code:`None` if text is :code:`None`).
+
     """
     if text is not None:
         # make sure existing line breaks are preserved
@@ -1047,6 +1063,7 @@ def analysis_steps_to_str(
     -------
     :
         A formatted string version of the `analysis_steps` and corresponding methods.
+
     """
     col0 = tuple(element.name for element in analysis_steps)
     col1 = tuple(element.value for element in analysis_steps)
