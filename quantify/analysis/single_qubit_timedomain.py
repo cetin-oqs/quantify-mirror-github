@@ -64,6 +64,10 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
         and if calibration points are present for the 0 and 1 state, populates
         self.dataset_processed.pop_exc with the excited state population.
         """
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         if not hasattr(self.dataset, "y1"):
             self.dataset_processed["S21"] = self.dataset.y0
 
@@ -471,6 +475,10 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
 
     # pylint: disable=arguments-differ
     def _rotate_to_calibrated_axis(self) -> None:  # type: ignore
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         if len(self.dataset.x0) == 21:
             ref_idx_1 = 17
         elif len(self.dataset.x0) == 21 * 2:
@@ -481,6 +489,10 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
         super()._rotate_to_calibrated_axis(ref_idx_0=0, ref_idx_1=ref_idx_1)
 
     def process_data(self) -> None:  # noqa: D102
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         # Raise an exception if we do not have the correct number of points for a
         # complete ALLXY experiment
         number_points = len(self.dataset.x0)
@@ -566,6 +578,10 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
         )
         ax.legend(loc=4)
 
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         set_suptitle_from_dataset(fig, self.dataset)
 
 
@@ -608,6 +624,10 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
 
         This will ensure the data lies along the axis with the best SNR.
         """
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         # index closest to rabi-pulse amplitude = 0
         min_idx = np.argmin(abs(self.dataset_processed.x0.values))
         # transmission measured for Rabi-pulse amplitude closest to 0
@@ -729,5 +749,8 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
         set_xlabel(
             self.dataset_processed.x0.long_name, self.dataset_processed.x0.units, ax
         )
-
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         set_suptitle_from_dataset(fig, self.dataset)

@@ -47,6 +47,10 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     def process_data(self) -> None:
         """Process the data so that the analysis can make assumptions on the format."""
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         ds = dh.to_gridded_dataset(self.dataset)
         self.dataset_processed = xr.Dataset(
             {
@@ -239,7 +243,10 @@ class QubitSpectroscopyAnalysis(ba.BaseAnalysis):
         """Populate the :code:`.dataset_processed`."""
         # y0 = amplitude, no check for the amplitude unit as the name/label is
         # often different.
-
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         self.dataset_processed["Magnitude"] = self.dataset.y0
         self.dataset_processed.Magnitude.attrs["name"] = "Magnitude"
         self.dataset_processed.Magnitude.attrs["units"] = self.dataset.y0.units
@@ -327,6 +334,10 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
         # y0 = amplitude, no check for the amplitude unit as the name/label is
         # often different.
         # y1 = phase in deg, this unit should always be correct
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         assert self.dataset.y1.units == "deg"
 
         S21 = self.dataset.y0 * np.cos(
@@ -427,7 +438,10 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
         qpl.set_xlabel(
             self.dataset_processed.x0.long_name, self.dataset_processed.x0.units, axs[1]
         )
-
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         qpl.set_suptitle_from_dataset(fig, self.dataset, "S21")
 
     def _create_fig_s21_magn_phase(self) -> None:
@@ -466,6 +480,10 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
         qpl.set_ylabel(r"$|S_{21}|$", self.dataset_processed.S21.units, axs[0])
         qpl.set_ylabel(r"$\angle S_{21}$", "deg", axs[1])
         axs[0].set_xlabel("")
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         qpl.set_xlabel(
             self.dataset_processed.x0.long_name, self.dataset_processed.x0.units, axs[1]
         )
@@ -493,7 +511,10 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
 
         qpl.set_xlabel(r"Re$(S_{21})$", self.dataset_processed.S21.units, ax)
         qpl.set_ylabel(r"Im$(S_{21})$", self.dataset_processed.S21.units, ax)
-
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         qpl.set_suptitle_from_dataset(fig, self.dataset, "S21")
 
 
@@ -529,6 +550,10 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     def process_data(self) -> None:
         """Process the data so that the analysis can make assumptions on the format."""
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         ds = dh.to_gridded_dataset(self.dataset)
         self.dataset_processed = xr.Dataset(
             {

@@ -4,6 +4,7 @@
 
 import matplotlib.pyplot as plt
 import numpy as np
+import xarray as xr
 
 from quantify.analysis import base_analysis as ba
 from quantify.visualization import mpl_plotting as qpl
@@ -44,6 +45,10 @@ class OptimizationAnalysis(ba.BaseAnalysis):
         Finds the optimal (minimum or maximum) for y0 and saves the xi and y0
         values in the :code:`quantities_of_interest`.
         """
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         text_msg = "Summary\n"
 
         arg_optimum_function = np.argmin if self.minimize else np.argmax

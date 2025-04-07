@@ -9,6 +9,7 @@ import math
 import lmfit
 import matplotlib.pyplot as plt
 import numpy as np
+import xarray as xr
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
 import quantify.data.handling as dh
@@ -48,6 +49,10 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
 
     def process_data(self) -> None:
         """Process the data so that the analysis can make assumptions on the format."""
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         self.dataset_processed = dh.to_gridded_dataset(self.dataset)
 
     def run_fitting(self) -> None:

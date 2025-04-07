@@ -75,6 +75,10 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
 
     def process_data(self) -> None:
         """Process the data so that the analysis can make assumptions on the format."""
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         ds = dh.to_gridded_dataset(self.dataset)
 
         # y0 : Magnitude    (OFF)   low-frequency qubit

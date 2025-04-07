@@ -3,6 +3,7 @@
 """Module containing the interpolation analysis abstract base class."""
 
 import matplotlib.pyplot as plt
+import xarray as xr
 
 from quantify.analysis import base_analysis as ba
 from quantify.visualization import mpl_plotting as qpl
@@ -17,6 +18,10 @@ class InterpolationAnalysis2D(ba.BaseAnalysis):
 
     def create_figures(self) -> None:
         """Create a 2D interpolating figure for each yi."""
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         for y_variable in self.dataset.data_vars:
             variable_name = self.dataset[y_variable].attrs["long_name"]
             unit = self.dataset[y_variable].units

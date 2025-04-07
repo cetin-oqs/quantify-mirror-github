@@ -8,6 +8,7 @@ this analysis.
 """
 
 import matplotlib.pyplot as plt
+import xarray as xr
 
 import quantify.analysis.base_analysis as ba
 from quantify.analysis.fitting_models import CosineModel
@@ -34,6 +35,10 @@ class CosineAnalysis(ba.BaseAnalysis):
         """Fits a :class:`~quantify.analysis.fitting_models.CosineModel` to the data."""
         # create a fitting model based on a cosine function
         model = CosineModel()
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         guess = model.guess(self.dataset.y0.values, x=self.dataset.x0.values)
         result = model.fit(
             self.dataset.y0.values, x=self.dataset.x0.values, params=guess
@@ -47,6 +52,10 @@ class CosineAnalysis(ba.BaseAnalysis):
         self.figs_mpl.update({fig_id: fig})  # type: ignore
         self.axs_mpl.update({fig_id: ax})  # type: ignore
 
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         self.dataset.y0.plot(ax=ax, x="x0", marker="o", linestyle="")
         qpl.plot_fit(ax, self.fit_results["cosine"])
         qpl.plot_textbox(ax, ba.wrap_text(self.quantities_of_interest["fit_msg"]))
@@ -59,6 +68,10 @@ class CosineAnalysis(ba.BaseAnalysis):
         """Checks fit success and populates :code:`quantities_of_interest`."""
         fit_result = self.fit_results["cosine"]
         fit_warning = ba.check_lmfit(fit_result)
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
 
         # If there is a problem with the fit, display an error message in the text box.
         # Otherwise, display the parameters as normal.

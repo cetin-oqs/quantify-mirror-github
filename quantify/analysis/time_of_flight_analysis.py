@@ -49,6 +49,10 @@ class TimeOfFlightAnalysis(ba.BaseAnalysis):
 
     def process_data(self) -> None:
         """Populate the :code:`.dataset_processed`."""
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
         self.dataset_processed = xr.Dataset(
             {
                 "Magnitude": (("Time",), self.dataset.y0.data),
@@ -58,6 +62,7 @@ class TimeOfFlightAnalysis(ba.BaseAnalysis):
                 + self.acquisition_delay_ns
             },
         )
+
         self.dataset_processed.Magnitude.attrs["name"] = "Magnitude"
         self.dataset_processed.Magnitude.attrs["long_name"] = "Magnitude"
         self.dataset_processed.Magnitude.attrs["units"] = self.dataset.y0.units
