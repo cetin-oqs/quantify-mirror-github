@@ -1,11 +1,13 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
+"""Module containing the optimization analysis abstract base class."""
+
 import matplotlib.pyplot as plt
 import numpy as np
 
-from quantify_core.analysis import base_analysis as ba
-from quantify_core.visualization import mpl_plotting as qpl
-from quantify_core.visualization.SI_utilities import (
+from quantify.analysis import base_analysis as ba
+from quantify.visualization import mpl_plotting as qpl
+from quantify.visualization.SI_utilities import (
     adjust_axeslabels_SI,
     format_value_string,
 )
@@ -19,7 +21,7 @@ class OptimizationAnalysis(ba.BaseAnalysis):
 
     # Override the run method so that we can add the new optional arguments
     # pylint: disable=attribute-defined-outside-init, arguments-differ
-    def run(self, minimize: bool = True):
+    def run(self, minimize: bool = True):  # noqa: ANN201
         """
         Parameters
         ----------
@@ -30,14 +32,14 @@ class OptimizationAnalysis(ba.BaseAnalysis):
 
         Returns
         -------
-        :class:`~quantify_core.analysis.optimization_analysis.OptimizationAnalysis`:
+        :class:`~quantify.analysis.optimization_analysis.OptimizationAnalysis`:
             The instance of this analysis.
 
         """  # NB the return type need to be specified manually to avoid circular import
         self.minimize = minimize
         return super().run()
 
-    def process_data(self):
+    def process_data(self) -> None:
         """
         Finds the optimal (minimum or maximum) for y0 and saves the xi and y0
         values in the :code:`quantities_of_interest`.
@@ -88,21 +90,18 @@ class OptimizationAnalysis(ba.BaseAnalysis):
 
         self.quantities_of_interest["plot_msg"] = text_msg
 
-    def create_figures(self):
-        """
-        Plot each of the x variables against each of the y variables.
-        """
-
+    def create_figures(self) -> None:
+        """Plot each of the x variables against each of the y variables."""
         figs, axs = iteration_plots(self.dataset, self.quantities_of_interest)
-        self.figs_mpl.update(figs)
-        self.axs_mpl.update(axs)
+        self.figs_mpl.update(figs)  # type: ignore
+        self.axs_mpl.update(axs)  # type: ignore
 
 
-def iteration_plots(dataset, quantities_of_interest):
+def iteration_plots(dataset, quantities_of_interest):  # noqa: ANN001, ANN201
     """
-    For every x and y variable, plot a graph of that variable vs the iteration index.
+    For every x and y variable, plot a graph of that variable vs
+    the iteration index.
     """
-
     figs = {}
     axs = {}
     all_variables = list(dataset.coords.items()) + list(dataset.data_vars.items())
