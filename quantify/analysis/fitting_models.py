@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-core
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Models and fit functions to be used with the lmfit fitting framework."""
 

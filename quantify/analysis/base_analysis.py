@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-core
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 # pylint: disable=all
 """Module containing the analysis abstract base class and several basic analyses."""
