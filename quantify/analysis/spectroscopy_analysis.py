@@ -1,15 +1,19 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
+"""Module containing analyses for common spectroscpy experiments."""
+
+from typing import Any
+
 import lmfit
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
-import quantify_core.data.handling as dh
-from quantify_core.analysis import base_analysis as ba
-from quantify_core.analysis import fitting_models as fm
-from quantify_core.visualization import mpl_plotting as qpl
-from quantify_core.visualization.SI_utilities import format_value_string
+import quantify.data.handling as dh
+from quantify.analysis import base_analysis as ba
+from quantify.analysis import fitting_models as fm
+from quantify.visualization import mpl_plotting as qpl
+from quantify.visualization.SI_utilities import format_value_string
 
 
 class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
@@ -21,8 +25,8 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
         .. jupyter-execute::
 
-            from quantify_core.analysis.spectroscopy_analysis import QubitFluxSpectroscopyAnalysis
-            import quantify_core.data.handling as dh
+            from quantify.analysis.spectroscopy_analysis import QubitFluxSpectroscopyAnalysis
+            import quantify.data.handling as dh
 
             # load example data
             test_data_dir = "../tests/test_data"
@@ -35,7 +39,7 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
                 .display_figs_mpl()
             )
 
-    """
+    """  # noqa: E501
 
     # pylint: disable=invalid-name
     # pylint: disable=no-member
@@ -77,7 +81,6 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     def run_fitting(self) -> None:
         """Fits a QuadraticModel model to the frequency response vs. flux offset."""
-
         # Calculate the mean and standard deviation along each column
         # Calculate the absolute difference from the mean for each element
         # Create a boolean mask where elements are more than 3*sigma away from the mean
@@ -314,16 +317,13 @@ class QubitSpectroscopyAnalysis(ba.BaseAnalysis):
 
 
 class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
-    """
-    Analysis for a spectroscopy experiment of a hanger resonator.
-    """
+    """Analysis for a spectroscopy experiment of a hanger resonator."""
 
-    def process_data(self):
+    def process_data(self) -> None:
         """
         Verifies that the data is measured as magnitude and phase and casts it to
         a dataset of complex valued transmission :math:`S_{21}`.
         """
-
         # y0 = amplitude, no check for the amplitude unit as the name/label is
         # often different.
         # y1 = phase in deg, this unit should always be correct
@@ -342,11 +342,11 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
         # replace the default dim_0 with x0
         self.dataset_processed = self.dataset_processed.swap_dims({"dim_0": "x0"})
 
-    def run_fitting(self):
+    def run_fitting(self) -> None:
         """
-        Fits a :class:`~quantify_core.analysis.fitting_models.ResonatorModel` to the data.
+        Fits a :class:`~quantify.analysis.fitting_models.ResonatorModel`
+        to the data.
         """
-
         model = fm.ResonatorModel()
 
         S21 = self.dataset_processed.S21.values
@@ -357,11 +357,8 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
 
         self.fit_results.update({"hanger_func_complex_SI": fit_result})
 
-    def analyze_fit_results(self):
-        """
-        Checks fit success and populates :code:`.quantities_of_interest`.
-        """
-
+    def analyze_fit_results(self) -> None:
+        """Checks fit success and populates :code:`.quantities_of_interest`."""
         fit_result = self.fit_results["hanger_func_complex_SI"]
         fit_warning = ba.wrap_text(ba.check_lmfit(fit_result))
 
@@ -387,7 +384,7 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
             )
         self.quantities_of_interest["fit_msg"] = text_msg
 
-    def create_figures(self):
+    def create_figures(self) -> None:
         """
         Plots the measured and fitted transmission :math:`S_{21}` as the I and Q
         component vs frequency, the magnitude and phase vs frequency,
@@ -397,12 +394,12 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
         self._create_fig_s21_magn_phase()
         self._create_fig_s21_complex()
 
-    def _create_fig_s21_real_imag(self):
+    def _create_fig_s21_real_imag(self) -> None:
         fig_id = "S21-RealImag"
         fig, axs = plt.subplots(2, 1, sharex=True)
-        self.figs_mpl[fig_id] = fig
-        self.axs_mpl[fig_id + "_Re"] = axs[0]
-        self.axs_mpl[fig_id + "_Im"] = axs[1]
+        self.figs_mpl[fig_id] = fig  # type: ignore
+        self.axs_mpl[fig_id + "_Re"] = axs[0]  # type: ignore
+        self.axs_mpl[fig_id + "_Im"] = axs[1]  # type: ignore
 
         # Add a textbox with the fit_message
         qpl.plot_textbox(axs[0], self.quantities_of_interest["fit_msg"])
@@ -433,12 +430,12 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
 
         qpl.set_suptitle_from_dataset(fig, self.dataset, "S21")
 
-    def _create_fig_s21_magn_phase(self):
+    def _create_fig_s21_magn_phase(self) -> None:
         fig_id = "S21-MagnPhase"
         fig, axs = plt.subplots(2, 1, sharex=True)
-        self.figs_mpl[fig_id] = fig
-        self.axs_mpl[fig_id + "_Magn"] = axs[0]
-        self.axs_mpl[fig_id + "_Phase"] = axs[1]
+        self.figs_mpl[fig_id] = fig  # type: ignore
+        self.axs_mpl[fig_id + "_Magn"] = axs[0]  # type: ignore
+        self.axs_mpl[fig_id + "_Phase"] = axs[1]  # type: ignore
 
         # Add a textbox with the fit_message
         qpl.plot_textbox(axs[0], self.quantities_of_interest["fit_msg"])
@@ -475,11 +472,11 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
 
         qpl.set_suptitle_from_dataset(fig, self.dataset, "S21")
 
-    def _create_fig_s21_complex(self):
+    def _create_fig_s21_complex(self) -> None:
         fig_id = "S21-complex"
         fig, ax = plt.subplots()
-        self.figs_mpl[fig_id] = fig
-        self.axs_mpl[fig_id] = ax
+        self.figs_mpl[fig_id] = fig  # type: ignore
+        self.axs_mpl[fig_id] = ax  # type: ignore
 
         # Add a textbox with the fit_message
         qpl.plot_textbox(ax, self.quantities_of_interest["fit_msg"])
@@ -508,10 +505,10 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
         .. jupyter-execute::
 
-            from quantify_core.analysis.spectroscopy_analysis import (
+            from quantify.analysis.spectroscopy_analysis import (
                 ResonatorFluxSpectroscopyAnalysis
             )
-            import quantify_core.data.handling as dh
+            import quantify.data.handling as dh
 
             # load example data
             test_data_dir = "../tests/test_data"
@@ -566,7 +563,6 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     def run_fitting(self) -> None:
         """Fits a sinusoidal model to the frequency response vs. flux offset."""
-
         # Calculate the mean and standard deviation along each column
         # Calculate the absolute difference from the mean for each element
         # Create a boolean mask where elements are more than 3*sigma away from the mean
@@ -608,7 +604,7 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     def analyze_fit_results(self) -> None:
         """Check the fit success and populate :code:`.quantities_of_interest`."""
-        self.quantities_of_interest = {"fit_success": self._fit_success}
+        self.quantities_of_interest: dict[str, Any] = {"fit_success": self._fit_success}
 
         if not self._fit_success:
             self.quantities_of_interest["fit_msg"] = self._fit_error
@@ -675,7 +671,6 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     def create_figures(self) -> None:
         """Generate plot of magnitude and phase images, with superposed model fit."""
-
         if not self.quantities_of_interest["fit_success"]:
             print(self.quantities_of_interest["fit_msg"])
             return
@@ -699,10 +694,10 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
                 interp_offsets,
                 fm.cos_func(
                     x=interp_offsets,
-                    frequency=self.quantities_of_interest["frequency"].nominal_value,
-                    amplitude=self.quantities_of_interest["amplitude"].nominal_value,
-                    offset=self.quantities_of_interest["center"].nominal_value,
-                    phase=self.quantities_of_interest["shift"].nominal_value
+                    frequency=self.quantities_of_interest["frequency"].nominal_value,  # type: ignore
+                    amplitude=self.quantities_of_interest["amplitude"].nominal_value,  # type: ignore
+                    offset=self.quantities_of_interest["center"].nominal_value,  # type: ignore
+                    phase=self.quantities_of_interest["shift"].nominal_value  # type: ignore
                     - np.pi / 2,
                 ),
                 color="red",
@@ -714,18 +709,18 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
                 self.quantities_of_interest.items(),
             ):
                 ax[0].axvline(
-                    root_ufloat.nominal_value - root_ufloat.std_dev,
+                    root_ufloat.nominal_value - root_ufloat.std_dev,  # type: ignore
                     color="red",
                     ls="--",
                     alpha=0.5,
                 )
                 ax[0].axvline(
-                    root_ufloat.nominal_value,
+                    root_ufloat.nominal_value,  # type: ignore
                     color="red",
                     ls="-",
                 )
                 ax[0].axvline(
-                    root_ufloat.nominal_value + root_ufloat.std_dev,
+                    root_ufloat.nominal_value + root_ufloat.std_dev,  # type: ignore
                     color="red",
                     ls="--",
                     alpha=0.5,
@@ -735,7 +730,7 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
         qpl.plot_textbox(
             ax=ax[1],
             transform=ax[1].transAxes,
-            text=self.quantities_of_interest["fit_msg"],
+            text=self.quantities_of_interest["fit_msg"],  # type: ignore
             x=1.4,
         )
 
