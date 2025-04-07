@@ -30,6 +30,7 @@ def rotate_to_calibrated_axis(
     -------
     :
         Calibrated array of complex data points.
+
     """
     rotation_anle = np.angle(ref_val_1 - ref_val_0)
     norm = np.abs(ref_val_1 - ref_val_0)
@@ -71,19 +72,20 @@ def has_calibration_points(
     -------
     :
         The inferred presence of calibration points.
-    """
-    indices_state_0 = np.asarray(indices_state_0)
-    indices_state_1 = np.asarray(indices_state_1)
 
-    def _arg_min_n(array: np.ndarray, num: int):
+    """
+    indices_state_0_arr = np.asarray(indices_state_0)
+    indices_state_1_arr = np.asarray(indices_state_1)
+
+    def _arg_min_n(array: np.ndarray, num: int) -> np.ndarray:
         return np.argpartition(array, num)[:num]
 
-    def _arg_max_n(array: np.ndarray, num: int):
+    def _arg_max_n(array: np.ndarray, num: int) -> np.ndarray:
         return np.argpartition(array, -num)[-num:]
 
     not_cal: np.ndarray = np.ones(s21.shape, dtype=bool)
-    not_cal[indices_state_0] = False
-    not_cal[indices_state_1] = False
+    not_cal[indices_state_0_arr] = False
+    not_cal[indices_state_1_arr] = False
 
     # do not include the potential calibration points since that can significantly
     # affect if the most of the data is far away from one of the calibration points
@@ -95,10 +97,10 @@ def has_calibration_points(
     # center of the IQ plane. This is necessary for the arg_max and arg_min of the
     # magnitude to correspond to the "segment" extremities.
     s21_shifted: np.ndarray = s21 - s21[arg_max_no_cal].mean()
-    maybe_cal_pnts_0: np.ndarray = s21_shifted[indices_state_0].mean()
-    maybe_cal_pnts_1: np.ndarray = s21_shifted[indices_state_1].mean()
+    maybe_cal_pnts_0: np.ndarray = s21_shifted[indices_state_0_arr].mean()
+    maybe_cal_pnts_1: np.ndarray = s21_shifted[indices_state_1_arr].mean()
 
-    magnitude: float = np.abs(s21_shifted)
+    magnitude: np.ndarray = np.abs(s21_shifted)
     arg_max: list = list(_arg_max_n(magnitude, 3))
     arg_min: list = list(_arg_min_n(magnitude, 3))
     center: complex = s21_shifted[arg_min + arg_max].mean()  # center of the "segment"
@@ -109,15 +111,17 @@ def has_calibration_points(
 
     avg_max: complex = s21_shifted[arg_max].mean()
     avg_min: complex = s21_shifted[arg_min].mean()
-    segment_len: float = np.abs(avg_max - avg_min)
-    cal_dist: float = np.abs(maybe_cal_pnts_0 - maybe_cal_pnts_1)
+    segment_len: np.ndarray = np.abs(avg_max - avg_min)
+    cal_dist: np.ndarray = np.abs(maybe_cal_pnts_0 - maybe_cal_pnts_1)
 
-    far_enough: bool = cal_dist > 0.5 * segment_len
+    far_enough: np.ndarray = cal_dist > 0.5 * segment_len
 
-    def _cross_prod_on_plane(num_a: complex, num_b: complex):
+    def _cross_prod_on_plane(num_a: complex, num_b: complex) -> complex:
         return num_a.real * num_b.imag - num_b.real * num_a.imag
 
-    def _dist_to_line(point_a: complex, point_b: complex, point_c: complex):
+    def _dist_to_line(
+        point_a: complex, point_b: complex, point_c: complex
+    ) -> np.ndarray:
         vec_a = point_b - point_a
         vec_b = point_c - point_a
         return np.abs(_cross_prod_on_plane(vec_a, vec_b)) / np.abs(vec_a)
@@ -125,11 +129,13 @@ def has_calibration_points(
     # to exclude some false positives confirm that most of the data is withing a circle
     # with radius equal to half the distance between the calibration points
     dist_to_line: np.ndarray = _dist_to_line(
-        maybe_cal_pnts_0, maybe_cal_pnts_1, s21_shifted
+        maybe_cal_pnts_0,  # type: ignore
+        maybe_cal_pnts_1,  # type: ignore
+        s21_shifted,  # type: ignore
     )
     data_close_enough_to_line: bool = dist_to_line.mean() < cal_dist / 4
 
     good_angle: bool = angles_diff > 90
-    has_cal_pnts: bool = far_enough and good_angle and data_close_enough_to_line
+    has_cal_pnts: bool = bool(far_enough and good_angle and data_close_enough_to_line)
 
     return has_cal_pnts
