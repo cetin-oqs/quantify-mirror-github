@@ -8,9 +8,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
-from quantify_core.analysis import base_analysis as ba
-from quantify_core.visualization import mpl_plotting as qpl
-from quantify_core.visualization.SI_utilities import format_value_string
+from quantify.analysis import base_analysis as ba
+from quantify.visualization import mpl_plotting as qpl
+from quantify.visualization.SI_utilities import format_value_string
 
 
 class TimeOfFlightAnalysis(ba.BaseAnalysis):
@@ -41,6 +41,7 @@ class TimeOfFlightAnalysis(ba.BaseAnalysis):
         -------
         :
             The instance of the analysis object.
+
         """
         self.acquisition_delay_ns = round(acquisition_delay * 1e9)
         self.playback_delay_ns = round(playback_delay * 1e9)
