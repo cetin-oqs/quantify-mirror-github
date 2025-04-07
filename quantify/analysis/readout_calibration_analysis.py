@@ -11,10 +11,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
-import quantify_core.data.handling as dh
-from quantify_core.analysis import base_analysis as ba
-from quantify_core.visualization import mpl_plotting as qpl
-from quantify_core.visualization.SI_utilities import format_value_string
+import quantify.data.handling as dh
+from quantify.analysis import base_analysis as ba
+from quantify.visualization import mpl_plotting as qpl
+from quantify.visualization.SI_utilities import format_value_string
 
 
 class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
@@ -30,8 +30,8 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
             import os
 
 
-            import quantify_core.data.handling as dh
-            from quantify_core.analysis.readout_calibration_analysis import (
+            import quantify.data.handling as dh
+            from quantify.analysis.readout_calibration_analysis import (
                 ReadoutCalibrationAnalysis,
             )
 
@@ -271,7 +271,7 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
                 None,
                 1.05 * self.dataset_processed.y1.min(),
                 1.05 * self.dataset_processed.y1.max(),
-            ]
+            ]  # type: ignore
         )
         qpl.set_suptitle_from_dataset(fig, self.dataset)  # type: ignore
 
