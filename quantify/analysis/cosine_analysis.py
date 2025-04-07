@@ -9,33 +9,29 @@ this analysis.
 
 import matplotlib.pyplot as plt
 
-import quantify_core.analysis.base_analysis as ba
-from quantify_core.analysis.fitting_models import CosineModel
-from quantify_core.visualization import mpl_plotting as qpl
-from quantify_core.visualization.SI_utilities import (
+import quantify.analysis.base_analysis as ba
+from quantify.analysis.fitting_models import CosineModel
+from quantify.visualization import mpl_plotting as qpl
+from quantify.visualization.SI_utilities import (
     adjust_axeslabels_SI,
     format_value_string,
 )
 
 
 class CosineAnalysis(ba.BaseAnalysis):
-    """
-    Exemplary analysis subclass that fits a cosine to a dataset.
-    """
+    """Exemplary analysis subclass that fits a cosine to a dataset."""
 
-    def process_data(self):
+    def process_data(self) -> None:
         """
         In some cases, you might need to process the data, e.g., reshape, filter etc.,
         before starting the analysis. This is the method where it should be done.
 
-        See :meth:`~quantify_core.analysis.spectroscopy_analysis.ResonatorSpectroscopyAnalysis.process_data`
+        See :meth:`~quantify.analysis.spectroscopy_analysis.ResonatorSpectroscopyAnalysis.process_data`
         for an implementation example.
-        """  # pylint: disable=line-too-long
+        """  # noqa: E501
 
-    def run_fitting(self):
-        """
-        Fits a :class:`~quantify_core.analysis.fitting_models.CosineModel` to the data.
-        """
+    def run_fitting(self) -> None:
+        """Fits a :class:`~quantify.analysis.fitting_models.CosineModel` to the data."""
         # create a fitting model based on a cosine function
         model = CosineModel()
         guess = model.guess(self.dataset.y0.values, x=self.dataset.x0.values)
@@ -44,14 +40,12 @@ class CosineAnalysis(ba.BaseAnalysis):
         )
         self.fit_results.update({"cosine": result})
 
-    def create_figures(self):
-        """
-        Creates a figure with the data and the fit.
-        """
+    def create_figures(self) -> None:
+        """Creates a figure with the data and the fit."""
         fig, ax = plt.subplots()
         fig_id = "cos_fit"
-        self.figs_mpl.update({fig_id: fig})
-        self.axs_mpl.update({fig_id: ax})
+        self.figs_mpl.update({fig_id: fig})  # type: ignore
+        self.axs_mpl.update({fig_id: ax})  # type: ignore
 
         self.dataset.y0.plot(ax=ax, x="x0", marker="o", linestyle="")
         qpl.plot_fit(ax, self.fit_results["cosine"])
@@ -61,10 +55,8 @@ class CosineAnalysis(ba.BaseAnalysis):
         qpl.set_suptitle_from_dataset(fig, self.dataset, "x0-y0")
         ax.legend()
 
-    def analyze_fit_results(self):
-        """
-        Checks fit success and populates :code:`quantities_of_interest`.
-        """
+    def analyze_fit_results(self) -> None:
+        """Checks fit success and populates :code:`quantities_of_interest`."""
         fit_result = self.fit_results["cosine"]
         fit_warning = ba.check_lmfit(fit_result)
 
