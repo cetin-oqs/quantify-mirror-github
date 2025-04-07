@@ -4,11 +4,13 @@
 
 from __future__ import annotations
 
-from typing import Tuple
+from typing import TYPE_CHECKING
 
 import lmfit
 import numpy as np
-from numpy.typing import NDArray
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 def get_model_common_doc() -> str:
@@ -95,25 +97,26 @@ def mk_seealso(
     -------
     :
         resulting string
+
     """
     return f"{prefix}.. seealso:: :{role}:`~{module_location}{function_name}`\n"
 
 
 # pylint: disable=too-many-arguments
 # pylint: disable=invalid-name
-def hanger_func_complex_SI(
+def hanger_func_complex_SI(  # noqa: N802
     f: float,
     fr: float,
-    Ql: float,
-    Qe: float,
-    A: float,
+    Ql: float,  # noqa: N803
+    Qe: float,  # noqa: N803
+    A: float,  # noqa: N803
     theta: float,
     phi_v: float,
     phi_0: float,
     alpha: float = 1,
 ) -> complex:
     r"""
-    This is the complex function for a hanger (lambda/4 resonator).
+    Complex function for a hanger (lambda/4 resonator).
 
     Parameters
     ----------
@@ -185,7 +188,7 @@ def cos_func(
     phase: float = 0,
 ) -> float:
     r"""
-    An oscillating cosine function:
+    An oscillating cosine function.
 
     :math:`y = \mathrm{amplitude} \times \cos(2 \pi \times \mathrm{frequency} \times x + \mathrm{phase}) +  \mathrm{offset}`
 
@@ -206,8 +209,8 @@ def cos_func(
     -------
     :
         Output signal magnitude
-    """  # pylint: disable=line-too-long
 
+    """  # noqa: E501
     return amplitude * np.cos(2 * np.pi * frequency * x + phase) + offset
 
 
@@ -242,6 +245,7 @@ def lorentzian_func(
     -------
     :
         Lorentzian function
+
     """
     return a * width / (np.pi * ((x - x0) ** 2) + width**2) + c
 
@@ -254,7 +258,7 @@ def exp_decay_func(
     n_factor: float,
 ) -> float:
     r"""
-    This is a general exponential decay function:
+    General exponential decay function.
 
     :math:`y = \mathrm{amplitude} \times \exp\left(-(t/\tau)^\mathrm{n\_factor}\right) + \mathrm{offset}`
 
@@ -275,11 +279,12 @@ def exp_decay_func(
     -------
     :
         Output of exponential function as a float
-    """  # pylint: disable=line-too-long
+
+    """  # noqa: E501
     return amplitude * np.exp(-((t / tau) ** n_factor)) + offset
 
 
-def exp_damp_osc_func(
+def exp_damp_osc_func(  # noqa: D417
     t: float,
     tau: float,
     n_factor: float,
@@ -287,9 +292,9 @@ def exp_damp_osc_func(
     phase: float,
     amplitude: float,
     offset: float,
-):
+) -> float:
     r"""
-    A sinusoidal oscillation with an exponentially decaying envelope function:
+    A sinusoidal oscillation with an exponentially decaying envelope function.
 
     :math:`y = \mathrm{amplitude} \times \exp\left(-(t/\tau)^\mathrm{n\_factor}\right)(\cos(2\pi\mathrm{frequency}\times t + \mathrm{phase}) + \mathrm{oscillation_offset}) + \mathrm{exponential_offset}`
 
@@ -316,8 +321,8 @@ def exp_damp_osc_func(
     -------
     :
         Output of decaying cosine function as a float
-    """  # pylint: disable=line-too-long
 
+    """  # noqa: E501
     oscillation = amplitude * (np.cos(2 * np.pi * frequency * t + phase))
     exp_decay = np.exp(-((t / tau) ** n_factor))
     osc_decay = oscillation * exp_decay + offset
@@ -335,7 +340,7 @@ class LorentzianModel(lmfit.model.Model):
     # pylint: disable=empty-docstring
     # pylint: disable=abstract-method
     # pylint: disable=too-few-public-methods
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         # pass in the defining equation so the user doesn't have to later.
         super().__init__(lorentzian_func, *args, **kwargs)
 
@@ -344,13 +349,14 @@ class LorentzianModel(lmfit.model.Model):
         self.set_param_hint("c", vary=True)
         self.set_param_hint("width", vary=True)
 
-    # pylint: disable=missing-function-docstring
-    def guess(self, data: NDArray, **kws) -> lmfit.parameter.Parameters:
+    def guess(
+        self, data: NDArray, x: NDArray | None = None, **kws
+    ) -> lmfit.parameter.Parameters | None:
         """Guess some initial values for the model based on the data."""
-        x = kws.get("x")
-
         if x is None:
-            return None  # type: ignore
+            x = kws.get("x")
+            if x is None:
+                return None
 
         # Guess that the resonance is where the function takes its maximal
         # value
@@ -395,7 +401,7 @@ class CosineModel(lmfit.model.Model):
         your needs out of the box.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         # pass in the model's equation
         super().__init__(cos_func, *args, **kwargs)
 
@@ -408,9 +414,11 @@ class CosineModel(lmfit.model.Model):
         )  # enforce phase range
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data, x, **kws) -> lmfit.parameter.Parameters:
+    def guess(
+        self, data: np.ndarray, x: np.ndarray, **kws
+    ) -> lmfit.parameter.Parameters:
         """
-        guess parameters based on the data
+        Guess parameters based on the data.
 
         Parameters
         ----------
@@ -418,8 +426,10 @@ class CosineModel(lmfit.model.Model):
             Data to fit to
         x: np.ndarray
             Independet variable
-        """
+        kws
+            Additional fit parameters
 
+        """
         self.set_param_hint("offset", value=np.average(data))
         self.set_param_hint("amplitude", value=(np.max(data) - np.min(data)) / 2)
 
@@ -440,17 +450,17 @@ class CosineModel(lmfit.model.Model):
 
 class ResonatorModel(lmfit.model.Model):
     """
-    Resonator model
+    Resonator model.
 
     Implementation and design patterns inspired by the
     `complex resonator model example <https://lmfit.github.io/lmfit-py/examples/example_complex_resonator_model.html>`_
     (`lmfit` documentation).
 
-    """  # pylint: disable=line-too-long
+    """
 
     # pylint: disable=empty-docstring
     # pylint: disable=abstract-method
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         # pass in the defining equation so the user doesn't have to later.
         super().__init__(hanger_func_complex_SI, *args, **kwargs)
         self.set_param_hint("Ql", min=0)  # Enforce Q is positive
@@ -462,10 +472,15 @@ class ResonatorModel(lmfit.model.Model):
 
     # pylint: disable=too-many-locals
     # pylint: disable=missing-function-docstring
-    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
-        f = kws.get("f")
-        if f is None:
-            return None
+    def guess(  # noqa: D102
+        self, data: np.ndarray, x: NDArray | None = None, **kws
+    ) -> lmfit.parameter.Parameters | None:
+        if x is None:
+            f = kws.get("f")
+            if f is None:
+                return None
+        else:
+            f = x
 
         argmin_s21 = np.abs(data).argmin()
         fmin = f.min()
@@ -487,7 +502,7 @@ class ResonatorModel(lmfit.model.Model):
         self.set_param_hint("fr", value=fr_guess, min=fmin, max=fmax)
         self.set_param_hint("Ql", value=Q_guess * 1.01, min=Q_min, max=Q_max)
         self.set_param_hint("Qe", value=Q_guess * 0.99, min=0)
-        self.set_param_hint("A", value=np.mean(abs(data)), min=0)
+        self.set_param_hint("A", value=np.mean(abs(data)), min=0)  # type: ignore
 
         # The parameters below need a proper guess.
         self.set_param_hint("theta", value=0, min=-np.pi / 2, max=np.pi / 2)
@@ -504,15 +519,13 @@ class ResonatorModel(lmfit.model.Model):
 
 
 class ExpDecayModel(lmfit.model.Model):
-    """
-    Model for an exponential decay, such as a qubit T1 measurement.
-    """
+    """Model for an exponential decay, such as a qubit T1 measurement."""
 
     # pylint: disable=empty-docstring
     # pylint: disable=abstract-method
     # pylint: disable=too-few-public-methods
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         # pass in the defining equation so the user doesn't have to later.
 
         super().__init__(exp_decay_func, *args, **kwargs)
@@ -523,11 +536,15 @@ class ExpDecayModel(lmfit.model.Model):
         self.set_param_hint("n_factor", expr="1", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
-        delay = kws.get("delay")
-
-        if delay is None:
-            return None
+    def guess(  # noqa: D102
+        self, data: np.ndarray, x: np.ndarray | None = None, **kws
+    ) -> lmfit.parameter.Parameters | None:
+        if x is None:
+            delay = kws.get("delay")
+            if delay is None:
+                return None
+        else:
+            delay = x
 
         # To guess the upper amplitude and offset,
         # use the first and last values of the data
@@ -558,7 +575,7 @@ class RabiModel(lmfit.model.Model):
     # pylint: disable=abstract-method
     # pylint: disable=too-few-public-methods
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         # pass in the defining equation so the user doesn't have to later.
         super().__init__(cos_func, *args, **kwargs)
 
@@ -572,10 +589,15 @@ class RabiModel(lmfit.model.Model):
         self.set_param_hint("amp180", expr="1/(2*frequency)", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
-        drive_amp = kws.get("drive_amp")
-        if drive_amp is None:
-            return None
+    def guess(  # noqa: D102
+        self, data: np.ndarray, x: NDArray | None = None, **kws
+    ) -> lmfit.parameter.Parameters | None:
+        if x is None:
+            drive_amp = kws.get("drive_amp")
+            if drive_amp is None:
+                return None
+        else:
+            drive_amp = x
 
         amp_guess = abs(max(data) - min(data)) / 2  # amp is positive by convention
         offs_guess = np.mean(data)
@@ -604,7 +626,7 @@ class DecayOscillationModel(lmfit.model.Model):
     # pylint: disable=abstract-method
     # pylint: disable=too-few-public-methods
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         # pass in the defining equation so the user doesn't have to later.
         super().__init__(exp_damp_osc_func, *args, **kwargs)
 
@@ -619,13 +641,17 @@ class DecayOscillationModel(lmfit.model.Model):
         self.set_param_hint("n_factor", expr="1", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
-        t = kws.get("t")
-        if t is None:
-            raise ValueError(
-                'Time variable "t" must be specified in order to guess parameters'
-            )
-            return None
+    def guess(  # noqa: D102
+        self, data: np.ndarray, x: np.ndarray | None = None, **kws
+    ) -> lmfit.parameter.Parameters:
+        if x is None:
+            t = kws.get("t")
+            if t is None:
+                raise ValueError(
+                    'Time variable "t" must be specified in order to guess parameters'
+                )
+        else:
+            t = x
 
         amp_guess = abs(max(data) - min(data)) / 2  # amp is positive by convention
         exp_offs_guess = np.mean(data)
@@ -647,7 +673,7 @@ class DecayOscillationModel(lmfit.model.Model):
     guess.__doc__ = get_guess_common_doc()
 
 
-def resonator_phase_guess(s21: np.ndarray, freq: np.ndarray) -> Tuple[float, float]:
+def resonator_phase_guess(s21: np.ndarray, freq: np.ndarray) -> tuple[float, float]:
     """
     Guesses the phase velocity in resonator spectroscopy,
     based on the median of all the differences between consecutive phases.
@@ -665,20 +691,21 @@ def resonator_phase_guess(s21: np.ndarray, freq: np.ndarray) -> Tuple[float, flo
         Guess for the phase offset
     phi_v:
         Guess for the phase velocity
+
     """
-    phase = np.angle(s21)
+    phase: np.ndarray = np.angle(s21)
 
-    med_diff = np.median(np.diff(phase))
-    freq_step = np.median(np.diff(freq))
+    med_diff: float = float(np.median(np.diff(phase)))
+    freq_step: float = float(np.median(np.diff(freq)))
 
-    phi_v = med_diff / freq_step
+    phi_v: float = med_diff / freq_step
 
-    phi_0 = phase[0] - phi_v * freq[0]
+    phi_0: float = phase[0] - phi_v * freq[0]
 
     return phi_0, phi_v
 
 
-def fft_freq_phase_guess(data: np.ndarray, t: np.ndarray) -> Tuple[float, float]:
+def fft_freq_phase_guess(data: np.ndarray, t: np.ndarray) -> tuple[float, float]:
     """
     Guess for a cosine fit using FFT, only works for evenly spaced points.
 
@@ -695,8 +722,8 @@ def fft_freq_phase_guess(data: np.ndarray, t: np.ndarray) -> Tuple[float, float]
         Guess for the frequency of the cosine function
     ph_guess:
         Guess for the phase of the cosine function
-    """
 
+    """
     # Only first half of array is used, because the second half contains the
     # negative frequecy components, and we want a positive frequency.
     power = np.fft.fft(data)[: len(data) // 2]
