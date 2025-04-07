@@ -4,36 +4,33 @@
 
 from __future__ import annotations
 
-from typing import Literal, Union
+from typing import Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
-from quantify_core.analysis import base_analysis as ba
-from quantify_core.analysis import fitting_models as fm
-from quantify_core.analysis.calibration import (
+from quantify.analysis import base_analysis as ba
+from quantify.analysis import fitting_models as fm
+from quantify.analysis.calibration import (
     has_calibration_points,
     rotate_to_calibrated_axis,
 )
-from quantify_core.data.types import TUID
-from quantify_core.visualization.mpl_plotting import (
+from quantify.visualization.mpl_plotting import (
     plot_fit,
     plot_textbox,
     set_suptitle_from_dataset,
     set_xlabel,
     set_ylabel,
 )
-from quantify_core.visualization.SI_utilities import format_value_string
+from quantify.visualization.SI_utilities import format_value_string
 
 
 class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
-    """
-    Base Analysis class for single-qubit timedomain experiments.
-    """
+    """Base Analysis class for single-qubit timedomain experiments."""
 
     # pylint: disable=attribute-defined-outside-init, arguments-differ, line-too-long
-    def run(self, calibration_points: Union[bool, Literal["auto"]] = "auto"):
+    def run(self, calibration_points: bool | Literal["auto"] = "auto"):  # noqa: ANN201
         r"""
         Parameters
         ----------
@@ -48,6 +45,7 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
         -------
         :class:`~.SingleQubitTimedomainAnalysis`:
             The instance of this analysis.
+
         """  # NB the return type need to be specified manually to avoid circular import
         if not (calibration_points == "auto" or isinstance(calibration_points, bool)):
             raise ValueError(
@@ -58,7 +56,7 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
         self.calibration_points = calibration_points
         return super().run()
 
-    def process_data(self):
+    def process_data(self) -> None:
         """
         Processes the data so that the analysis can make assumptions on the format.
 
@@ -88,7 +86,9 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
         if self.calibration_points:
             self._rotate_to_calibrated_axis()
 
-    def _rotate_to_calibrated_axis(self, ref_idx_0: int = -2, ref_idx_1: int = -1):
+    def _rotate_to_calibrated_axis(
+        self, ref_idx_0: int = -2, ref_idx_1: int = -1
+    ) -> None:
         ref_val_0 = self.dataset_processed.S21[ref_idx_0]
         ref_val_1 = self.dataset_processed.S21[ref_idx_1]
         pop_exc = np.real(
@@ -105,7 +105,7 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
 
         self.dataset_processed = self.dataset_processed.swap_dims({"dim_0": "x0"})
 
-    def _choose_data_for_fit(self):
+    def _choose_data_for_fit(self):  # noqa: ANN202
         if self.calibration_points:
             # the last two data points are omitted from the fit as these are cal points
             y_data = self.dataset_processed.pop_exc.values[:-2]
@@ -122,48 +122,47 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
 class _DecayFigMixin:
     """A mixin for common analysis logic."""
 
-    def _create_decay_figure(self, fig_id: str):
-        """
-        Creates a figure ready for plotting a fit.
-        """
-
+    def _create_decay_figure(self, fig_id: str):  # noqa: ANN202
+        """Creates a figure ready for plotting a fit."""
         fig, ax = plt.subplots()
-        self.figs_mpl[fig_id] = fig
-        self.axs_mpl[fig_id] = ax
+        self.figs_mpl[fig_id] = fig  # type: ignore
+        self.axs_mpl[fig_id] = ax  # type: ignore
 
         # Add a textbox with the fit_message
-        plot_textbox(ax, self.quantities_of_interest["fit_msg"])
+        plot_textbox(ax, self.quantities_of_interest["fit_msg"])  # type: ignore
 
-        if self.calibration_points:
+        if self.calibration_points:  # type: ignore
             ax.plot(
-                self.dataset_processed.x0,
-                self.dataset_processed.pop_exc,
+                self.dataset_processed.x0,  # type: ignore
+                self.dataset_processed.pop_exc,  # type: ignore
                 marker=".",
                 ls="",
             )
             set_ylabel(
-                self.dataset_processed.pop_exc.long_name,
-                self.dataset_processed.pop_exc.units,
+                self.dataset_processed.pop_exc.long_name,  # type: ignore
+                self.dataset_processed.pop_exc.units,  # type: ignore
                 ax,
             )
         else:
             ax.plot(
-                self.dataset_processed.x0,
-                abs(self.dataset_processed.S21),
+                self.dataset_processed.x0,  # type: ignore
+                abs(self.dataset_processed.S21),  # type: ignore
                 marker=".",
                 ls="",
             )
             set_ylabel(
                 r"Magnitude |$S_{21}|$",
-                self.dataset_processed.S21.units,
+                self.dataset_processed.S21.units,  # type: ignore
                 ax,
             )
 
         set_xlabel(
-            self.dataset_processed.x0.long_name, self.dataset_processed.x0.units, ax
+            self.dataset_processed.x0.long_name,  # type: ignore
+            self.dataset_processed.x0.units,  # type: ignore
+            ax,
         )
 
-        set_suptitle_from_dataset(fig, self.dataset)
+        set_suptitle_from_dataset(fig, self.dataset)  # type: ignore
 
         return ax
 
@@ -174,11 +173,8 @@ class T1Analysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
     which fits an exponential decay and extracts the T1 time.
     """
 
-    def run_fitting(self):
-        """
-        Fit the data to :class:`~quantify_core.analysis.fitting_models.ExpDecayModel`.
-        """
-
+    def run_fitting(self) -> None:
+        """Fit the data to :class:`~quantify.analysis.fitting_models.ExpDecayModel`."""
         model = fm.ExpDecayModel()
         delay, data = self._choose_data_for_fit()
         guess_pars = model.guess(data, delay=delay)
@@ -194,11 +190,8 @@ class T1Analysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
 
         self.fit_results.update({"exp_decay_func": fit_result})
 
-    def analyze_fit_results(self):
-        """
-        Checks fit success and populates :code:`.quantities_of_interest`.
-        """
-
+    def analyze_fit_results(self) -> None:
+        """Checks fit success and populates :code:`.quantities_of_interest`."""
         fit_result = self.fit_results["exp_decay_func"]
         fit_warning = ba.wrap_text(ba.check_lmfit(fit_result))
 
@@ -229,11 +222,8 @@ class T1Analysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
         )
         self.quantities_of_interest["fit_msg"] = text_msg
 
-    def create_figures(self):
-        """
-        Create a figure showing the exponential decay and fit.
-        """
-
+    def create_figures(self) -> None:
+        """Create a figure showing the exponential decay and fit."""
         ax = self._create_decay_figure(fig_id="T1_decay")
         plot_fit(
             ax=ax,
@@ -248,11 +238,8 @@ class EchoAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
     which fits an exponential decay and extracts the T2_echo time.
     """
 
-    def run_fitting(self):
-        """
-        Fit the data to :class:`~quantify_core.analysis.fitting_models.ExpDecayModel`.
-        """
-
+    def run_fitting(self) -> None:
+        """Fit the data to :class:`~quantify.analysis.fitting_models.ExpDecayModel`."""
         model = fm.ExpDecayModel()
         delay, data = self._choose_data_for_fit()
         guess_pars = model.guess(data, delay=delay)
@@ -268,10 +255,8 @@ class EchoAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
 
         self.fit_results.update({"exp_decay_func": fit_result})
 
-    def analyze_fit_results(self):
-        """
-        Checks fit success and populates :code:`.quantities_of_interest`.
-        """
+    def analyze_fit_results(self) -> None:
+        """Checks fit success and populates :code:`.quantities_of_interest`."""
         fit_result = self.fit_results["exp_decay_func"]
         fit_warning = ba.wrap_text(ba.check_lmfit(fit_result))
 
@@ -304,11 +289,8 @@ class EchoAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
         )
         self.quantities_of_interest["fit_msg"] = text_msg
 
-    def create_figures(self):
-        """
-        Create a figure showing the exponential decay and fit.
-        """
-
+    def create_figures(self) -> None:
+        """Create a figure showing the exponential decay and fit."""
         ax = self._create_decay_figure(fig_id="Echo_decay")
         plot_fit(
             ax=ax,
@@ -325,11 +307,11 @@ class RamseyAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
 
     # Override the run method so that we can add the new optional arguments
     # pylint: disable=attribute-defined-outside-init, arguments-differ
-    def run(
+    def run(  # noqa: ANN201 # type: ignore
         self,
         artificial_detuning: float = 0,
-        qubit_frequency: float = None,
-        calibration_points: Union[bool, Literal["auto"]] = "auto",
+        qubit_frequency: float | None = None,
+        calibration_points: bool | Literal["auto"] = "auto",
     ):
         r"""
         Parameters
@@ -351,14 +333,15 @@ class RamseyAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
         -------
         :class:`~.RamseyAnalysis`:
             The instance of this analysis.
+
         """  # NB the return type need to be specified manually to avoid circular import
         self.artificial_detuning = artificial_detuning
         self.qubit_frequency = qubit_frequency
         return super().run(calibration_points=calibration_points)
 
-    def run_fitting(self):
+    def run_fitting(self) -> None:
         """
-        Fits a :class:`~quantify_core.analysis.fitting_models.DecayOscillationModel`
+        Fits a :class:`~quantify.analysis.fitting_models.DecayOscillationModel`
         to the data.
         """
         model = fm.DecayOscillationModel()
@@ -377,7 +360,7 @@ class RamseyAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
 
         self.fit_results.update({"Ramsey_decay": fit_result})
 
-    def analyze_fit_results(self):
+    def analyze_fit_results(self) -> None:
         """
         Extract the real detuning and qubit frequency based on the artificial detuning
         and fitted detuning.
@@ -393,7 +376,7 @@ class RamseyAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
             fit_parameters["frequency"]
         )
         self.quantities_of_interest["detuning"] = (
-            self.quantities_of_interest["fitted_detuning"] - self.artificial_detuning
+            self.quantities_of_interest["fitted_detuning"] - self.artificial_detuning  # type: ignore
         )
 
         if self.qubit_frequency is not None:
@@ -451,9 +434,8 @@ class RamseyAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
 
         self.quantities_of_interest["fit_msg"] = text_msg
 
-    def create_figures(self):
+    def create_figures(self) -> None:
         """Plot Ramsey decay figure."""
-
         ax = self._create_decay_figure(fig_id="Ramsey_decay")
         plot_fit(
             ax=ax,
@@ -473,7 +455,7 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
     """
 
     # pylint: disable=arguments-differ
-    def run(self):
+    def run(self):  # noqa: ANN201 # type: ignore
         """
         Executes the analysis using specific datapoints as calibration points.
 
@@ -481,21 +463,24 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
         -------
         :class:`~.AllXYAnalysis`:
             The instance of this analysis.
+
         """  # NB the return type need to be specified manually to avoid circular import
         # The standard analysis of the AllXY analysis always uses datapoints measured
         # within this experiment as calibration points.
         return super().run(calibration_points=True)
 
     # pylint: disable=arguments-differ
-    def _rotate_to_calibrated_axis(self):
+    def _rotate_to_calibrated_axis(self) -> None:  # type: ignore
         if len(self.dataset.x0) == 21:
             ref_idx_1 = 17
         elif len(self.dataset.x0) == 21 * 2:
             ref_idx_1 = 17 + 21
+        else:
+            raise ValueError("ref_idx_1 must be defined")
         # use the values measured for II and XI as reference values.
         super()._rotate_to_calibrated_axis(ref_idx_0=0, ref_idx_1=ref_idx_1)
 
-    def process_data(self):
+    def process_data(self) -> None:  # noqa: D102
         # Raise an exception if we do not have the correct number of points for a
         # complete ALLXY experiment
         number_points = len(self.dataset.x0)
@@ -527,11 +512,11 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
         deviation = np.mean(np.abs(self.dataset_processed.pop_exc - ideal_data)).item()
         self.quantities_of_interest["deviation"] = deviation
 
-    def create_figures(self):
+    def create_figures(self) -> None:  # noqa: D102
         fig, ax = plt.subplots()
         fig_id = "AllXY"
-        self.figs_mpl[fig_id] = fig
-        self.axs_mpl[fig_id] = ax
+        self.figs_mpl[fig_id] = fig  # type: ignore
+        self.axs_mpl[fig_id] = ax  # type: ignore
 
         labels = [
             "II",
@@ -593,7 +578,7 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
     axis with the best SNR.
     """
 
-    def run(self, calibration_points: bool = True):
+    def run(self, calibration_points: bool = True):  # noqa: ANN201 # type: ignore
         """
         Parameters
         ----------
@@ -605,6 +590,7 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
         -------
         :class:`~.RabiAnalysis`:
             The instance of this analysis.
+
         """  # NB the return type need to be specified manually to avoid circular import
         # Override the `calibration_points="auto"`
         if not isinstance(calibration_points, bool):
@@ -615,14 +601,13 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
         return super().run(calibration_points=calibration_points)
 
     # pylint: disable=arguments-differ
-    def _rotate_to_calibrated_axis(self):
+    def _rotate_to_calibrated_axis(self) -> None:  # type: ignore
         """
         If calibration points are True, automatically determine the point farthest
         from the 0 point to use as a reference to rotate the data.
 
         This will ensure the data lies along the axis with the best SNR.
         """
-
         # index closest to rabi-pulse amplitude = 0
         min_idx = np.argmin(abs(self.dataset_processed.x0.values))
         # transmission measured for Rabi-pulse amplitude closest to 0
@@ -642,7 +627,7 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
             "Rotated transmission $S_{21}^R$"
         )
 
-    def _choose_data_for_fit(self):
+    def _choose_data_for_fit(self):  # noqa: ANN202
         if self.calibration_points:
             y_data = self.dataset_processed.S21_rot.real.values
             x_data = self.dataset_processed.x0.values
@@ -653,10 +638,8 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
 
         return x_data, y_data
 
-    def run_fitting(self):
-        """
-        Fits a :class:`~quantify_core.analysis.fitting_models.RabiModel` to the data.
-        """
+    def run_fitting(self) -> None:
+        """Fits a :class:`~quantify.analysis.fitting_models.RabiModel` to the data."""
         model = fm.RabiModel()
         drive_amplitude, data = self._choose_data_for_fit()
 
@@ -665,10 +648,8 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
 
         self.fit_results.update({"Rabi_oscillation": fit_result})
 
-    def analyze_fit_results(self):
-        """
-        Checks fit success and populates :code:`.quantities_of_interest`.
-        """
+    def analyze_fit_results(self) -> None:
+        """Checks fit success and populates :code:`.quantities_of_interest`."""
         fit_result = self.fit_results["Rabi_oscillation"]
         fit_warning = ba.wrap_text(ba.check_lmfit(fit_result))
 
@@ -702,13 +683,12 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
         )
         self.quantities_of_interest["fit_msg"] = text_msg
 
-    def create_figures(self):
-        """Creates Rabi oscillation figure"""
-
+    def create_figures(self) -> None:
+        """Creates Rabi oscillation figure."""
         fig_id = "Rabi_oscillation"
         fig, ax = plt.subplots()
-        self.figs_mpl[fig_id] = fig
-        self.axs_mpl[fig_id] = ax
+        self.figs_mpl[fig_id] = fig  # type: ignore
+        self.axs_mpl[fig_id] = ax  # type: ignore
 
         # Add a textbox with the fit_message
         plot_textbox(ax, self.quantities_of_interest["fit_msg"])
