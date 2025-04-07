@@ -1,12 +1,12 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
-"""Module containing the types for use with the analysis classes"""
+"""Module containing the types for use with the analysis classes."""
 
 from collections import UserDict
 
 from jsonschema import validate
 
-from quantify_core.utilities.general import load_json_schema
+from quantify.utilities.general import load_json_schema
 
 
 # pylint: disable=too-few-public-methods
@@ -23,7 +23,7 @@ class AnalysisSettings(UserDict):
     schema_individual = dict(schema)
     schema_individual.pop("required")
 
-    def __init__(self, settings: dict = None):
+    def __init__(self, settings: dict | None = None) -> None:
         """Initializes and validates the passed settings."""
         super().__init__()
         if settings:
@@ -31,7 +31,7 @@ class AnalysisSettings(UserDict):
             for key, value in settings.items():
                 super().__setitem__(key, value)
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key, value) -> None:  # noqa: ANN001
         """Items are validated before assigning."""
         validate({key: value}, self.schema_individual)
         super().__setitem__(key, value)
