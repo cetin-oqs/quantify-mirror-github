@@ -1,10 +1,12 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
+"""Module containing the interpolation analysis abstract base class."""
+
 import matplotlib.pyplot as plt
 
-from quantify_core.analysis import base_analysis as ba
-from quantify_core.visualization import mpl_plotting as qpl
-from quantify_core.visualization.plot_interpolation import interpolate_heatmap
+from quantify.analysis import base_analysis as ba
+from quantify.visualization import mpl_plotting as qpl
+from quantify.visualization.plot_interpolation import interpolate_heatmap
 
 
 class InterpolationAnalysis2D(ba.BaseAnalysis):
@@ -13,9 +15,8 @@ class InterpolationAnalysis2D(ba.BaseAnalysis):
     the dataset.
     """
 
-    def create_figures(self):
+    def create_figures(self) -> None:
         """Create a 2D interpolating figure for each yi."""
-
         for y_variable in self.dataset.data_vars:
             variable_name = self.dataset[y_variable].attrs["long_name"]
             unit = self.dataset[y_variable].units
@@ -72,5 +73,5 @@ class InterpolationAnalysis2D(ba.BaseAnalysis):
                 fig, self.dataset, f"{variable_name} interpolating analysis:"
             )
 
-            self.figs_mpl[fig_id] = fig
-            self.axs_mpl[fig_id] = ax
+            self.figs_mpl[fig_id] = fig  # type: ignore
+            self.axs_mpl[fig_id] = ax  # type: ignore
