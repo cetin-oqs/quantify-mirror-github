@@ -44,10 +44,10 @@ def test_fft_freq_phase_guess(tmp_test_data_dir):
 
     # Go through all the test datasets
     for idx, _ in enumerate(tuid_list):
-        dataset = dh.load_dataset(tuid=tuid_list[idx])
+        dataset = dh.load_dataset(tuid=tuid_list[idx])  # type: ignore
         time = np.array(dataset["x0"])
         magnitude = dataset["y0"]
-        (freq_guess, _) = fm.fft_freq_phase_guess(magnitude, time)
+        (freq_guess, _) = fm.fft_freq_phase_guess(magnitude, time)  # type: ignore
 
         # We allow a certain tolerance on the accuracy of the guess, as this is only an
         # initial input for our fit

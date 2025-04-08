@@ -99,7 +99,7 @@ def test_echo_analysis_no_cal(tmp_test_data_dir):
     set_datadir(tmp_test_data_dir)
 
     analysis_obj = EchoAnalysis(tuid="20210420-001339-580-97bdef").run()
-    assert set(analysis_obj.figs_mpl.keys()) == {
+    assert set(analysis_obj.figs_mpl.keys()) == {  # type: ignore
         "Echo_decay",
     }
 
@@ -121,7 +121,8 @@ def test_echo_analysis_no_cal(tmp_test_data_dir):
     # Test loading and saving fit result object
     for fit_name, fit_result in analysis_obj.fit_results.items():
         loaded_fit_result = EchoAnalysis.load_fit_result(
-            tuid=analysis_obj.tuid, fit_name=fit_name
+            tuid=analysis_obj.tuid,  # type: ignore
+            fit_name=fit_name,
         )
 
         assert loaded_fit_result.params == fit_result.params
@@ -131,7 +132,7 @@ def test_echo_analysis_with_cal(tmp_test_data_dir):
     set_datadir(tmp_test_data_dir)
 
     analysis_obj = EchoAnalysis(tuid="20210827-175021-521-251f28").run()
-    assert set(analysis_obj.figs_mpl.keys()) == {
+    assert set(analysis_obj.figs_mpl.keys()) == {  # type: ignore
         "Echo_decay",
     }
 
@@ -157,7 +158,7 @@ def test_ramsey_no_cal_generated(tmp_test_data_dir):
     analysis = RamseyAnalysis(tuid="20210422-104958-297-7d6034").run(
         artificial_detuning=250e3
     )
-    assert set(analysis.figs_mpl.keys()) == {
+    assert set(analysis.figs_mpl.keys()) == {  # type: ignore
         "Ramsey_decay",
     }
 
@@ -291,7 +292,7 @@ def test_ramsey_analysis_with_cal(tmp_test_data_dir):
     set_datadir(tmp_test_data_dir)
 
     analysis_obj = RamseyAnalysis(tuid="20210827-175004-087-ab1aab").run()
-    assert set(analysis_obj.figs_mpl.keys()) == {
+    assert set(analysis_obj.figs_mpl.keys()) == {  # type: ignore
         "Ramsey_decay",
     }
 
@@ -399,7 +400,8 @@ def test_allxy_load_fit_results_missing(tmp_test_data_dir):
         FileNotFoundError, match="No fit results found for this analysis."
     ):
         AllXYAnalysis.load_fit_result(
-            tuid="20210419-173649-456-23c5f3", fit_name="fit_name"
+            tuid="20210419-173649-456-23c5f3",  # type: ignore
+            fit_name="fit_name",
         )
 
 

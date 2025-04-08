@@ -86,7 +86,7 @@ def test_basic_analysis_skip_figs(caplog, tmp_test_data_dir):
     a_obj = ba.BasicAnalysis(tuid=tuid, plot_figures=False).run()
     ba.settings["mpl_fig_formats"] = []  # disabled again after running analysis
 
-    exp_dir = dh.locate_experiment_container(a_obj.tuid, dh.get_datadir())
+    exp_dir = dh.locate_experiment_container(a_obj.tuid, dh.get_datadir())  # type: ignore
     assert "analysis_BasicAnalysis" in os.listdir(exp_dir)
     analysis_dir = os.listdir(Path(exp_dir) / "analysis_BasicAnalysis")
     assert "figs_mpl" not in analysis_dir
@@ -104,7 +104,7 @@ def test_basic_analysis_skip_figs(caplog, tmp_test_data_dir):
         assert log_msg in str(rec.msg)
 
     # It should create the figs on the fly if you run figs_mpl
-    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0", "Line plot x0-y1"}
+    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0", "Line plot x0-y1"}  # type: ignore
 
 
 def test_basic_analysis(caplog, tmp_test_data_dir):
@@ -114,7 +114,7 @@ def test_basic_analysis(caplog, tmp_test_data_dir):
     a_obj = ba.BasicAnalysis(tuid=tuid).run()
 
     # test that the right figures get created.
-    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}
+    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}  # type: ignore
 
     tuid = TUID_1D_2PLOTS
     # here we see if figures are created
@@ -126,9 +126,9 @@ def test_basic_analysis(caplog, tmp_test_data_dir):
     ba.settings["mpl_fig_formats"] = []  # disabled again after running analysis
 
     # test that the right figures get created.
-    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0", "Line plot x0-y1"}
+    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0", "Line plot x0-y1"}  # type: ignore
 
-    exp_dir = dh.locate_experiment_container(a_obj.tuid, dh.get_datadir())
+    exp_dir = dh.locate_experiment_container(a_obj.tuid, dh.get_datadir())  # type: ignore
     assert "analysis_BasicAnalysis" in os.listdir(exp_dir)
     analysis_dir = os.listdir(Path(exp_dir) / "analysis_BasicAnalysis")
     assert "figs_mpl" in analysis_dir
@@ -157,7 +157,7 @@ def test_basic1d_analysis(tmp_test_data_dir):
         a_obj = ba.Basic1DAnalysis(tuid=tuid).run()
 
     # test that the right figures get created.
-    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}
+    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}  # type: ignore
 
 
 def test_base_analysis_html_repr(tmp_test_data_dir):
@@ -202,8 +202,8 @@ def test_basic_analysis_plot_repeated_pnts(tmp_test_data_dir):
     a_obj = ba.BasicAnalysis(tuid=TUID_1D_ALLXY).run()
 
     # test that the duplicated setpoints measured are plotted
-    assert len(a_obj.axs_mpl["Line plot x0-y0"].lines[0].get_data()[0]) == len(
-        a_obj.dataset.x0
+    assert len(a_obj.axs_mpl["Line plot x0-y0"].lines[0].get_data()[0]) == len(  # type: ignore
+        a_obj.dataset.x0  # type: ignore
     )
 
 
@@ -218,14 +218,14 @@ def test_basic2d_analysis(tmp_test_data_dir):
     a_obj = ba.Basic2DAnalysis(tuid=tuid).run()
     ba.settings["mpl_fig_formats"] = []  # disabled again after running analysis
 
-    assert set(a_obj.figs_mpl.keys()) == {
+    assert set(a_obj.figs_mpl.keys()) == {  # type: ignore
         "Heatmap x0x1-y0",
         "Heatmap x0x1-y1",
         "Linecuts x0x1-y0",
         "Linecuts x0x1-y1",
     }
 
-    exp_dir = dh.locate_experiment_container(a_obj.tuid, dh.get_datadir())
+    exp_dir = dh.locate_experiment_container(a_obj.tuid, dh.get_datadir())  # type: ignore
     assert "analysis_Basic2DAnalysis" in os.listdir(exp_dir)
     analysis_dir = os.listdir(Path(exp_dir) / "analysis_Basic2DAnalysis")
     assert "figs_mpl" in analysis_dir
@@ -243,13 +243,13 @@ def test_basic2d_cyclic_cmap_detection(tmp_test_data_dir):
     ba.settings["mpl_fig_formats"] = []  # disabled again after running analysis
 
     # no changes are made
-    fig = a_obj.figs_mpl["Heatmap x0x1-y0"]
+    fig = a_obj.figs_mpl["Heatmap x0x1-y0"]  # type: ignore
     qm = fig.axes[0].collections[0]
     # assert colormap is default
     assert qm.get_cmap().name == "viridis"
 
     # range is auto set appropriately
-    fig = a_obj.figs_mpl["Heatmap x0x1-y1"]
+    fig = a_obj.figs_mpl["Heatmap x0x1-y1"]  # type: ignore
     qm = fig.axes[0].collections[0]
     assert qm.get_clim() == (-180, 180)
     assert qm.get_cmap().name == "twilight_shifted"
@@ -267,7 +267,7 @@ def test_basic2d_adjust_cmap(tmp_test_data_dir):
     ba.settings["mpl_fig_formats"] = []  # disabled again after running analysis
 
     # no changes are made
-    fig = a_obj.figs_mpl["Heatmap x0x1-y0"]
+    fig = a_obj.figs_mpl["Heatmap x0x1-y0"]  # type: ignore
     qm = fig.axes[0].collections[0]
     # assert colormap is default
     assert qm.get_cmap().name == "viridis"
@@ -329,7 +329,7 @@ def test_dataset_input(tmp_test_data_dir):
 
     assert a_obj.dataset == dset
 
-    exp_dir = dh.locate_experiment_container(a_obj.tuid, tmp_test_data_dir)
+    exp_dir = dh.locate_experiment_container(a_obj.tuid, tmp_test_data_dir)  # type: ignore
     # assert a copy of the dataset was stored to disk.
     assert "dataset.hdf5" in os.listdir(exp_dir)
     # assert figures where stored to disk.
@@ -341,7 +341,7 @@ def test_dataset_input(tmp_test_data_dir):
     )
 
     # test that the right figures get created.
-    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}
+    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}  # type: ignore
 
 
 def test_lmfit_par_to_ufloat():
