@@ -498,7 +498,7 @@ def format_value_string(
         value = parameter
         stderr = None
 
-    if not isinstance(value, (float, np.float64, np.complex128)):
+    if not isinstance(value, (float, np.floating, np.complexfloating)):
         raise TypeError(
             f"value has to be of type float, np.float64, np.complex128 but is "
             f"{type(value)}"
