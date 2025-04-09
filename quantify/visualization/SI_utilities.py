@@ -498,7 +498,7 @@ def format_value_string(
         value = parameter
         stderr = None
 
-    if not isinstance(value, (float | np.float64 | np.complex128)):
+    if not isinstance(value, float | np.float64 | np.complex128):
         raise TypeError(
             f"value has to be of type float, np.float64, np.complex128 but is "
             f"{type(value)}"
@@ -521,7 +521,9 @@ def format_value_string(
     return val_string
 
 
-def value_precision(val: float, stderr: int | float | None = None) -> tuple[str, str]:
+def value_precision(
+    val: float | np.float64 | np.complex128, stderr: int | float | None = None
+) -> tuple[str, str]:
     """
     Calculate the precision to which a parameter is to be specified, according to
     its standard error. Returns the appropriate format specifier string.

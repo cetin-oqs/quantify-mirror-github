@@ -32,7 +32,10 @@ def rmdir_recursive(root_path: str) -> None:
         shutil.rmtree(root_path)
 
 
-def remove_target_then_copy_from(source: str, target: str) -> None:
+def remove_target_then_copy_from(
+    source: str | Union[pathlib.PosixPath, pathlib.WindowsPath],
+    target: str | Union[pathlib.PosixPath, pathlib.WindowsPath],
+) -> None:
     """
     Removes the target directory before copying the entire
     content of the source directory to the target.
