@@ -498,8 +498,11 @@ def format_value_string(
         value = parameter
         stderr = None
 
-    if not isinstance(value, float):
-        raise TypeError(f"value has to be of type float but is {type(value)}")
+    if not isinstance(value, (float, np.float64, np.complex128)):
+        raise TypeError(
+            f"value has to be of type float, np.float64, np.complex128 but is "
+            f"{type(value)}"
+        )
     scale_factor, unit = SI_prefix_and_scale_factor(value, unit)
     val = value * scale_factor
     stderr = stderr * scale_factor if stderr is not None else None
