@@ -17,7 +17,9 @@ def get_test_data_dir() -> Union[pathlib.PosixPath, pathlib.WindowsPath]:
     return pathlib.Path(__file__).parent.parent.parent.resolve() / "tests" / "test_data"  # type: ignore
 
 
-def rmdir_recursive(root_path: str) -> None:
+def rmdir_recursive(
+    root_path: str | Union[pathlib.PosixPath, pathlib.WindowsPath],
+) -> None:
     """
     Recursively removes the directory defined by 'root_path' and all the
     contents inside the directory.
