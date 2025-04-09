@@ -308,7 +308,7 @@ _prefixed_si_regex = re.compile(f"{_prefix_regexp}{_si_regex}$")
 
 
 def SI_prefix_and_scale_factor(  # noqa: N802
-    val: float, unit: str | None = None
+    val: float | np.float64 | np.complex128, unit: str | None = None
 ) -> tuple[float, str]:
     """
     Takes in a value and unit, returns a scale factor and scaled unit.
@@ -498,7 +498,7 @@ def format_value_string(
         value = parameter
         stderr = None
 
-    if not isinstance(value, (float, np.float64, np.complex128)):
+    if not isinstance(value, (float | np.float64 | np.complex128)):
         raise TypeError(
             f"value has to be of type float, np.float64, np.complex128 but is "
             f"{type(value)}"

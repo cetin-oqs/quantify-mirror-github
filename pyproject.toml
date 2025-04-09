@@ -42,6 +42,7 @@ dependencies = [
     "h5netcdf",
     "jinja2>=3.1.2", # pandas requires version 3.1.2 or newer
     "jsonschema",
+    "lmfit >=1.0.3", # Bugfix for lmfit (https://github.com/lmfit/lmfit-py/pull/758)
     "matplotlib !=3.5.0",
     "methodtools",  # used in base_analysis for self-bound lru_cache
     "networkx",
