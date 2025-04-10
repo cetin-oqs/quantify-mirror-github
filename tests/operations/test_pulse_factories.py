@@ -362,7 +362,9 @@ def test_staircase_raises_step_duration_too_short():
 @pytest.mark.parametrize(
     "pulse",
     [
-        partial(long_square_pulse, amp=0.8, duration=1e-3, port="q0:res", clock="q0.ro"),
+        partial(
+            long_square_pulse, amp=0.8, duration=1e-3, port="q0:res", clock="q0.ro"
+        ),
         partial(
             staircase_pulse,
             start_amp=0.1,
@@ -386,6 +388,7 @@ def test_voltage_offset_operations_reference_magnitude(pulse):
 def test_non_implemented_pulse():
     """Test that the non_implemented_pulse function raises NotImplementedError."""
     with pytest.raises(
-        NotImplementedError, match="The gate or pulse you are trying to use is not implemented yet."
+        NotImplementedError,
+        match="The gate or pulse you are trying to use is not implemented yet.",
     ):
         non_implemented_pulse()
