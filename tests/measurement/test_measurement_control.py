@@ -7,10 +7,9 @@
 import random
 import signal
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
-from typing import Sequence
 from unittest.mock import Mock
 
 import adaptive
@@ -18,27 +17,20 @@ import numpy as np
 import pytest
 import xarray as xr
 from qcodes.instrument import ChannelTuple, Instrument
+from qcodes.instrument_drivers.mock_instruments import DummyChannel, DummyInstrument
 from qcodes.parameters import ManualParameter, Parameter
-
-try:
-    from qcodes.instrument_drivers.mock_instruments import DummyChannel, DummyInstrument
-except ImportError:
-    from qcodes.tests.instrument_mocks import (
-        DummyChannel,
-        DummyInstrument,
-    )  # support for python 3.8 and 3.9
 from qcodes.utils import validators as vals
 from scipy import optimize
 from xarray import Dataset
 
-import quantify_core.data.handling as dh
-from quantify_core import __version__ as _quantify_version
-from quantify_core.data.types import TUID
-from quantify_core.measurement.control import MeasurementControl, grid_setpoints
-from quantify_core.utilities.experiment_helpers import load_settings_onto_instrument
-from quantify_core.utilities.general import without
-from quantify_core.visualization.instrument_monitor import InstrumentMonitor
-from quantify_core.visualization.pyqt_plotmon import PlotMonitor_pyqt
+import quantify.data.handling as dh
+from quantify import __version__ as _quantify_version
+from quantify.data.types import TUID
+from quantify.measurement.control import MeasurementControl, grid_setpoints
+from quantify.utilities.experiment_helpers import load_settings_onto_instrument
+from quantify.utilities.general import without
+from quantify.visualization.instrument_monitor import InstrumentMonitor
+from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
 
 try:
     from adaptive import SKOptLearner
@@ -1652,7 +1644,7 @@ def test_typed_settables_batched(meas_ctrl):
 
 def test_print_progress_no_setpoints(meas_ctrl_empty, mocker):
     mocker.patch(
-        "quantify_core.measurement.control.MeasurementControl._get_fracdone",
+        "quantify.measurement.control.MeasurementControl._get_fracdone",
         side_effect=[0],
     )
     with pytest.raises(
