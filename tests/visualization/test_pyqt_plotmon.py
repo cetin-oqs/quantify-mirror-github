@@ -10,9 +10,9 @@ from shutil import copytree
 import numpy as np
 import pytest
 
-import quantify_core.data.handling as dh
-from quantify_core.data.types import TUID
-from quantify_core.visualization import PlotMonitor_pyqt
+import quantify.data.handling as dh
+from quantify.data.types import TUID
+from quantify.visualization import PlotMonitor_pyqt
 
 
 @pytest.fixture(scope="function")
@@ -46,9 +46,9 @@ def test_basic_1d_plot(plotmon_instance):
     plotmon_instance.tuids_max_num(1)
     # Test 1D plotting using an example dataset
     tuid = "20200430-170837-001-315f36"
-    # FIXME: This dataset gives (under Windows, but not if pytest executes only this module):
-    # ValueError: unrecognized engine netcdf4 must be one of: ['h5netcdf', 'scipy', 'store'],
-    # although the file type is netCDF3 like the other ones
+    # FIXME: This dataset gives (under Windows, but not if pytest executes only this
+    # module): ValueError: unrecognized engine netcdf4 must be one of: ['h5netcdf',
+    # 'scipy', 'store'], although the file type is netCDF3 like the other ones
     plotmon_instance.tuids_append(tuid)
     plotmon_instance.update()
 

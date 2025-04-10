@@ -10,15 +10,15 @@ import numpy as np
 import uncertainties
 from lmfit.parameter import Parameter
 
-from quantify_core.visualization.SI_utilities import (
+from quantify.visualization.SI_utilities import (
     SafeFormatter,
     SI_prefix_and_scale_factor,
     SI_val_to_msg_str,
+    adjust_axeslabels_SI,
     format_value_string,
     set_xlabel,
     set_ylabel,
     value_precision,
-    adjust_axeslabels_SI,
 )
 
 
@@ -36,7 +36,7 @@ def test_si_scale_factors() -> None:
     assert unit == post_unit
 
     scale_factor, post_unit = SI_prefix_and_scale_factor(val=5000, unit=unit)
-    assert scale_factor, 1 == 1000
+    assert scale_factor, 1 == 1000  # noqa: PLR0133
     assert "k" + unit == post_unit
 
     scale_factor, post_unit = SI_prefix_and_scale_factor(val=0.05, unit=unit)
@@ -46,17 +46,17 @@ def test_si_scale_factors() -> None:
     unit = "ns"
     scale_factor, post_unit = SI_prefix_and_scale_factor(val=5000.4, unit=unit)
     assert scale_factor == 1e-3
-    assert "μs" == post_unit
+    assert post_unit == "μs"
 
     unit = "Gunknown"
     scale_factor, post_unit = SI_prefix_and_scale_factor(val=126, unit=unit)
     assert scale_factor == 1
-    assert "Gunknown" == post_unit
+    assert post_unit == "Gunknown"
 
     unit = "m$\\Phi_0$"
     scale_factor, post_unit = SI_prefix_and_scale_factor(val=1000.0, unit=unit)
     assert scale_factor == 1e-3
-    assert "$\\Phi_0$" == post_unit
+    assert post_unit == "$\\Phi_0$"
 
     unit = None
     scale_factor, post_unit = SI_prefix_and_scale_factor(val=5000.4, unit=unit)
@@ -129,7 +129,7 @@ def test_set_xlabel_auto_scale() -> None:
     assert ax.get_ylabel() == "Amplitude [mV]"
 
 
-def test_adjust_adjust_axeslabels_SI() -> None:
+def test_adjust_adjust_axeslabels_SI() -> None:  # noqa: N802
     """
     This test creates a dummy plot and checks if the tick labels are
     rescaled correctly
@@ -148,7 +148,7 @@ def test_adjust_adjust_axeslabels_SI() -> None:
     assert ylab == "Amplitude [μV]"
 
 
-def test_adjust_adjust_axeslabels_SI_no_unit() -> None:
+def test_adjust_adjust_axeslabels_SI_no_unit() -> None:  # noqa: N802
     """
     This test creates a dummy plot and checks if the tick labels are
     rescaled correctly
