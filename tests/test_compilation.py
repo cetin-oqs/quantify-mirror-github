@@ -3,20 +3,20 @@ from copy import deepcopy
 import numpy as np
 import pytest
 
-from quantify_scheduler.backends import SerialCompiler
-from quantify_scheduler.backends.circuit_to_device import ConfigKeyError
-from quantify_scheduler.compilation import _determine_absolute_timing
-from quantify_scheduler.enums import BinMode
-from quantify_scheduler.operations.acquisition_library import (
+from quantify.backends import SerialCompiler
+from quantify.backends.circuit_to_device import ConfigKeyError
+from quantify.compilation import _determine_absolute_timing
+from quantify.enums import BinMode
+from quantify.operations.acquisition_library import (
     SSBIntegrationComplex,
     Trace,
     TriggerCount,
 )
-from quantify_scheduler.operations.composite_factories import hadamard_as_y90z
-from quantify_scheduler.operations.control_flow_library import (
+from quantify.operations.composite_factories import hadamard_as_y90z
+from quantify.operations.control_flow_library import (
     LoopOperation,
 )
-from quantify_scheduler.operations.gate_library import (
+from quantify.operations.gate_library import (
     CNOT,
     CZ,
     H,
@@ -25,10 +25,10 @@ from quantify_scheduler.operations.gate_library import (
     Rxy,
     X,
 )
-from quantify_scheduler.operations.operation import Operation
-from quantify_scheduler.operations.pulse_library import SquarePulse
-from quantify_scheduler.resources import BasebandClockResource, ClockResource, Resource
-from quantify_scheduler.schedules.schedule import Schedule, ScheduleBase
+from quantify.operations.operation import Operation
+from quantify.operations.pulse_library import SquarePulse
+from quantify.resources import BasebandClockResource, ClockResource, Resource
+from quantify.schedules.schedule import Schedule, ScheduleBase
 
 
 def test_determine_absolute_timing_ideal_clock():
@@ -227,9 +227,7 @@ def test_empty_sched():
 def test_bad_gate(device_compile_config_basic_transmon):
     class NotAGate(Operation):
         def __init__(self, q):
-            plot_func = (
-                "quantify_scheduler.schedules._visualization.circuit_diagram.cnot"
-            )
+            plot_func = "quantify.schedules._visualization.circuit_diagram.cnot"
             data = {
                 "gate_info": {
                     "unitary": np.array(
@@ -446,7 +444,7 @@ def test_compile_no_device_cfg_determine_absolute_timing(
     sched = Schedule("One pulse schedule")
     sched.add(SquarePulse(amp=1 / 4, duration=12e-9, port="q0:mw", clock="q0.01"))
 
-    mock = mocker.patch("quantify_scheduler.compilation._determine_absolute_timing")
+    mock = mocker.patch("quantify.compilation._determine_absolute_timing")
     compiler = SerialCompiler(name="compile")
     compiler.compile(schedule=sched, config=device_compile_config_basic_transmon)
     assert mock.is_called()
@@ -616,8 +614,12 @@ def test_inconsistent_acq_protocol_for_acq_channel_warns(
     with (
         pytest.warns(
             RuntimeWarning,
-            match="Found different acquisition protocols \\('Trace' and 'SSBIntegrationComplex'\\) "
-            "for acq_channel '0'. Make sure there is only one protocol for each acq_channel.",
+            match=(
+                "Found different acquisition protocols \\('Trace' "
+                "and 'SSBIntegrationComplex'\\) "
+                "for acq_channel '0'. Make sure there is only one protocol "
+                "for each acq_channel.",
+            ),
         ),
         pytest.raises(Exception),
     ):
@@ -655,8 +657,11 @@ def test_inconsistent_bin_mode_for_acq_channel_warns(
     with (
         pytest.warns(
             RuntimeWarning,
-            match="Found different bin modes \\('average' and 'append'\\) "
-            "for acq_channel '0'. Make sure there is only one bin mode for each acq_channel.",
+            match=(
+                "Found different bin modes \\('average' and 'append'\\) "
+                "for acq_channel '0'. Make sure there is only one bin "
+                "mode for each acq_channel."
+            ),
         ),
         pytest.raises(Exception),
     ):
