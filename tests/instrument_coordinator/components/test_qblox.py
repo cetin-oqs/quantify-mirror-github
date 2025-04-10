@@ -72,15 +72,23 @@ def patch_qtm_parameters(mocker, module):
         # assembler binaries.
         mocker.patch.object(sequencer.sequence, "set")
         mocker.patch.object(io_channel.out_mode, "set", wraps=io_channel.out_mode.set)
-        mocker.patch.object(io_channel.in_trigger_en, "set", wraps=io_channel.in_trigger_en.set)
         mocker.patch.object(
-            io_channel.in_threshold_primary, "set", wraps=io_channel.in_threshold_primary.set
+            io_channel.in_trigger_en, "set", wraps=io_channel.in_trigger_en.set
         )
         mocker.patch.object(
-            io_channel.binned_acq_time_ref, "set", wraps=io_channel.binned_acq_time_ref.set
+            io_channel.in_threshold_primary,
+            "set",
+            wraps=io_channel.in_threshold_primary.set,
         )
         mocker.patch.object(
-            io_channel.binned_acq_time_source, "set", wraps=io_channel.binned_acq_time_source.set
+            io_channel.binned_acq_time_ref,
+            "set",
+            wraps=io_channel.binned_acq_time_ref.set,
+        )
+        mocker.patch.object(
+            io_channel.binned_acq_time_source,
+            "set",
+            wraps=io_channel.binned_acq_time_source.set,
         )
         mocker.patch.object(
             io_channel.binned_acq_on_invalid_time_delta,
@@ -88,9 +96,13 @@ def patch_qtm_parameters(mocker, module):
             wraps=io_channel.binned_acq_on_invalid_time_delta.set,
         )
         mocker.patch.object(
-            io_channel.scope_trigger_mode, "set", wraps=io_channel.scope_trigger_mode.set
+            io_channel.scope_trigger_mode,
+            "set",
+            wraps=io_channel.scope_trigger_mode.set,
         )
-        mocker.patch.object(io_channel.scope_mode, "set", wraps=io_channel.scope_mode.set)
+        mocker.patch.object(
+            io_channel.scope_mode, "set", wraps=io_channel.scope_mode.set
+        )
 
 
 @pytest.fixture
@@ -130,7 +142,8 @@ def make_cluster_component(mocker):
         cluster = Cluster(
             name=name,
             dummy_cfg={
-                slot_idx: qblox_types[module_type] for slot_idx, module_type in modules.items()
+                slot_idx: qblox_types[module_type]
+                for slot_idx, module_type in modules.items()
             },
         )
 
@@ -149,11 +162,19 @@ def make_cluster_component(mocker):
 
         for comp in cluster_component._cluster_modules.values():
             instrument = comp.instrument
-            mocker.patch.object(instrument, "arm_sequencer", wraps=instrument.arm_sequencer)
-            mocker.patch.object(instrument, "start_sequencer", wraps=instrument.start_sequencer)
-            mocker.patch.object(instrument, "stop_sequencer", wraps=instrument.stop_sequencer)
+            mocker.patch.object(
+                instrument, "arm_sequencer", wraps=instrument.arm_sequencer
+            )
+            mocker.patch.object(
+                instrument, "start_sequencer", wraps=instrument.start_sequencer
+            )
+            mocker.patch.object(
+                instrument, "stop_sequencer", wraps=instrument.stop_sequencer
+            )
             if not instrument.is_rf_type and not instrument.is_qtm_type:
-                mocker.patch.object(instrument, "out0_offset", wraps=instrument.out0_offset)
+                mocker.patch.object(
+                    instrument, "out0_offset", wraps=instrument.out0_offset
+                )
             mocker.patch.object(instrument, "set", wraps=instrument.set)
             mocker.patch.object(
                 instrument,
@@ -265,7 +286,9 @@ def test_reset_qcodes_settings(
     cluster_name = "cluster0"
     qcm_name = f"{cluster_name}_module1"
     qrm_name = f"{cluster_name}_module5"
-    cluster = make_cluster_component(name=cluster_name, modules={"1": "QCM", "5": "QRM"})
+    cluster = make_cluster_component(
+        name=cluster_name, modules={"1": "QCM", "5": "QRM"}
+    )
     qcm = cluster._cluster_modules[qcm_name]
     qrm = cluster._cluster_modules[qrm_name]
 
@@ -324,7 +347,9 @@ def test_reset_qcodes_settings(
     quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
     quantum_device.hardware_config(hardware_cfg)
     config = quantum_device.generate_compilation_config()
-    compiled_schedule = SerialCompiler(name="compiler").compile(schedule=schedule, config=config)
+    compiled_schedule = SerialCompiler(name="compiler").compile(
+        schedule=schedule, config=config
+    )
     prog = compiled_schedule["compiled_instructions"][cluster_name]
 
     qcm.prepare(prog[qcm_name])
@@ -364,7 +389,9 @@ def test_marker_override_false(
     mock_setup_basic_transmon_with_standard_params,
 ):
     # Arrange
-    cluster = make_cluster_component(name="cluster0", sequencer_status=SequencerStates.IDLE)
+    cluster = make_cluster_component(
+        name="cluster0", sequencer_status=SequencerStates.IDLE
+    )
 
     mock_setup = mock_setup_basic_transmon_with_standard_params
     mock_setup["q2"].clock_freqs.readout(7.5e9)
@@ -402,7 +429,9 @@ def test_init_qcodes_settings(
     cluster_name = "cluster0"
     qcm_name = f"{cluster_name}_module1"
     qrm_name = f"{cluster_name}_module5"
-    cluster = make_cluster_component(name=cluster_name, modules={"1": "QCM", "5": "QRM"})
+    cluster = make_cluster_component(
+        name=cluster_name, modules={"1": "QCM", "5": "QRM"}
+    )
     qcm = cluster._cluster_modules[qcm_name]
     qrm = cluster._cluster_modules[qrm_name]
 
@@ -420,7 +449,9 @@ def test_init_qcodes_settings(
             mocker.patch.object(
                 dev.instrument[f"sequencer{seq}"].parameters["gain_awg_path1"], "set"
             )
-            mocker.patch.object(dev.instrument[f"sequencer{seq}"].parameters["sync_en"], "set")
+            mocker.patch.object(
+                dev.instrument[f"sequencer{seq}"].parameters["sync_en"], "set"
+            )
 
     hardware_cfg = deepcopy(hardware_cfg_cluster)
 
@@ -463,7 +494,9 @@ def test_init_qcodes_settings(
     quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
     quantum_device.hardware_config(hardware_cfg)
     config = quantum_device.generate_compilation_config()
-    compiled_schedule = SerialCompiler(name="compiler").compile(schedule=schedule, config=config)
+    compiled_schedule = SerialCompiler(name="compiler").compile(
+        schedule=schedule, config=config
+    )
     prog = compiled_schedule["compiled_instructions"]
 
     qcm.prepare(prog[cluster_name][qcm_name])
@@ -478,9 +511,9 @@ def test_init_qcodes_settings(
         qcm.instrument["sequencer0"].parameters[
             f"offset_awg_path{path}"
         ].set.assert_called_once_with(qcm_offset[path])
-        qcm.instrument["sequencer0"].parameters[f"gain_awg_path{path}"].set.assert_called_once_with(
-            qcm_gain[path]
-        )
+        qcm.instrument["sequencer0"].parameters[
+            f"gain_awg_path{path}"
+        ].set.assert_called_once_with(qcm_gain[path])
 
     qcm.instrument["sequencer0"].parameters["sync_en"].set.assert_called_with(True)
     qrm.instrument["sequencer0"].parameters["sync_en"].set.assert_called_with(True)
@@ -618,9 +651,9 @@ def test_prepare_baseband(  # noqa: PLR0915
         ("out3_offset", ["q1:mw-q1.01", "dc_offset_q"]),
     ]:
         qcm0.instrument.parameters[qcodes_param].set.assert_any_call(
-            hardware_cfg_cluster["hardware_options"]["mixer_corrections"][hw_config_param[0]][
-                hw_config_param[1]
-            ]
+            hardware_cfg_cluster["hardware_options"]["mixer_corrections"][
+                hw_config_param[0]
+            ][hw_config_param[1]]
         )
 
     for qcodes_param, hw_config_param in [
@@ -628,9 +661,9 @@ def test_prepare_baseband(  # noqa: PLR0915
         ("out1_offset", ["q0:res-q0.ro", "dc_offset_q"]),
     ]:
         qrm0.instrument.parameters[qcodes_param].set.assert_any_call(
-            hardware_cfg_cluster["hardware_options"]["mixer_corrections"][hw_config_param[0]][
-                hw_config_param[1]
-            ]
+            hardware_cfg_cluster["hardware_options"]["mixer_corrections"][
+                hw_config_param[0]
+            ][hw_config_param[1]]
         )
 
     for qcodes_param, hw_config_param in [
@@ -787,7 +820,9 @@ def test_prepare_qtm(
 
 def test_prepare_exception(make_cluster_component):
     # Arrange
-    cluster = make_cluster_component(name="cluster0", sequencer_status=SequencerStates.IDLE)
+    cluster = make_cluster_component(
+        name="cluster0", sequencer_status=SequencerStates.IDLE
+    )
 
     invalid_config = {"sequencers": {"idontexist": "this is not used"}}
 
@@ -1054,8 +1089,12 @@ def test_timetag_acquisition_qtm_average(
 
     xr.testing.assert_identical(qtm.retrieve_acquisition(), expected_dataset)
 
-    qtm_instrument.io_channel4.binned_acq_time_source.set.assert_called_with(str(TimeSource.SECOND))
-    qtm_instrument.io_channel4.binned_acq_time_ref.set.assert_called_with(str(TimeRef.END))
+    qtm_instrument.io_channel4.binned_acq_time_source.set.assert_called_with(
+        str(TimeSource.SECOND)
+    )
+    qtm_instrument.io_channel4.binned_acq_time_ref.set.assert_called_with(
+        str(TimeRef.END)
+    )
 
 
 def test_timetag_acquisition_qtm_append(
@@ -1128,8 +1167,12 @@ def test_timetag_acquisition_qtm_append(
 
     xr.testing.assert_identical(qtm.retrieve_acquisition(), expected_dataset)
 
-    qtm_instrument.io_channel4.binned_acq_time_source.set.assert_called_with(str(TimeSource.SECOND))
-    qtm_instrument.io_channel4.binned_acq_time_ref.set.assert_called_with(str(TimeRef.START))
+    qtm_instrument.io_channel4.binned_acq_time_source.set.assert_called_with(
+        str(TimeSource.SECOND)
+    )
+    qtm_instrument.io_channel4.binned_acq_time_ref.set.assert_called_with(
+        str(TimeRef.START)
+    )
 
 
 def test_set_in_threshold_primary(
@@ -1142,9 +1185,9 @@ def test_set_in_threshold_primary(
 
     quantum_device = mock_setup_basic_nv["quantum_device"]
     hardware_cfg = EXAMPLE_QBLOX_HARDWARE_CONFIG_NV_CENTER.copy()
-    hardware_cfg["hardware_options"]["digitization_thresholds"]["qe1:optical_readout-qe1.ge0"][
-        "in_threshold_primary"
-    ] = 0.3
+    hardware_cfg["hardware_options"]["digitization_thresholds"][
+        "qe1:optical_readout-qe1.ge0"
+    ]["in_threshold_primary"] = 0.3
     quantum_device.hardware_config(hardware_cfg)
 
     sched = Schedule("digital_pulse_and_acq", repetitions=3)
@@ -1285,7 +1328,10 @@ def test_retrieve_timetag_trace_acquisition_qtm(
 
     timedelta = dummy_data["0"]["acquisition"]["bins"]["timedelta"][0]
     rel_times = np.array(
-        [(timedelta + data[1] - dummy_scope_data[1][1]) / 2048 for data in dummy_scope_data[1:-1]]
+        [
+            (timedelta + data[1] - dummy_scope_data[1][1]) / 2048
+            for data in dummy_scope_data[1:-1]
+        ]
     )
 
     dataarray = xr.DataArray(
@@ -1381,11 +1427,13 @@ def test_multiple_retrieve_timetag_trace_acquisition_qtm(
 
     timedelta_0 = dummy_data["0"]["acquisition"]["bins"]["timedelta"][0]
     rel_times_0 = [
-        (timedelta_0 + data[1] - dummy_scope_data[1][1]) / 2048 for data in dummy_scope_data[1:5]
+        (timedelta_0 + data[1] - dummy_scope_data[1][1]) / 2048
+        for data in dummy_scope_data[1:5]
     ]
     timedelta_1 = dummy_data["0"]["acquisition"]["bins"]["timedelta"][1]
     rel_times_1 = [
-        (timedelta_1 + data[1] - dummy_scope_data[7][1]) / 2048 for data in dummy_scope_data[7:-1]
+        (timedelta_1 + data[1] - dummy_scope_data[7][1]) / 2048
+        for data in dummy_scope_data[7:-1]
     ]
     rel_times = np.array([rel_times_0, rel_times_1 + [np.nan]])
 
@@ -1526,7 +1574,9 @@ def test_start_qtm(
     sched.add(IdlePulse(duration=4e-9))
 
     compiler = SerialCompiler(name="compiler")
-    compiled_schedule = compiler.compile(sched, config=quantum_device.generate_compilation_config())
+    compiled_schedule = compiler.compile(
+        sched, config=quantum_device.generate_compilation_config()
+    )
 
     prog = compiled_schedule["compiled_instructions"][cluster_name]
 
@@ -1709,8 +1759,14 @@ def test_get_hardware_log_cluster_component(
     cluster1_log = cluster1.get_hardware_log(compiled_sched)
 
     source = "app"
-    assert cluster0_log["cluster0_cmm"][f"{source}_log"] == f"Mock hardware log for {source}"
-    assert cluster0_log["cluster0_module4"][f"{source}_log"] == f"Mock hardware log for {source}"
+    assert (
+        cluster0_log["cluster0_cmm"][f"{source}_log"]
+        == f"Mock hardware log for {source}"
+    )
+    assert (
+        cluster0_log["cluster0_module4"][f"{source}_log"]
+        == f"Mock hardware log for {source}"
+    )
     assert "cluster0_module17" not in cluster0_log
     assert "serial_number" in cluster0_log["cluster0_idn"]
     assert "IDN" in cluster0_log["cluster0_mods_info"]
@@ -1985,7 +2041,9 @@ def test_channel_map(
         },
         "hardware_options": {},
         "connectivity": {
-            "graph": [[f"cluster0.module{module_idx[module_type]}.{channel_name}", "q5:mw"]]
+            "graph": [
+                [f"cluster0.module{module_idx[module_type]}.{channel_name}", "q5:mw"]
+            ]
         },
     }
 
@@ -2232,7 +2290,9 @@ def test_channel_map_measure(
         (4, "QRM_RF"),
     ],
 )
-def test_channel_map_off_with_marker_pulse(make_cluster_component, slot_idx, module_type):
+def test_channel_map_off_with_marker_pulse(
+    make_cluster_component, slot_idx, module_type
+):
     cluster_name = "cluster0"
     module_name = f"{cluster_name}_module{slot_idx}"
 
@@ -2241,12 +2301,16 @@ def test_channel_map_off_with_marker_pulse(make_cluster_component, slot_idx, mod
         "hardware_description": {
             cluster_name: {
                 "instrument_type": "Cluster",
-                "modules": {slot_idx: {"instrument_type": module_type, "digital_output_0": {}}},
+                "modules": {
+                    slot_idx: {"instrument_type": module_type, "digital_output_0": {}}
+                },
                 "ref": "internal",
             }
         },
         "hardware_options": {},
-        "connectivity": {"graph": [[f"cluster0.module{slot_idx}.digital_output_0", "q0:switch"]]},
+        "connectivity": {
+            "graph": [[f"cluster0.module{slot_idx}.digital_output_0", "q0:switch"]]
+        },
     }
 
     # Setup objects needed for experiment
@@ -2390,14 +2454,18 @@ def test_lo_freq(
         },
         "hardware_options": {},
         "connectivity": {
-            "graph": [[f"cluster0.module{module_idx[module_type]}.{channel_name}", "q5:mw"]]
+            "graph": [
+                [f"cluster0.module{module_idx[module_type]}.{channel_name}", "q5:mw"]
+            ]
         },
     }
 
     freq_01 = 5e9
     interm_freq = 3e5
     hardware_config["hardware_options"] = {
-        "modulation_frequencies": {"q5:mw-q5.01": {"interm_freq": interm_freq, "lo_freq": None}},
+        "modulation_frequencies": {
+            "q5:mw-q5.01": {"interm_freq": interm_freq, "lo_freq": None}
+        },
     }
 
     q5 = BasicTransmonElement("q5")
@@ -2632,7 +2700,9 @@ def test_unsupported_bin_modes_qrm(protocol, bin_mode):
     acq_channel_metadata = AcquisitionChannelMetadata(
         acq_channel=0, acq_indices=[0] if protocol == "Trace" else list(range(10))
     )
-    acq_metadata = AcquisitionMetadata(protocol, bin_mode, np.ndarray, {0: acq_channel_metadata}, 1)
+    acq_metadata = AcquisitionMetadata(
+        protocol, bin_mode, np.ndarray, {0: acq_channel_metadata}, 1
+    )
     acq_manager = qblox._QRMAcquisitionManager(
         parent=Mock(),
         acquisition_metadata={"0": acq_metadata},
@@ -2657,8 +2727,12 @@ def test_unsupported_bin_modes_qrm(protocol, bin_mode):
     ],
 )
 def test_unsupported_bin_modes_qtm(protocol, bin_mode):
-    acq_channel_metadata = AcquisitionChannelMetadata(acq_channel=0, acq_indices=list(range(10)))
-    acq_metadata = AcquisitionMetadata(protocol, bin_mode, np.ndarray, {0: acq_channel_metadata}, 1)
+    acq_channel_metadata = AcquisitionChannelMetadata(
+        acq_channel=0, acq_indices=list(range(10))
+    )
+    acq_metadata = AcquisitionMetadata(
+        protocol, bin_mode, np.ndarray, {0: acq_channel_metadata}, 1
+    )
     acq_manager = qblox._QTMAcquisitionManager(
         parent=Mock(),
         acquisition_metadata={"0": acq_metadata},
@@ -2717,8 +2791,12 @@ def test_set_parameter_value_error_is_passed(mock_module_component):
             )
 
         # Test case where ValueError should NOT be passed because it's handled internally
-        mock_module_component._set_parameter(mock_instrument, "out0_bt_config", "bypassed")
-        mock_module_component._set_parameter(mock_instrument, "out0_bt_time_constant", "some_value")
+        mock_module_component._set_parameter(
+            mock_instrument, "out0_bt_config", "bypassed"
+        )
+        mock_module_component._set_parameter(
+            mock_instrument, "out0_bt_time_constant", "some_value"
+        )
 
         assert mock_search_settable_param.called
 
