@@ -3,14 +3,12 @@
 # pylint: disable=missing-function-docstring
 
 import numpy as np
-import xarray as xr
 import pytest
-
+import xarray as xr
 from qcodes import ManualParameter
 
-from quantify_core.data import handling as dh
-from quantify_core.data.experiment import QuantifyExperiment
-
+from quantify.data import handling as dh
+from quantify.data.experiment import QuantifyExperiment
 
 TUID_1D_1PLOT = "20200430-170837-001-315f36"
 TUID_TEST_DATASET = "20220929-160100-080-f76ffd"
