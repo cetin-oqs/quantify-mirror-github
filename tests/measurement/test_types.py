@@ -10,7 +10,7 @@ import pytest
 from jsonschema import ValidationError
 from qcodes import ManualParameter, Parameter
 
-from quantify_core.measurement.types import Gettable, Settable
+from quantify.measurement.types import Gettable, Settable
 
 
 def test_settable() -> None:
@@ -18,7 +18,7 @@ def test_settable() -> None:
     with pytest.raises(ValidationError):
         Settable(x)
 
-    def test_func(x: Any) -> int:
+    def test_func() -> int:
         return 5
 
     with pytest.raises(ValidationError):
