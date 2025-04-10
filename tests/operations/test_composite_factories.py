@@ -1,11 +1,11 @@
 """Tests for composite factory functions."""
 
-from quantify_scheduler import Schedule
-from quantify_scheduler.operations.composite_factories import (
+from quantify import Schedule
+from quantify.operations.composite_factories import (
     cnot_as_h_cz_h,
     hadamard_as_y90z,
 )
-from quantify_scheduler.operations.gate_library import (
+from quantify.operations.gate_library import (
     CZ,
     Y90,
     H,
