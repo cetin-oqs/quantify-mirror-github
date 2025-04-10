@@ -12,21 +12,15 @@ import pytest
 from qcodes import Instrument
 from xarray import DataArray, Dataset
 
-from quantify_scheduler.backends import SerialCompiler
-from quantify_scheduler.device_under_test.quantum_device import QuantumDevice
-from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
-from quantify_scheduler.gettables_profiled import ProfiledInstrumentCoordinator
-from quantify_scheduler.instrument_coordinator import (
+from quantify.backends import SerialCompiler
+from quantify.device_under_test.quantum_device import QuantumDevice
+from quantify.device_under_test.transmon_element import BasicTransmonElement
+from quantify.instrument_coordinator import (
     InstrumentCoordinator,
-    ZIInstrumentCoordinator,
 )
-from quantify_scheduler.instrument_coordinator.components import base as base_component
-from quantify_scheduler.instrument_coordinator.components.qblox import ClusterComponent
-from quantify_scheduler.operations.gate_library import Measure, Reset, X
-from quantify_scheduler.schedules.schedule import CompiledSchedule, Schedule
-from tests.scheduler.backends.test_qblox_backend import (
-    dummy_cluster,
-)
+from quantify.instrument_coordinator.components import base as base_component
+from quantify.operations.gate_library import Measure
+from quantify.schedules.schedule import CompiledSchedule, Schedule
 
 
 class MyICC(base_component.InstrumentCoordinatorComponentBase):
@@ -61,7 +55,7 @@ def fixture_component_names() -> int:
 # creates a few dummy components available to be used in each test
 @pytest.fixture(scope="function", name="dummy_components")
 def fixture_dummy_components(
-    mocker, request, component_names
+    mocker, component_names
 ) -> base_component.InstrumentCoordinatorComponentBase:
     # Create a QCoDeS instrument for realistic emulation
     instruments = [Instrument(name) for name in component_names]
@@ -81,7 +75,7 @@ def fixture_dummy_components(
 
 
 @pytest.fixture(scope="function", name="instrument_coordinator")
-def fixture_instrument_coordinator(request, component_names) -> InstrumentCoordinator:
+def fixture_instrument_coordinator(component_names) -> InstrumentCoordinator:
     instrument_coordinator = InstrumentCoordinator(
         "ic_0000", add_default_generic_icc=False
     )
@@ -93,23 +87,6 @@ def fixture_instrument_coordinator(request, component_names) -> InstrumentCoordi
     )
 
     return instrument_coordinator
-
-
-@pytest.fixture(scope="function", name="zi_instrument_coordinator")
-def fixture_zi_instrument_coordinator(
-    request, component_names
-) -> ZIInstrumentCoordinator:
-    zi_instrument_coordinator = ZIInstrumentCoordinator(
-        "ic_zi_0000", add_default_generic_icc=False
-    )
-
-    # Mock compiled instructions to make sure data is acquired from components,
-    # because in these tests we do not create a compiled schedule.
-    zi_instrument_coordinator._compiled_schedule = dict(
-        compiled_instructions={name: {} for name in component_names}
-    )
-
-    return zi_instrument_coordinator
 
 
 def test_constructor(instrument_coordinator):
@@ -205,7 +182,7 @@ def test_add_component_failed_type_validation(instrument_coordinator):
 
     # Assert
     assert execinfo.value.args[0] == (
-        "<DummyComponent> is not quantify_scheduler.instrument_coordinator."
+        "<DummyComponent> is not quantify.instrument_coordinator."
         "components.base.InstrumentCoordinatorComponentBase."
     )
 
@@ -409,45 +386,14 @@ def test_last_schedule(instrument_coordinator, dummy_components):
     assert last_sched == compiled_sched
 
 
-def test_profiled_instrument_coordinator(mock_setup_basic_transmon, dummy_components):
-    component1 = dummy_components.pop(0)
-    test_sched = Schedule(name="test_schedule")
-    args = {"dev0": {"foo": 0}}
-    test_sched["compiled_instructions"] = args
-    compiled_sched = CompiledSchedule(test_sched)
-
-    parent_ic = InstrumentCoordinator("IC")
-    instr_coordinator = ProfiledInstrumentCoordinator("d0", parent_ic)
-    instr_coordinator.add_component(component1)
-    instr_coordinator.prepare(compiled_sched)
-    instr_coordinator.start()
-    instr_coordinator.wait_done()
-    instr_coordinator.retrieve_acquisition()
-    instr_coordinator.stop()
-
-    verif_keys = [
-        "schedule",
-        "prepare",
-        "add_component",
-        "start",
-        "wait_done",
-        "retrieve_acquisition",
-        "stop",
-    ]
-    for key in verif_keys:
-        assert key in instr_coordinator.profile
-        assert (x > 0 for x in instr_coordinator.profile[key])
-
-
 def test_retrieve_hardware_logs__qblox_hardware(
     example_ip,
-    dummy_cluster,
     mocker,
     mock_qblox_instruments_config_manager,
 ):
     cluster_name = "cluster0"
     hardware_cfg = {
-        "config_type": "quantify_scheduler.backends.qblox_backend.QbloxHardwareCompilationConfig",
+        "config_type": "quantify.backends.qblox_backend.QbloxHardwareCompilationConfig",
         "hardware_description": {
             f"{cluster_name}": {
                 "instrument_type": "Cluster",
@@ -466,7 +412,6 @@ def test_retrieve_hardware_logs__qblox_hardware(
     }
 
     ic = InstrumentCoordinator("ic")
-    ic.add_component(ClusterComponent(dummy_cluster()))
 
     q3 = BasicTransmonElement("q3")
     q3.clock_freqs.f01(300000000.0)
@@ -481,9 +426,9 @@ def test_retrieve_hardware_logs__qblox_hardware(
     )
 
     # ConfigurationManager belongs to qblox-instruments, but was already imported
-    # in quantify_scheduler
+    # in quantify
     mocker.patch(
-        "quantify_scheduler.instrument_coordinator.components.qblox.ConfigurationManager",
+        "quantify.instrument_coordinator.components.qblox.ConfigurationManager",
         return_value=mock_qblox_instruments_config_manager,
     )
 
