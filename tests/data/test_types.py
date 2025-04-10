@@ -7,10 +7,10 @@ from datetime import datetime
 
 import pytest
 
-from quantify_core.data.types import TUID
+from quantify.data.types import TUID
 
 
-def test_TUID() -> None:
+def test_TUID() -> None:  # noqa: N802
     tuid = TUID("20200409-123015-123-abcdef")
 
     dt = TUID.datetime_seconds(tuid)
@@ -46,7 +46,7 @@ def test_TUID() -> None:
         tuid = TUID("200409-123015-123-abcdefasf")
 
 
-def test_TUID_validation() -> None:
+def test_TUID_validation() -> None:  # noqa: N802
     TUID.is_valid("20200409-123015-123-abcdef")
 
     problems = [
