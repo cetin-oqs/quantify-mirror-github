@@ -9,11 +9,11 @@ from qcodes.instrument.base import Instrument
 from qcodes.instrument.channel import InstrumentChannel
 from qcodes.instrument.parameter import ManualParameter
 
-from quantify_scheduler.instrument_coordinator import utility
+from quantify.instrument_coordinator import utility
 
 
 @pytest.fixture(name="mock_instrument")
-def fixture_mock_instrument() -> Instrument:
+def fixture_mock_instrument() -> Instrument:  # type: ignore
     instr = Instrument("ParameterHolder")
 
     instr.add_parameter(
