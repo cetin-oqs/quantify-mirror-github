@@ -1,18 +1,18 @@
-from enum import Enum
 import json
 import time
+from enum import Enum
 from unittest.mock import Mock
 
 import pyqtgraph.multiprocess as pgmp
 import pytest
 from pyqtgraph.multiprocess.remoteproxy import ClosedError
 
-from quantify_core.visualization.instrument_monitor import (
+from quantify.visualization.ins_mon_widget.qc_snapshot_widget import (
+    QcSnapshotWidget,
+)
+from quantify.visualization.instrument_monitor import (
     InstrumentMonitor,
     RepeatTimer,
-)
-from quantify_core.visualization.ins_mon_widget.qc_snapshot_widget import (
-    QcSnapshotWidget,
 )
 
 
@@ -31,7 +31,7 @@ class TestInstrumentMonitor:
     def test_update(self):
         self.inst_mon._update()
 
-    def test_setGeometry(self):
+    def test_setGeometry(self):  # noqa: N802
         xywh = (400, 400, 300, 400)
         widget = self.inst_mon.widget
         wh_init = (widget.width(), widget.height())
@@ -86,7 +86,7 @@ class TestQcSnapshotWidget:
     @classmethod
     def setup_class(cls):
         proc = pgmp.QtProcess(processRequests=False)  # pyqtgraph multiprocessing
-        qc_widget = "quantify_core.visualization.ins_mon_widget.qc_snapshot_widget"
+        qc_widget = "quantify.visualization.ins_mon_widget.qc_snapshot_widget"
         r_qc_widget = proc._import(qc_widget, timeout=60)
 
         for i in range(10):
@@ -132,7 +132,7 @@ class TestQcSnapshotWidget:
         return test_snapshot
 
     # pylint: disable-next=invalid-name
-    def test_buildTreeSnapshot(self):
+    def test_buildTreeSnapshot(self):  # noqa: N802
         """Default snapshot gets added to widget correctly."""
         test_snapshot = self.get_snapshot()
         self.widget.buildTreeSnapshot(test_snapshot)
@@ -144,7 +144,7 @@ class TestQcSnapshotWidget:
         assert "test_instrument.other1.param1" not in nodes_str
 
     # pylint: disable-next=invalid-name
-    def test_buildTreeSnapshot_label(self):
+    def test_buildTreeSnapshot_label(self):  # noqa: N802
         """If instrument contains a label, the label is displayed."""
         # Arrange
         test_snapshot = self.get_snapshot()
