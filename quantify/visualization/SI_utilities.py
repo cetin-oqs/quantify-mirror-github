@@ -308,7 +308,7 @@ _prefixed_si_regex = re.compile(f"{_prefix_regexp}{_si_regex}$")
 
 
 def SI_prefix_and_scale_factor(  # noqa: N802
-    val: float | np.float64 | np.complex128, unit: str | None = None
+    val: float, unit: str | None = None
 ) -> tuple[float, str]:
     """
     Takes in a value and unit, returns a scale factor and scaled unit.
@@ -376,7 +376,7 @@ def SI_prefix_and_scale_factor(  # noqa: N802
 
 
 def SI_val_to_msg_str(  # noqa: N802
-    val: float | np.float64 | np.complex128,
+    val: float | int,
     unit: str | None = None,
     return_type: type = str,
 ) -> tuple[type, str | None]:
@@ -499,12 +499,7 @@ def format_value_string(
     else:
         value = parameter
         stderr = None
-
-    if not isinstance(value, (float, np.floating, np.complexfloating)):
-        raise TypeError(
-            f"value has to be of type float, np.float64, np.complex128 but is "
-            f"{type(value)}"
-        )
+        
     scale_factor, unit = SI_prefix_and_scale_factor(value, unit)
     val = value * scale_factor
     stderr = stderr * scale_factor if stderr is not None else None
@@ -524,7 +519,7 @@ def format_value_string(
 
 
 def value_precision(
-    val: float | np.float64 | np.complex128, stderr: int | float | None = None
+    val: float, stderr = None
 ) -> tuple[str, str]:
     """
     Calculate the precision to which a parameter is to be specified, according to
