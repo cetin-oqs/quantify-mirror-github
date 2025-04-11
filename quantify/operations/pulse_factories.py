@@ -9,6 +9,8 @@ and use that to create an instance of the operation itself.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from quantify.operations import pulse_library
 
 
@@ -228,6 +230,81 @@ def composite_square_pulse(
     )
 
     return composite_pulse
+
+
+def rxy_pulse(
+    amp180: float,
+    skewness: float,
+    theta: float,
+    phi: float,
+    port: str,
+    duration: float,
+    clock: str,
+    pulse_shape: Literal["SkewedHermitePulse", "GaussPulse"],
+    reference_magnitude: pulse_library.ReferenceMagnitude | None = None,
+) -> pulse_library.SkewedHermitePulse | pulse_library.GaussPulse:
+    """
+    Generate a Hermite or Gaussian drive pulse for a specified rotation on the Bloch
+    sphere.
+
+    The pulse achieves the desired rotation angle ``theta`` using a calibrated pi-pulse
+    amplitude ``amp180``. The shape of the pulse can be either a skewed Hermite pulse or
+    a Gaussian pulse, depending on the specified `pulse_shape`.
+
+    Parameters
+    ----------
+    amp180 : float
+        Unitless amplitude of the excitation pulse for a 180-degree rotation.
+    skewness : float
+        Amplitude correction for the Hermite pulse. A value of 0 results in a standard
+        Hermite pulse.
+    theta : float
+        Rotation angle around an equatorial axis on the Bloch sphere, in degrees.
+    phi : float
+        Phase of the pulse, in degrees.
+    port : str
+        Name of the port where the pulse will be played.
+    duration : float
+        Duration of the pulse, in seconds.
+    clock : str
+        Name of the clock used to modulate the pulse.
+    pulse_shape : Literal["SkewedHermitePulse", "GaussPulse"]
+        Shape of the pulse to be generated.
+    reference_magnitude : pulse_library.ReferenceMagnitude | None, optional
+        Reference magnitude for hardware configuration. If not provided, defaults
+        to `None`.
+
+    Returns
+    -------
+    pulse_library.SkewedHermitePulse | pulse_library.GaussPulse
+        The generated pulse operation based on the specified shape and parameters.
+
+    """
+    amp_theta = amp180 * theta / 180
+    if pulse_shape == "SkewedHermitePulse":
+        return pulse_library.SkewedHermitePulse(
+            amplitude=amp_theta,
+            skewness=skewness,
+            phase=phi,
+            port=port,
+            duration=duration,
+            clock=clock,
+            reference_magnitude=reference_magnitude,
+        )
+    elif pulse_shape == "GaussPulse":
+        return pulse_library.GaussPulse(
+            G_amp=amp_theta,
+            phase=phi,
+            duration=duration,
+            port=port,
+            clock=clock,
+            reference_magnitude=reference_magnitude,
+        )
+    else:
+        raise ValueError(
+            f"Unsupported pulse shape: {pulse_shape}. Use 'SkewedHermitePulse' "
+            f"or 'GaussPulse'."
+        )
 
 
 def rxy_hermite_pulse(
