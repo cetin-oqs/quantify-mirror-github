@@ -166,5 +166,5 @@ exclude = [
     "quantify/visualization/SI_utilities.py",
     "quantify/operations/pulse_library.py",
     "quantify/measurement/control.py",
-    
+
 ]
