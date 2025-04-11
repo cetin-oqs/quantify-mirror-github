@@ -162,4 +162,6 @@ exclude = [
     "quantify/_static_version.py",
     "quantify/_version.py",
     "quantify/__init__.py",
+    "quantify/visualization/mpl_plotting.py",
+    "quantify/visualization/SI_utilities.py",
 ]
