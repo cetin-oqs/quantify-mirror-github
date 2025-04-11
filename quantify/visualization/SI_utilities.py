@@ -376,7 +376,7 @@ def SI_prefix_and_scale_factor(  # noqa: N802
 
 
 def SI_val_to_msg_str(  # noqa: N802
-    val: float | int, unit: str | None = None, return_type: type = str
+    val: float | np.float64 | np.complex128, unit: str | None = None, return_type: type = str
 ) -> tuple[type, str | None]:
     """
     Takes in a value  with optional unit and returns a string tuple consisting of

@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 
 def plot_complex_points(
-    points: list | NDArray,
+    points: list | NDArray[float | np.float64 | np.complex128],
     colors: list | None = None,
     labels: list | None = None,
     markers: list | None = None,
