@@ -151,3 +151,15 @@ known-first-party = ["quantify", "quantify_core", "quantify_scheduler"]
 
 # - E402: Module level import not at top of file
 "docs/conf.py" = ["E402"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+exclude = [
+    "tests",
+    "docs",
+    "build",
+    "conftest.py",
+    "quantify/_static_version.py",
+    "quantify/_version.py",
+    "quantify/__init__.py",
+]
