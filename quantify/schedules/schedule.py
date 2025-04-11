@@ -788,7 +788,7 @@ class Schedule(ScheduleBase):
         operation: Operation | Schedule,
         rel_time: float = 0,
         ref_op: Schedulable | str | None = None,
-        ref_pt: Literal["start", "center", "end"] | None = None,
+        ref_pt: Literal["start", "center", "end", "bad"] | None = None,
         ref_pt_new: Literal["start", "center", "end"] | None = None,
         label: str | None = None,
         control_flow: ControlFlowSpec | None = None,

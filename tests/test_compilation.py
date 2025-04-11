@@ -538,7 +538,7 @@ def test_schedule_gets_all_resources(
         },
     }
     assert (
-        list(compiled_schedule.operations.values())[0].resources == expected_resources
+        list(compiled_schedule.operations.values())[0].resources == expected_resources  # type: ignore
     )
 
 
