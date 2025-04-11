@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import contextlib
+import os
+import pathlib
+import shutil
 from typing import Any
 
 import pytest
 from qcodes.instrument import Instrument
 
+from quantify.data.handling import get_datadir, set_datadir
 from quantify.device_under_test.mock_setup import (
     set_standard_params_transmon,
     set_up_mock_transmon_setup,
@@ -34,6 +38,27 @@ def close_all_instruments_at_start():
     name.
     """
     Instrument.close_all()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def tmp_test_data_dir(tmp_path_factory):
+    """
+    This is a fixture which uses the pytest tmp_path_factory fixture
+    and extends it by copying the entire contents of the test_data
+    directory. After the test session is finished, it cleans up the temporary dir.
+    """
+
+    # disable this if you want to look at the generated datafiles for debugging.
+    use_temp_dir = True
+    if use_temp_dir:
+        temp_data_dir = tmp_path_factory.mktemp("temp_data")
+        set_datadir(temp_data_dir)
+        yield temp_data_dir
+        shutil.rmtree(temp_data_dir, ignore_errors=True)
+    else:
+        set_datadir(os.path.join(pathlib.Path.home(), "quantify_test"))
+        print(f"Data directory set to: {get_datadir()}")
+        yield get_datadir()
 
 
 @pytest.fixture(scope="function", autouse=False)
