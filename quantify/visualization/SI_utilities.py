@@ -499,7 +499,7 @@ def format_value_string(
     else:
         value = parameter
         stderr = None
-        
+
     scale_factor, unit = SI_prefix_and_scale_factor(value, unit)
     val = value * scale_factor
     stderr = stderr * scale_factor if stderr is not None else None
@@ -518,9 +518,7 @@ def format_value_string(
     return val_string
 
 
-def value_precision(
-    val: float, stderr = None
-) -> tuple[str, str]:
+def value_precision(val: float, stderr: None = None) -> tuple[str, str]:
     """
     Calculate the precision to which a parameter is to be specified, according to
     its standard error. Returns the appropriate format specifier string.
