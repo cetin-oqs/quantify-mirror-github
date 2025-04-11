@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Compiler for the scheduler of quantify."""
 
 from __future__ import annotations

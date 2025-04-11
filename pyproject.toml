@@ -42,10 +42,11 @@ dependencies = [
     "h5netcdf",
     "jinja2>=3.1.2", # pandas requires version 3.1.2 or newer
     "jsonschema",
+    "lmfit >=1.0.3", # Bugfix for lmfit (https://github.com/lmfit/lmfit-py/pull/758)
     "matplotlib !=3.5.0",
     "methodtools",  # used in base_analysis for self-bound lru_cache
     "networkx",
-    "numpy<2.0,!=1.19.4",
+    "numpy!=1.19.4",
     "pandas[output_formatting]",
     "pathvalidate",
     "plotly",
@@ -64,6 +65,7 @@ dependencies = [
     "uncertainties",
     "xarray >=0.19.0",
     "xxhash",
+    "lmfit>=1.3.3"
 ]
 
 
@@ -149,3 +151,20 @@ known-first-party = ["quantify", "quantify_core", "quantify_scheduler"]
 
 # - E402: Module level import not at top of file
 "docs/conf.py" = ["E402"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+exclude = [
+    "tests",
+    "docs",
+    "build",
+    "conftest.py",
+    "quantify/_static_version.py",
+    "quantify/_version.py",
+    "quantify/__init__.py",
+    "quantify/visualization/mpl_plotting.py",
+    "quantify/visualization/SI_utilities.py",
+    "quantify/operations/pulse_library.py",
+    "quantify/measurement/control.py",
+
+]

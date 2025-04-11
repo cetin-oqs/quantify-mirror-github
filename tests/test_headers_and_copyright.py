@@ -24,7 +24,7 @@ def test_header() -> None:
     quantify_path = Path(__file__).resolve().parent.parent.resolve()
     header_lines = [
         "# Repository: https://gitlab.com/quantify-os/quantify",
-        "# Licensed according to the LICENCE file on the main branch",
+        "# Licensed according to the LICENSE file on the main branch",
     ]
     for root, _, files in os.walk(quantify_path):
         # skip hidden folders, etc

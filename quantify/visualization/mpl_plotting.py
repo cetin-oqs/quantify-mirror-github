@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Module containing matplotlib and xarray plotting utilities.
 
 Naming convention: plotting functions that require Xarray object(s) as inputs are named
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 
 def plot_complex_points(
-    points: list | NDArray,
+    points: list | NDArray[float | np.float64 | np.complex128],
     colors: list | None = None,
     labels: list | None = None,
     markers: list | None = None,

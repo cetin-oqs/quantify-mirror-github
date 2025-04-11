@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify  # noqa: N999
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 # pylint: disable=all
 """Utilities for managing SI units with plotting systems."""
 
@@ -376,7 +376,9 @@ def SI_prefix_and_scale_factor(  # noqa: N802
 
 
 def SI_val_to_msg_str(  # noqa: N802
-    val: float | int, unit: str | None = None, return_type: type = str
+    val: float | int,
+    unit: str | None = None,
+    return_type: type = str,
 ) -> tuple[type, str | None]:
     """
     Takes in a value  with optional unit and returns a string tuple consisting of
@@ -498,8 +500,6 @@ def format_value_string(
         value = parameter
         stderr = None
 
-    if not isinstance(value, float):
-        raise TypeError(f"value has to be of type float but is {type(value)}")
     scale_factor, unit = SI_prefix_and_scale_factor(value, unit)
     val = value * scale_factor
     stderr = stderr * scale_factor if stderr is not None else None
@@ -518,7 +518,7 @@ def format_value_string(
     return val_string
 
 
-def value_precision(val: float, stderr: int | float | None = None) -> tuple[str, str]:
+def value_precision(val: float, stderr: None = None) -> tuple[str, str]:
     """
     Calculate the precision to which a parameter is to be specified, according to
     its standard error. Returns the appropriate format specifier string.
