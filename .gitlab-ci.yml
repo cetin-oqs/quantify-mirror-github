@@ -76,7 +76,7 @@ Type checker (pyright):
   image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
   stage: Test
   script:
-    - pyright .
+    - pyright quantify
   rules:
     # Don't run on pushed tags (then we need some different tests)
     - if: $CI_COMMIT_TAG
