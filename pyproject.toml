@@ -28,7 +28,7 @@ keywords = [
     "quantify",
 ]
 license = { text = "BSD-3-Clause" }
-version = "0.0.0.dev"
+version = "0.0.0.a0"
 dynamic = ["readme"]
 
 dependencies = [
