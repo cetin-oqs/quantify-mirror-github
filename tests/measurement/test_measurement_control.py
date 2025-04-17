@@ -31,6 +31,7 @@ from quantify.utilities.experiment_helpers import load_settings_onto_instrument
 from quantify.utilities.general import without
 from quantify.visualization.instrument_monitor import InstrumentMonitor
 from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
+from tests.fixtures.data import *  # noqa: F403
 
 try:
     from adaptive import SKOptLearner
