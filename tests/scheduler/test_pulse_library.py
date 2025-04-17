@@ -31,6 +31,7 @@ from quantify.operations.pulse_library import (
     VoltageOffset,
 )
 from quantify.schedules import Schedule
+from tests.fixtures.mock_setup import *  # noqa: F403
 
 
 def test_operation_duration_single_pulse() -> None:

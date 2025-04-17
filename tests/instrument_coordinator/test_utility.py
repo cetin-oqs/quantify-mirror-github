@@ -10,6 +10,7 @@ from qcodes.instrument.channel import InstrumentChannel
 from qcodes.instrument.parameter import ManualParameter
 
 from quantify.instrument_coordinator import utility
+from tests.fixtures.mock_setup import *  # noqa: F403
 
 
 @pytest.fixture(name="mock_instrument")

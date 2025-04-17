@@ -6,6 +6,7 @@ from quantify.helpers.mock_instruments import MockLocalOscillator
 from quantify.instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
 )
+from tests.fixtures.mock_setup import *  # noqa: F403
 
 
 @pytest.fixture

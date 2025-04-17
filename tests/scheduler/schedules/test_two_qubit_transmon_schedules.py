@@ -10,6 +10,7 @@ import numpy as np
 
 from quantify.backends import SerialCompiler
 from quantify.schedules import two_qubit_transmon_schedules as ts
+from tests.fixtures.mock_setup import *  # noqa: F403
 
 if TYPE_CHECKING:
     from quantify.backends.graph_compilation import SerialCompilationConfig
