@@ -2,6 +2,29 @@ from __future__ import annotations
 
 import pytest
 
+from quantify.helpers.mock_instruments import MockLocalOscillator
+from quantify.instrument_coordinator.components.generic import (
+    GenericInstrumentCoordinatorComponent,
+)
+
+
+@pytest.fixture
+def make_generic_qcodes_instruments():
+    lo_mw_q0 = MockLocalOscillator(name="lo_mw_q0")
+    lo_ro_q0 = MockLocalOscillator(name="lo_ro_q0")
+    lo_spec_q0 = MockLocalOscillator(name="lo_spec_q0")
+
+    generic_icc = GenericInstrumentCoordinatorComponent(
+        instrument_reference="test_generic_icc"
+    )
+
+    return {
+        "lo_mw_q0": lo_mw_q0,
+        "lo_ro_q0": lo_ro_q0,
+        "lo_spec_q0": lo_spec_q0,
+        "generic_icc": generic_icc,
+    }
+
 
 def test_initialize(make_generic_qcodes_instruments):
     test_instruments = make_generic_qcodes_instruments
