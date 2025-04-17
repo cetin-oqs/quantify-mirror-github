@@ -459,7 +459,12 @@ def test_snapshot_list(tmp_test_data_dir):
 
 def test_snapshot_dead_instruments():
     """Ensure that the snapshot does not attempt to access dead instruments."""
+    instrument_a = Instrument("a")  # noqa: F841
+    instrument_b = Instrument("b")  # noqa: F841
+    instrument_a = 123  # noqa: F841
     gc.collect()
+
+    snap = dh.snapshot()  # noqa: F841
 
     assert "a" not in dh.snapshot()["instruments"]
     assert dh.snapshot()["instruments"].keys() == {"b"}
