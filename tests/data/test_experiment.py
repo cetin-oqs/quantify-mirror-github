@@ -9,6 +9,7 @@ from qcodes import ManualParameter
 
 from quantify.data import handling as dh
 from quantify.data.experiment import QuantifyExperiment
+from tests.fixtures.data import *  # noqa: F403
 
 TUID_1D_1PLOT = "20200430-170837-001-315f36"
 TUID_TEST_DATASET = "20220929-160100-080-f76ffd"
