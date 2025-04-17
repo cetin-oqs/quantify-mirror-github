@@ -1437,7 +1437,7 @@ def _generate_long_name(settable: Settable) -> str:
                 f"x must of type ParameterBase or InstrumentBase but is "
                 f"{type(settable)}"
             )
-        if hasattr(x, "label") and isinstance(x, InstrumentBase):
+        if hasattr(x, "label") and isinstance(x, (ParameterBase, InstrumentBase)):
             sublabels.append(x.label)
         elif hasattr(x, "short_name"):
             sublabels.append(x.short_name)
