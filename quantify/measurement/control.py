@@ -823,7 +823,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                     yi_dataarray_values = self._dataarray_cache[yi_name]
                 old_val = yi_dataarray_values[idx]
                 if self._soft_avg == 1 or np.isnan(old_val):
-                    if isinstance(val, NDArray) and val.size == 1:  # type: ignore
+                    if isinstance(val, np.ndarray) and val.size == 1:  # type: ignore
                         # This branch avoids usage of deprecated code
                         yi_dataarray_values[idx] = val.item()
                     else:

@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 
     from quantify.measurement.types import Gettable, Settable  # type: ignore
 
+
 # this is a pointer to the module object instance itself.
 this = sys.modules[__name__]
 this._datadir = None  # type: ignore
@@ -1399,11 +1400,11 @@ def _instrument_submodules_settable(
                 return True
         return False
 
-    if not isinstance(settable, (ParameterBase, InstrumentBase)):
-        raise TypeError(
-            f"settable must of type ParameterBase or InstrumentBase but is "
-            f"{type(settable)}"
-        )
+    # if not isinstance(settable, (ParameterBase, InstrumentBase, DummyBatchedSettable)):
+    #     raise TypeError(
+    #         f"settable must of type ParameterBase or InstrumentBase but is "
+    #         f"{type(settable)}"
+    #     )
     try:
         root = settable.root_instrument
     except AttributeError:
@@ -1432,11 +1433,11 @@ def _generate_long_name(settable: Settable) -> str:
     sublabels = []
     for x in path:
         # the "label" attribute is only presente in the InstrumentBase class
-        if not isinstance(x, (ParameterBase, InstrumentBase)):
-            raise TypeError(
-                f"x must of type ParameterBase or InstrumentBase but is "
-                f"{type(settable)}"
-            )
+        # if not isinstance(x, (ParameterBase, InstrumentBase)):
+        #     raise TypeError(
+        #         f"x must of type ParameterBase or InstrumentBase but is "
+        #         f"{type(settable)}"
+        #     )
         if hasattr(x, "label") and isinstance(x, (ParameterBase, InstrumentBase)):
             sublabels.append(x.label)
         elif hasattr(x, "short_name"):
@@ -1456,11 +1457,11 @@ def _generate_name(settable: Settable) -> str:
     path = _instrument_submodules_settable(settable)
     subnames = []
     for x in path:
-        if not isinstance(x, (ParameterBase, InstrumentBase)):
-            raise TypeError(
-                f"x must of type ParameterBase or InstrumentBase but is "
-                f"{type(settable)}"
-            )
+        # if not isinstance(x, (ParameterBase, InstrumentBase)):
+        #     raise TypeError(
+        #         f"x must of type ParameterBase or InstrumentBase but is "
+        #         f"{type(settable)}"
+        #     )
         if hasattr(x, "short_name"):
             subnames.append(x.short_name)
         else:
