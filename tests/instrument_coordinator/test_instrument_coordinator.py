@@ -21,6 +21,7 @@ from quantify.instrument_coordinator import (
 from quantify.instrument_coordinator.components import base as base_component
 from quantify.operations.gate_library import Measure
 from quantify.schedules.schedule import CompiledSchedule, Schedule
+from tests.fixtures.mock_setup import *  # noqa: F403
 
 
 class MyICC(base_component.InstrumentCoordinatorComponentBase):

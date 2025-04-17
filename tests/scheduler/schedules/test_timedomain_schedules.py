@@ -2,6 +2,7 @@ import numpy as np
 
 from quantify.backends import SerialCompiler
 from quantify.schedules import timedomain_schedules as ts
+from tests.fixtures.mock_setup import *  # noqa: F403
 
 
 # FIXME classmethods cannot use fixtures, these test are mixing testing style
