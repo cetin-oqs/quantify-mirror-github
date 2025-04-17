@@ -5,12 +5,17 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from qcodes.instrument.base import InstrumentBase
 
 import quantify.instrument_coordinator.utility as util
 from quantify.instrument_coordinator.components import base
+
+if TYPE_CHECKING:
+    from xarray import Dataset
+
+    from quantify.schedules.schedule import CompiledSchedule
 
 logger = logging.getLogger(__name__)
 
@@ -137,3 +142,22 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
                     raise RuntimeError(
                         f"{key} is neither a parameter nor a callable function"
                     ) from e
+
+    # these methods are needed otherwise
+    # TypeError: Can't instantiate abstract class GenericInstrumentCoordinatorComponent
+    # without an implementation for abstract methods 'get_hardware_log',
+    # 'retrieve_acquisition', 'wait_done'
+    def retrieve_acquisition(self) -> Dataset | None:
+        """Retrieve acquisition."""
+        pass
+
+    def get_hardware_log(
+        self,
+        compiled_schedule: CompiledSchedule,  # noqa: ARG002
+    ) -> dict | None:
+        """Get the hardware log."""
+        return None
+
+    def wait_done(self, timeout_sec: int = 10) -> None:
+        """Wait till done."""
+        _ = timeout_sec  # Unused argument
