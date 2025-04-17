@@ -7,11 +7,6 @@ from quantify.backends import SerialCompiler
 from quantify.backends.circuit_to_device import ConfigKeyError
 from quantify.compilation import _determine_absolute_timing
 from quantify.enums import BinMode
-from quantify.operations.acquisition_library import (
-    SSBIntegrationComplex,
-    Trace,
-    TriggerCount,
-)
 from quantify.operations.composite_factories import hadamard_as_y90z
 from quantify.operations.control_flow_library import (
     LoopOperation,
@@ -23,7 +18,6 @@ from quantify.operations.gate_library import (
     Measure,
     Reset,
     Rxy,
-    X,
 )
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import SquarePulse
