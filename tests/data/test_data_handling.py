@@ -22,6 +22,7 @@ import quantify.data.handling as dh
 # from quantify.analysis.base_analysis import BasicAnalysis
 from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl
+from tests.fixtures.data import *  # noqa: F403
 
 TUID_1D_1PLOT = "20200430-170837-001-315f36"
 

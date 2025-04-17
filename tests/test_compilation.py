@@ -30,6 +30,7 @@ from quantify.operations.pulse_library import SquarePulse
 from quantify.resources import BasebandClockResource, ClockResource, Resource
 from quantify.schedules.schedule import Schedule, ScheduleBase
 from tests.fixtures.mock_setup import *  # noqa: F403
+from tests.fixtures.schedule import *  # noqa: F403
 
 
 def test_determine_absolute_timing_ideal_clock():
