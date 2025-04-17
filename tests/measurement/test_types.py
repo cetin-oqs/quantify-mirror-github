@@ -18,7 +18,7 @@ def test_settable() -> None:
     with pytest.raises(ValidationError):
         Settable(x)
 
-    def test_func() -> int:
+    def test_func(x: Any) -> int:  # noqa: ARG001 it's needed for qcode Parameter
         return 5
 
     with pytest.raises(ValidationError):
