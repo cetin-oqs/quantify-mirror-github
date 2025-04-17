@@ -66,6 +66,14 @@ dependencies = [
     "xxhash",
 ]
 
+[project.optional-dependencies]
+test = [
+  "pytest~=8.3",
+  "pytest-mock~=3.14",
+  "diff-cover~=9.2",
+  "pytest-mpl~=0.17",
+]
+
 
 [project.urls]
 "Website" = "https://quantify-os.org"
