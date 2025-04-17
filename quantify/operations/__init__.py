@@ -57,6 +57,7 @@ from quantify.operations.pulse_factories import (
     rxy_drag_pulse,
     rxy_gauss_pulse,
     rxy_hermite_pulse,
+    rxy_pulse,
 )
 from quantify.operations.pulse_library import (
     ChirpPulse,
@@ -135,4 +136,5 @@ __all__ = [
     "PulseCompensation",
     "composite_square_pulse",
     "nv_spec_pulse_mw",
+    "rxy_pulse",
 ]
