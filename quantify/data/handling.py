@@ -1400,7 +1400,7 @@ def _instrument_submodules_settable(
                 return True
         return False
 
-    # if not isinstance(settable, (ParameterBase, InstrumentBase, DummyBatchedSettable)):
+    # if not isinstance(settable, (ParameterBase, InstrumentBase, DummyBatchedSettable)):  # noqa: E501
     #     raise TypeError(
     #         f"settable must of type ParameterBase or InstrumentBase but is "
     #         f"{type(settable)}"
