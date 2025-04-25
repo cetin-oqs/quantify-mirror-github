@@ -13,6 +13,7 @@ import pytest
 import quantify.data.handling as dh
 from quantify.data.types import TUID
 from quantify.visualization import PlotMonitor_pyqt
+from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(scope="function")
