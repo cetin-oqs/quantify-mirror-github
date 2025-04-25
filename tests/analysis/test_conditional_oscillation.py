@@ -13,7 +13,6 @@ import quantify.data.handling as dh
 from quantify.analysis.conditional_oscillation_analysis import (
     ConditionalOscillationAnalysis,
 )
-
 from tests.fixtures.data import *  # noqa: F403
 
 

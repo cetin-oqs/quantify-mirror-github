@@ -10,7 +10,6 @@ from pytest import approx
 import quantify.data.handling as dh
 from quantify.analysis import optimization_analysis as oa
 from quantify.data.types import TUID
-
 from tests.fixtures.data import *  # noqa: F403
 
 tuid_list = [TUID("20210419-170747-902-9c5a05")]
