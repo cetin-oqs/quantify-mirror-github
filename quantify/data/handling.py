@@ -1432,13 +1432,7 @@ def _generate_long_name(settable: Settable) -> str:
     path = _instrument_submodules_settable(settable)
     sublabels = []
     for x in path:
-        # the "label" attribute is only presente in the InstrumentBase class
-        # if not isinstance(x, (ParameterBase, InstrumentBase)):
-        #     raise TypeError(
-        #         f"x must of type ParameterBase or InstrumentBase but is "
-        #         f"{type(settable)}"
-        #     )
-        if hasattr(x, "label") and isinstance(x, (ParameterBase, InstrumentBase)):
+        if hasattr(x, "label"):
             sublabels.append(x.label)
         elif hasattr(x, "short_name"):
             sublabels.append(x.short_name)
