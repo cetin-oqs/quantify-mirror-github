@@ -23,7 +23,6 @@ from qcodes.instrument import (
     InstrumentBase,
     InstrumentModule,
 )
-from qcodes.parameters import ParameterBase
 
 import quantify.data.dataset_adapters as da
 from quantify.data.types import TUID
@@ -31,6 +30,8 @@ from quantify.utilities.general import delete_keys_from_dict, get_subclasses
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+    from qcodes.parameters import ParameterBase
 
     from quantify.measurement.types import Gettable, Settable  # type: ignore
 
