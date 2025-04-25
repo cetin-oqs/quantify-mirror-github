@@ -14,6 +14,8 @@ from jsonschema import ValidationError
 import quantify.data.handling as dh
 from quantify.analysis import base_analysis as ba
 
+from tests.fixtures.data import *  # noqa: F403
+
 TUID_1D_1PLOT = "20200430-170837-001-315f36"
 TUID_1D_2PLOTS = "20210118-202044-211-58ddb0"
 TUID_1D_ALLXY = "20210331-133734-718-aa9c83"

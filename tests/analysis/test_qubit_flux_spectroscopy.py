@@ -10,6 +10,7 @@ import pytest
 
 import quantify.data.handling as dh
 from quantify.analysis.spectroscopy_analysis import QubitFluxSpectroscopyAnalysis
+from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(

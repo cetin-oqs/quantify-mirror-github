@@ -9,6 +9,7 @@ import quantify.data.handling as dh
 from quantify.analysis.readout_calibration_analysis import (
     ReadoutCalibrationAnalysis,
 )
+from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(

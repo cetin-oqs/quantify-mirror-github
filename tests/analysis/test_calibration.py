@@ -13,6 +13,8 @@ from quantify.analysis.calibration import (
 from quantify.analysis.single_qubit_timedomain import SingleQubitTimedomainAnalysis
 from quantify.data.handling import set_datadir
 
+from tests.fixtures.data import *  # noqa: F403
+
 
 @pytest.fixture(scope="module", name="angles")
 def fixture_angles():

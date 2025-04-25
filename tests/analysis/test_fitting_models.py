@@ -6,6 +6,8 @@ import pytest
 import quantify.data.handling as dh
 from quantify.analysis import fitting_models as fm
 
+from tests.fixtures.data import *  # noqa: F403
+
 
 def test_resonator_phase_guess(tmp_test_data_dir):
     """Test for resonator_phase_guess function"""
