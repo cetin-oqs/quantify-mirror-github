@@ -111,24 +111,24 @@ def load_settings_onto_instrument(  # noqa PLR0915
             instr_mod_snap_numpy_array = instruments_numpy_array[parent.name]
 
         if isinstance(parent, InstrumentChannel):
-            if parent._short_name not in instr_mod_snap["submodules"]:
+            if parent._short_name not in instr_mod_snap["submodules"]:  # type: ignore
                 raise ValueError(
                     f'Submodule "{parent.name}" not found in snapshot {datadir}:{tuid}'
                 )
-            instr_mod_snap = instr_mod_snap["submodules"][parent._short_name]
-            instr_mod_snap_numpy_array = instr_mod_snap_numpy_array["submodules"][
+            instr_mod_snap = instr_mod_snap["submodules"][parent._short_name]  # type: ignore
+            instr_mod_snap_numpy_array = instr_mod_snap_numpy_array["submodules"][  # type: ignore
                 parent._short_name
             ]
 
         # If we are only setting one parameter, try to set this immediately
         if isinstance(parent, Parameter):
-            if parent.name not in instr_mod_snap["parameters"]:
+            if parent.name not in instr_mod_snap["parameters"]:  # type: ignore
                 address = ".".join([p._short_name for p in parents])
                 raise ValueError(
                     f'Parameter "{address}" not found in snapshot {datadir}:{tuid}'
                 )
-            value = instr_mod_snap["parameters"][parent.name]["value"]
-            value_np = instr_mod_snap_numpy_array["parameters"][parent.name]["value"]
+            value = instr_mod_snap["parameters"][parent.name]["value"]  # type: ignore
+            value_np = instr_mod_snap_numpy_array["parameters"][parent.name]["value"]  # type: ignore
             _try_to_set_par_safe(parents[-2], parent.name, value, value_np)
             return
 
@@ -166,8 +166,8 @@ def load_settings_onto_instrument(  # noqa PLR0915
 
     # set the top-level parameters and then recursively set parameters of submodules
     _set_params_instr_mod(
-        instr_mod_snap=instr_mod_snap,
-        instr_mod_snap_np=instr_mod_snap_numpy_array,
+        instr_mod_snap=instr_mod_snap,  # type: ignore
+        instr_mod_snap_np=instr_mod_snap_numpy_array,  # type: ignore
         instr_mod=instrument,
     )
 

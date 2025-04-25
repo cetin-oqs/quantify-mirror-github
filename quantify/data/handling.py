@@ -1407,7 +1407,7 @@ def _instrument_submodules_settable(
     #         f"{type(settable)}"
     #     )
     try:
-        root = settable.root_instrument
+        root = settable.root_instrument  # type: ignore
     except AttributeError:
         root = None
 
@@ -1434,11 +1434,11 @@ def _generate_long_name(settable: Settable) -> str:
     sublabels = []
     for x in path:
         if hasattr(x, "label"):
-            sublabels.append(x.label)
+            sublabels.append(x.label)  # type: ignore
         elif hasattr(x, "short_name"):
-            sublabels.append(x.short_name)
+            sublabels.append(x.short_name)  # type: ignore
         else:
-            sublabels.append(x.name)
+            sublabels.append(x.name)  # type: ignore
     return " ".join(sublabels)
 
 
@@ -1458,9 +1458,9 @@ def _generate_name(settable: Settable) -> str:
         #         f"{type(settable)}"
         #     )
         if hasattr(x, "short_name"):
-            subnames.append(x.short_name)
+            subnames.append(x.short_name)  # type: ignore
         else:
-            x_name = x.name
+            x_name = x.name  # type: ignore
             for preceding_name in subnames:
                 x_name = x_name.replace(preceding_name + "_", "")
             subnames.append(x_name)

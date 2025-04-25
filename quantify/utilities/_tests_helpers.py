@@ -14,7 +14,7 @@ def get_test_data_dir() -> Union[pathlib.PosixPath, pathlib.WindowsPath]:
 
     Intended for development purposes.
     """
-    return pathlib.Path(__file__).parent.parent.parent.resolve() / "tests" / "test_data"
+    return pathlib.Path(__file__).parent.parent.parent.resolve() / "tests" / "test_data"  # type: ignore
 
 
 def rmdir_recursive(root_path) -> None:  # noqa: ANN001
