@@ -30,7 +30,6 @@ import adaptive
 import numpy as np
 import xarray as xr
 from filelock import FileLock
-from numpy.typing import NDArray
 from qcodes import validators as vals
 from qcodes.instrument import Instrument, InstrumentChannel
 from qcodes.parameters import InstrumentRefParameter, ManualParameter
@@ -54,6 +53,7 @@ from quantify.utilities.general import call_if_has_method
 if TYPE_CHECKING:
     from collections.abc import Hashable, Sequence
 
+    from numpy.typing import NDArray
     from xarray import Dataset
 
 logger = logging.getLogger(__name__)
@@ -591,7 +591,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             #  1D sweeps return single values, wrap in a list
             if np.isscalar(vec):
                 vec = [vec]  # type: ignore
-            if not isinstance(vec, NDArray):  # type: ignore
+            if not isinstance(vec, np.ndarray):  # type: ignore
                 raise TypeError(f"vec must be of type NDArray but is {type(vec)}")
             if not isinstance(lazy_set, bool):
                 raise TypeError(
