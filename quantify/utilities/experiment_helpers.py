@@ -99,11 +99,6 @@ def load_settings_onto_instrument(  # noqa PLR0915
             )
 
     parents = get_all_parents(instrument)
-    # declare variable here otherwise
-    # error: "instr_mod_snap" is possibly unbound
-    # error: "instr_mod_snap_numpy_array" is possibly unbound
-    instr_mod_snap = instruments[parents[0].name]
-    instr_mod_snap_numpy_array = instruments_numpy_array[parents[0].name]
 
     # Find the snapshot for this instrument, submodule or parameter
     for parent in parents:
