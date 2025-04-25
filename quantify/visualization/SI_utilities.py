@@ -518,7 +518,7 @@ def format_value_string(
     return val_string
 
 
-def value_precision(val: float, stderr=None) -> tuple[str, str]:
+def value_precision(val: float, stderr=None) -> tuple[str, str]:  # noqa: ANN001
     """
     Calculate the precision to which a parameter is to be specified, according to
     its standard error. Returns the appropriate format specifier string.

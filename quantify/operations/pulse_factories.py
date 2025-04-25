@@ -403,7 +403,7 @@ def nv_spec_pulse_mw(
     pulse_library.SquarePulse | pulse_library.SkewedHermitePulse | pulse_library.GaussPulse
         The generated pulse operation based on the specified shape and parameters.
 
-    """
+    """  # noqa: E501
     if pulse_shape == "SquarePulse":
         return pulse_library.SquarePulse(
             amp=amplitude,
