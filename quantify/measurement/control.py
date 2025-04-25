@@ -1,17 +1,17 @@
-# Repository: https://gitlab.com/quantify-os/quantify
+# Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Module containing the MeasurementControl."""
 
 from __future__ import annotations
 
 import itertools
-import logging
 import math
 import signal
 import tempfile
 import threading
 import time
 import types
+from collections.abc import Iterable
 from functools import reduce
 from itertools import chain
 from pathlib import Path
@@ -19,16 +19,18 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Callable,
+    Hashable,
+    Dict,
     Literal,
     Optional,
     Protocol,
+    Sequence,
     TypeVar,
     cast,
 )
 
 import adaptive
 import numpy as np
-import xarray as xr
 from filelock import FileLock
 from qcodes import validators as vals
 from qcodes.instrument import Instrument, InstrumentChannel
@@ -49,10 +51,12 @@ from quantify.data.handling import (
 )
 from quantify.measurement.types import Gettable, Settable, is_batched
 from quantify.utilities.general import call_if_has_method
+import xarray as xr
+
+import logging
+
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Sequence
-
     from numpy.typing import NDArray
     from xarray import Dataset
 
@@ -101,10 +105,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     ----------
     name
         name of this instrument.
-
     """
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str):
         super().__init__(name=name)
 
         # Parameters are attributes included in logging and which the user can change.
@@ -163,9 +166,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         # variables that are set before the start of any experiment.
         self._settable_pars: list[Settable] = []
         """Parameter(s) to be set during the acquisition loop."""
-        self._setpoints: list[NDArray] = []
+        self._setpoints: list[np.ndarray] = []
         """An (M, N) matrix of N setpoints for M settables."""
-        self._setpoints_input: list[NDArray] = []
+        self._setpoints_input: Iterable[np.ndarray] = []
         """The values to loop over in the experiment."""
         self._gettable_pars: list[Gettable] = []
         """Parameter(s) to be get during the acquisition loop."""
@@ -177,11 +180,11 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         self._begintime = time.time()
         self._last_upd = time.time()
         self._batch_size_last = None
-        self._dataarray_cache: dict[str, Any] | None = None
+        self._dataarray_cache: Optional[Dict[str, Any]] = None
 
         # variables used for persistence, plotting and data handling
         self._dataset = None
-        self._exp_folder: Path | None = None
+        self._exp_folder: Path = None
         self._experiment = None
         self._plotmon_name = ""
         # attributes named as if they are python attributes, e.g. dset.drid_2d == True
@@ -194,16 +197,16 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         # properly handling KeyboardInterrupts
         self._interrupt_manager = _KeyboardInterruptManager()
 
-    def __repr__full__(self) -> str:  # noqa: D105
+    def __repr__full__(self):
         str_out = super().__repr__() + "\n"
 
         # hasattr is necessary in case the instrument was closed
         if hasattr(self, "_settable_pars"):
-            settable_names = [p.name for p in self._settable_pars]  # type: ignore
+            settable_names = [p.name for p in self._settable_pars]
             str_out += f"    settables: {settable_names}\n"
 
         if hasattr(self, "_gettable_pars"):
-            gettable_names = [p.name for p in self._gettable_pars]  # type: ignore
+            gettable_names = [p.name for p in self._gettable_pars]
             str_out += f"    gettables: {gettable_names}\n"
 
         if hasattr(self, "_setpoints_input") and self._setpoints_input is not None:
@@ -225,7 +228,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
         return str_out
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         """
         Returns a string containing a summary of this object regarding settables,
         gettables and setpoints.
@@ -235,7 +238,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         """
         return self.__repr__full__()
 
-    def get_idn(self) -> dict[str, str | None]:  # noqa: D102
+    def get_idn(self) -> dict[str, str | None]:
         return {
             "vendor": "Quantify",
             "model": f"{self.__module__}.{self.__class__.__name__}",
@@ -243,18 +246,18 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             "firmware": _quantify_version,
         }
 
-    def show(self) -> None:
+    def show(self):
         """Print short representation of the object to stdout."""
         print(self.__repr__full__())
 
-    def set_experiment_data(  # noqa: ANN201
-        self, experiment_data: dict[str, Any], overwrite: bool = True
+    def set_experiment_data(
+        self, experiment_data: Dict[str, Any], overwrite: bool = True
     ):
         """
-        Populates the experiment_data submodule with experiment_data parameters.
+        Populates the experiment_data submodule with experiment_data parameters
 
         Parameters
-        ----------
+        -----------
         experiment_data:
             Dict specifying the names of the experiment_data parameters and their
             values. Follows the format:
@@ -274,7 +277,6 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             ones.
             If False, keep all previously saved experiment_data parameters and change
             their values if necessary
-
         """
         if overwrite:
             self.clear_experiment_data()
@@ -289,8 +291,10 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self.experiment_data.parameters[name].label = parameter.get("label", name)
             self.experiment_data.parameters[name].unit = parameter.get("unit", "")
 
-    def clear_experiment_data(self) -> None:
-        """Remove all experiment_data parameters from the experiment_data submodule."""
+    def clear_experiment_data(self):
+        """
+        Remove all experiment_data parameters from the experiment_data submodule
+        """
         self.experiment_data.parameters = {}
 
     @staticmethod
@@ -353,7 +357,6 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         -------
         :
             A tuple of data, casted to a historical conventions on data format.
-
         """
         # retrieve the acquisition results
 
@@ -388,8 +391,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                     f"Data returned by an gettable for "
                     f"{acq_protocol} acquisition protocol is expected to be an "
                     f"array of complex numbers with with one or two dimensions: "
-                    f"acquisition index and optionally repetition index. This is not "
-                    f"the case for acquisition channel {acq_channel}, that has data "
+                    f"acquisition index and optionally repetition index. This is not the case for "
+                    f"acquisition channel {acq_channel}, that has data "
                     f"type {acq_channel_data.dtype} and {num_dims} dimensions: "
                     f"{', '.join(str(dim) for dim in acq_channel_data.dims)}."
                 )
@@ -428,8 +431,10 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     # Methods used to control the measurements #
     ############################################
 
-    def _reset(self, save_data: bool = True) -> None:
-        """Resets all experiment specific variables for a new run."""
+    def _reset(self, save_data=True):
+        """
+        Resets all experiment specific variables for a new run.
+        """
         self._nr_acquired_values = 0
         self._loop_count = 0
         self._begintime = time.time()
@@ -437,22 +442,25 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         self._save_data = save_data
         self._dataarray_cache = None
 
-    def _reset_post(self) -> None:
-        """Resets specific variables that can change before `.run()`."""
-        self._plot_info: dict[str, bool | int] = {
+    def _reset_post(self):
+        """
+        Resets specific variables that can change before `.run()`.
+        """
+        self._plot_info = {
             "grid_2d": False,
             "grid_2d_uniformly_spaced": False,
             "1d_2_settables_uniformly_spaced": False,
         }
 
-        # Make sure tqdm progress bar attribute is closed and removed if mc is
-        # interrupted and shot down gracefully
+        # Make sure tqdm progress bar attribute is closed and removed if mc is interrupted and shot down gracefully
         if self.verbose() and hasattr(self, "pbar"):
             self.pbar.close()
             del self.pbar
 
-    def _init(self, name: str) -> None:
-        """Initializes MC, such as creating the Dataset, experiment folder and such."""
+    def _init(self, name):
+        """
+        Initializes MC, such as creating the Dataset, experiment folder and such.
+        """
         # needs to be calculated here because we need the settables' `.batched`
         if self._setpoints is None:
             self._setpoints = grid_setpoints(self._setpoints_input, self._settable_pars)
@@ -486,9 +494,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         self,
         name: str = "",
         soft_avg: int = 1,
-        lazy_set: bool | None = None,
+        lazy_set: Optional[bool] = None,
         save_data: bool = True,
-    ) -> xr.Dataset | None:
+    ) -> xr.Dataset:
         """
         Starts a data acquisition loop.
 
@@ -510,7 +518,6 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             .. warning:: This feature is not available yet when running in batched mode.
         save_data
             If ``True`` that the measurement data is stored.
-
         """
         with self._interrupt_manager:
             lazy_set = lazy_set if lazy_set is not None else self.lazy_set()
@@ -529,10 +536,6 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 else:
                     if self.verbose():
                         print("Starting iterative measurement...")
-                    if not isinstance(lazy_set, bool):
-                        raise TypeError(
-                            f"lazy_set must be of type bool but is {type(lazy_set)}"
-                        )
                     self._run_iterative(lazy_set)
             except KeyboardInterrupt:
                 print("\nInterrupt signaled, exiting gracefully...")
@@ -544,9 +547,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
         return self._dataset
 
-    def run_adaptive(
-        self, name: str, params: dict[str, str], lazy_set: bool | None = None
-    ) -> xr.Dataset:
+    def run_adaptive(self, name, params, lazy_set: Optional[bool] = None) -> xr.Dataset:
         """
         Starts a data acquisition loop using an adaptive function.
 
@@ -567,36 +568,25 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             of the settable will not be called for that iteration.
             If this argument is ``None``, the ``.lazy_set()`` ManualParameter is used
             instead (which by default is ``False``).
-
         """
         lazy_set = lazy_set if lazy_set is not None else self.lazy_set()
 
-        def measure(vec: float | NDArray) -> float:
+        def measure(vec) -> float:
             """
-            Executes the measurement and is passed to the adaptive
+            This function executes the measurement and is passed to the adaptive
             function (often a minimization algorithm) to be evaluated many times.
 
             Although the measure function acquires (and stores) all gettable parameters,
             only the first value is returned to match the function signature for a valid
             measurement function.
             """
-            if not isinstance(self._dataset, xr.Dataset):
-                raise TypeError(
-                    f"self._dataset must be of type xr.Dataset but is "
-                    f"{type(self._dataset)}"
-                )
             if len(self._dataset["y0"]) == self._nr_acquired_values:
                 self._dataset = grow_dataset(self._dataset)
 
             #  1D sweeps return single values, wrap in a list
             if np.isscalar(vec):
-                vec = [vec]  # type: ignore
-            if not isinstance(vec, np.ndarray):  # type: ignore
-                raise TypeError(f"vec must be of type NDArray but is {type(vec)}")
-            if not isinstance(lazy_set, bool):
-                raise TypeError(
-                    f"lazy_set must be of type bool but is {type(lazy_set)}"
-                )
+                vec = [vec]
+
             self._iterative_set_and_get(vec, self._nr_acquired_values, lazy_set)
             # only y0 is returned so as to match the function signature for a valid
             # measurement function.
@@ -606,7 +596,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._interrupt_manager.raise_if_interrupted()
             return ret
 
-        def subroutine() -> None:
+        def subroutine():
             self._prepare_settables()
             self._prepare_gettables()
 
@@ -622,7 +612,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 for unusued_par in unusued_pars:
                     af_pars_copy.pop(unusued_par, None)
                 learner = adaptive_function(measure, **af_pars_copy)
-                adaptive.runner.simple(learner, goal)  # type: ignore
+                adaptive.runner.simple(learner, goal)
 
             # any object that is callable
             elif callable(adaptive_function):
@@ -650,24 +640,19 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 print("\nInterrupt signaled, exiting gracefully...")
 
             self._finish()
-            if not isinstance(self._dataset, xr.DataArray):
-                raise TypeError(
-                    f"self._dataset must be of type xr.Dataset but is "
-                    f"{type(self._dataset)}"
-                )
             self._dataset = trim_dataset(self._dataset)
             self._safe_write_dataset()  # Wrap up experiment and store data
 
         return self._dataset
 
-    def _run_iterative(self, lazy_set: bool = False) -> None:
+    def _run_iterative(self, lazy_set: bool = False):
         while self._get_fracdone() < 1.0:
             self._prepare_gettables()
 
             self._dataarray_cache = {}
             for idx in range(len(self._setpoints[0])):
                 self._iterative_set_and_get(
-                    [spt[idx] for spt in self._setpoints],  # type: ignore
+                    [spt[idx] for spt in self._setpoints],
                     self._curr_setpoint_idx(),
                     lazy_set,
                 )
@@ -677,7 +662,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._dataarray_cache = None
             self._loop_count += 1
 
-    def _run_batched(self) -> None:  # pylint: disable=too-many-locals
+    def _run_batched(self):  # pylint: disable=too-many-locals
         batch_size = self._get_batch_size()
         where_batched = self._get_where_batched()
         where_iterative = self._get_where_iterative()
@@ -687,9 +672,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         if self.verbose():
             print(
                 "Iterative settable(s) [outer loop(s)]:\n\t",
-                ", ".join(par.name for par in iterative_settables) or "--- (None) ---",  # type: ignore
+                ", ".join(par.name for par in iterative_settables) or "--- (None) ---",
                 "\nBatched settable(s):\n\t",
-                ", ".join(par.name for par in batched_settables),  # type: ignore
+                ", ".join(par.name for par in batched_settables),
                 f"\nBatch size limit: {batch_size:d}\n",
             )
         while self._get_fracdone() < 1.0:
@@ -701,66 +686,64 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 # within each batch
                 val, iterator = next(
                     itertools.groupby(
-                        self._setpoints[where_iterative[i]][setpoint_idx:slice_len]  # type: ignore
+                        self._setpoints[where_iterative[i]][setpoint_idx:slice_len]
                     )
                 )
-                spar.set(val)  # type: ignore
+                spar.set(val)
                 # We also determine the size of each next batch
                 self._batch_size_last = min(self._batch_size_last, len(tuple(iterator)))
 
             slice_len = setpoint_idx + self._batch_size_last
             for i, spar in enumerate(batched_settables):
-                pnts = self._setpoints[where_batched[i]][setpoint_idx:slice_len]  # type: ignore
-                spar.set(pnts)  # type: ignore
+                pnts = self._setpoints[where_batched[i]][setpoint_idx:slice_len]
+                spar.set(pnts)
             # Update for `print_progress`
-            self._batch_size_last = min(self._batch_size_last, len(pnts))  # type: ignore
+            self._batch_size_last = min(self._batch_size_last, len(pnts))
 
             self._prepare_gettables()
 
             y_off = 0
             for gpar in self._gettable_pars:
-                new_data_raw = gpar.get()  # type: ignore # return xarray dataset
+                new_data_raw = gpar.get()  # return xarray dataset
                 if isinstance(new_data_raw, xr.Dataset):
-                    batched = gpar.batched  # type: ignore
-                    real_imag = gpar.real_imag  # type: ignore
+                    batched = gpar.batched
+                    real_imag = gpar.real_imag
 
                     new_data = self._process_acquired_data(
-                        new_data_raw,
-                        batched,
-                        real_imag,  # type: ignore
+                        new_data_raw, batched, real_imag
                     )  # can return (N, M)
                 else:
                     new_data = new_data_raw
 
                 # if we get a simple array, shape it to (1, M)
                 if len(np.shape(new_data)) == 1:
-                    new_data = new_data.reshape(1, (len(new_data)))  # type: ignore
+                    new_data = new_data.reshape(1, (len(new_data)))
 
                 for row in new_data:
                     yi_name = f"y{y_off}"
                     slice_len = setpoint_idx + len(row)  # the slice we will be updating
-                    old_vals = self._dataset[yi_name].values[setpoint_idx:slice_len]  # type: ignore
+                    old_vals = self._dataset[yi_name].values[setpoint_idx:slice_len]
                     old_vals[np.isnan(old_vals)] = (
                         0  # will be full of NaNs on the first iteration, change to 0
                     )
-                    self._dataset[yi_name].values[setpoint_idx:slice_len] = (  # type: ignore
+                    self._dataset[yi_name].values[setpoint_idx:slice_len] = (
                         self._build_data(row, old_vals)
                     )
                     y_off += 1
 
-            self._nr_acquired_values += np.shape(new_data)[1]  # type: ignore
+            self._nr_acquired_values += np.shape(new_data)[1]
             self._update()
             self._interrupt_manager.raise_if_interrupted()
 
-    def _build_data(self, new_data: NDArray, old_data: NDArray) -> NDArray:
+    def _build_data(self, new_data, old_data):
         if self._soft_avg == 1:
             return old_data + new_data
 
         return (new_data + old_data * self._loop_count) / (1 + self._loop_count)
 
     def _iterative_set_and_get(
-        self, setpoints: NDArray, idx: int, lazy_set: bool = False
-    ) -> None:
+        self, setpoints: np.ndarray, idx: int, lazy_set: bool = False
+    ):
         """
         Processes one row of setpoints. Sets all settables, gets all gettables, encodes
         new data in dataset.
@@ -784,7 +767,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             if self._dataarray_cache is None:
                 xi_dataarray_values = self._dataset[xi_name].values
             else:
-                if xi_name not in self._dataarray_cache:
+                if not xi_name in self._dataarray_cache:
                     self._dataarray_cache[xi_name] = self._dataset[xi_name].values
                 xi_dataarray_values = self._dataarray_cache[xi_name]
             xi_dataarray_values[idx] = spt
@@ -792,15 +775,15 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             # if lazy_set==True and the setpoint equals the previous setpoint, do not
             # set the setpoint.
             if not (lazy_set and spt == prev_spt):
-                spar.set(spt)  # type: ignore
+                spar.set(spt)
 
         # get all data points
         y_offset = 0
         for gpar in self._gettable_pars:
-            new_data_raw = gpar.get()  # type: ignore  # return xarray dataset
+            new_data_raw = gpar.get()  # return xarray dataset
             if isinstance(new_data_raw, xr.Dataset):
-                batched = gpar.batched  # type: ignore
-                real_imag = gpar.real_imag  # type: ignore
+                batched = gpar.batched
+                real_imag = gpar.real_imag
 
                 new_data = self._process_acquired_data(
                     new_data_raw, batched, real_imag
@@ -818,16 +801,16 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 if self._dataarray_cache is None:
                     yi_dataarray_values = self._dataset[yi_name].values
                 else:
-                    if yi_name not in self._dataarray_cache:
+                    if not yi_name in self._dataarray_cache:
                         self._dataarray_cache[yi_name] = self._dataset[yi_name].values
                     yi_dataarray_values = self._dataarray_cache[yi_name]
                 old_val = yi_dataarray_values[idx]
                 if self._soft_avg == 1 or np.isnan(old_val):
-                    if isinstance(val, np.ndarray) and val.size == 1:  # type: ignore
+                    if isinstance(val, np.ndarray) and val.size == 1:
                         # This branch avoids usage of deprecated code
                         yi_dataarray_values[idx] = val.item()
                     else:
-                        # This is deprecated if val is an NDArray with ndim > 0
+                        # This is deprecated if val is an np.ndarray with ndim > 0
                         yi_dataarray_values[idx] = val
                 else:
                     averaged = (val + old_val * self._loop_count) / (
@@ -840,14 +823,16 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     # Methods used to control the measurements #
     ############################################
 
-    def _update(self, print_message: str | None = None) -> None:
-        """Do any updates to/from external systems, such as saving, plotting, etc."""
+    def _update(self, print_message: str = None):
+        """
+        Do any updates to/from external systems, such as saving, plotting, etc.
+        """
         update = (
             time.time() - self._last_upd > self.update_interval()
             or self._nr_acquired_values == self._get_max_setpoints()
         )
         if update:
-            self.print_progress(print_message)  # type: ignore
+            self.print_progress(print_message)
 
             if self._save_data:
                 self._safe_write_dataset()
@@ -855,43 +840,49 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._last_upd = time.time()
 
     def _prepare_gettables(self) -> None:
-        """Call prepare() on the Gettable, if prepare() exists."""
+        """
+        Call prepare() on the Gettable, if prepare() exists
+        """
         for getpar in self._gettable_pars:
             call_if_has_method(getpar, "prepare")
 
     def _prepare_settables(self) -> None:
-        """Call prepare() on all Settable, if prepare() exists."""
+        """
+        Call prepare() on all Settable, if prepare() exists
+        """
         for setpar in self._settable_pars:
             call_if_has_method(setpar, "prepare")
 
     def _finish(self) -> None:
-        """Call finish() on all Settables and Gettables, if finish() exists."""
+        """
+        Call finish() on all Settables and Gettables, if finish() exists
+        """
         for par in self._gettable_pars + self._settable_pars:
             call_if_has_method(par, "finish")
 
-    def _get_batched_mask(self) -> tuple[bool]:
-        return tuple(is_batched(spar) for spar in self._settable_pars)  # type: ignore
+    def _get_batched_mask(self):
+        return tuple(is_batched(spar) for spar in self._settable_pars)
 
-    def _get_where_batched(self) -> bool:
+    def _get_where_batched(self):
         # Indices to select correct entries in results data
-        return np.where(self._get_batched_mask())[0]  # type: ignore
+        return np.where(self._get_batched_mask())[0]
 
-    def _get_where_iterative(self) -> bool:
-        return np.where(tuple(not m for m in self._get_batched_mask()))[0]  # type: ignore
+    def _get_where_iterative(self):
+        return np.where(tuple(not m for m in self._get_batched_mask()))[0]
 
-    def _get_iterative_settables(self) -> tuple[Settable, ...]:
+    def _get_iterative_settables(self):
         return tuple(spar for spar in self._settable_pars if not is_batched(spar))
 
-    def _get_batched_settables(self) -> tuple[Settable, ...]:
+    def _get_batched_settables(self):
         return tuple(spar for spar in self._settable_pars if is_batched(spar))
 
-    def _get_batch_size(self) -> int:
+    def _get_batch_size(self):
         # np.inf is not supported by the JSON schema, but we keep the code robust
         min_with_inf = min(
             getattr(par, "batch_size", np.inf)
             for par in chain.from_iterable((self._settable_pars, self._gettable_pars))
         )
-        return min(min_with_inf, len(self._setpoints[0]))  # type: ignore
+        return min(min_with_inf, len(self._setpoints[0]))
 
     def _get_is_batched(self) -> bool:
         if any(
@@ -912,7 +903,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         return False
 
     def _get_max_setpoints(self) -> int:
-        """The total number of setpoints to examine."""
+        """
+        The total number of setpoints to examine
+        """
         try:
             return len(self._setpoints[0]) * self._soft_avg
         except IndexError:
@@ -920,13 +913,12 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
     def _curr_setpoint_idx(self) -> int:
         """
-        Current position through the sweep.
+        Current position through the sweep
 
         Returns
         -------
         int
             setpoint_idx
-
         """
         acquired = self._nr_acquired_values
         setpoint_idx = acquired % len(self._setpoints[0])
@@ -934,32 +926,31 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         return setpoint_idx
 
     def _get_fracdone(self) -> float:
-        """Returns the fraction of the experiment that is completed."""
+        """
+        Returns the fraction of the experiment that is completed.
+        """
         return self._nr_acquired_values / self._get_max_setpoints()
 
-    def print_progress(self, progress_message: str | None = None) -> None:
+    def print_progress(self, progress_message: str = None):
         """
-        Prints the provided `progress_messages` or displays tqdm progress bar; and calls
-        the callback specified by `on_progress_callback`.
+        Prints the provided `progress_messages` or displays tqdm progress bar; and calls the
+        callback specified by `on_progress_callback`.
 
         NB: if called with no progress message (progress bar is used),
             `self.pbar` attribute should be closed and removed.
 
         Printing and progress bar display can be suppressed with `.verbose(False)`.
         """
+
         # There are no points initialized, progress does not make sense
         if self._get_max_setpoints() == 0:
             raise ValueError("No setpoints available, progress cannot be defined")
 
-        # by checking if `progress_message` is None we make sure we change print
-        # behavior for adaptive run
+        # by checking if `progress_message` is None we make sure we change print behavior for adaptive run
         if self.verbose() and not hasattr(self, "pbar") and progress_message is None:
             # when you use `unit` instead of `postfix` it removes unintended comma
             # see https://github.com/tqdm/tqdm/issues/712
-            custom_bar_format = (
-                "{l_bar}{bar} [ elapsed time: {elapsed} |"
-                " time left: {remaining} ] {unit}"
-            )
+            custom_bar_format = "{l_bar}{bar} [ elapsed time: {elapsed} | time left: {remaining} ] {unit}"
             self.pbar = tqdm(total=100, desc="Completed", bar_format=custom_bar_format)
 
         progress_percent = self._get_fracdone() * 100
@@ -969,8 +960,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             if self._batch_size_last is not None:
                 self.pbar.unit = f" last batch size: {self._batch_size_last}"
             else:
-                # if no unit attribute provided `custom_bar_format` breaks with extra
-                # `it` output
+                # if no unit attribute provided `custom_bar_format` breaks with extra `it` output
                 self.pbar.unit = ""
             self.pbar.update(progress_diff)
 
@@ -988,22 +978,13 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         if self.verbose() and progress_message is not None:
             print(progress_message, end="")
 
-    def _safe_write_dataset(self) -> None:
+    def _safe_write_dataset(self):
         """
         Uses a lock when writing the file to stay safe for multiprocessing.
         Locking files are written into a temporary dir to avoid polluting
         the experiment container.
         """
         # Multiprocess safe
-        if not isinstance(self._dataset, xr.Dataset):
-            raise TypeError(
-                f"self._dataset must be of type xr.Dataset but is {type(self._dataset)}"
-            )
-        if not isinstance(self._experiment, QuantifyExperiment):
-            raise TypeError(
-                f"self._experiment must be of type QuantifyExperiment  but is "
-                f"{type(self._experiment)}"
-            )
         lockfile = (
             _DATASET_LOCKS_DIR / f"{self._dataset.attrs['tuid']}-{DATASET_NAME}.lock"
         )
@@ -1014,7 +995,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     # Non-parameter get/set functions  #
     ####################################
 
-    def settables(self, settable_pars: list[Settable] | tuple[Settable]) -> None:
+    def settables(self, settable_pars):
         """
         Define the settable parameters for the acquisition loop.
 
@@ -1022,11 +1003,10 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         requirements for a Settable object.
 
         Parameters
-        ----------
+        ---------
         settable_pars
             parameter(s) to be set during the acquisition loop, accepts a list or tuple
             of multiple Settable objects or a single Settable object.
-
         """
         # for native nD compatibility we treat this like a list of settables.
         if not isinstance(settable_pars, (list, tuple)):
@@ -1036,7 +1016,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         for settable in settable_pars:
             self._settable_pars.append(Settable(settable))
 
-    def setpoints(self, setpoints: NDArray) -> None:
+    def setpoints(self, setpoints: np.ndarray):
         """
         Set setpoints that determine values to be set in acquisition loop.
 
@@ -1051,7 +1031,6 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             An array that defines the values to loop over in the experiment.
             The shape of the array has to be either (N,) or (N,1) for a 1D loop;
             or (N, M) in the case of an MD loop.
-
         """
         if len(np.shape(setpoints)) == 1:
             setpoints = setpoints.reshape((len(setpoints), 1))
@@ -1063,11 +1042,11 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._plot_info["1d_2_settables_uniformly_spaced"] = is_uniform
 
         # UI is to provide an (N, M) array, but internally we store an (M, N) array
-        self._setpoints = list(setpoints.T)
+        self._setpoints = setpoints.T
         # `.setpoints()` and `.setpoints_grid()` cannot be used at the same time
-        self._setpoints_input = []
+        self._setpoints_input = None
 
-    def setpoints_grid(self, setpoints: list[NDArray]) -> None:
+    def setpoints_grid(self, setpoints: Iterable[np.ndarray]):
         """
         Makes a grid from the provided `setpoints` assuming each array element
         corresponds to an orthogonal dimension.
@@ -1083,9 +1062,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         setpoints
             The values to loop over in the experiment. The grid is reshaped in the same
             order.
-
         """
-        self._setpoints = []  # assigned later in the `._init()`
+        self._setpoints = None  # assigned later in the `._init()`
         self._setpoints_input = setpoints
 
         if len(setpoints) == 2:
@@ -1097,9 +1075,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             )
             self._plot_info["grid_2d_uniformly_spaced"] = is_uniform
 
-    def gettables(
-        self, gettable_pars: Gettable | list[Gettable] | tuple[Gettable]
-    ) -> None:
+    def gettables(self, gettable_pars):
         """
         Define the parameters to be acquired during the acquisition loop.
 
@@ -1112,7 +1088,6 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             parameter(s) to be get during the acquisition loop, accepts:
                  - list or tuple of multiple Gettable objects
                  - a single Gettable object
-
         """
         if not isinstance(gettable_pars, (list, tuple)):
             gettable_pars = [gettable_pars]
@@ -1121,8 +1096,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         for gpar in gettable_pars:
             self._gettable_pars.append(Gettable(gpar))
 
-    def measurement_description(self) -> dict[str, Any]:
-        """Return a serializable description of the latest measurement.
+    def measurement_description(self) -> Dict[str, Any]:
+        """Return a serializable description of the latest measurement
 
         Users can add additional information to the description manually.
 
@@ -1130,12 +1105,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         -------
         :
             Dictionary with description of the measurement
-
         """
-        if not isinstance(self._dataset, xr.Dataset):
-            raise TypeError(
-                f"self._dataset must be of type xr.Dataset but is {type(self._dataset)}"
-            )
         experiment_description = {
             "name": self._dataset.attrs["name"],
             "settables": [str(s) for s in self._settable_pars],
@@ -1156,9 +1126,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
 
 def grid_setpoints(
-    setpoints: list[NDArray],
-    settables: list[Settable] | list[None] | None = None,
-) -> list[NDArray]:
+    setpoints: Sequence[Sequence],
+    settables: Iterable | None = None,
+) -> list[np.ndarray]:
     """
     Make gridded setpoints.
 
@@ -1176,11 +1146,11 @@ def grid_setpoints(
 
     Returns
     -------
-    list[NDArray]
+    list[np.ndarray]
         A 2D array where the first axis corresponds to the settables, and the second
         axis to individual setpoints.
-
     """
+
     if settables is None:
         settables = [None] * len(setpoints)
 
@@ -1190,7 +1160,7 @@ def grid_setpoints(
     ][::-1]
 
     stack_order = coordinates_iterative
-    if len(coordinates_batched) > 0:
+    if len(coordinates_batched):
         batch_sizes = [
             getattr(spar, "batch_size", np.inf)
             for spar in settables
@@ -1204,7 +1174,7 @@ def grid_setpoints(
 
     order_of_order = np.argsort(stack_order)
 
-    stacked_dset = _cartesian_product_transposed(*(setpoints[i] for i in stack_order))  # type: ignore
+    stacked_dset = _cartesian_product_transposed(*(setpoints[i] for i in stack_order))
     stacked_dset = [stacked_dset[i] for i in order_of_order]
     return stacked_dset
 
@@ -1212,19 +1182,19 @@ def grid_setpoints(
 class _SupportsMul(Protocol):
     """A type that supports multiplication (*)."""
 
-    def __mul__(self, other): ...  # noqa: ANN001, ANN204
+    def __mul__(self, other): ...
 
-    def __rmul__(self, other): ...  # noqa: ANN001, ANN204
+    def __rmul__(self, other): ...
 
 
 T = TypeVar("T", bound=_SupportsMul)
 
 
-def _prod(iter_: list[Any]) -> Any:  # noqa: ANN401
+def _prod(iter_: Iterable[T]) -> T:
     return reduce(lambda x, y: x * y, iter_)
 
 
-def _cartesian_product_transposed(*setpoints: Sequence) -> list[NDArray]:
+def _cartesian_product_transposed(*setpoints: Sequence) -> list[np.ndarray]:
     lengths = [len(arr) for arr in setpoints]
     out = []
     for i, arr in enumerate(setpoints):
@@ -1246,7 +1216,7 @@ class _KeyboardInterruptManager:
     def __init__(self, n_forced: int = 5) -> None:
         self._n_forced = n_forced
         self.n_interrupts = 0
-        self._previous_handler: Handler | None = None
+        self._previous_handler: Optional[Handler] = None
 
     def __enter__(self) -> Self:
         self.n_interrupts = 0
@@ -1254,16 +1224,15 @@ class _KeyboardInterruptManager:
             # Signal handlers can only be installed in main thread,
             # do nothing in other thread.
             self._previous_handler = cast(
-                Handler,  # noqa: TC006
-                signal.signal(signal.SIGINT, self._handle_interrupt),
+                Handler, signal.signal(signal.SIGINT, self._handle_interrupt)
             )
         return self
 
     def __exit__(
         self,
-        exc_type: type[BaseException] | None,
-        exc_val: BaseException | None,
-        exc_tb: types.TracebackType | None,
+        exc_type: Optional[type[BaseException]],
+        exc_val: Optional[BaseException],
+        exc_tb: Optional[types.TracebackType],
     ) -> Literal[False]:
         if self._previous_handler is not None:
             signal.signal(signal.SIGINT, self._previous_handler)
@@ -1273,7 +1242,7 @@ class _KeyboardInterruptManager:
             self._previous_handler = None
         return False
 
-    def _handle_interrupt(self, sig: int, frame: types.FrameType | None) -> None:
+    def _handle_interrupt(self, sig: int, frame: Optional[types.FrameType]) -> None:
         del sig, frame  # unused arguments
         self.n_interrupts += 1
         if self.n_interrupts >= self._n_forced:
