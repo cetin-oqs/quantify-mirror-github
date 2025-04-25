@@ -1263,7 +1263,7 @@ def test_meas_ctrl_plotmon_integration(meas_ctrl, parameters):
 
 def test_meas_ctrl_insmon_integration():
     inst_mon = InstrumentMonitor("insmon_meas_ctrl")
-    assert inst_mon.widget.getNodes()
+    assert inst_mon.widget._get_entries_json()
     inst_mon.close()
 
 
