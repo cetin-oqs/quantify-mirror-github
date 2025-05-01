@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """Module containing the pyqtgraph based plotting monitor."""
+from __future__ import annotations
 
 import tempfile
 import time

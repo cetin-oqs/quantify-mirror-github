@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """Module containing the types for use with the analysis classes."""
+from __future__ import annotations
 
 from collections import UserDict
 
