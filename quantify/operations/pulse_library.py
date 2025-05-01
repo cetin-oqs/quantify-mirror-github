@@ -30,7 +30,7 @@ class ReferenceMagnitude:
     unit: Literal["V", "dBm", "A"]
 
     @classmethod
-    def from_parameter(cls, parameter: InstrumentChannel):  # noqa: ANN206
+    def from_parameter(cls, parameter: InstrumentChannel):  # noqa: ANN206, ANN102
         """Initialize from ReferenceMagnitude QCoDeS InstrumentChannel values."""
         value, unit = parameter.get_val_unit()
         if np.isnan(value):
@@ -143,7 +143,9 @@ class SetClockFrequency(Operation):
 
     """
 
-    def __init__(self, clock: str, clock_freq_new: float | None, t0: float = 0) -> None:  # noqa: D107
+    def __init__(  # noqa: D107
+        self, clock: str, clock_freq_new: float | None, t0: float = 0
+    ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {

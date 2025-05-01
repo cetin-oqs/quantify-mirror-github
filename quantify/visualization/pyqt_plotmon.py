@@ -255,7 +255,9 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
         self._remote_plotmon._set_qt_plot_geometry(x, y, w, h, which="main_QtPlot")
 
     # pylint: disable=invalid-name
-    def setGeometry_secondary(self, x: int, y: int, w: int, h: int) -> None:  # noqa N802
+    def setGeometry_secondary(  # noqa: N802
+        self, x: int, y: int, w: int, h: int
+    ) -> None:  # noqa N802
         """
         Set the geometry of the secondary plotmon.
 

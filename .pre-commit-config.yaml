@@ -1,15 +1,45 @@
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    # Ruff version.
-    rev: v0.9.3
+  - repo: local  # set up all as local to manage packages with pip in Docker
     hooks:
-      # Run the linter.
+      # NB to ignore git hook when for a specific commit/push:
+      # git commit ... --no-verify
+      # git push ... --no-verify
+
+      # If quantify-core is installed in a virtual environment, then
+      # the git commit/push must be executed in the same environment
+      # (applies to IDEs as well!)
+
+      # ################################################################################
+      # Static analysis before committing
+      # ################################################################################
+
+      # To install the hooks run:
+      # pre-commit install --hook-type pre-commit
+
+      # To uninstall the hooks run:
+      # pre-commit uninstall --hook-type pre-commit
+
+      # To execute the hooks manually run:
+      # pre-commit run --all-files --hook-stage commit
+
+      # pip install black
+      - id: black
+        name: Python code autoformatter [black]
+        language_version: python3
+        entry: black
+        args: ["--fast"]
+        stages: [pre-commit]
+        language: python
+        types: [python]
+
+      # pip install ruff
       - id: ruff
-      # Run the formatter.
-      - id: ruff-format
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
-    hooks:
-    -   id: end-of-file-fixer
-    -   id: trailing-whitespace
-exclude: "^(docs/|tests/)"
+        name: Linter [ruff]
+        description: "Run 'ruff check' for extremely fast Python linting"
+        entry: ruff check --force-exclude
+        language: python
+        'types_or': [python, pyi]
+        args: []
+        require_serial: true
+        additional_dependencies: []
+        minimum_pre_commit_version: '2.9.2'

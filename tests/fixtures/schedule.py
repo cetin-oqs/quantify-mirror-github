@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
@@ -20,13 +20,14 @@ from quantify.backends.graph_compilation import SerialCompilationConfig
 from quantify.compilation import _determine_absolute_timing
 from quantify.operations.gate_library import CZ, X90, Measure, Reset, X
 from quantify.schedules.schedule import ScheduleBase
+
 # from quantify.schemas.examples import utils
 # from quantify.schemas.examples.device_example_cfgs import (
 #     example_transmon_cfg,
 # )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator
+    from collections.abc import Callable
 
     from quantify.operations.operation import Operation
 

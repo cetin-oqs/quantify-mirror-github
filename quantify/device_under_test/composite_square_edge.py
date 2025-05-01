@@ -22,7 +22,9 @@ if TYPE_CHECKING:
 class CZ(InstrumentChannel):
     """Submodule containing parameters for performing a CZ operation."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: float) -> None:  # noqa: D107
+    def __init__(  # noqa: D107
+        self, parent: InstrumentBase, name: str, **kwargs: float
+    ) -> None:
         super().__init__(parent=parent, name=name)
         self.square_amp = ManualParameter(
             "square_amp",

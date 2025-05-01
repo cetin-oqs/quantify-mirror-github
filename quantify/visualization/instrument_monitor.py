@@ -203,7 +203,9 @@ class InstrumentMonitor(Instrument):
 
 
 class RepeatTimer(Thread):  # noqa: D101
-    def __init__(self, interval, function, args=None, kwargs=None) -> None:  # noqa: ANN001, D107
+    def __init__(  # noqa: D107
+        self, interval, function, args=None, kwargs=None  # noqa: ANN001
+    ) -> None:
         super().__init__()
         self.function = function
         self.args = args if args is not None else []

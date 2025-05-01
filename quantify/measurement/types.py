@@ -61,7 +61,9 @@ def _validate_schema(cls: Any, obj: Any) -> Any:  # noqa: ANN401
     return obj
 
 
-def is_object_or_function(checker: Callable, instance: Any) -> bool:  # noqa: ANN401, ARG001
+def is_object_or_function(
+    checker: Callable, instance: Any  # noqa: ANN401, ARG001
+) -> bool:
     # pylint: disable=unused-argument
     """
     Checks if an instance is an object/function.

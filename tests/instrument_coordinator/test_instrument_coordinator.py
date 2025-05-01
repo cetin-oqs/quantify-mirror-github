@@ -6,20 +6,16 @@ from __future__ import annotations
 
 import gc
 from dataclasses import dataclass
-from unittest.mock import MagicMock, call
+from unittest.mock import call
 
 import pytest
 from qcodes import Instrument
 from xarray import DataArray, Dataset
 
-from quantify.backends import SerialCompiler
-from quantify.device_under_test.quantum_device import QuantumDevice
-from quantify.device_under_test.transmon_element import BasicTransmonElement
 from quantify.instrument_coordinator import (
     InstrumentCoordinator,
 )
 from quantify.instrument_coordinator.components import base as base_component
-from quantify.operations.gate_library import Measure
 from quantify.schedules.schedule import CompiledSchedule, Schedule
 from tests.fixtures.mock_setup import *  # noqa: F403
 
