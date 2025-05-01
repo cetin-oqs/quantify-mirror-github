@@ -75,6 +75,15 @@ test = [
   "diff-cover~=9.2",
   "pytest-mpl~=0.17",
 ]
+dev = [
+    # Linting, code style, static analysis
+    "black",
+    "pre-commit",
+    "pre-commit-hooks",
+    "pylint",
+    "pyright",
+    "ruff",
+]
 
 [project.urls]
 "Website" = "https://quantify-os.org"
