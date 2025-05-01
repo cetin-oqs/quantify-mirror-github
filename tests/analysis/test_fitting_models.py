@@ -87,4 +87,4 @@ def test_cosine_model():
     assert fit.best_values["offset"] == pytest.approx(0, abs=fit_tolerance)
     assert fit.best_values["amplitude"] == pytest.approx(test_amp, rel=fit_tolerance)
     assert fit.best_values["frequency"] == pytest.approx(test_freq, rel=fit_tolerance)
-    assert fit.best_values["phase"] == pytest.approx(test_phs, rel=fit_tolerance)
+    assert np.mod(fit.best_values["phase"], 2*np.pi) == pytest.approx(test_phs, rel=fit_tolerance)
