@@ -16,7 +16,6 @@ Build distribution packages:
     - git config --add --global safe.directory $CI_PROJECT_DIR
     - pip install build
     - pip install --no-deps .
-    - pip install .[dev]
   script:
     - python -m build
   artifacts:
@@ -64,6 +63,8 @@ Pre-commit lints:
   image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
   before_script:
     - pip install pre-commit
+    - pip install ruff
+    - pip install black
 
   script:
     - pre-commit run --all-files --hook-stage commit --show-diff-on-failure  # see .pre-commit-config.yaml
