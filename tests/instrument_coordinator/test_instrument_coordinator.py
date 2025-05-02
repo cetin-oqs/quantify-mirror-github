@@ -214,7 +214,7 @@ def test_prepare(
     # Act
     instructions = {"dev0": {"foo": 0}, "dev1": {"foo": 1}}
     compiled_sched = CompiledSchedule.initialize_from_instructions(
-        name="Test schedule", instructions=instructions
+        name="Test schedule", compiled_instructions=instructions
     )
 
     instrument_coordinator.prepare(compiled_sched)
