@@ -575,7 +575,9 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self.secondary_QtPlot.update_plot()
 
     # pylint: disable=too-many-locals
-    def update(self, tuid: str | None = None, datadir: str | None = None) -> None:  # noqa: PLR0915
+    def update(  # noqa: PLR0915
+        self, tuid: str | None = None, datadir: str | None = None
+    ) -> None:
         """Updates the plots to reflect the latest data."""
         if tuid is not None and tuid not in self._dsets:
             # makes it easy to directly add a dataset and monitor it

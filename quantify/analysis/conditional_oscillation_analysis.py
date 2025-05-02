@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 from numpy.typing import NDArray
+from uncertainties import ufloat
 
 import quantify.data.handling as dh
 from quantify.analysis import base_analysis as ba
@@ -174,13 +175,16 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
             - self.quantities_of_interest["off_shift"]
         )
         self.quantities_of_interest["phi_2q_deg"] *= 180.0 / np.pi  # convert to degrees
-        self.quantities_of_interest["phi_2q_deg"] = np.mod(
-            self.quantities_of_interest["phi_2q_deg"], 360.0
+        self.quantities_of_interest["phi_2q_deg"] = ufloat(
+            np.mod(self.quantities_of_interest["phi_2q_deg"].nominal_value, 360.0),
+            self.quantities_of_interest["phi_2q_deg"].std_dev,
         )
 
         self.quantities_of_interest["leak"] = ba.lmfit_par_to_ufloat(
             self.fit_results["sin_on"].params["hf_level"]
-        ) - ba.lmfit_par_to_ufloat(self.fit_results["sin_off"].params["hf_level"])  # type: ignore
+        ) - ba.lmfit_par_to_ufloat(
+            self.fit_results["sin_off"].params["hf_level"]
+        )  # type: ignore
 
         # Make fit message
         text_msg = "Summary:\n\n"

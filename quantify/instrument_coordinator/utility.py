@@ -1,14 +1,17 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """Utility functions for the instrument coordinator and components."""
+from __future__ import annotations
 
 import logging
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 import numpy as np
 import xarray
-from qcodes.instrument.base import InstrumentBase
 from qcodes.parameters.parameter import Parameter
+
+if TYPE_CHECKING:
+    from qcodes.instrument.base import InstrumentBase
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +105,9 @@ def parameter_value_same_as_cache(
     return parameter.cache.valid and parameter.cache() == val
 
 
-def lazy_set(instrument: InstrumentBase, parameter_name: str, val: Any) -> None:  # noqa: ANN401
+def lazy_set(
+    instrument: InstrumentBase, parameter_name: str, val: Any  # noqa: ANN401
+) -> None:
     """
     Set the value of a QCoDeS parameter only if it is different from the value in cache.
 

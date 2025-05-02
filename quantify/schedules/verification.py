@@ -265,7 +265,9 @@ def multiplexing_staircase_sched(
 
     """
 
-    def add_staircase_step(sched, ref_op, amp, clock, acq_channel, acq_index, delay):  # noqa: ANN001, ANN202
+    def add_staircase_step(  # noqa: ANN202
+        sched, ref_op, amp, clock, acq_channel, acq_index, delay  # noqa: ANN001
+    ):
         pulse = sched.add(
             SquarePulse(
                 duration=pulse_duration,

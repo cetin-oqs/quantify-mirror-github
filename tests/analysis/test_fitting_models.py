@@ -5,6 +5,7 @@ import pytest
 
 import quantify.data.handling as dh
 from quantify.analysis import fitting_models as fm
+from tests.fixtures.data import *  # noqa: F403
 
 
 def test_resonator_phase_guess(tmp_test_data_dir):
@@ -86,4 +87,6 @@ def test_cosine_model():
     assert fit.best_values["offset"] == pytest.approx(0, abs=fit_tolerance)
     assert fit.best_values["amplitude"] == pytest.approx(test_amp, rel=fit_tolerance)
     assert fit.best_values["frequency"] == pytest.approx(test_freq, rel=fit_tolerance)
-    assert fit.best_values["phase"] == pytest.approx(test_phs, rel=fit_tolerance)
+    assert np.mod(fit.best_values["phase"], 2 * np.pi) == pytest.approx(
+        test_phs, rel=fit_tolerance
+    )

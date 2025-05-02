@@ -1,11 +1,12 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """Module containing the pyqtgraph based plotting monitor."""
+from __future__ import annotations
 
 import json
 from collections import OrderedDict
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pyqtgraph.Qt import QtCore, QtWidgets
 from qcodes.utils.helpers import NumpyJSONEncoder  # type: ignore
@@ -146,7 +147,7 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
     @staticmethod
     def _convert_to_str(
         value: Any,  # noqa: ANN401
-        unit: Optional[str],
+        unit: str | None = None,
     ) -> tuple[str, str] | tuple[type, str | None]:
         """If no unit is given, convert to string and apply nice formatting.
         Otherwise make sure to interpret SI unit appropriately.
@@ -171,7 +172,9 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
             return str(value), ""
         return SI_val_to_msg_str(value, unit)
 
-    def _add_single_parameter(self, param_snap, param_name, node, node_key) -> None:  # noqa: ANN001
+    def _add_single_parameter(
+        self, param_snap, param_name, node, node_key  # noqa: ANN001
+    ) -> None:
         value_str, unit = self._convert_to_str(param_snap["value"], param_snap["unit"])
         # Omits printing of the date to make it more readable
         latest_str = param_snap["ts"][11:] if param_snap["ts"] is not None else ""

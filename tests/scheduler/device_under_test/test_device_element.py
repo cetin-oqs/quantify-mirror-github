@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from quantify import BasicTransmonElement
+from tests.fixtures.mock_setup import *  # noqa: F403
 
 
 @pytest.fixture

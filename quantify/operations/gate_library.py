@@ -293,7 +293,9 @@ class Rz(Operation):
 
     """
 
-    def __init__(self, theta: float, qubit: str, **device_overrides) -> None:  # noqa: D107
+    def __init__(  # noqa: D107
+        self, theta: float, qubit: str, **device_overrides
+    ) -> None:
         device_element = qubit
         if not isinstance(theta, float):
             theta = float(theta)
@@ -479,7 +481,9 @@ class CNOT(Operation):
 
     """
 
-    def __init__(self, qC: str, qT: str, **device_overrides) -> None:  # noqa: D107, N803
+    def __init__(  # noqa: D107
+        self, qC: str, qT: str, **device_overrides  # noqa: N803
+    ) -> None:
         device_element_control, device_element_target = qC, qT
         plot_func = "quantify.schedules._visualization.circuit_diagram.cnot"
         super().__init__(f"CNOT ({device_element_control}, {device_element_target})")
@@ -540,7 +544,9 @@ class CZ(Operation):
 
     """
 
-    def __init__(self, qC: str, qT: str, **device_overrides) -> None:  # noqa: D107, N803
+    def __init__(  # noqa: D107
+        self, qC: str, qT: str, **device_overrides  # noqa: N803
+    ) -> None:
         device_element_control, device_element_target = qC, qT
         plot_func = "quantify.schedules._visualization.circuit_diagram.cz"
         super().__init__(f"CZ ({device_element_control}, {device_element_target})")

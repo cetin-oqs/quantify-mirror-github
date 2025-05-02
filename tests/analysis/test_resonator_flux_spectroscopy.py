@@ -9,6 +9,7 @@ import quantify.data.handling as dh
 from quantify.analysis.spectroscopy_analysis import (
     ResonatorFluxSpectroscopyAnalysis,
 )
+from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(

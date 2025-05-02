@@ -8,6 +8,7 @@ import pytest
 
 import quantify.data.handling as dh
 from quantify.analysis.time_of_flight_analysis import TimeOfFlightAnalysis
+from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(

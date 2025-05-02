@@ -16,6 +16,7 @@ from quantify.analysis.single_qubit_timedomain import (
     T1Analysis,
 )
 from quantify.data.handling import set_datadir
+from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(scope="module", autouse=True)

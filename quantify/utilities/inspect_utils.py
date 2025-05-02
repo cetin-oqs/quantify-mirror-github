@@ -32,7 +32,8 @@ def get_members_of_module(
     module_name: str = module.__name__
     members = inspect.getmembers(
         sys.modules[module_name],
-        lambda member: predicate(member) and member.__module__ == module_name,  # pylint: disable=cell-var-from-loop
+        lambda member: predicate(member)
+        and member.__module__ == module_name,  # pylint: disable=cell-var-from-loop
     )
     return members
 

@@ -23,7 +23,6 @@ from qcodes.instrument import (
     InstrumentBase,
     InstrumentModule,
 )
-from qcodes.parameters import ParameterBase
 
 import quantify.data.dataset_adapters as da
 from quantify.data.types import TUID
@@ -32,7 +31,10 @@ from quantify.utilities.general import delete_keys_from_dict, get_subclasses
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from qcodes.parameters import ParameterBase
+
     from quantify.measurement.types import Gettable, Settable  # type: ignore
+
 
 # this is a pointer to the module object instance itself.
 this = sys.modules[__name__]
@@ -999,9 +1001,7 @@ def to_gridded_dataset(
     if coords_names is None:
         # for compatibility with older datasets we use `variables` instead of `coords`
         coords_names = sorted(
-            v
-            for v in quantify_dataset.variables
-            if v.startswith("x")  # type: ignore
+            v for v in quantify_dataset.variables if v.startswith("x")  # type: ignore
         )
     else:
         for coord in coords_names:
@@ -1196,7 +1196,9 @@ def snapshot(update: bool = False, clean: bool = True) -> dict:
 
     # Instances of Instrument subclasses are recorded inside their subclasses
     for instrument_class in get_subclasses(Instrument, include_base=True):
-        for instrument in (
+        for (
+            instrument
+        ) in (
             instrument_class.instances()
         ):  # qcodes.Instrument.instances() returns valid objects only
             snap["instruments"][instrument.name] = instrument.snapshot(update=update)
@@ -1399,13 +1401,13 @@ def _instrument_submodules_settable(
                 return True
         return False
 
-    if not isinstance(settable, (ParameterBase, InstrumentBase)):
-        raise TypeError(
-            f"settable must of type ParameterBase or InstrumentBase but is "
-            f"{type(settable)}"
-        )
+    # if not isinstance(settable, (ParameterBase, InstrumentBase, DummyBatchedSettable)):  # noqa: E501
+    #     raise TypeError(
+    #         f"settable must of type ParameterBase or InstrumentBase but is "
+    #         f"{type(settable)}"
+    #     )
     try:
-        root = settable.root_instrument
+        root = settable.root_instrument  # type: ignore
     except AttributeError:
         root = None
 
@@ -1431,18 +1433,12 @@ def _generate_long_name(settable: Settable) -> str:
     path = _instrument_submodules_settable(settable)
     sublabels = []
     for x in path:
-        # the "label" attribute is only presente in the InstrumentBase class
-        if not isinstance(x, (ParameterBase, InstrumentBase)):
-            raise TypeError(
-                f"x must of type ParameterBase or InstrumentBase but is "
-                f"{type(settable)}"
-            )
-        if hasattr(x, "label") and isinstance(x, InstrumentBase):
-            sublabels.append(x.label)
+        if hasattr(x, "label"):
+            sublabels.append(x.label)  # type: ignore
         elif hasattr(x, "short_name"):
-            sublabels.append(x.short_name)
+            sublabels.append(x.short_name)  # type: ignore
         else:
-            sublabels.append(x.name)
+            sublabels.append(x.name)  # type: ignore
     return " ".join(sublabels)
 
 
@@ -1456,15 +1452,15 @@ def _generate_name(settable: Settable) -> str:
     path = _instrument_submodules_settable(settable)
     subnames = []
     for x in path:
-        if not isinstance(x, (ParameterBase, InstrumentBase)):
-            raise TypeError(
-                f"x must of type ParameterBase or InstrumentBase but is "
-                f"{type(settable)}"
-            )
+        # if not isinstance(x, (ParameterBase, InstrumentBase)):
+        #     raise TypeError(
+        #         f"x must of type ParameterBase or InstrumentBase but is "
+        #         f"{type(settable)}"
+        #     )
         if hasattr(x, "short_name"):
-            subnames.append(x.short_name)
+            subnames.append(x.short_name)  # type: ignore
         else:
-            x_name = x.name
+            x_name = x.name  # type: ignore
             for preceding_name in subnames:
                 x_name = x_name.replace(preceding_name + "_", "")
             subnames.append(x_name)

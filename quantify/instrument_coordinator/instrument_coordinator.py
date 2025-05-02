@@ -84,7 +84,9 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
     """
 
-    def __init__(self, name: str, add_default_generic_icc: bool = True) -> None:  # noqa: D107
+    def __init__(  # noqa: D107
+        self, name: str, add_default_generic_icc: bool = True
+    ) -> None:
         super().__init__(name)
         self.components = parameter.ManualParameter(
             "components",

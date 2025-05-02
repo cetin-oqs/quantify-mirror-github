@@ -5,6 +5,7 @@ import numpy as np
 from quantify.backends import SerialCompiler
 from quantify.compilation import _determine_absolute_timing
 from quantify.schedules import spectroscopy_schedules as sps
+from tests.fixtures.mock_setup import *  # noqa: F403
 
 
 class TestHeterodyneSpecSchedule:

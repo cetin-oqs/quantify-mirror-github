@@ -48,7 +48,9 @@ def validate_json(data, schema):  # noqa: ANN001, ANN201
     return fastjsonschema.validate(schema, data)
 
 
-def load_json_schema(relative_to: str | pathlib.Path, filename: str) -> Any:  # noqa: ANN401
+def load_json_schema(
+    relative_to: str | pathlib.Path, filename: str
+) -> Any:  # noqa: ANN401
     """
     Load a JSON schema from file. Expects a 'schemas' directory in the same directory
     as ``relative_to``.
@@ -116,7 +118,7 @@ class JSONSchemaValMixin:
     schema_filename: str
 
     @classmethod
-    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401
+    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401, ANN102
         """
         Checks if the object is valid according to its schema.
 
@@ -419,7 +421,7 @@ class JSONSerializableMixin:
         return filename
 
     @classmethod
-    def from_json(cls, data: str) -> Self:
+    def from_json(cls, data: str) -> Self:  # noqa: ANN102
         """
         Convert the JSON data to an instance of the attached class.
 
@@ -437,13 +439,12 @@ class JSONSerializableMixin:
         return json.loads(data, cls=SchedulerJSONDecoder)
 
     @classmethod
-    def from_json_file(cls, filename: str) -> Self:
+    def from_json_file(cls, filename: str) -> Self:  # noqa: ANN102
         """
         Read JSON data from a file and convert it to an instance of the attached class.
 
         Examples
         --------
-
         .. code-block:: python
 
             from quantify_scheduler import QuantumDevice
