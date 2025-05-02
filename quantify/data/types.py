@@ -26,10 +26,10 @@ class TUID(str):
         # NB instead of creating an instance of this class we just return the object
         # This avoids nasty type conversion issues when saving a dataset using the
         # `h5netcdf` engine (which we need to support complex numbers)
-        return cast(TUID, value)
+        return cast(TUID, value)  # noqa: TC006
 
     @classmethod
-    def datetime(cls, tuid: str) -> datetime.datetime:
+    def datetime(cls, tuid: str) -> datetime.datetime:  # noqa: ANN102
         """
         Returns
         -------
@@ -40,7 +40,7 @@ class TUID(str):
         return datetime.datetime.strptime(tuid[:18], "%Y%m%d-%H%M%S-%f")
 
     @classmethod
-    def datetime_seconds(cls, tuid: str) -> datetime.datetime:
+    def datetime_seconds(cls, tuid: str) -> datetime.datetime:  # noqa: ANN102
         """
         Returns
         -------
@@ -51,7 +51,7 @@ class TUID(str):
         return datetime.datetime.strptime(tuid[:15], "%Y%m%d-%H%M%S")
 
     @classmethod
-    def uuid(cls, tuid: str) -> str:
+    def uuid(cls, tuid: str) -> str:  # noqa: ANN102
         """
         Returns
         -------
@@ -63,7 +63,7 @@ class TUID(str):
         return tuid[20:]
 
     @classmethod
-    def is_valid(cls, tuid: str) -> bool:
+    def is_valid(cls, tuid: str) -> bool:  # noqa: ANN102
         """
         Test if tuid is valid.
         A valid tuid is a string formatted as ``YYYYmmDD-HHMMSS-sss-******``.
