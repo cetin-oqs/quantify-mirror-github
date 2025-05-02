@@ -63,6 +63,8 @@ Pre-commit lints:
   image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
   before_script:
     - pip install pre-commit
+    - pip install ruff
+    - pip install black
 
   script:
     - pre-commit run --all-files --hook-stage commit --show-diff-on-failure  # see .pre-commit-config.yaml

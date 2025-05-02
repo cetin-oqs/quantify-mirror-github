@@ -5,9 +5,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
-
-import xarray as xr
+from typing import TYPE_CHECKING, Any
 
 from quantify.data.handling import (
     DATASET_NAME,
@@ -19,6 +17,9 @@ from quantify.data.handling import (
 from quantify.data.handling import snapshot as create_snapshot
 from quantify.data.types import TUID
 from quantify.utilities.general import load_json, save_json
+
+if TYPE_CHECKING:
+    import xarray as xr
 
 SNAPSHOT_FILENAME = "snapshot.json"
 METADATA_FILENAME = "metadata.json"

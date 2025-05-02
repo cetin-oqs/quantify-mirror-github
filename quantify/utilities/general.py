@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import pathlib
 from collections.abc import Iterator, MutableMapping
-from typing import Any, Optional, TypeVar
+from typing import Any, TypeVar
 
 from qcodes.utils.json_utils import NumpyJSONEncoder
 
@@ -130,7 +130,7 @@ def load_json(full_path: pathlib.Path) -> dict:
         return json.load(file)
 
 
-def load_json_safe(full_path: pathlib.Path) -> Optional[dict]:
+def load_json_safe(full_path: pathlib.Path) -> dict | None:
     """
     Utility function to load from a json file to dict.
 
