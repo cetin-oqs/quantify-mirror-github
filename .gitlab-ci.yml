@@ -15,7 +15,8 @@ Build distribution packages:
   before_script:
     - git config --add --global safe.directory $CI_PROJECT_DIR
     - pip install build
-    - pip install --no-deps .[dev]
+    - pip install --no-deps .
+    - pip install .[dev]
   script:
     - python -m build
   artifacts:
