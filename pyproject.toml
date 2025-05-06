@@ -209,5 +209,5 @@ markers = [
 addopts = "-ra -q --maxfail=1 --durations=10 --strict-markers --tb=short --color=yes"
 
 # to derive version from git tags
-[tool.setuptools_scm]
-write_to = "quantify/_version.py"
+#[tool.setuptools_scm]
+#write_to = "quantify/_version.py"

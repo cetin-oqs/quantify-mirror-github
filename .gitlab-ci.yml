@@ -82,7 +82,6 @@ include:
 build-distribution:
   <<: *build_python
   before_script:
-    - apt-get update && apt-get install -y git
     - pip install build
   script:
     - python -m build
@@ -98,6 +97,7 @@ build-distribution:
 # Build Docker image
 build-docker-image:
   <<: *build_kaniko
+  before_script: []
   script:
     - >
       $KANIKO_CMD
