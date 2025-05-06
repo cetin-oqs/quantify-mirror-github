@@ -18,7 +18,7 @@ def get_version_and_cmdclass(pkg_path):
 
 package = "quantify"
 version, cmdclass = get_version_and_cmdclass(package)
-version = "0.0.0.a0"
+#version = "0.0.0.a0"
 
 setup(
     name=package,

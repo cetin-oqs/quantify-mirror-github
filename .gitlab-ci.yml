@@ -1,87 +1,283 @@
+# Global Variables
 variables:
-  COV_MODULE: quantify
-  default_python_version: "3.12"
- # WEBSITE_DEPLOY_PATH: "docs/quantify" # to be added later
+  # Project configuration
+  GLCI_COV_MODULE: quantify
+  GLCI_PYTHON_VERSION: "3.12"
+  # Cache configuration
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  # Docker configuration
+  DOCKER_IMAGE: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${GLCI_PYTHON_VERSION}:${CI_COMMIT_SHORT_SHA}"
+  DOCKER_IMAGE_LATEST: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${GLCI_PYTHON_VERSION}:latest"
 
+# Default configuration for all jobs
+default:
+  interruptible: true
+  before_script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - echo "Using image: $DOCKER_IMAGE"
+
+# Cache configuration
+cache:
+  - key: "${CI_COMMIT_REF_SLUG}-pip-${CI_JOB_NAME}"
+    paths:
+      - .cache/pip/
+    policy: pull-push
+  - key: docs-cache
+    paths:
+      - .cache/sphinx/
+    policy: pull-push
+
+# Pipeline stages in execution order
+stages:
+  - build
+  - test
+  - docs
+  - deploy
+  - publish
+
+# External includes
 include:
+  # shared common jobs and variables
   - project: "quantify-os/ci"
     ref: main
     file: "/common.yml"
 
+# ========================================
+# Job Templates
+# ========================================
 
-Build distribution packages:
-  image: python:${default_python_version}
-  stage: Build
-  before_script:
-    - git config --add --global safe.directory $CI_PROJECT_DIR
-    - pip install build
-    - pip install --no-deps .
-  script:
-    - python -m build
-  artifacts:
-    paths:
-      - dist
-      - "*.egg-info"
+# Python build template
+.build_python: &build_python
+  image: python:${GLCI_PYTHON_VERSION}-slim
+  stage: build
 
-# build Docker image
-
-Build docker image:
+# Docker build template
+.build_kaniko: &build_kaniko
   image:
     name: gcr.io/kaniko-project/executor:v1.23.0-debug
     entrypoint: [""]
-
-  stage: Build
-
+  stage: build
   variables:
     KANIKO_CMD: "/kaniko/executor --compressed-caching=false --use-new-run=true"
     KANIKO_CONTEXT: "$CI_PROJECT_DIR"
     KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
-    KANIKO_DESTINATION: "$CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest"
-    KANIKO_CMD_EXTRA:  '--build-arg PYTHON_VERSION=3.12'
+    KANIKO_DESTINATION: "$DOCKER_IMAGE"
+    KANIKO_DESTINATION_LATEST: "$DOCKER_IMAGE_LATEST"
+    KANIKO_CMD_EXTRA: "--build-arg PYTHON_VERSION=${GLCI_PYTHON_VERSION}"
 
+# Test template using our built docker image
+.test_template: &test_template
+  stage: test
+  image: $DOCKER_IMAGE
+  needs:
+    - job: build-docker-image
+      artifacts: false
+    - job: build-distribution
+      artifacts: true
+
+# ========================================
+# Build Jobs
+# ========================================
+
+# Build Python distribution
+build-distribution:
+  <<: *build_python
+  before_script:
+    - pip install build
   script:
-    - $KANIKO_CMD
-        --context $KANIKO_CONTEXT
-        --dockerfile $KANIKO_DOCKERFILE
-        --destination $KANIKO_DESTINATION
-        $KANIKO_CMD_EXTRA
+    - python -m build
+    - ls -la dist/
+  artifacts:
+    paths:
+      - dist
+      - "*.egg-info"
+    expire_in: 1 week
+  rules:
+    - when: always
 
-Test built docker image:
-  image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
-  stage: Test
+# Build Docker image
+build-docker-image:
+  <<: *build_kaniko
+  script:
+    - >
+      $KANIKO_CMD
+      --context $KANIKO_CONTEXT
+      --dockerfile $KANIKO_DOCKERFILE
+      --destination $KANIKO_DESTINATION
+      --destination $KANIKO_DESTINATION_LATEST
+      $KANIKO_CMD_EXTRA
+  artifacts:
+    reports:
+      dotenv: image.env
+  rules:
+    - when: always
 
+# ========================================
+# Test Jobs
+# ========================================
+
+# Test the built docker image
+test-built-docker:
+  <<: *test_template
   before_script:
     - pip install dist/*py3-none-any.whl
   script:
+    - python -c "import quantify; print(f'Quantify version: {quantify.__version__}')"
     - python ./test.py
 
-Pre-commit lints:
-  extends:
-    - Test built docker image
-
-  stage: Test
-  image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
+# Linting
+pre-commit-lints:
+  <<: *test_template
   before_script:
-    - pip install pre-commit
-    - pip install ruff
-    - pip install black
-
+    - pip install dist/*py3-none-any.whl
   script:
-    - pre-commit run --all-files --hook-stage commit --show-diff-on-failure  # see .pre-commit-config.yaml
+    - pre-commit run --all-files --hook-stage commit --show-diff-on-failure
 
-
-
-Type checker (pyright):
-  extends:
-    - Test built docker image
-
-  image: $CI_REGISTRY_IMAGE/vanilla-thin/python3.12:latest
-  stage: Test
+# Type checking
+type-check:
+  <<: *test_template
+  before_script:
+    - pip install dist/*py3-none-any.whl
   script:
-    - pyright quantify
+    - pyright .
   rules:
-    # Don't run on pushed tags (then we need some different tests)
     - if: $CI_COMMIT_TAG
       when: never
-    # In other cases we just normally run on success
     - when: on_success
+
+# Unit tests with coverage
+pytest:
+  <<: *test_template
+  before_script:
+    - pip install dist/*py3-none-any.whl
+  script:
+    - >
+      pytest --junitxml=test-results/junit.xml
+      --cov="$GLCI_COV_MODULE"
+      --cov-report=xml:coverage.xml
+      --cov-report=html:coverage-html
+  artifacts:
+    when: always
+    reports:
+      junit: test-results/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    paths:
+      - coverage-html/
+      - test-results/
+    exclude:
+      - "**/.pytest_cache/**"
+      - "**/__pycache__/**"
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: never
+    - when: on_success
+
+# ========================================
+# Security Scanning Jobs
+# ========================================
+
+# Dependency scanning with fail-safe settings
+dependency_scanning:
+  <<: *test_template
+  script:
+    - bandit -r quantify/ -f html -o bandit-report.html
+    - safety check --full-report --output json --output-file safety-report.json
+  artifacts:
+    paths:
+      - bandit-report.html
+      - safety-report.json
+    expire_in: 1 week
+  allow_failure: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+
+# ========================================
+# Documentation Jobs
+# ========================================
+
+# Build documentation
+build-docs:
+  <<: *test_template
+  stage: docs
+  needs:
+    - job: pytest
+      artifacts: false
+    - job: build-docker-image
+      artifacts: false
+  before_script:
+    - pip install dist/*py3-none-any.whl
+  script:
+    - sphinx-build -b html docs/ docs/build/html
+  artifacts:
+    paths:
+      - docs/build/html
+    expire_in: 1 week
+  cache:
+    key: docs-${CI_COMMIT_REF_SLUG}
+    paths:
+      - docs/build/.doctrees/
+      - .cache/pip/
+    policy: pull-push
+
+# ========================================
+# Deployment Jobs
+# ========================================
+
+# Deploy documentation to Pages
+pages:
+  stage: deploy
+  needs:
+    - job: build-docs
+      artifacts: true
+  script:
+    - mv docs/build/html public
+  artifacts:
+    paths:
+      - public
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# ========================================
+# Publish Jobs
+# ========================================
+
+# Publish to PyPI
+publish-pypi:
+  stage: publish
+  image: $DOCKER_IMAGE
+  
+  needs:
+    - job: build-distribution
+      artifacts: true
+    - job: pytest
+      artifacts: false
+    - job: dependency_scanning
+      artifacts: false
+    - job: build-docker-image
+      artifacts: false
+  
+  before_script:
+    - pip install dist/*.whl
+  script:
+    - twine upload dist/* --verbose
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: always
+  
+  allow_failure: false
+  environment:
+    name: production
+    url: https://pypi.org/project/quantify/
+  
+  variables:
+    TWINE_USERNAME: ${PYPI_USERNAME}
+    TWINE_PASSWORD: ${PYPI_PASSWORD}
+    TWINE_REPOSITORY_URL: ${PYPI_REPOSITORY_URL}
+
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
