@@ -9,8 +9,12 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: "^docs/stable/"
       - id: end-of-file-fixer
+        exclude: "^docs/stable/"
       - id: check-yaml
+        exclude: "^docs/stable/"
       - id: check-toml
+        exclude: "^docs/stable/"
       - id: check-added-large-files
-    exclude: "^docs/stable/"
+        exclude: "^docs/stable/"
