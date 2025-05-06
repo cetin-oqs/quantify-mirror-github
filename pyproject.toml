@@ -28,10 +28,8 @@ keywords = [
     "quantify",
 ]
 license = { text = "BSD-3-Clause" }
-#version = "0.0.0.a0"
-
-# commented the hardcoded version above to have a single source of truth for version
-dynamic = ["version", "readme"]
+version = "0.0.0.a0"
+dynamic = ["readme"]
 
 dependencies = [
     "adaptive",
