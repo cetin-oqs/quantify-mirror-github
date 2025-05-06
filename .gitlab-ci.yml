@@ -272,9 +272,9 @@ publish-pypi:
     url: https://pypi.org/project/quantify/
   
   variables:
-    TWINE_USERNAME: ${PYPI_USERNAME}
-    TWINE_PASSWORD: ${PYPI_PASSWORD}
-    TWINE_REPOSITORY_URL: ${PYPI_REPOSITORY_URL}
+    TWINE_USERNAME: "${PYPI_USERNAME}"
+    TWINE_PASSWORD: "${PYPI_PASSWORD}"
+    TWINE_REPOSITORY_URL: "${PYPI_REPOSITORY_URL}"
 
   retry:
     max: 2
