@@ -1,3 +1,7 @@
+---
+# Reference the official GitLab CI JSON Schema for validation and autocomplete
+$schema: "https://gitlab.com/gitlab-org/gitlab/-/raw/master/app/assets/javascripts/editor/schema/ci.json"
+
 # Global Variables
 variables:
   # Project configuration
