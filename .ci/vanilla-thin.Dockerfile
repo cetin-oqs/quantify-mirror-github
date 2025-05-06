@@ -17,7 +17,7 @@ RUN apt-get update \
 
 # Setup for dependencies installation
 WORKDIR /app
-COPY pyproject.toml setup.py ./
+COPY . .
 
 # Install dependencies
 RUN pip install --no-cache-dir ".[dev,test,docs]" --no-deps \
