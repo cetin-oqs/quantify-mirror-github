@@ -122,16 +122,17 @@ test-built-docker:
     - 'python -c "import quantify; print(f\"Quantify version: {quantify.__version__}\")"'
     - python ./test.py
 
-# Linting
-pre-commit-lints:
+# Linting and formatting
+pre-commit:
   <<: *test_template
   before_script:
     - pip install dist/*py3-none-any.whl
   script:
+    - git init
     - pre-commit run --all-files --hook-stage commit --show-diff-on-failure
 
 # Type checking
-type-check:
+pyright:
   <<: *test_template
   before_script:
     - pip install dist/*py3-none-any.whl
