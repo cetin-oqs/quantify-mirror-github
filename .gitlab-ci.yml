@@ -106,9 +106,6 @@ build-docker-image:
       --destination $KANIKO_DESTINATION
       --destination $KANIKO_DESTINATION_LATEST
       $KANIKO_CMD_EXTRA
-  artifacts:
-    reports:
-      dotenv: image.env
   rules:
     - when: always
 
