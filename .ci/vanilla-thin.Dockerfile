@@ -11,7 +11,7 @@ ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1
 RUN useradd --create-home quantify \
  && apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      libgl1 libegl1 git make gcc g++ libglib2.0-0 tzdata xvfb \
+      libgl1 libegl1 git make gcc g++ libglib2.0-0 xvfb \
  && echo UTC >/etc/timezone \
  && dpkg-reconfigure --frontend noninteractive tzdata \
  && apt-get clean \
@@ -37,28 +37,26 @@ FROM python:${PYTHON_VERSION}-slim AS runtime
 LABEL maintainer="Quantify Consortium"
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1
 
-# Recreate user
+# 1) Recreate the unprivileged user
 RUN useradd --create-home quantify
 
-# Pull in just the installed packages & binaries
-COPY --from=builder /usr/local/lib/python${PYTHON_VERSION}/site-packages/ \
-                    /usr/local/lib/python${PYTHON_VERSION}/site-packages/
-COPY --from=builder /usr/local/bin /usr/local/bin
+# 2) Copy *all* of /usr/local/lib (where pip put both stdlib and site-packages)
+#    and the executables from the builder
+COPY --from=builder /usr/local/lib/ /usr/local/lib/
+COPY --from=builder /usr/local/bin/ /usr/local/bin/
 
-# Switch to unprivileged user
+# 3) Switch to non-root and copy app code
 USER quantify
 WORKDIR /home/quantify/app
-
-# Copy app code
 COPY --from=builder /app /home/quantify/app
 
-# Create user-writable dirs (cache, test artifacts)
+# 4) Create writable dirs etc.
 RUN mkdir -p /home/quantify/.cache/pip \
- && mkdir -p /home/quantify/app/test-results \
- && mkdir -p /home/quantify/app/coverage-html
+     && mkdir -p /home/quantify/app/test-results \
+     && mkdir -p /home/quantify/app/coverage-html
 
 ENV PATH="/home/quantify/.local/bin:${PATH}" \
-    PYTHONPATH="/home/quantify/app:${PYTHONPATH}"
+     PYTHONPATH="/home/quantify/app:${PYTHONPATH}"
 
 CMD ["python", "-c", \
      "import sys, quantify; print(f'Python {sys.version.split()[0]} ready for Quantify {quantify.__version__}')"]
