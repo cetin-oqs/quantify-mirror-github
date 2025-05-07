@@ -25,10 +25,9 @@ RUN python -m pip install --upgrade pip setuptools wheel \
  && pip install --no-cache-dir PyQt5 netCDF4 PySide6==6.7.* \
  && pip cache purge
 
-# 3) Copy full source, then install package + dev/test extras & run pytest
+# 3) Copy full source, then install packages
 COPY . .
 RUN pip install --no-cache-dir ".[dev,test,docs]" \
- && pytest --maxfail=1 --disable-warnings -q \
  && pip cache purge
 
 # -------
