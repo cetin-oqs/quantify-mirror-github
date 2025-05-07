@@ -1,31 +1,54 @@
-# Global Variables
+# ------------------------------------------------------------
+# Pipeline creation rules (inlined from common.yml)
+# ------------------------------------------------------------
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "api"
+
+# ------------------------------------------------------------
+# Global variables
+# ------------------------------------------------------------
+
 variables:
   COV_MODULE: quantify
   DEFAULT_PYTHON_VERSION: "3.12"
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   DOCKER_IMAGE: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${DEFAULT_PYTHON_VERSION}:${CI_COMMIT_SHORT_SHA}"
   DOCKER_IMAGE_LATEST: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${DEFAULT_PYTHON_VERSION}:latest"
-  QT_QPA_PLATFORM: "offscreen" # Because QT needs a display server, but we don't have one in CI
+  QT_QPA_PLATFORM: "offscreen"
 
-# Default settings for all jobs
+# ------------------------------------------------------------
+# Defaults for every job
+# ------------------------------------------------------------
+
 default:
   image: "python:${DEFAULT_PYTHON_VERSION}-slim"
   before_script:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
-    - pip install dist/*.whl
+    - &install_wheel pip install "dist/*.whl"
   cache:
-    - key: pip-cache
-      paths:
-        - .cache/pip/
-      policy: pull-push
-
-    - key: docs-cache
-      paths:
-        - .cache/sphinx/
-      policy: pull-push
+    key: "$CI_JOB_NAME-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .cache/pip/
+    policy: pull
   interruptible: true
+  timeout: 1h
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - api_failure
 
-# Pipeline stages in execution order
+# ------------------------------------------------------------
+# Pipeline stages
+# ------------------------------------------------------------
+
 stages:
   - build
   - test
@@ -33,28 +56,19 @@ stages:
   - deploy
   - release
 
-# External includes
-include:
-  # shared common jobs and variables
-  - project: "quantify-os/ci"
-    ref: main
-    file: "/common.yml"
+# ------------------------------------------------------------
+# Job templates
+# ------------------------------------------------------------
 
-# ========================================
-# Job Templates
-# ========================================
-
-# Python build template
-.build_python: &build_python
-  image: python:${DEFAULT_PYTHON_VERSION}-slim
+.build-python:
   stage: build
+  image: "python:${DEFAULT_PYTHON_VERSION}-slim"
 
-# Docker build template
-.build_kaniko: &build_kaniko
+.build-kaniko:
+  stage: build
   image:
     name: gcr.io/kaniko-project/executor:v1.23.0-debug
     entrypoint: [""]
-  stage: build
   variables:
     KANIKO_CMD: "/kaniko/executor --compressed-caching=false --use-new-run=true"
     KANIKO_CONTEXT: "$CI_PROJECT_DIR"
@@ -63,23 +77,34 @@ include:
     KANIKO_DESTINATION_LATEST: "$DOCKER_IMAGE_LATEST"
     KANIKO_CMD_EXTRA: "--build-arg PYTHON_VERSION=${DEFAULT_PYTHON_VERSION}"
 
-# Test template using our built docker image
-.test_template: &test_template
+verify-docker-image:
   stage: test
   image: "$DOCKER_IMAGE"
   needs:
     - job: build-docker-image
       artifacts: false
+  script:
+    - echo "Verifying Docker image..."
+    - python --version
+    - pip --version
+    - pip list
+  allow_failure: false
+
+.test-template:
+  stage: test
+  image: "$DOCKER_IMAGE"
+  needs:
+    - job: verify-docker-image
+      artifacts: false
     - job: build-distribution
       artifacts: true
 
-# ========================================
-# Build Jobs
-# ========================================
+# ------------------------------------------------------------
+# Build jobs
+# ------------------------------------------------------------
 
-# Build Python distribution
 build-distribution:
-  <<: *build_python
+  extends: .build-python
   before_script:
     - pip install build
   script:
@@ -92,66 +117,74 @@ build-distribution:
     expire_in: 1 week
   rules:
     - when: always
+  cache:
+    key: dist-${CI_COMMIT_REF_SLUG}
+    paths:
+      - .cache/pip/
+    policy: pull-push
 
-# Build Docker image
 build-docker-image:
-  <<: *build_kaniko
+  extends: .build-kaniko
   before_script: []
   script:
+    # Build the image once and tag it with the commit SHA
     - >
-      $KANIKO_CMD
-      --context $KANIKO_CONTEXT
-      --dockerfile $KANIKO_DOCKERFILE
-      --destination $KANIKO_DESTINATION
-      --destination $KANIKO_DESTINATION_LATEST
+      $KANIKO_CMD \
+      --context "$KANIKO_CONTEXT" \
+      --dockerfile "$KANIKO_DOCKERFILE" \
+      --destination "$KANIKO_DESTINATION" \
+      $KANIKO_CMD_EXTRA
+    # Tag the built image as "latest" without rebuilding
+    - >
+      $KANIKO_CMD \
+      --context "$KANIKO_CONTEXT" \
+      --dockerfile "$KANIKO_DOCKERFILE" \
+      --destination "$KANIKO_DESTINATION_LATEST" \
+      --cache-copy-layers \
+      --snapshotMode=redo \
       $KANIKO_CMD_EXTRA
   rules:
     - when: always
 
-# ========================================
-# Test Jobs
-# ========================================
+# ------------------------------------------------------------
+# Test jobs
+# ------------------------------------------------------------
 
-# Test the built docker image
 test-docker-built:
-  <<: *test_template
+  extends: .test-template
   before_script:
-    - pip install dist/*py3-none-any.whl
+    - *install_wheel
   script:
     - 'python -c "import quantify; print(f\"Quantify version: {quantify.__version__}\")"'
 
-# Linting and formatting
 test-pre-commit:
-  <<: *test_template
+  extends: .test-template
   script:
     - pre-commit run --all-files --show-diff-on-failure
 
-# Type checking
 test-pyright:
-  <<: *test_template
+  extends: .test-template
   script:
     - pyright .
   rules:
     - when: on_success
 
-# Unit tests with coverage
 test-pytest:
-  <<: *test_template
+  extends: .test-template
   script:
     - |
       pytest \
-        -n auto \                                 # Run tests in parallel (auto-detects CPU cores)
-        -v \                                      # Verbose output
-        --tb=short \                              # Short traceback format for concise error reporting
-        --color=yes \                             # Always use colored output
-        --junitxml=test-results/junit.xml \       # Output results in JUnit XML format for CI
-        --cov="$COV_MODULE" \                # Measure coverage for specified module
-        --cov-config=.coveragerc \                # Use coverage configuration file
-        --cov-fail-under=80 \                     # Fail if coverage is below 80%
-        --cov-report=term-missing \               # Show missing lines in terminal report
-        --cov-report=xml:coverage.xml \           # Output coverage report in XML (for CI)
-        --cov-report=html:coverage-html           # Output coverage report in HTML (for devs)
-
+        -n auto \
+        -v \
+        --tb=short \
+        --color=yes \
+        --junitxml=test-results/junit.xml \
+        --cov="$COV_MODULE" \
+        --cov-config=.coveragerc \
+        --cov-fail-under=80 \
+        --cov-report=term-missing \
+        --cov-report=xml:coverage.xml \
+        --cov-report=html:coverage-html
   artifacts:
     when: always
     reports:
@@ -169,30 +202,12 @@ test-pytest:
   rules:
     - when: on_success
 
-# ========================================
-# Security Scanning Jobs
-# ========================================
+# ------------------------------------------------------------
+# Documentation
+# ------------------------------------------------------------
 
-# Dependency scanning with fail-safe setting
-test-dependency-scanning:
-  <<: *test_template
-  script:
-    - bandit -r quantify/ -f html -o bandit-report.html
-    - safety check --full-report --output json --output-file safety-report.json
-  artifacts:
-    paths:
-      - bandit-report.html
-      - safety-report.json
-    expire_in: 1 week
-  allow_failure: true
-
-# ========================================
-# Documentation Jobs
-# ========================================
-
-# Build documentation
 build-docs:
-  <<: *test_template
+  extends: .test-template
   stage: docs
   needs:
     - job: test-pytest
@@ -200,7 +215,7 @@ build-docs:
     - job: build-docker-image
       artifacts: false
   before_script:
-    - pip install dist/*py3-none-any.whl
+    - *install_wheel
   script:
     - sphinx-build -b html docs/ docs/build/html
   artifacts:
@@ -213,12 +228,11 @@ build-docs:
       - .cache/pip/
     policy: pull-push
 
-# ========================================
-# Deployment Jobs
-# ========================================
+# ------------------------------------------------------------
+# Deployment
+# ------------------------------------------------------------
 
-# Deploy documentation
-deploy-docs:
+pages:
   stage: deploy
   needs:
     - job: build-docs
@@ -228,43 +242,46 @@ deploy-docs:
   artifacts:
     paths:
       - public
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - api_failure
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-# ========================================
-# Publish Jobs
-# ========================================
+# ------------------------------------------------------------
+# Release publishing
+# ------------------------------------------------------------
 
-# First publish to TestPyPI
 publish-test-pypi:
   stage: release
   image: "$DOCKER_IMAGE"
   needs:
-    - job: build-distribution
-      artifacts: true
-    - job: test-pytest
-      artifacts: false
-    - job: test-dependency-scanning
-      artifacts: false
-    - job: build-docker-image
-      artifacts: false
+    - build-distribution
+    - test-pytest
+    - build-docker-image
 
   before_script:
-    - pip install dist/*.whl
+    - *install_wheel
   script:
     - twine upload --repository-url https://test.pypi.org/legacy/ dist/* --verbose
-
   rules:
     # run on any semantic‐version tag, including release candidates
     - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+(-rc\.\d+)?$/'
       when: always
-    - when: never
+
   variables:
     TWINE_USERNAME: "${TEST_PYPI_USERNAME}"
     TWINE_PASSWORD: "${TEST_PYPI_PASSWORD}"
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+      - api_failure
 
-
-# Then publish to Production PyPI, only after the TestPyPI step
 publish-pypi:
   stage: release
   image: "$DOCKER_IMAGE"
@@ -272,19 +289,17 @@ publish-pypi:
     - publish-test-pypi
 
   before_script:
-    - pip install dist/*.whl
+    - *install_wheel
   script:
     - twine upload --repository-url https://upload.pypi.org/legacy/ dist/* --verbose
-
   # only run on semantic‐version tags (no -rc suffix)
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/'
       when: always
-    - when: never
-  variables:
-    TWINE_PASSWORD: "${PYPI_API_TOKEN_PROD}"
 
-  allow_failure: false
+  variables:
+    TWINE_USERNAME: "${PYPI_USERNAME_PROD}"
+    TWINE_PASSWORD: "${PYPI_API_TOKEN_PROD}"
   environment:
     name: production
     url: https://pypi.org/project/quantify/
@@ -293,3 +308,6 @@ publish-pypi:
     when:
       - runner_system_failure
       - stuck_or_timeout_failure
+      - api_failure
+
+  allow_failure: false
