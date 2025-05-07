@@ -94,6 +94,7 @@ test = [
     "pytest>=8.3.0",        # test runner
     "pytest-mock>=3.14.0",  # mock fixtures
     "pytest-mpl>=0.17.0",   # matplotlib image comparison
+    "pytest-xdist",         # parallel test execution
 ]
 
 [project.urls]
