@@ -22,11 +22,13 @@ RUN apt-get update \
 WORKDIR /app
 COPY . .
 
+# ── runtime stage ────────────────────────────────────────────────
 FROM builder AS runtime
 
-# Install dependencies
-RUN pip install --no-cache-dir ".[dev,test,docs]" --no-deps \
-    && pip install --no-cache-dir pytest pytest-cov pytest-mock pyright pre-commit bandit safety
+# Install project dependencies
+RUN pip install --no-cache-dir ".[dev,test,docs]" \
+    && pip install --no-cache-dir bandit safety \
+    && pip cache purge
 
 # Switch to unprivileged user
 USER quantify
