@@ -11,12 +11,12 @@ RUN useradd --create-home quantify
 # Install system dependencies
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-         libgl1 git make gcc g++ libglib2.0-0 tzdata \
+         libgl1 git make gcc g++ libglib2.0-0 tzdata xvfb \
     && echo UTC > /etc/timezone \
     && dpkg-reconfigure --frontend noninteractive tzdata \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --upgrade --no-cache-dir pip build wheel setuptools PyQt5
+    && pip install --upgrade --no-cache-dir pip build wheel setuptools PyQt5 netCDF4 PySide6==6.7.*
 
 # Setup for dependencies installation
 WORKDIR /app

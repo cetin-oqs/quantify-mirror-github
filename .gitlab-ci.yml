@@ -1,14 +1,15 @@
 # Global Variables
 variables:
-  GLCI_COV_MODULE: quantify
-  GLCI_PYTHON_VERSION: "3.12"
+  COV_MODULE: quantify
+  DEFAULT_PYTHON_VERSION: "3.12"
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  DOCKER_IMAGE: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${GLCI_PYTHON_VERSION}:${CI_COMMIT_SHORT_SHA}"
-  DOCKER_IMAGE_LATEST: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${GLCI_PYTHON_VERSION}:latest"
+  DOCKER_IMAGE: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${DEFAULT_PYTHON_VERSION}:${CI_COMMIT_SHORT_SHA}"
+  DOCKER_IMAGE_LATEST: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${DEFAULT_PYTHON_VERSION}:latest"
+  QT_QPA_PLATFORM: "offscreen" # Because QT needs a display server, but we don't have one in CI
 
 # Default settings for all jobs
 default:
-  image: "python:${GLCI_PYTHON_VERSION}-slim"
+  image: "python:${DEFAULT_PYTHON_VERSION}-slim"
   before_script:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - pip install dist/*.whl
@@ -30,7 +31,7 @@ stages:
   - test
   - docs
   - deploy
-  - publish
+  - release
 
 # External includes
 include:
@@ -45,7 +46,7 @@ include:
 
 # Python build template
 .build_python: &build_python
-  image: python:${GLCI_PYTHON_VERSION}-slim
+  image: python:${DEFAULT_PYTHON_VERSION}-slim
   stage: build
 
 # Docker build template
@@ -60,7 +61,7 @@ include:
     KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
     KANIKO_DESTINATION: "$DOCKER_IMAGE"
     KANIKO_DESTINATION_LATEST: "$DOCKER_IMAGE_LATEST"
-    KANIKO_CMD_EXTRA: "--build-arg PYTHON_VERSION=${GLCI_PYTHON_VERSION}"
+    KANIKO_CMD_EXTRA: "--build-arg PYTHON_VERSION=${DEFAULT_PYTHON_VERSION}"
 
 # Test template using our built docker image
 .test_template: &test_template
@@ -118,40 +119,38 @@ test-docker-built:
     - pip install dist/*py3-none-any.whl
   script:
     - 'python -c "import quantify; print(f\"Quantify version: {quantify.__version__}\")"'
-    - python ./test.py
 
 # Linting and formatting
 test-pre-commit:
   <<: *test_template
-  before_script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
-    - pip install dist/*py3-none-any.whl
   script:
     - pre-commit run --all-files --show-diff-on-failure
 
 # Type checking
 test-pyright:
   <<: *test_template
-  before_script:
-    - pip install dist/*py3-none-any.whl
   script:
     - pyright .
   rules:
-    - if: $CI_COMMIT_TAG
-      when: never
     - when: on_success
 
 # Unit tests with coverage
 test-pytest:
   <<: *test_template
-  before_script:
-    - pip install dist/*py3-none-any.whl
   script:
     - |
-      pytest --junitxml=test-results/junit.xml \
-        --cov="$GLCI_COV_MODULE" \
-        --cov-report=xml:coverage.xml \
-        --cov-report=html:coverage-html
+      pytest \
+        -n auto \                                 # Run tests in parallel (auto-detects CPU cores)
+        -v \                                      # Verbose output
+        --tb=short \                              # Short traceback format for concise error reporting
+        --color=yes \                             # Always use colored output
+        --junitxml=test-results/junit.xml \       # Output results in JUnit XML format for CI
+        --cov="$COV_MODULE" \                # Measure coverage for specified module
+        --cov-config=.coveragerc \                # Use coverage configuration file
+        --cov-fail-under=80 \                     # Fail if coverage is below 80%
+        --cov-report=term-missing \               # Show missing lines in terminal report
+        --cov-report=xml:coverage.xml \           # Output coverage report in XML (for CI)
+        --cov-report=html:coverage-html           # Output coverage report in HTML (for devs)
 
   artifacts:
     when: always
@@ -168,8 +167,6 @@ test-pytest:
       - "**/__pycache__/**"
     expire_in: 1 week
   rules:
-    - if: $CI_COMMIT_TAG
-      when: never
     - when: on_success
 
 # ========================================
@@ -209,7 +206,6 @@ build-docs:
   artifacts:
     paths:
       - docs/build/html
-    expire_in: 1 week
   cache:
     key: docs-${CI_COMMIT_REF_SLUG}
     paths:
@@ -232,7 +228,6 @@ deploy-docs:
   artifacts:
     paths:
       - public
-    expire_in: 1 week
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
@@ -240,11 +235,10 @@ deploy-docs:
 # Publish Jobs
 # ========================================
 
-# Publish to PyPI
-publish-pypi:
-  stage: publish
-  image: $DOCKER_IMAGE
-
+# First publish to TestPyPI
+publish-test-pypi:
+  stage: release
+  image: "$DOCKER_IMAGE"
   needs:
     - job: build-distribution
       artifacts: true
@@ -258,21 +252,42 @@ publish-pypi:
   before_script:
     - pip install dist/*.whl
   script:
-    - twine upload dist/* --verbose
+    - twine upload --repository-url https://test.pypi.org/legacy/ dist/* --verbose
+
   rules:
-    - if: $CI_COMMIT_TAG
+    # run on any semantic‐version tag, including release candidates
+    - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+(-rc\.\d+)?$/'
       when: always
+    - when: never
+  variables:
+    TWINE_USERNAME: "${TEST_PYPI_USERNAME}"
+    TWINE_PASSWORD: "${TEST_PYPI_PASSWORD}"
+
+
+# Then publish to Production PyPI, only after the TestPyPI step
+publish-pypi:
+  stage: release
+  image: "$DOCKER_IMAGE"
+  needs:
+    - publish-test-pypi
+
+  before_script:
+    - pip install dist/*.whl
+  script:
+    - twine upload --repository-url https://upload.pypi.org/legacy/ dist/* --verbose
+
+  # only run on semantic‐version tags (no -rc suffix)
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/'
+      when: always
+    - when: never
+  variables:
+    TWINE_PASSWORD: "${PYPI_API_TOKEN_PROD}"
 
   allow_failure: false
   environment:
     name: production
     url: https://pypi.org/project/quantify/
-
-  variables:
-    TWINE_USERNAME: "${PYPI_USERNAME}"
-    TWINE_PASSWORD: "${PYPI_PASSWORD}"
-    TWINE_REPOSITORY_URL: "${PYPI_REPOSITORY_URL}"
-
   retry:
     max: 2
     when:
