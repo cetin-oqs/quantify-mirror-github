@@ -1,32 +1,28 @@
 # Global Variables
 variables:
-  # Project configuration
   GLCI_COV_MODULE: quantify
   GLCI_PYTHON_VERSION: "3.12"
-
-  # Cache configuration
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-
-  # Docker configuration
   DOCKER_IMAGE: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${GLCI_PYTHON_VERSION}:${CI_COMMIT_SHORT_SHA}"
   DOCKER_IMAGE_LATEST: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${GLCI_PYTHON_VERSION}:latest"
 
-# Default configuration for all jobs
+# Default settings for all jobs
 default:
-  interruptible: true
+  image: "python:${GLCI_PYTHON_VERSION}-slim"
   before_script:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - pip install dist/*.whl
+  cache:
+    - key: pip-cache
+      paths:
+        - .cache/pip/
+      policy: pull-push
 
-# Cache configuration
-cache:
-  - key: "${CI_COMMIT_REF_SLUG}-pip-${CI_JOB_NAME}"
-    paths:
-      - .cache/pip/
-    policy: pull-push
-  - key: docs-cache
-    paths:
-      - .cache/sphinx/
-    policy: pull-push
+    - key: docs-cache
+      paths:
+        - .cache/sphinx/
+      policy: pull-push
+  interruptible: true
 
 # Pipeline stages in execution order
 stages:
@@ -69,7 +65,7 @@ include:
 # Test template using our built docker image
 .test_template: &test_template
   stage: test
-  image: $DOCKER_IMAGE
+  image: "$DOCKER_IMAGE"
   needs:
     - job: build-docker-image
       artifacts: false
@@ -151,11 +147,12 @@ test-pytest:
   before_script:
     - pip install dist/*py3-none-any.whl
   script:
-    - >
-      pytest --junitxml=test-results/junit.xml
-      --cov="$GLCI_COV_MODULE"
-      --cov-report=xml:coverage.xml
-      --cov-report=html:coverage-html
+    - |
+      pytest --junitxml=test-results/junit.xml \
+        --cov="$GLCI_COV_MODULE" \
+        --cov-report=xml:coverage.xml \
+        --cov-report=html:coverage-html
+
   artifacts:
     when: always
     reports:
