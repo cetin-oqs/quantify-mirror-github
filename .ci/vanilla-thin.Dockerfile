@@ -16,7 +16,7 @@ RUN apt-get update \
     && dpkg-reconfigure --frontend noninteractive tzdata \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --upgrade --no-cache-dir pip build wheel setuptools PyQt5 \
+    && pip install --upgrade --no-cache-dir pip build wheel setuptools PyQt5
 
 # Setup for dependencies installation
 WORKDIR /app
