@@ -11,7 +11,7 @@ ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1
 RUN useradd --create-home quantify \
  && apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      libgl1 git make gcc g++ libglib2.0-0 tzdata xvfb \
+      libgl1 libegl1 git make gcc g++ libglib2.0-0 tzdata xvfb \
  && echo UTC >/etc/timezone \
  && dpkg-reconfigure --frontend noninteractive tzdata \
  && apt-get clean \
