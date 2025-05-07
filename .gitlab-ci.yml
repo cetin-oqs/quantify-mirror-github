@@ -128,7 +128,7 @@ build-docker-image:
   before_script: []
   script:
     # Build the image once and tag it with the commit SHA
-    - |-
+    - >
       /kaniko/executor --compressed-caching=false --use-new-run=true
       --context "$CI_PROJECT_DIR"
       --dockerfile "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
@@ -136,7 +136,7 @@ build-docker-image:
       --build-arg PYTHON_VERSION=${DEFAULT_PYTHON_VERSION}
 
     # Tag the built image as "latest" without rebuilding
-    - |-
+    - >
       /kaniko/executor --compressed-caching=false --use-new-run=true
       --context "$CI_PROJECT_DIR"
       --dockerfile "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
