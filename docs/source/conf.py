@@ -24,7 +24,7 @@ version = release.split("+", 1)[0]
 
 project = "Quantify"
 author = "Quantify Consortium"
-copyright = f"{datetime.now().year}, Qblox & Orange Quantum Systems"
+copyright = f"{datetime.now().year}, Orange Quantum Systems"
 
 # -- General configuration ---------------------------------------------------
 
