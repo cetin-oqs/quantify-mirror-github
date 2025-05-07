@@ -33,7 +33,6 @@ if TYPE_CHECKING:
     import plotly.graph_objects as go
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
-    from pandas.io.formats.style import Styler
 
     from quantify.operations.control_flow_library import ControlFlowSpec
 
@@ -540,7 +539,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 timing_table_list.append(pd.DataFrame(df_row, index=range(1)))
 
     @property
-    def timing_table(self) -> Styler:
+    def timing_table(self) -> pd.io.formats.style.StylerRenderer:  # pyright: ignore
         """
         A styled pandas dataframe containing the absolute timing of pulses and acquisitions in a schedule.
 
