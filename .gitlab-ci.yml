@@ -3,8 +3,10 @@ variables:
   # Project configuration
   GLCI_COV_MODULE: quantify
   GLCI_PYTHON_VERSION: "3.12"
+
   # Cache configuration
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
   # Docker configuration
   DOCKER_IMAGE: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${GLCI_PYTHON_VERSION}:${CI_COMMIT_SHORT_SHA}"
   DOCKER_IMAGE_LATEST: "${CI_REGISTRY_IMAGE}/vanilla-thin/python${GLCI_PYTHON_VERSION}:latest"
@@ -177,7 +179,7 @@ test-pytest:
 # Security Scanning Jobs
 # ========================================
 
-# Dependency scanning with fail-safe settings
+# Dependency scanning with fail-safe setting
 test-dependency-scanning:
   <<: *test_template
   script:
@@ -222,8 +224,8 @@ build-docs:
 # Deployment Jobs
 # ========================================
 
-# Deploy documentation to Pages
-pages:
+# Deploy documentation
+deploy-docs:
   stage: deploy
   needs:
     - job: build-docs

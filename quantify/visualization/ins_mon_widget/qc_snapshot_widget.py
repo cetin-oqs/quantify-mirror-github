@@ -24,7 +24,24 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
     def __init__(self, parent=None, data=None) -> None:  # noqa: ANN001, D107
         QtWidgets.QTreeWidget.__init__(self, parent)
-        self.setVerticalScrollMode(self.ScrollPerPixel)
+
+        # https://doc.bccnsoft.com/docs/PyQt4/qabstractitemview.html#ScrollMode-enum
+        if hasattr(QtWidgets.QAbstractItemView, "ScrollPerPixel"):
+            scroll_mode = QtWidgets.QAbstractItemView.ScrollPerPixel  # pyright: ignore
+        elif hasattr(QtWidgets.QAbstractItemView, "ScrollMode") and hasattr(
+            QtWidgets.QAbstractItemView.ScrollMode, "ScrollPerPixel"
+        ):
+            scroll_mode = QtWidgets.QAbstractItemView.ScrollMode.ScrollPerPixel
+        elif hasattr(QtWidgets.QAbstractItemView, "ScrollPerItem"):
+            scroll_mode = QtWidgets.QAbstractItemView.ScrollPerItem  # pyright: ignore
+        elif hasattr(QtWidgets.QAbstractItemView, "ScrollMode") and hasattr(
+            QtWidgets.QAbstractItemView.ScrollMode, "ScrollPerItem"
+        ):
+            scroll_mode = QtWidgets.QAbstractItemView.ScrollMode.ScrollPerItem
+        else:
+            scroll_mode = 0
+        self.setVerticalScrollMode(scroll_mode)  # pyright: ignore
+
         self.setData(data)
         self.setColumnCount(4)
         self.setHeaderLabels(["Name/Label", "Value", "Unit", "Last update"])
