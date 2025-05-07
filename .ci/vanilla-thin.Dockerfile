@@ -7,7 +7,7 @@ ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1
 # Install system dependencies
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-       libgl1 git make gcc g++ \
+       libgl1 git make gcc g++ libglib2.0-0 libgthread-2.0-0 python3-pyqt5 \
     && echo UTC > /etc/timezone \
     && dpkg-reconfigure --frontend noninteractive tzdata \
     && apt-get clean \

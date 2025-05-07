@@ -36,6 +36,7 @@ dependencies = [
     "appnope",
     "columnar",
     "dataclasses-json",
+    "deepdiff",
     "dill",                      # Tests fail without dill installed, likely for a good reason
     "fastjsonschema",
     "filelock",
