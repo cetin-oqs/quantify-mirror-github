@@ -70,7 +70,7 @@ stages:
     name: gcr.io/kaniko-project/executor:v1.23.0-debug
     entrypoint: [""]
   variables:
-    KANIKO_CMD: "/kaniko/executor --compressed-caching=false --use-new-run=true"
+    KANIKO_CMD: "/kaniko/executor"
     KANIKO_CONTEXT: "$CI_PROJECT_DIR"
     KANIKO_DOCKERFILE: "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
     KANIKO_DESTINATION: "$DOCKER_IMAGE"
@@ -128,21 +128,22 @@ build-docker-image:
   before_script: []
   script:
     # Build the image once and tag it with the commit SHA
-    - >
-      $KANIKO_CMD \
-      --context "$KANIKO_CONTEXT" \
-      --dockerfile "$KANIKO_DOCKERFILE" \
-      --destination "$KANIKO_DESTINATION" \
-      $KANIKO_CMD_EXTRA
+    - |-
+      /kaniko/executor --compressed-caching=false --use-new-run=true
+      --context "$CI_PROJECT_DIR"
+      --dockerfile "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
+      --destination "$DOCKER_IMAGE"
+      --build-arg PYTHON_VERSION=${DEFAULT_PYTHON_VERSION}
+
     # Tag the built image as "latest" without rebuilding
-    - >
-      $KANIKO_CMD \
-      --context "$KANIKO_CONTEXT" \
-      --dockerfile "$KANIKO_DOCKERFILE" \
-      --destination "$KANIKO_DESTINATION_LATEST" \
-      --cache-copy-layers \
-      --snapshotMode=redo \
-      $KANIKO_CMD_EXTRA
+    - |-
+      /kaniko/executor --compressed-caching=false --use-new-run=true
+      --context "$CI_PROJECT_DIR"
+      --dockerfile "$CI_PROJECT_DIR/.ci/vanilla-thin.Dockerfile"
+      --destination "$DOCKER_IMAGE_LATEST"
+      --cache-copy-layers
+      --snapshotMode=redo
+      --build-arg PYTHON_VERSION=${DEFAULT_PYTHON_VERSION}
   rules:
     - when: always
 
