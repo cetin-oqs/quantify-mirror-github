@@ -30,10 +30,10 @@ default:
   before_script:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
   cache:
-    key: "$CI_JOB_NAME-$CI_COMMIT_REF_SLUG"
+    key: "$CI_COMMIT_REF_SLUG-pip"
     paths:
       - $PIP_CACHE_DIR
-    policy: pull
+    policy: pull-push
   interruptible: true
   timeout: 1h
   retry:
@@ -58,11 +58,12 @@ stages:
 # Job templates
 # ------------------------------------------------------------
 
-.install-wheels: &install_wheel
-  - pip install --upgrade setuptools wheel
-  - rm -rf *.egg-info
-  - pip install dist/*.whl
-  - pip install ".[dev, docs, test]"
+.install-wheels:
+  before_script:
+    - pip install --upgrade setuptools wheel
+    - rm -rf *.egg-info
+    - pip install dist/*.whl
+    - pip install ".[dev, docs, test]"
 
 .build-python:
   stage: build
@@ -94,6 +95,7 @@ verify-docker-image:
   allow_failure: false
 
 .test-template:
+  extends: .install-wheels
   stage: test
   image: "$DOCKER_IMAGE"
   needs:
@@ -104,7 +106,6 @@ verify-docker-image:
   before_script:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - cd "$CI_PROJECT_DIR"
-    - *install_wheel
 
 # ------------------------------------------------------------
 # Build jobs
@@ -117,12 +118,13 @@ build-distribution:
   script:
     - python -m build
     - ls -la dist/
+  rules:
+    - when: always
   artifacts:
     paths:
       - dist
     expire_in: 1 week
-  rules:
-    - when: always
+
   cache:
     key: dist-${CI_COMMIT_REF_SLUG}
     paths:
@@ -209,23 +211,23 @@ build-docs:
   extends: .test-template
   stage: docs
   needs:
-    - job: test-pytest
-      artifacts: false
+    - job: build-distribution
+      artifacts: true
     - job: build-docker-image
       artifacts: false
-  before_script:
-    - *install_wheel
+    - job: test-pre-commit
+      artifacts: false
+    - job: test-pyright
+      artifacts: false
+    - job: test-pytest
+      artifacts: false
+
   script:
     - sphinx-build -b html docs/ docs/build/html
   artifacts:
     paths:
       - docs/build/html
-  cache:
-    key: docs-${CI_COMMIT_REF_SLUG}
-    paths:
-      - docs/build/.doctrees/
-      - $PIP_CACHE_DIR
-    policy: pull-push
+    expire_in: 1 week
 
 # ------------------------------------------------------------
 # Deployment
@@ -242,8 +244,16 @@ pages:
     paths:
       - public
   rules:
+    # Always deploy on default-branch pushes:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: always
 
+    # In MR pipelines, expose it as a manual job
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+
+    # Otherwise never run
+    - when: never
 # ------------------------------------------------------------
 # Release publishing
 # ------------------------------------------------------------
@@ -256,8 +266,6 @@ publish-test-pypi:
     - test-pytest
     - build-docker-image
 
-  before_script:
-    - *install_wheel
   script:
     - twine upload --repository-url https://test.pypi.org/legacy/ dist/* --verbose
   rules:
@@ -275,8 +283,6 @@ publish-pypi:
   needs:
     - publish-test-pypi
 
-  before_script:
-    - *install_wheel
   script:
     - twine upload --repository-url https://upload.pypi.org/legacy/ dist/* --verbose
   # only run on semantic‐version tags (no -rc suffix)
