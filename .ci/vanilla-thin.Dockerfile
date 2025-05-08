@@ -9,7 +9,7 @@ ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1 \
 # Install runtime dependencies and test tools
 RUN apt-get update \
      && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-     libgl1 libegl1 libglib2.0-0 xvfb \
+     libgl1 libegl1 libglib2.0-0 xvfb git \
      && rm -rf /var/lib/apt/lists/* \
      && python -m pip install pytest
 
