@@ -169,6 +169,7 @@ test-pyright:
 test-pytest:
   extends: .test-template
   before_script:
+    - *install_wheel
     - cd "$CI_PROJECT_DIR"
     - mkdir -p test-results
     - mkdir -p coverage-html
