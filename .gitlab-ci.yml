@@ -92,11 +92,6 @@ verify-docker-image:
     - pip --version
     - pip list
   allow_failure: false
-  cache:
-    key: docker-${CI_COMMIT_REF_SLUG}
-    paths:
-      - $PIP_CACHE_DIR
-    policy: pull-push
 
 .test-template:
   stage: test
@@ -107,6 +102,7 @@ verify-docker-image:
     - job: build-distribution
       artifacts: true
   before_script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - cd "$CI_PROJECT_DIR"
     - *install_wheel
 
@@ -165,10 +161,6 @@ test-docker-built:
 test-pre-commit:
   extends: .test-template
   script:
-    - git init -b main .
-    - git config --global user.email "ci@example.com"
-    - git config --global user.name "CI Runner"
-    - git add .
     - pre-commit run --all-files --show-diff-on-failure
 
 test-pyright:
