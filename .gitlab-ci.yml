@@ -92,6 +92,11 @@ verify-docker-image:
     - pip --version
     - pip list
   allow_failure: false
+  cache:
+    key: docker-${CI_COMMIT_REF_SLUG}
+    paths:
+      - $PIP_CACHE_DIR
+    policy: pull-push
 
 .test-template:
   stage: test
@@ -151,6 +156,11 @@ test-docker-built:
   extends: .test-template
   script:
     - 'python -c "import quantify; print(f\"Quantify version: {quantify.__version__}\")"'
+  cache:
+    key: docker-${CI_COMMIT_REF_SLUG}
+    paths:
+      - $PIP_CACHE_DIR
+    policy: pull-push
 
 test-pre-commit:
   extends: .test-template
@@ -168,13 +178,9 @@ test-pyright:
 
 test-pytest:
   extends: .test-template
-  before_script:
-    - *install_wheel
-    - cd "$CI_PROJECT_DIR"
+  script:
     - mkdir -p test-results
     - mkdir -p coverage-html
-
-  script:
     - |
       python -m pytest \
         -n auto \
