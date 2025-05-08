@@ -59,8 +59,10 @@ stages:
 # ------------------------------------------------------------
 
 .install-wheels: &install_wheel
+  - pip install --upgrade setuptools wheel
+  - rm -rf *.egg-info
   - pip install dist/*.whl
-  - pip install ".[dev, docs, test, all]"
+  - pip install ".[dev, docs, test]"
 
 .build-python:
   stage: build
@@ -116,7 +118,6 @@ build-distribution:
   artifacts:
     paths:
       - dist
-      - "*.egg-info"
     expire_in: 1 week
   rules:
     - when: always

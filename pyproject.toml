@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=66.1"]
-build-backend = 'setuptools.build_meta'
+requires = ["setuptools>=66.1", "wheel"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "quantify"
@@ -28,7 +28,7 @@ keywords = [
     "quantify",
 ]
 license = { text = "BSD-3-Clause" }
-version = "0.0.0.a0"
+version = "0.0.0a0"
 dynamic = ["readme"]
 
 dependencies = [
