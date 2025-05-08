@@ -32,6 +32,7 @@ version = "0.0.0a0"
 dynamic = ["readme"]
 
 dependencies = [
+    "netCDF4",
     "adaptive",
     "appnope",
     "columnar",
