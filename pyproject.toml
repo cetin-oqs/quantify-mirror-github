@@ -90,11 +90,12 @@ docs = [
 ]
 
 test = [
-    "diff-cover>=9.2.0",    # diff coverage reporting
-    "pytest>=8.3.0",        # test runner
-    "pytest-mock>=3.14.0",  # mock fixtures
-    "pytest-mpl>=0.17.0",   # matplotlib image comparison
-    "pytest-xdist",         # parallel test execution
+    "diff-cover>=9.2.0",     # diff coverage reporting
+    "pytest>=8.3.0",         # test runner
+    "pytest-cov>=5.0.0",     # test coverage reporting
+    "pytest-mock>=3.14.0",   # mock fixtures
+    "pytest-mpl>=0.17.0",    # matplotlib image comparison
+    "pytest-xdist",          # parallel test execution
 ]
 
 [project.urls]

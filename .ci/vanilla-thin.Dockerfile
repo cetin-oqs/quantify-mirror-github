@@ -11,7 +11,8 @@ RUN apt-get update \
      && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
      libgl1 libegl1 libglib2.0-0 xvfb git \
      && rm -rf /var/lib/apt/lists/* \
-     && python -m pip install pytest
+     && python -m pip install --upgrade pip \
+     && python -m pip install pre-commit pytest pytest-cov
 
 # Create non-root user and necessary directories
 RUN useradd --create-home --home-dir /home/quantify quantify \
