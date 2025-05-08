@@ -52,12 +52,9 @@ dependencies = [
     "pandas[output_formatting]",
     "pathvalidate",
     "plotly",
-    "pre-commit",
-    "pre-commit-hooks",
     "pydantic>=2.0",
     "pyqt5 >5.15.2",             # 5.15.2 has known bug, #170, https://bugreports.qt.io/browse/PYSIDE-1473
     "pyqtgraph",
-    "pyright",
     "qcodes >=0.37.0",           # 0.37.0 replaces deprecated pyqtgraph functionality
     "qcodes-loop",
     "rich[jupyter]",
@@ -209,7 +206,3 @@ markers = [
     "serial: mark test to run without parallelization"
 ]
 addopts = "-ra -q --maxfail=1 --durations=10 --strict-markers --tb=short --color=yes"
-
-# to derive version from git tags
-#[tool.setuptools_scm]
-#write_to = "quantify/_version.py"
