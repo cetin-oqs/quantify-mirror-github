@@ -155,8 +155,6 @@ test-docker-built:
 test-pre-commit:
   extends: .test-template
   script:
-    - echo "Current directory: $(pwd)"
-    - echo "Git status: $(git status || echo 'Git not initialized')"
     - git init -b main .
     - git config --global user.email "ci@example.com"
     - git config --global user.name "CI Runner"
