@@ -6,7 +6,6 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
-import contextlib
 import sys
 from datetime import datetime
 from pathlib import Path
