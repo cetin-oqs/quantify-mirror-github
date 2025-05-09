@@ -6,6 +6,7 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+import contextlib
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -24,7 +25,7 @@ version = release.split("+", 1)[0]
 
 project = "Quantify"
 author = "Quantify Consortium"
-copyright = f"{datetime.now().year}, Orange Quantum Systems"
+copyright = f"{datetime.now().year}, Qblox & Orange Quantum Systems"
 
 # -- General configuration ---------------------------------------------------
 
@@ -34,8 +35,8 @@ source_suffix = {
     ".md": "markdown",
 }
 
-# master toctree document
-master_doc = "index"
+# root toctree document
+root_doc = "index"
 
 # Sphinx extensions
 extensions = [
@@ -100,6 +101,26 @@ intersphinx_mapping = {
     "lmfit": ("https://lmfit.github.io/lmfit-py/", None),
     "qcodes": ("https://qcodes.github.io/QCoDeS/", None),
 }
+
+# Override URLs with alternative locations if needed
+with contextlib.suppress(Exception):
+    intersphinx_mapping["python"] = ("https://docs.python.org/3", None)
+
+with contextlib.suppress(Exception):
+    intersphinx_mapping["numpy"] = ("https://numpy.org/doc/stable/", None)
+
+with contextlib.suppress(Exception):
+    intersphinx_mapping["scipy"] = ("https://docs.scipy.org/doc/scipy/", None)
+
+with contextlib.suppress(Exception):
+    intersphinx_mapping["pandas"] = ("https://pandas.pydata.org/docs/", None)
+
+with contextlib.suppress(Exception):
+    intersphinx_mapping["lmfit"] = ("https://lmfit.github.io/lmfit-py/", None)
+
+with contextlib.suppress(Exception):
+    intersphinx_mapping["qcodes"] = ("https://microsoft.github.io/Qcodes/", None)
+
 
 # -- myst-parser -------------------------------------------------------------
 

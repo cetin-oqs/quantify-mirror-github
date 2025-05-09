@@ -1,207 +1,93 @@
-# ------------------------------------------------------------
-# Pipeline creation rules
-# ------------------------------------------------------------
-
-workflow:
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-    - if: $CI_PIPELINE_SOURCE == "web"
-    - if: $CI_PIPELINE_SOURCE == "api"
-
-# ------------------------------------------------------------
-# Global variables
-# ------------------------------------------------------------
-
-variables:
-  COV_MODULE: quantify
-  DEFAULT_PYTHON_VERSION: "3.12"
-  PYTHON_IMAGE: "python:${DEFAULT_PYTHON_VERSION}-slim"
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  QT_QPA_PLATFORM: "offscreen"
-
-# ------------------------------------------------------------
-# Defaults for every job
-# ------------------------------------------------------------
-
-default:
-  image: "$PYTHON_IMAGE"
-  before_script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
-    - pip install --upgrade pip setuptools wheel
-  cache:
-    key: "$CI_COMMIT_REF_SLUG-pip"
-    paths:
-      - $PIP_CACHE_DIR
-    policy: pull-push
-  interruptible: true
-  timeout: 1h
-  retry:
-    max: 2
-    when:
-      - runner_system_failure
-      - stuck_or_timeout_failure
-      - api_failure
-
-# ------------------------------------------------------------
-# Pipeline stages
-# ------------------------------------------------------------
-
 stages:
   - build
+  - lint
+  - typecheck
   - test
   - docs
-  - deploy
-  - release
+  - publish
 
-# ------------------------------------------------------------
-# Build jobs
-# ------------------------------------------------------------
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  CI_IMAGE: "$CI_REGISTRY_IMAGE:ci-$CI_COMMIT_REF_SLUG"
 
-build-distribution:
+# 1) build our custom runner image once per MR/branch
+build-ci-image:
   stage: build
+  image: docker:20.10.16
+  services:
+    - name: docker:20.10.16-dind
   before_script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
-    - pip install build
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script:
-    - python -m build
-    - ls -la dist/
-  artifacts:
+    - docker build -f .ci/Dockerfile.runner -t "$CI_IMAGE" .
+    - docker push "$CI_IMAGE"
+  rules:
+    - if: "$CI_COMMIT_BRANCH"
+
+# 2) everything else uses that image
+default:
+  image: $CI_IMAGE
+  before_script:
+    - pip install --upgrade pip setuptools wheel
+
+.cache-pip:
+  cache:
+    key: "$CI_JOB_NAME-pip"
     paths:
-      - dist
-    expire_in: 1 week
+      - .cache/pip
 
-# ------------------------------------------------------------
-# Test jobs
-# ------------------------------------------------------------
-
-test-pre-commit:
-  stage: test
+pre-commit:
+  stage: lint
+  needs: [build-ci-image]
+  extends: .cache-pip
+  before_script:
+    - pip install pre-commit
   script:
-    - pip install .[dev]
     - pre-commit run --all-files --show-diff-on-failure
 
-test-pyright:
-  stage: test
+pyright:
+  stage: typecheck
+  extends: .cache-pip
+  before_script:
+    - pip install pyright
   script:
-    - pip install .[dev]
     - pyright .
 
-test-pytest:
+pytest:
   stage: test
+  extends: .cache-pip
+  before_script:
+    - pip install -e ".[test]"
   script:
-    - pip install .[test]
-    - mkdir -p test-results coverage-html
-    - |
-      python -m pytest \
-        -n auto \
-        -v \
-        --tb=short \
-        --color=yes \
-        --junitxml=test-results/junit.xml \
-        --cov="$COV_MODULE" \
-        --cov-config=.coveragerc \
-        --cov-report=term-missing \
-        --cov-report=xml:coverage.xml \
-        --cov-report=html:coverage-html
-  artifacts:
-    when: always
-    reports:
-      junit: test-results/junit.xml
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage.xml
-    paths:
-      - coverage-html/
-      - test-results/
-      - coverage.xml
-    exclude:
-      - "**/.pytest_cache/**"
-      - "**/__pycache__/**"
-    expire_in: 1 week
+    - pytest --maxfail=1 --disable-warnings -q
 
-# ------------------------------------------------------------
-# Documentation
-# ------------------------------------------------------------
-
-build-docs:
+docs:
   stage: docs
-  needs:
-    - job: build-distribution
-      artifacts: true
-    - job: test-pre-commit
-      artifacts: false
-    - job: test-pyright
-      artifacts: false
-    - job: test-pytest
-      artifacts: false
+  extends: .cache-pip
+  before_script:
+    - pip install -e ".[docs]" sphinx sphinx-rtd-theme
   script:
-    - pip install .[dev,docs]
-    - sphinx-build -b html docs/ docs/build/html
+    - sphinx-build -b html docs/source docs/_build/html
   artifacts:
     paths:
-      - docs/build/html
+      - docs/_build/html
     expire_in: 1 week
 
-# ------------------------------------------------------------
-# Deployment
-# ------------------------------------------------------------
-
-pages:
-  stage: deploy
-  needs:
-    - job: build-docs
-      artifacts: true
-  script:
-    - mv docs/build/html public
-  artifacts:
-    paths:
-      - public
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      when: always
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: manual
-    - when: never
-
-# ------------------------------------------------------------
-# Release publishing
-# ------------------------------------------------------------
-
-publish-test-pypi:
-  stage: release
-  needs:
-    - build-distribution
-    - test-pytest
+publish:
+  stage: publish
+  needs: [docs]
+  extends: .cache-pip
   before_script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
-    - pip install twine
+    - pip install build twine
   script:
-    - twine upload --repository-url https://test.pypi.org/legacy/ dist/* --verbose
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+(-rc\.\d+)?$/'
-      when: always
-  variables:
-    TWINE_USERNAME: "${TEST_PYPI_USERNAME}"
-    TWINE_PASSWORD: "${TEST_PYPI_PASSWORD}"
-
-publish-pypi:
-  stage: release
-  needs:
-    - publish-test-pypi
-  before_script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
-    - pip install twine
-  script:
-    - twine upload --repository-url https://upload.pypi.org/legacy/ dist/* --verbose
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v?\d+\.\d+\.\d+$/'
-      when: always
-  variables:
-    TWINE_USERNAME: "${PYPI_USERNAME_PROD}"
-    TWINE_PASSWORD: "${PYPI_API_TOKEN_PROD}"
-  environment:
-    name: production
-    url: https://pypi.org/project/quantify/
-  allow_failure: false
+    - |
+      if [ -z "$TWINE_USERNAME" ] || [ -z "$TWINE_PASSWORD" ]; then
+        echo "Error: TWINE_USERNAME or TWINE_PASSWORD is not set."
+        exit 1
+      fi
+    - python -m build
+    - |
+      twine upload --verbose --repository testpypi dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
+        echo "Twine upload failed. Check credentials or permissions.";
+        exit 1;
+      }

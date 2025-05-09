@@ -112,3 +112,8 @@ tmp_disasm.q1asm
 
 # Always include json schemas
 !**/schemas/*.json
+
+# Ruff
+.ruff_cache/
+
+public/
