@@ -23,11 +23,26 @@ build-ci-image:
   rules:
     - when: on_success
 
+build-package:
+  stage: Build
+  image: $CI_IMAGE
+  before_script:
+    - git config --add --global safe.directory $CI_PROJECT_DIR
+    - pip install build
+  script:
+    - python -m build
+  artifacts:
+    paths:
+      - dist
+      - "*.egg-info"
+
+
 # 2) everything else uses that image
 default:
   image: $CI_IMAGE
   before_script:
     - pip install --upgrade pip setuptools wheel
+    - pip install dist/*py3-none-any.whl
 
 .cache-pip:
   cache:
@@ -49,7 +64,7 @@ pyright:
   stage: Test
   extends: .cache-pip
   before_script:
-    - pip install -e ".[test]" pyright
+    - pip install ".[test]" pyright
   script:
     - pyright quantify # applying pyright only to the APIs
   rules:
@@ -69,7 +84,7 @@ docs:
   stage: Docs
   extends: .cache-pip
   before_script:
-    - pip install -e ".[docs]" sphinx sphinx-rtd-theme
+    - pip install ".[docs]" sphinx sphinx-rtd-theme
   script:
     - sphinx-build -b html docs/source docs/_build/html
   artifacts:
@@ -96,7 +111,7 @@ twine check:
   before_script:
     - pip install twine
   script:
-    - twine check wheelhouse/*
+    - twine check dist/*
   rules:
     - when: on_success
 
@@ -104,7 +119,7 @@ twine check:
 release (TestPyPI):
   stage: Release
   needs:
-    - job: build-ci-image
+    - job: build-package
       artifacts: true
     - job: twine check
       artifacts: false
@@ -112,8 +127,6 @@ release (TestPyPI):
       artifacts: false
 
   extends: .cache-pip
-  before_script:
-    - pip install build twine
   variables:
     TWINE_USERNAME: __token__
     TWINE_PASSWORD: "${PYPI_API_TOKEN_TEST}"
@@ -124,7 +137,7 @@ release (TestPyPI):
         echo "Error: TWINE_USERNAME or TWINE_PASSWORD is not set."
         exit 1
       fi
-    - python -m build
+   
     - |
       twine upload --verbose --repository testpypi dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
         echo "Twine upload failed. Check credentials or permissions.";
@@ -146,8 +159,6 @@ release (PyPI):
       artifacts: true
 
   extends: .cache-pip
-  before_script:
-    - pip install build twine
   variables:
     TWINE_USERNAME: __token__
     TWINE_PASSWORD: "${PYPI_API_TOKEN_PROD}"
@@ -158,7 +169,6 @@ release (PyPI):
         echo "Error: TWINE_USERNAME or TWINE_PASSWORD is not set."
         exit 1
       fi
-    - python -m build
     - |
       twine upload --verbose dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
         echo "Twine upload failed. Check credentials or permissions.";
