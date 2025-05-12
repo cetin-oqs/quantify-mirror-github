@@ -122,7 +122,7 @@ release (TestPyPI):
 release (PyPI):
   stage: Release
   needs:
-    - job: Release (TestPyPI)
+    - job: release (TestPyPI)
       artifacts: true
 
   extends: .cache-pip
