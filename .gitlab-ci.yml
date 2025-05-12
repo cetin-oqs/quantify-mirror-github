@@ -73,6 +73,7 @@ docs:
 
 twine check:
   stage: release
+  extends: .cache-pip
   needs: [docs]
   before_script:
     - pip install twine
