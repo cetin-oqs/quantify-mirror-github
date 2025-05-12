@@ -139,7 +139,7 @@ release (TestPyPI):
         echo "Error: TWINE_USERNAME or TWINE_PASSWORD is not set."
         exit 1
       fi
-   
+
     - |
       twine upload --verbose --repository testpypi dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
         echo "Twine upload failed. Check credentials or permissions.";
