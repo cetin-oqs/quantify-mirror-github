@@ -115,7 +115,7 @@ release (TestPyPI):
   before_script:
     - pip install build twine
   variables:
-    TWINE_USERNAME: __token__ 
+    TWINE_USERNAME: __token__
     TWINE_PASSWORD: "${PYPI_API_TOKEN_TEST}"
 
   script:
