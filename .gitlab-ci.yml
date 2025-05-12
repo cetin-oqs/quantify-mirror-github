@@ -1,8 +1,8 @@
 stages:
-  - build
-  - test
-  - docs
-  - release
+  - Build
+  - Test
+  - Docs
+  - Release
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
@@ -11,7 +11,7 @@ variables:
 
 # 1) build our custom runner image once per MR/branch
 build-ci-image:
-  stage: build
+  stage: Build
   image: docker:20.10.16
   services:
     - name: docker:20.10.16-dind
@@ -20,8 +20,6 @@ build-ci-image:
   script:
     - docker build -f .ci/Dockerfile.runner -t "$CI_IMAGE" .
     - docker push "$CI_IMAGE"
-  rules:
-    - when: on_success
 
 # 2) everything else uses that image
 default:
@@ -36,7 +34,7 @@ default:
       - .cache/pip
 
 pre-commit:
-  stage: test
+  stage: Test
   extends: .cache-pip
   before_script:
     - pip install pre-commit
@@ -44,7 +42,7 @@ pre-commit:
     - pre-commit run --all-files --show-diff-on-failure
 
 pyright:
-  stage: test
+  stage: Test
   extends: .cache-pip
   before_script:
     - pip install -e ".[test]" pyright
@@ -52,7 +50,7 @@ pyright:
     - pyright quantify # applying pyright only to the APIs
 
 pytest:
-  stage: test
+  stage: Test
   extends: .cache-pip
   before_script:
     - pip install -e ".[test]"
@@ -60,7 +58,7 @@ pytest:
     - pytest --maxfail=1 --disable-warnings -q
 
 docs:
-  stage: docs
+  stage: Docs
   extends: .cache-pip
   before_script:
     - pip install -e ".[docs]" sphinx sphinx-rtd-theme
@@ -72,7 +70,7 @@ docs:
     expire_in: 1 week
 
 twine check:
-  stage: release
+  stage: Release
   extends: .cache-pip
   needs: [docs]
   before_script:
@@ -84,7 +82,7 @@ twine check:
 
 
 release (TestPyPI):
-  stage: release
+  stage: Release
   needs:
     - job: build-ci-image
       artifacts: true
@@ -122,9 +120,9 @@ release (TestPyPI):
 
 
 release (PyPI):
-  stage: release
+  stage: Release
   needs:
-    - job: release (TestPyPI)
+    - job: Release (TestPyPI)
       artifacts: true
 
   extends: .cache-pip
