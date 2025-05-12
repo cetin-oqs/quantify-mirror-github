@@ -35,6 +35,8 @@ build-package:
     paths:
       - dist
       - "*.egg-info"
+  rules:
+    - when: on_success
 
 
 # 2) everything else uses that image
