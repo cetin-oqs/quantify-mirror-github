@@ -20,6 +20,8 @@ build-ci-image:
   script:
     - docker build -f .ci/Dockerfile.runner -t "$CI_IMAGE" .
     - docker push "$CI_IMAGE"
+  rules:
+    - when: on_success
 
 # 2) everything else uses that image
 default:
@@ -40,6 +42,8 @@ pre-commit:
     - pip install pre-commit
   script:
     - pre-commit run --all-files --show-diff-on-failure
+  rules:
+    - when: on_success
 
 pyright:
   stage: Test
@@ -48,6 +52,8 @@ pyright:
     - pip install -e ".[test]" pyright
   script:
     - pyright quantify # applying pyright only to the APIs
+  rules:
+    - when: on_success
 
 pytest:
   stage: Test
@@ -56,6 +62,8 @@ pytest:
     - pip install -e ".[test]"
   script:
     - pytest --maxfail=1 --disable-warnings -q
+  rules:
+    - when: on_success
 
 docs:
   stage: Docs
@@ -68,6 +76,8 @@ docs:
     paths:
       - docs/_build/html
     expire_in: 1 week
+  rules:
+    - when: on_success
 
 twine check:
   stage: Release
