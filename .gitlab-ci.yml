@@ -37,7 +37,6 @@ default:
 
 pre-commit:
   stage: test
-  needs: [build-ci-image]
   extends: .cache-pip
   before_script:
     - pip install pre-commit
@@ -46,7 +45,6 @@ pre-commit:
 
 pyright:
   stage: test
-  needs: [build-ci-image]
   extends: .cache-pip
   before_script:
     - pip install -e ".[test]" pyright
@@ -55,7 +53,6 @@ pyright:
 
 pytest:
   stage: test
-  needs: [build-ci-image]
   extends: .cache-pip
   before_script:
     - pip install -e ".[test]"
