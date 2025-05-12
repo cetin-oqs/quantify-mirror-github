@@ -82,6 +82,17 @@ docs:
 twine check:
   stage: Release
   extends: .cache-pip
+  needs:
+    - job: build-ci-image
+      artifacts: true
+    - job: pre-commit
+      artifacts: false
+    - job: pyright
+      artifacts: false
+    - job: pytest
+      artifacts: false
+    - job: docs
+      artifacts: false
   before_script:
     - pip install twine
   script:
