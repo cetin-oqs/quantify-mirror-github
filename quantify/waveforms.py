@@ -327,12 +327,11 @@ def sudden_net_zero(
     waveform[single_arm_samples - 1] = amp_A * amp_B
     waveform[
         single_arm_samples + mid_samples : 2 * single_arm_samples + mid_samples
-    ] = (-amp_A * net_zero_A_scale)
+    ] = -amp_A * net_zero_A_scale
     waveform[single_arm_samples + mid_samples] = -amp_A * net_zero_A_scale * amp_B
     integral_value = -sum(waveform) / num_corr_samples
     waveform[
-        2 * single_arm_samples
-        + mid_samples : 2 * single_arm_samples
+        2 * single_arm_samples + mid_samples : 2 * single_arm_samples
         + mid_samples
         + num_corr_samples
     ] = integral_value

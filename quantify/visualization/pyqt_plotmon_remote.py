@@ -436,7 +436,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
                 # Manual counter is used because we may want to add more
                 # than one quantity per panel
                 plot_idx += 1
-            self.main_QtPlot.win.nextRow()
+            self.main_QtPlot.win.nextRow()  # pyright: ignore
 
         self.main_QtPlot.update_plot()
 

@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """Utility functions for the instrument coordinator and components."""
+
 from __future__ import annotations
 
 import logging
@@ -106,7 +107,9 @@ def parameter_value_same_as_cache(
 
 
 def lazy_set(
-    instrument: InstrumentBase, parameter_name: str, val: Any  # noqa: ANN401
+    instrument: InstrumentBase,
+    parameter_name: str,
+    val: Any,  # noqa: ANN401
 ) -> None:
     """
     Set the value of a QCoDeS parameter only if it is different from the value in cache.
