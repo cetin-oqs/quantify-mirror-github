@@ -99,6 +99,18 @@ docs:
   rules:
     - when: on_success
 
+pages:
+  stage: Release
+  needs:
+    - job: docs
+      artifacts: true
+  script:
+    - echo "This job does nothing."
+  artifacts:
+    paths:
+      - docs/_build/html
+
+
 release (TestPyPI):
   stage: Release
   needs:
