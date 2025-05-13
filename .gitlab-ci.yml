@@ -94,7 +94,7 @@ docs:
       - docs/_build/html
     expire_in: 1 week
   environment:
-    name: "pages/$CI_COMMIT_REF_SLUG"    
+    name: "pages/$CI_COMMIT_REF_SLUG"
     url: "https://quantify-os.gitlab.io/-/quantify/-/jobs/${CI_JOB_ID}/artifacts/docs/_build/html/index.html"
   rules:
     - when: on_success
