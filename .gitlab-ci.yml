@@ -104,8 +104,6 @@ release (TestPyPI):
   needs:
     - job: build-package
       artifacts: true
-    - job: twine check
-      artifacts: false
     - job: docs
       artifacts: false
 
