@@ -27,7 +27,7 @@ keywords = [
     "quantum",
     "quantify",
 ]
-license = { text = "BSD-3-Clause" }
+license = { file="LICENSE" }
 version = "0.0.0a0"
 dynamic = ["readme"]
 

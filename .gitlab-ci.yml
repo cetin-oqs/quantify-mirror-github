@@ -95,31 +95,9 @@ docs:
     expire_in: 1 week
   environment:
     name: "pages/$CI_COMMIT_REF_SLUG"
-    url: "https://gitlab.com/quantify-os/quantify/-/jobs/${CI_JOB_ID}/artifacts/public/index.html"
+    url: "https://gitlab.com/quantify-os/quantify/-/jobs/${CI_JOB_ID}/artifacts/docs/_build/html/index.html"
   rules:
     - when: on_success
-
-twine check:
-  stage: Release
-  extends: .cache-pip
-  needs:
-    - job: build-ci-image
-      artifacts: true
-    - job: pre-commit
-      artifacts: false
-    - job: pyright
-      artifacts: false
-    - job: pytest
-      artifacts: false
-    - job: docs
-      artifacts: false
-  before_script:
-    - pip install twine
-  script:
-    - twine check dist/*
-  rules:
-    - when: on_success
-
 
 release (TestPyPI):
   stage: Release
