@@ -51,10 +51,10 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
 
         .. jupyter-execute::
 
-            from quantify_core.analysis.conditional_oscillation_analysis import (
+            from quantify.analysis.conditional_oscillation_analysis import (
                 ConditionalOscillationAnalysis
             )
-            import quantify_core.data.handling as dh
+            import quantify.data.handling as dh
 
             # load example data
             test_data_dir = "../tests/test_data"
