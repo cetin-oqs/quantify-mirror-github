@@ -1054,7 +1054,9 @@ class CompiledSchedule(ScheduleBase):
 
     @classmethod
     def initialize_from_instructions(
-        cls, name: str, compiled_instructions: dict[str, Resource]  # noqa: ANN102
+        cls,
+        name: str,
+        compiled_instructions: dict[str, Resource],  # noqa: ANN102
     ) -> CompiledSchedule:
         """
         Create a :class:`CompiledSchedule` with no scheduled pulses, only compiled
