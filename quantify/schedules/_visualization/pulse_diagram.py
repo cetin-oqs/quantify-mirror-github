@@ -34,7 +34,6 @@ from quantify.waveforms import interpolated_complex_waveform
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
-    from numpy.typing import NDArray
 
     from quantify.operations import Operation
     from quantify.schedules import Schedule
