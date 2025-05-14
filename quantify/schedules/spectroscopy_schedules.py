@@ -120,8 +120,9 @@ def heterodyne_spec_sched_nco(
             from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import
-            heterodyne_spec_sched_nco
+            from quantify.schedules.spectroscopy_schedules import (
+                heterodyne_spec_sched_nco
+            )
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -372,8 +373,9 @@ def two_tone_spec_sched_nco(
             from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import
-            two_tone_spec_sched_nco
+            from quantify.schedules.spectroscopy_schedules import (
+                two_tone_spec_sched_nco
+            )
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
