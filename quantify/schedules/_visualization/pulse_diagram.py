@@ -162,8 +162,8 @@ def get_sampled_pulses_from_voltage_offsets(
             time = time[start_idx:stop_idx]
             signal = signal[start_idx:stop_idx]
 
-            time_as_array: NDArray[np.float64] = np.array(time, dtype=np.float64)
-            signal_as_array: NDArray[np.float64] = np.array(signal, dtype=np.float64)
+            time_as_array = np.array(time)
+            signal_as_array = np.array(signal)
 
             if modulation != "off":
                 new_time = np.linspace(
