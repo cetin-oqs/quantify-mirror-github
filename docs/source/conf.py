@@ -39,7 +39,7 @@ root_doc = "index"
 
 # Sphinx extensions
 extensions = [
-    "myst_parser",
+    # "myst_parser",
     "nbsphinx",
     "sphinx.ext.autodoc",
     "sphinx_autodoc_typehints",
@@ -63,7 +63,7 @@ extensions = [
     # solves the same issue as "sphinx_automodapi.smart_resolver"
     # however the smart_resolver seems to fail for external packages like `zhinst`
     "scanpydoc.elegant_typehints",
-    "sphinxcontrib.bibtex",
+    # "sphinxcontrib.bibtex",
     # documents parameters that are defined in the __init__ of `Instrument`s as
     # instance attributes
     "qcodes.sphinx_extensions.parse_parameter_attr",
