@@ -6,6 +6,8 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -47,7 +49,32 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.intersphinx",
     "sphinx.ext.autosectionlabel",
+    "myst_nb",
+    "sphinx.ext.autodoc",  # auto document docstrings
+    "sphinx.ext.napoleon",  # autodoc understands numpy docstrings
+    # load after napoleon, improved compatibility with type hints annotations
+    "sphinx_autodoc_typehints",
+    "sphinx.ext.viewcode",
+    "sphinx.ext.intersphinx",
+    "sphinx.ext.autosectionlabel",
+    "sphinx-jsonschema",
+    "sphinx.ext.mathjax",
+    "sphinx_togglebutton",
+    "jupyter_sphinx",
+    # fancy type hints in docs and
+    # solves the same issue as "sphinx_automodapi.smart_resolver"
+    # however the smart_resolver seems to fail for external packages like `zhinst`
+    "scanpydoc.elegant_typehints",
+    "sphinxcontrib.bibtex",
+    # documents parameters that are defined in the __init__ of `Instrument`s as
+    # instance attributes
+    "qcodes.sphinx_extensions.parse_parameter_attr",
+    "sphinx_design",
+    "autoapi.extension",
 ]
+
+# required to use sphinx_design in combination with myst
+myst_enable_extensions = ["colon_fence"]
 
 # automatically link section references
 autosectionlabel_prefix_document = False
@@ -65,6 +92,15 @@ autodoc_member_order = "groupwise"
 
 # show type hints in the description
 autodoc_typehints = "description"
+
+autodoc_default_options = {
+    # Ignore any __all__ that might be added accidentally by inexperienced developers
+    # This is done to avoid nasty complications with sphinx and its extensions and
+    # plenty of "reference target not found" warnings.
+    # See also qualname_overrides above, which has to be used for external packages.
+    "ignore-module-all": True,
+    "member-order": "groupwise",
+}
 
 # -- Options for HTML output -------------------------------------------------
 
@@ -99,6 +135,11 @@ intersphinx_mapping = {
     "pandas": ("https://pandas.pydata.org/docs/", None),
     "lmfit": ("https://lmfit.github.io/lmfit-py/", None),
     "qcodes": ("https://microsoft.github.io/Qcodes/", None),
+    "xarray": ("https://docs.xarray.dev/en/stable/", None),
+    "matplotlib": ("https://matplotlib.org/stable/", None),
+    "dateutil": ("https://dateutil.readthedocs.io/en/stable/", None),
+    "uncertainties": ("https://uncertainties.readthedocs.io/en/latest/", None,),
+    "IPython": ("https://ipython.readthedocs.io/en/stable/", None),
 }
 
 # -- myst-parser -------------------------------------------------------------
@@ -110,3 +151,28 @@ myst_enable_extensions = [
     "html_image",
 ]
 myst_heading_anchors = 3
+
+
+# -- auto-api ----------------------------------------------------------------
+
+# required for autoapi to use the same template
+autoapi_template_dir = "_templates"
+# see https://sphinx-autoapi.readthedocs.io/en/latest/reference/config.html
+
+autoapi_type = "python"
+autoapi_generate_api_docs = True
+autoapi_dirs = ["../../quantify"]
+ignore_module_all = True
+autoapi_add_toctree_entry = False
+autoapi_options = [
+    "members",
+    "undoc-members",
+    "private-members",
+    "show-inheritance",
+    "show-module-summary",
+    "imported-members",
+]
+# displays docstrings inside __init__
+autoapi_python_class_content = "class"
+
+autoapi_keep_files = True
