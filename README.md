@@ -1,6 +1,8 @@
 # Quantify
 
-![Quantify logo](https://orangeqs.com/logos/QUANTIFY_LANDSCAPE.svg)
+![Quantify logo](https://quantify-os.gitlab.io/_static/img/quantify_logo.svg)
+![Pipeline Status](https://gitlab.com/quantify-os/quantify/badges/main/pipeline.svg)
+![Coverage](https://gitlab.com/quantify-os/quantify/badges/main/coverage.svg)
 
 Quantify is a Python-based data acquisition framework focused on Quantum Computing and
 solid-state physics experiments.

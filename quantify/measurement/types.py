@@ -62,7 +62,8 @@ def _validate_schema(cls: Any, obj: Any) -> Any:  # noqa: ANN401
 
 
 def is_object_or_function(
-    checker: Callable, instance: Any  # noqa: ANN401, ARG001
+    checker: Callable,  # noqa: ARG001
+    instance: Any,  # noqa: ANN401, ARG001
 ) -> bool:
     # pylint: disable=unused-argument
     """

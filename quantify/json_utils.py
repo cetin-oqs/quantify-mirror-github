@@ -48,9 +48,7 @@ def validate_json(data, schema):  # noqa: ANN001, ANN201
     return fastjsonschema.validate(schema, data)
 
 
-def load_json_schema(
-    relative_to: str | pathlib.Path, filename: str
-) -> Any:  # noqa: ANN401
+def load_json_schema(relative_to: str | pathlib.Path, filename: str) -> Any:  # noqa: ANN401
     """
     Load a JSON schema from file. Expects a 'schemas' directory in the same directory
     as ``relative_to``.

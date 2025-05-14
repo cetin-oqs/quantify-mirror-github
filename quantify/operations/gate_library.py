@@ -482,7 +482,10 @@ class CNOT(Operation):
     """
 
     def __init__(  # noqa: D107
-        self, qC: str, qT: str, **device_overrides  # noqa: N803
+        self,
+        qC: str,  # noqa: N803
+        qT: str,  # noqa: N803
+        **device_overrides,  # noqa: N803
     ) -> None:
         device_element_control, device_element_target = qC, qT
         plot_func = "quantify.schedules._visualization.circuit_diagram.cnot"
@@ -545,7 +548,10 @@ class CZ(Operation):
     """
 
     def __init__(  # noqa: D107
-        self, qC: str, qT: str, **device_overrides  # noqa: N803
+        self,
+        qC: str,  # noqa: N803
+        qT: str,  # noqa: N803
+        **device_overrides,  # noqa: N803
     ) -> None:
         device_element_control, device_element_target = qC, qT
         plot_func = "quantify.schedules._visualization.circuit_diagram.cz"

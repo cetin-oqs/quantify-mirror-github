@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """Module containing the pyqtgraph based plotting monitor."""
+
 from __future__ import annotations
 
 import json
@@ -23,7 +24,24 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
     def __init__(self, parent=None, data=None) -> None:  # noqa: ANN001, D107
         QtWidgets.QTreeWidget.__init__(self, parent)
-        self.setVerticalScrollMode(self.ScrollPerPixel)
+
+        # https://doc.bccnsoft.com/docs/PyQt4/qabstractitemview.html#ScrollMode-enum
+        if hasattr(QtWidgets.QAbstractItemView, "ScrollPerPixel"):
+            scroll_mode = QtWidgets.QAbstractItemView.ScrollPerPixel  # pyright: ignore
+        elif hasattr(QtWidgets.QAbstractItemView, "ScrollMode") and hasattr(
+            QtWidgets.QAbstractItemView.ScrollMode, "ScrollPerPixel"
+        ):
+            scroll_mode = QtWidgets.QAbstractItemView.ScrollMode.ScrollPerPixel
+        elif hasattr(QtWidgets.QAbstractItemView, "ScrollPerItem"):
+            scroll_mode = QtWidgets.QAbstractItemView.ScrollPerItem  # pyright: ignore
+        elif hasattr(QtWidgets.QAbstractItemView, "ScrollMode") and hasattr(
+            QtWidgets.QAbstractItemView.ScrollMode, "ScrollPerItem"
+        ):
+            scroll_mode = QtWidgets.QAbstractItemView.ScrollMode.ScrollPerItem
+        else:
+            scroll_mode = 0
+        self.setVerticalScrollMode(scroll_mode)  # pyright: ignore
+
         self.setData(data)
         self.setColumnCount(4)
         self.setHeaderLabels(["Name/Label", "Value", "Unit", "Last update"])
@@ -173,7 +191,11 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
         return SI_val_to_msg_str(value, unit)
 
     def _add_single_parameter(
-        self, param_snap, param_name, node, node_key  # noqa: ANN001
+        self,
+        param_snap,  # noqa: ANN001
+        param_name,  # noqa: ANN001
+        node,  # noqa: ANN001
+        node_key,  # noqa: ANN001
     ) -> None:
         value_str, unit = self._convert_to_str(param_snap["value"], param_snap["unit"])
         # Omits printing of the date to make it more readable
