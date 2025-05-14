@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-core
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 """Utilities used for creating examples for docs/tutorials/tests."""
 
