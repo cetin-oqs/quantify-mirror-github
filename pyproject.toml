@@ -83,6 +83,20 @@ docs = [
     "sphinx",                     # core
     "sphinx-autobuild",           # live‑reload preview
     "sphinx-autodoc-typehints",   # inline type hints
+    "jupyter-sphinx",
+    "jupytext",
+    "myst-nb",
+    "hvplot",
+    "plotly",
+    "scanpydoc",
+    "sphinx-autoapi",
+    "sphinx-design",
+    "sphinx-jsonschema",
+    "sphinx-togglebutton",
+    "sphinx-copybutton",
+    "sphinxcontrib-bibtex",
+    "sphinxcontrib-mermaid",
+    "quantify_scheduler[zhinst]",
 ]
 
 test = [
