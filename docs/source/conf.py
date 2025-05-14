@@ -6,6 +6,8 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -60,13 +62,16 @@ extensions = [
     # solves the same issue as "sphinx_automodapi.smart_resolver"
     # however the smart_resolver seems to fail for external packages like `zhinst`
     "scanpydoc.elegant_typehints",
-    # "sphinxcontrib.bibtex",
+    "sphinxcontrib.bibtex",
     # documents parameters that are defined in the __init__ of `Instrument`s as
     # instance attributes
     "qcodes.sphinx_extensions.parse_parameter_attr",
     "sphinx_design",
     "autoapi.extension",
 ]
+
+# required to use sphinx_design in combination with myst
+myst_enable_extensions = ["colon_fence"]
 
 # automatically link section references
 autosectionlabel_prefix_document = False
