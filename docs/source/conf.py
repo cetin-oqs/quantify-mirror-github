@@ -138,7 +138,10 @@ intersphinx_mapping = {
     "xarray": ("https://docs.xarray.dev/en/stable/", None),
     "matplotlib": ("https://matplotlib.org/stable/", None),
     "dateutil": ("https://dateutil.readthedocs.io/en/stable/", None),
-    "uncertainties": ("https://uncertainties.readthedocs.io/en/latest/", None,),
+    "uncertainties": (
+        "https://uncertainties.readthedocs.io/en/latest/",
+        None,
+    ),
     "IPython": ("https://ipython.readthedocs.io/en/stable/", None),
 }
 
