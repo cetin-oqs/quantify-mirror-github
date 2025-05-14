@@ -384,7 +384,7 @@ class JSONSerializableMixin:
         directory
             The path to the directory where the file is created. Default
             is `None`, in which case the file will be saved in the directory
-            determined by :func:`~quantify_core.data.handling.get_datadir()`.
+            determined by :func:`~quantify.data.handling.get_datadir()`.
 
         add_timestamp
             Specify whether to append timestamp to the filename.
