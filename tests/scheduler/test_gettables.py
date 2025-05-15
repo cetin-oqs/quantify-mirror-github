@@ -25,6 +25,7 @@ from quantify.schedules.timedomain_schedules import (
     readout_calibration_sched,
 )
 from quantify.schedules.trace_schedules import trace_schedule
+from tests.fixtures.data import *  # noqa: F403
 from tests.fixtures.mock_setup import *  # noqa: F403
 
 
