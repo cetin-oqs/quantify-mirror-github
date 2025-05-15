@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 
 """Helper functions for debugging experiments."""
@@ -20,18 +20,18 @@ import numpy as np
 from packaging.requirements import Requirement
 from qcodes.utils.json_utils import NumpyJSONEncoder
 
-from quantify_core._version import __version__ as __core_version__
-from quantify_core.data.handling import get_datadir, snapshot
-from quantify_scheduler._version import __version__ as __scheduler_version__
+from quantify._version import __version__ as __core_version__
+from quantify.data.handling import get_datadir, snapshot
+from quantify._version import __version__ as __scheduler_version__
 
 if TYPE_CHECKING:
     from types import TracebackType
 
-    from quantify_scheduler.device_under_test.quantum_device import QuantumDevice
-    from quantify_scheduler.instrument_coordinator.instrument_coordinator import (
+    from quantify.device_under_test.quantum_device import QuantumDevice
+    from quantify.instrument_coordinator.instrument_coordinator import (
         InstrumentCoordinator,
     )
-    from quantify_scheduler.schedules.schedule import CompiledSchedule, Schedule
+    from quantify.schedules.schedule import CompiledSchedule, Schedule
 
 
 def _generate_diagnostics_report(  # noqa: PLR0915
@@ -86,7 +86,7 @@ def _generate_diagnostics_report(  # noqa: PLR0915
                 # not apply.
                 continue
             dependency = req.name
-            if dependency == "quantify_core":
+            if dependency == "quantify":
                 dependency = dependency.replace("_", "-")
             version = __core_version__ if dependency == "quantify-core" else get_version(dependency)
             all_dependency_versions.append(f"{dependency}: {version}")
