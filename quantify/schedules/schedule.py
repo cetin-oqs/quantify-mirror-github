@@ -201,7 +201,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         return json.dumps(self, cls=json_utils.SchedulerJSONEncoder)
 
     @classmethod
-    def from_json(cls, data: str) -> Schedule:
+    def from_json(cls, data: str) -> Schedule:  # noqa: ANN102
         """
         Convert the JSON data to a Schedule.
 
@@ -479,7 +479,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
 
     @classmethod
     def _generate_timing_table_list(
-        cls,
+        cls,  # noqa: ANN102
         operation: Operation | ScheduleBase,
         time_offset: float,
         timing_table_list: list,
@@ -539,7 +539,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 timing_table_list.append(pd.DataFrame(df_row, index=range(1)))
 
     @property
-    def timing_table(self) -> pd.io.formats.style.StylerRenderer:
+    def timing_table(self) -> pd.io.formats.style.StylerRenderer:  # pyright: ignore
         """
         A styled pandas dataframe containing the absolute timing of pulses and acquisitions in a schedule.
 
@@ -642,8 +642,8 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         # nanoseconds.
         styled_timing_table = timing_table.style.format(
             {
-                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",
-                "duration": lambda val: f"{val * 1e9:,.1f} ns",
+                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",  # pyright: ignore
+                "duration": lambda val: f"{val * 1e9:,.1f} ns",  # pyright: ignore
             }
         )
         return styled_timing_table
@@ -1052,6 +1052,37 @@ class CompiledSchedule(ScheduleBase):
 
         self.data.update(schedule.data)
 
+    @classmethod
+    def initialize_from_instructions(
+        cls,
+        name: str,
+        compiled_instructions: dict[str, Resource],  # noqa: ANN102
+    ) -> CompiledSchedule:
+        """
+        Create a :class:`CompiledSchedule` with no scheduled pulses, only compiled
+        instructions.
+
+        This is useful in cases where we want to perform an experiment only on hardware
+        instruments which perform 'near-time' or 'quasistatic' signals, not real-time
+        pulses.
+
+        This will create a blank schedule with no pulses and one repetition, which the
+        hardware instructions will be generated using the user-supplied
+        `compiled_instructions` argument.
+
+        Parameters
+        ----------
+        name:
+            The name of the schedule
+        compiled_instructions:
+            Compiled instructions dictionary for hardware instruments
+
+        """
+        schedule = Schedule(name=name, repetitions=1)
+        compiled_schedule = cls(schedule=schedule)
+        compiled_schedule["compiled_instructions"].update(compiled_instructions)
+        return compiled_schedule
+
     @property
     def compiled_instructions(self) -> dict[str, Resource]:
         """
@@ -1069,7 +1100,7 @@ class CompiledSchedule(ScheduleBase):
         return self["compiled_instructions"]
 
     @classmethod
-    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401
+    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401, ANN102
         """
         Check if the contents of the object_to_be_validated are valid.
 

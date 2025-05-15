@@ -542,7 +542,10 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         return self._dataset
 
     def run_adaptive(
-        self, name, params, lazy_set: bool | None = None  # noqa: ANN001
+        self,
+        name,  # noqa: ANN001
+        params,  # noqa: ANN001
+        lazy_set: bool | None = None,  # noqa: ANN001
     ) -> xr.Dataset:
         """
         Starts a data acquisition loop using an adaptive function.

@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=66.1"]
-build-backend = 'setuptools.build_meta'
+requires = ["setuptools>=66.1", "wheel"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "quantify"
@@ -8,9 +8,7 @@ description="""\
 A framework for controlling quantum computing and solid-state physics experiments.\
 """
 maintainers = [
-    {name = "Robert Sokolewicz", email = "rsokolewicz@qblox.com"},
     {name = "Olga Lebiga", email = "olga@orangeqs.com"},
-    {name = "Gabor Oszkar Denes", email = "viacheslav@orangeqs.com"},
     {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
     {name = "Gabriel Chatelain", email = "gabriel@orangeqs.com"},
 ]
@@ -27,65 +25,77 @@ keywords = [
     "quantum",
     "quantify",
 ]
-license = { text = "BSD-3-Clause" }
-version = "0.0.0.a0"
+license = { file="LICENSE" }
+version = "0.0.0a0"
 dynamic = ["readme"]
 
 dependencies = [
+    "netCDF4",
     "adaptive",
     "appnope",
     "columnar",
     "dataclasses-json",
-    "dill",  # Tests fail without dill installed, likely for a good reason
+    "deepdiff",
+    "dill",                      # Tests fail without dill installed, likely for a good reason
     "fastjsonschema",
     "filelock",
     "h5netcdf",
-    "jinja2>=3.1.2", # pandas requires version 3.1.2 or newer
+    "jinja2>=3.1.2",             # pandas requires version 3.1.2 or newer
     "jsonschema",
-    "lmfit >=1.0.3", # Bugfix for lmfit (https://github.com/lmfit/lmfit-py/pull/758)
+    "lmfit>=1.3.3",              # Bugfix for lmfit (https://github.com/lmfit/lmfit-py/pull/758)
     "matplotlib !=3.5.0",
-    "methodtools",  # used in base_analysis for self-bound lru_cache
+    "methodtools",               # used in base_analysis for self-bound lru_cache
     "networkx",
     "numpy!=1.19.4",
     "pandas[output_formatting]",
     "pathvalidate",
     "plotly",
-    "pre-commit",
-    "pre-commit-hooks",
     "pydantic>=2.0",
-    "pyqt5 >5.15.2",  # 5.15.2 has known bug, #170, https://bugreports.qt.io/browse/PYSIDE-1473
+    "pyqt5 >5.15.2",             # 5.15.2 has known bug, #170, https://bugreports.qt.io/browse/PYSIDE-1473
     "pyqtgraph",
-    "pyright",
-    "qcodes >=0.37.0", # 0.37.0 replaces deprecated pyqtgraph functionality
+    "qcodes >=0.37.0",           # 0.37.0 replaces deprecated pyqtgraph functionality
     "qcodes-loop",
     "rich[jupyter]",
     "scikit-learn",
     "scipy >=1.5.0, !=1.6.0",
-    "typing-extensions",  # Independency from python version for "new" typing features
-    "uncertainties <3.2.3",  # Tests fail due to deprecated features in 3.2.3
+    "typing-extensions",         # Independency from python version for "new" typing features
+    "uncertainties",
     "xarray >=0.19.0",
     "xxhash",
-    "lmfit>=1.3.3"
 ]
 
 [project.optional-dependencies]
-test = [
-  "pytest~=8.3",
-  "pytest-mock~=3.14",
-  "diff-cover~=9.2",
-  "pytest-mpl~=0.17",
-]
+
 dev = [
-    # Linting, code style, static analysis
-    "black",
-    "pre-commit",
-    "pre-commit-hooks",
-    "pylint",
-    "pyright",
-    "ruff",
+    "isort",             # import sorting
+    "mypy",              # static typing
+    "pre-commit",        # git hooks manager
+    "pre-commit-hooks",  # common hooks for git repos
+    "pyright",           # static type checker
+    "ruff",              # super‑fast linter
+    "typos",             # spell‑checking
+]
+
+docs = [
+    "myst-parser",                # markdown in sphinx
+    "nbsphinx",                   # jupyter support
+    "pydata-sphinx-theme",        # modern theme
+    "sphinx",                     # core
+    "sphinx-autobuild",           # live‑reload preview
+    "sphinx-autodoc-typehints",   # inline type hints
+]
+
+test = [
+    "diff-cover>=9.2.0",     # diff coverage reporting
+    "pytest>=8.3.0",         # test runner
+    "pytest-cov>=5.0.0",     # test coverage reporting
+    "pytest-mock>=3.14.0",   # mock fixtures
+    "pytest-mpl>=0.17.0",    # matplotlib image comparison
+    "pytest-xdist",          # parallel test execution
 ]
 
 [project.urls]
+"Documentation" = "https://quantify-os.org/quantify"
 "Website" = "https://quantify-os.org"
 "Source" = "https://gitlab.com/quantify-os/quantify"
 "Issue tracker" = "https://gitlab.com/quantify-os/quantify/-/issues"
@@ -93,6 +103,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["quantify", "quantify.*"]
+exclude = ["*.git*", "logs*", "rr-cache*"]
 
 [tool.setuptools.dynamic]
 readme = { file = ["README.md"], content-type = "text/markdown" }
@@ -171,16 +182,27 @@ known-first-party = ["quantify", "quantify_core", "quantify_scheduler"]
 [tool.pyright]
 pythonVersion = "3.12"
 exclude = [
-    "tests",
-    "docs",
     "build",
     "conftest.py",
+    "docs",
+    "quantify/__init__.py",
     "quantify/_static_version.py",
     "quantify/_version.py",
-    "quantify/__init__.py",
+    "quantify/measurement/control.py",
+    "quantify/operations/pulse_library.py",
     "quantify/visualization/mpl_plotting.py",
     "quantify/visualization/SI_utilities.py",
-    "quantify/operations/pulse_library.py",
-    "quantify/measurement/control.py",
-
+    "tests",
 ]
+
+[tool.pytest]
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*", "*Tests"]
+python_functions = ["test_*"]
+markers = [
+    "slow: mark test as slow (deselect with '-m \"not slow\"')",
+    "integration: mark test as integration (run with '-m integration')",
+    "serial: mark test to run without parallelization"
+]
+addopts = "-ra -q --maxfail=1 --durations=10 --strict-markers --tb=short --color=yes"
