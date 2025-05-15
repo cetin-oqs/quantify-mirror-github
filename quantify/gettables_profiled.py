@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 r"""
 This module represents the Q-Profile quantum control electronics profiler.
@@ -23,8 +23,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from qcodes.instrument.instrument import Instrument
 
-from quantify_scheduler.gettables import ScheduleGettable
-from quantify_scheduler.instrument_coordinator.instrument_coordinator import (
+from quantify.gettables import ScheduleGettable
+from quantify.instrument_coordinator.instrument_coordinator import (
     InstrumentCoordinator,
 )
 
@@ -33,10 +33,10 @@ if TYPE_CHECKING:
 
     from xarray import Dataset
 
-    from quantify_scheduler.instrument_coordinator.components import (
+    from quantify.instrument_coordinator.components import (
         InstrumentCoordinatorComponentBase,
     )
-    from quantify_scheduler.schedules.schedule import CompiledSchedule
+    from quantify.schedules.schedule import CompiledSchedule
 
 
 def profiler(func: Callable) -> Callable:
