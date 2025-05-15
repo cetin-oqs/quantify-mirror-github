@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 import os
 from unittest import TestCase
@@ -9,23 +9,23 @@ import pytest
 from qcodes.instrument.parameter import ManualParameter
 from xarray import DataArray, Dataset
 
-from quantify_scheduler import Schedule
-from quantify_scheduler.backends import SerialCompiler
-from quantify_scheduler.gettables import ScheduleGettable
-from quantify_scheduler.gettables_profiled import ProfiledScheduleGettable
-from quantify_scheduler.helpers.schedule import (
+from quantify import Schedule
+from quantify.backends import SerialCompiler
+from quantify.gettables import ScheduleGettable
+from quantify.gettables_profiled import ProfiledScheduleGettable
+from quantify.helpers.schedule import (
     extract_acquisition_metadata_from_schedule,
 )
-from quantify_scheduler.schedules.spectroscopy_schedules import (
+from quantify.schedules.spectroscopy_schedules import (
     heterodyne_spec_sched,
     nv_dark_esr_sched,
 )
-from quantify_scheduler.schedules.timedomain_schedules import (
+from quantify.schedules.timedomain_schedules import (
     allxy_sched,
     rabi_sched,
     readout_calibration_sched,
 )
-from quantify_scheduler.schedules.trace_schedules import trace_schedule
+from quantify.schedules.trace_schedules import trace_schedule
 
 
 def test_schedule_gettable_iterative_heterodyne_spec(mock_setup_basic_transmon, mocker):
@@ -464,7 +464,7 @@ def test_schedule_gettable_no_hardware_cfg_raises(mock_setup_basic_transmon):
     )
 
 
-@patch("quantify_scheduler.backends.graph_compilation.SerialCompiler.compile")
+@patch("quantify.backends.graph_compilation.SerialCompiler.compile")
 def test_schedule_gettable_compile(compile_patch, mock_setup_basic_transmon):
     return_value = [1]
     compile_patch.return_value = return_value
