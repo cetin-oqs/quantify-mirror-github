@@ -1,7 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 r"""
-This module represents the Q-Profile quantum control electronics profiler.
+Module representing the Q-Profile quantum control electronics profiler.
 
 Profiling of the control electronics is enabled by using the
 :class:`ProfiledScheduleGettable` in place of
@@ -9,7 +9,8 @@ Profiling of the control electronics is enabled by using the
 
 .. note::
 
-    The :class:`ProfiledScheduleGettable` is currently only tested to support Qblox hardware.
+    The :class:`ProfiledScheduleGettable` is currently only tested to support Qblox
+    hardware.
 """
 
 from __future__ import annotations
@@ -66,7 +67,8 @@ def profiler(func: Callable) -> Callable:
 class ProfiledInstrumentCoordinator(InstrumentCoordinator):
     """
     Subclass of :class:`~.InstrumentCoordinator` that implements a profiling tool to log
-    timing results. Time results are stored in ``ProfiledInstrumentCoordinator.profile``.
+    timing results. Time results are stored in
+    ``ProfiledInstrumentCoordinator.profile``.
 
     :class:`ProfiledInstrumentCoordinator` is set up to be used when using
     :class:`ProfiledScheduleGettable`, code example:
@@ -98,21 +100,23 @@ class ProfiledInstrumentCoordinator(InstrumentCoordinator):
 
     """
 
-    def __init__(self, name: str, parent_ic: InstrumentCoordinator) -> None:
+    def __init__(  # noqa: D107
+        self, name: str, parent_ic: InstrumentCoordinator
+    ) -> None:
         self.profile = {"schedule": []}
         super().__init__(name, add_default_generic_icc=False)
         self.parent_ic = parent_ic
         self.plot = None
 
     @profiler
-    def add_component(
+    def add_component(  # noqa: D102
         self,
         component: InstrumentCoordinatorComponentBase,
     ) -> None:
         self.parent_ic.add_component(component)
 
     @profiler
-    def prepare(
+    def prepare(  # noqa: D102
         self,
         compiled_schedule: CompiledSchedule,
     ) -> None:
@@ -120,19 +124,19 @@ class ProfiledInstrumentCoordinator(InstrumentCoordinator):
         self.parent_ic.prepare(compiled_schedule)
 
     @profiler
-    def start(self) -> None:
+    def start(self) -> None:  # noqa: D102
         self.parent_ic.start()
 
     @profiler
-    def stop(self, allow_failure: bool = False) -> None:  # noqa: ARG002 Not used
+    def stop(self, allow_failure: bool = False) -> None:  # noqa: ARG002, D102
         self.parent_ic.stop()
 
     @profiler
-    def retrieve_acquisition(self) -> Dataset:
+    def retrieve_acquisition(self) -> Dataset:  # noqa: D102
         return self.parent_ic.retrieve_acquisition()
 
     @profiler
-    def wait_done(self, timeout_sec: int = 10) -> None:
+    def wait_done(self, timeout_sec: int = 10) -> None:  # noqa: D102
         self.parent_ic.wait_done(timeout_sec)
 
 
@@ -143,7 +147,7 @@ class ProfiledScheduleGettable(ScheduleGettable):
     via :func:`plot_profile`.
     """
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
         super().__init__(*args, **kwargs)
 
         self.profile = {}
@@ -156,7 +160,9 @@ class ProfiledScheduleGettable(ScheduleGettable):
         self.profiled_instr_coordinator = ProfiledInstrumentCoordinator(
             name="profiled_ic", parent_ic=self.instr_coordinator
         )
-        self.quantum_device.instr_instrument_coordinator(self.profiled_instr_coordinator.name)
+        self.quantum_device.instr_instrument_coordinator(
+            self.profiled_instr_coordinator.name
+        )
 
     @profiler
     def compile(self) -> None:
@@ -193,7 +199,9 @@ class ProfiledScheduleGettable(ScheduleGettable):
 
         return self.profile
 
-    def plot_profile(self, path: str | None = None, filename: str = "average_runtimes.pdf") -> None:
+    def plot_profile(
+        self, path: str | None = None, filename: str = "average_runtimes.pdf"
+    ) -> None:
         """Create barplot of accumulated profiling data."""
         profile = self.profile
         time_ax = list(profile.keys())
