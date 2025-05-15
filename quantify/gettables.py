@@ -21,8 +21,8 @@ from typing import TYPE_CHECKING, Any
 
 from qcodes.parameters import Parameter
 
-from quantify.measurement.control import MeasurementControl
 from quantify.helpers.diagnostics_report import _generate_diagnostics_report
+from quantify.measurement.control import MeasurementControl
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -84,7 +84,7 @@ class ScheduleGettable:
 
     """
 
-    def __init__(
+    def __init__(  # noqa: D107
         self,
         quantum_device: QuantumDevice,
         schedule_function: Callable[..., Schedule],
@@ -110,7 +110,9 @@ class ScheduleGettable:
                 self.label = data_labels
             else:
                 self.label = [
-                    f"Voltage {iq}{ch}" for ch in range(num_channels) for iq in ["I", "Q"]
+                    f"Voltage {iq}{ch}"
+                    for ch in range(num_channels)
+                    for iq in ["I", "Q"]
                 ]
                 logger.info(f"Auto-generating labels. {self.label}")
             self.unit = ["V", "V"] * num_channels
@@ -195,7 +197,10 @@ class ScheduleGettable:
 
     @property
     def compiled_schedule(self) -> CompiledSchedule | None:
-        """Get the latest compiled schedule, or None if nothing has been compiled yet."""
+        """
+        Get the latest compiled schedule, or None if nothing has been compiled
+        yet.
+        """
         return self._compiled_schedule
 
     def get(self) -> tuple[np.ndarray, ...]:
@@ -320,14 +325,18 @@ class ScheduleGettable:
                 **self._evaluated_sched_kwargs,
                 repetitions=self.quantum_device.cfg_sched_repetitions(),
             )
-        except TypeError:  # Not tested, included for guiding users with common MeasurementControl mistake  # noqa: E501
+        except (
+            TypeError
+        ):  # Not tested, included for guiding users with common MeasurementControl mistake  # noqa: E501
             raise TypeError(
                 f"One or more keyword arguments of the schedule function in "
                 f"schedule_kwargs are of unexpected type, please check the arguments "
                 f"and try again.\n{self._evaluated_sched_kwargs=}"
             ) from None
 
-        instrument_coordinator = self.quantum_device.instr_instrument_coordinator.get_instr()
+        instrument_coordinator = (
+            self.quantum_device.instr_instrument_coordinator.get_instr()
+        )
         return _generate_diagnostics_report(
             quantum_device=self.quantum_device,
             gettable_config=gettable_config,
