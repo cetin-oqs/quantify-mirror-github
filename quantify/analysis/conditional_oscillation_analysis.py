@@ -58,6 +58,8 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
             import quantify.data.handling as dh
 
             # load example data
+            import os
+            print(os.getcwd())
             test_data_dir = "../tests/test_data"
             dh.set_datadir(test_data_dir)
 
