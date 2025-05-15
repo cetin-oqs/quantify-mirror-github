@@ -1,7 +1,7 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENCE file on the main branch
 r"""
-Module containing :class:`quantify_core.measurement.types.Gettable`\s for use with
+Module containing :class:`quantify.measurement.types.Gettable`\s for use with
 quantify-scheduler.
 
 .. warning::
@@ -21,16 +21,16 @@ from typing import TYPE_CHECKING, Any
 
 from qcodes.parameters import Parameter
 
-from quantify_core.measurement.control import MeasurementControl
-from quantify_scheduler.helpers.diagnostics_report import _generate_diagnostics_report
+from quantify.measurement.control import MeasurementControl
+from quantify.helpers.diagnostics_report import _generate_diagnostics_report
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     import numpy as np
 
-    from quantify_scheduler.device_under_test.quantum_device import QuantumDevice
-    from quantify_scheduler.schedules.schedule import CompiledSchedule, Schedule
+    from quantify.device_under_test.quantum_device import QuantumDevice
+    from quantify.schedules.schedule import CompiledSchedule, Schedule
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ class ScheduleGettable:
     Generic gettable for a quantify schedule using vector (I,Q) acquisition.
 
     The gettable evaluates the parameters passed as ``schedule_kwargs``, then generates
-    the :class:`quantify_scheduler.schedules.schedule.Schedule` using the
+    the :class:`quantify.schedules.schedule.Schedule` using the
     ``schedule_function``, this is then compiled and finally executed by the
     :class:`~.InstrumentCoordinator`.
 
@@ -54,7 +54,7 @@ class ScheduleGettable:
         containing quantum device properties and setup configuration information.
     schedule_function
         A function which returns a
-        :class:`quantify_scheduler.schedules.schedule.Schedule`. The
+        :class:`quantify.schedules.schedule.Schedule`. The
         function is required to have the ``repetitions`` keyword argument.
     schedule_kwargs
         The schedule function keyword arguments, when a value in this dictionary is
