@@ -50,6 +50,7 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
     .. admonition:: Example
 
         .. jupyter-execute::
+            :no-execute:
 
             from quantify.analysis.conditional_oscillation_analysis import (
                 ConditionalOscillationAnalysis
@@ -57,7 +58,7 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
             import quantify.data.handling as dh
 
             # load example data
-            test_data_dir = "../../tests/test_data"
+            test_data_dir = "../tests/test_data"
             dh.set_datadir(test_data_dir)
 
             # run analysis and plot results
