@@ -24,12 +24,13 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
     .. admonition:: Example
 
         .. jupyter-execute::
+            :no-execute:
 
             from quantify.analysis.spectroscopy_analysis import QubitFluxSpectroscopyAnalysis
             import quantify.data.handling as dh
 
             # load example data
-            test_data_dir = "../../tests/test_data"
+            test_data_dir = "../tests/test_data"
             dh.set_datadir(test_data_dir)
 
             # run analysis and plot results
@@ -525,6 +526,7 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
     .. admonition:: Example
 
         .. jupyter-execute::
+            :no-execute:
 
             from quantify.analysis.spectroscopy_analysis import (
                 ResonatorFluxSpectroscopyAnalysis
@@ -532,7 +534,7 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
             import quantify.data.handling as dh
 
             # load example data
-            test_data_dir = "../../tests/test_data"
+            test_data_dir = "../tests/test_data"
             dh.set_datadir(test_data_dir)
 
             # run analysis and plot results
