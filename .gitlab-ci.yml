@@ -100,7 +100,8 @@ docs:
     - when: on_success
 
 pages:
-  stage: Release
+  stage: Docs
+  extends: .cache-pip
   needs:
     - job: docs
       artifacts: true
