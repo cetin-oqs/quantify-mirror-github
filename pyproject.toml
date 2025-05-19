@@ -171,8 +171,6 @@ lint.ignore = [
             "PLR0913",
             # Class attribute `compile` is shadowing a python builtin
             "A003",
-            # Missing type annotation for `self` in method
-            # "ANN101",
             # Magic value used in comparison, consider replacing `...` with a constant variable
             "PLR2004",
             # First line of docstring should be in imperative mood
