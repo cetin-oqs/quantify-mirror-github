@@ -6,14 +6,15 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+import os
 import sys
 from datetime import datetime
-from pathlib import Path
 
 # -- Path setup --------------------------------------------------------------
 
 # add project root (quantify/) to sys.path so autodoc can find your modules
-sys.path.insert(0, str(Path(__file__).parents[2]))
+package_path = os.path.abspath("..")
+sys.path.insert(0, package_path)
 
 import quantify  # noqa: E402
 
