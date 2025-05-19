@@ -26,7 +26,7 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
 
     .. admonition:: Example
 
-        .. jupyter-execute::
+
 
             import os
 
