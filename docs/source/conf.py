@@ -176,4 +176,4 @@ autoapi_options = [
 # displays docstrings inside __init__
 autoapi_python_class_content = "class"
 
-autoapi_keep_files = True
+autoapi_keep_files = False
