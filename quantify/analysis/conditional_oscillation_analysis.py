@@ -50,7 +50,6 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
     .. admonition:: Example
 
 
-
             from quantify.analysis.conditional_oscillation_analysis import (
                 ConditionalOscillationAnalysis
             )
