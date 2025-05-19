@@ -598,7 +598,7 @@ def pulse_diagram_plotly(
                     col=1,
                 )
 
-            fig.update_xaxes(
+            fig.update_xaxes(  # type: ignore
                 row=row,
                 col=1,
                 tickformat=".2s",
@@ -606,7 +606,7 @@ def pulse_diagram_plotly(
                 ticksuffix="s",
                 showgrid=True,
             )
-            fig.update_yaxes(
+            fig.update_yaxes(  # type: ignore
                 row=row,
                 col=1,
                 tickformat=".2s",
@@ -633,7 +633,7 @@ def pulse_diagram_plotly(
                 row=row,
                 col=1,
             )
-            fig.add_shape(
+            fig.add_shape(  # type: ignore
                 type="rect",
                 xref="x",
                 yref=yref,
@@ -649,7 +649,7 @@ def pulse_diagram_plotly(
                 fillcolor="rgba(255,0,0,0.1)",
                 layer="below",
             )
-            fig.update_xaxes(
+            fig.update_xaxes(  # type: ignore
                 row=row,
                 col=1,
                 tickformat=".2s",
@@ -657,7 +657,7 @@ def pulse_diagram_plotly(
                 ticksuffix="s",
                 showgrid=True,
             )
-            fig.update_yaxes(
+            fig.update_yaxes(  # type: ignore
                 row=row,
                 col=1,
                 tickformat=".2s",
@@ -667,7 +667,7 @@ def pulse_diagram_plotly(
                 autorange=True,
             )
 
-    fig.update_xaxes(
+    fig.update_xaxes(  # type: ignore
         row=n_rows,
         col=1,
         title="Time",
