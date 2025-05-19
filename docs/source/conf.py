@@ -68,16 +68,6 @@ extensions = [
     "autoapi.extension",
 ]
 
-# required to use sphinx_design in combination with myst
-myst_enable_extensions = [
-    "colon_fence",
-    "substitution",
-    "attrs_block",
-    "dollarmath",
-    "amsmath",
-    "linkify",
-]
-
 # automatically link section references
 autosectionlabel_prefix_document = False
 
@@ -149,11 +139,17 @@ intersphinx_mapping = {
 
 # -- myst-parser -------------------------------------------------------------
 
+# required to use sphinx_design in combination with myst
 myst_enable_extensions = [
     "dollarmath",
     "deflist",
     "html_admonition",
     "html_image",
+    "colon_fence",
+    "substitution",
+    "attrs_block",
+    "amsmath",
+    "linkify",
 ]
 myst_heading_anchors = 3
 
