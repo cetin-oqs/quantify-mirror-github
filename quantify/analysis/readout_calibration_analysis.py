@@ -35,7 +35,7 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
             )
 
             # load example data
-            test_data_dir = "../tests/test_data"
+            test_data_dir = "../../tests/test_data"
             dh.set_datadir(test_data_dir)
             ReadoutCalibrationAnalysis(tuid="20230509-152441-841-faef49").run().display_figs_mpl()
 
