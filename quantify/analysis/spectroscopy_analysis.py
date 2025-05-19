@@ -23,6 +23,7 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     .. admonition:: Example
 
+        .. jupyter-execute::
 
             from quantify.analysis.spectroscopy_analysis import QubitFluxSpectroscopyAnalysis
             import quantify.data.handling as dh
