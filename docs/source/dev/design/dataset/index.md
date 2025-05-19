@@ -6,5 +6,5 @@ In this part of the documentation, you will find the dataset specification, star
 :caption: Dataset design
 :maxdepth: 1
 
-Xarray introduction
+Xarray_introduction
 ```
