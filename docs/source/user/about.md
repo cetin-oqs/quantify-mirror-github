@@ -10,7 +10,7 @@ that are distributed to control hardware, after compiling these schedules into c
 - A data-acquisition loop.
 - Data storage and analysis.
 - Parameter monitoring and live visualization of experiments.
-- A framework to design gate and/or pulse based experimental protocol 
+- A framework to design gate and/or pulse based experimental protocol
 
 ## Overview and Community
 
