@@ -1,12 +1,5 @@
 # About Quantify
 
-```{image} /images/QUANTIFY_LANDSCAPE.svg
-:class: only-light
-```
-```{image} /images/QUANTIFY_LANDSCAPE_DM.svg
-:class: only-dark
-```
-
 [`quantify`](https://pypi.org/project/quantify/) is a Python-based data acquisition framework focused on Quantum Computing and solid-state physics experiments. It is built on top of [QCoDeS](https://qcodes.github.io/Qcodes/)
 and is a spiritual successor of [PycQED](https://github.com/DiCarloLab-Delft/PycQED_py3).
 
@@ -17,6 +10,7 @@ that are distributed to control hardware, after compiling these schedules into c
 - A data-acquisition loop.
 - Data storage and analysis.
 - Parameter monitoring and live visualization of experiments.
+- A framework to design gate and/or pulse based experimental protocol 
 
 ## Overview and Community
 
