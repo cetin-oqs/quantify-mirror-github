@@ -8,5 +8,5 @@ Tutorial_2._Advanced_capabilities_of_the_MeasurementControl
 Tutorial_3._Building_custom_analyses_-_the_data_analysis_framework
 Tutorial_4._Adaptive_Measurements
 Tutorial_5._Plot_monitor
-Tutorial_7._Schedules_and_Pulses
+Tutorial_6._Schedules_and_Pulses
 ```
