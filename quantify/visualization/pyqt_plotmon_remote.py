@@ -582,9 +582,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         if tuid is not None and tuid not in self._dsets:
             # makes it easy to directly add a dataset and monitor it
             # this avoids having to set the tuid before the file was created
-            if not isinstance(datadir, str):
-                raise TypeError(f"datadir must be of type str but is {type(datadir)}")
-            success = self.tuids_append(tuid, datadir)
+            success = self.tuids_append(tuid, str(datadir))
             if not success:
                 # Nothing to update as appending dataset to tuid failed
                 return
