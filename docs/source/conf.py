@@ -6,6 +6,8 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -99,9 +101,23 @@ autodoc_default_options = {
 html_theme = "pydata_sphinx_theme"
 html_logo = "https://quantify-os.gitlab.io/_static/img/quantify_logo.svg"
 html_static_path = ["_static"]
+html_css_files = ["css/custom.css"]
+html_favicon = "images/QUANTIFY-FAVICON_16.png"
+htmlhelp_basename = "quantifydoc"
+html_context = {
+    "display_gitlab": True,
+    "gitlab_user": "quantify-os",
+    "gitlab_repo": "quantify",
+    "gitlab_version": "main/docs/",
+}
+
 
 html_theme_options = {
-    "logo": {"link": "https://quantify-os.org"},
+    "logo": {
+        "link": "https://quantify-os.org",
+        "image_light": "images/QUANTIFY_LANDSCAPE.svg",
+        "image_dark": "images/QUANTIFY_LANDSCAPE_DM.svg",
+    },
     "navbar_end": ["search-field.html", "navbar-icon-links.html"],
     "icon_links": [
         {
@@ -116,6 +132,8 @@ html_theme_options = {
         },
     ],
     "secondary_sidebar_items": ["page-toc", "edit-this-page"],
+    "header_links_before_dropdown": 6,
+    "navbar_align": "left",
 }
 
 # -- Intersphinx -------------------------------------------------------------
@@ -175,5 +193,27 @@ autoapi_options = [
 ]
 # displays docstrings inside __init__
 autoapi_python_class_content = "class"
-
 autoapi_keep_files = False
+
+
+# Configure pydata-sphinx-theme version switcher based on detected CI environment
+# variables.
+if (git_tag := os.environ.get("CI_COMMIT_TAG")) is not None and re.match(
+    r"^v([0-9]+)\.([0-9]+)\.([0-9]+)((rc|a|b)([0-9]+))?$", git_tag
+):
+    switcher_version = git_tag
+elif (
+    (branch := os.environ.get("CI_COMMIT_BRANCH"))
+    and (default_branch := os.environ.get("CI_DEFAULT_BRANCH"))
+    and branch == default_branch
+):
+    switcher_version = "dev"
+else:
+    switcher_version = None
+
+if switcher_version is not None:
+    html_theme_options["switcher"] = {
+        "json_url": "https://quantify-os.org/docs/quantify/switcher.json",
+        "version_match": switcher_version,
+    }
+    html_theme_options["navbar_center"] = ["version-switcher", "navbar-nav"]
