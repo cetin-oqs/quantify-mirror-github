@@ -115,6 +115,10 @@ tmp_disasm.q1asm
 # Always include json schemas
 !**/schemas/*.json
 
+# Always include images for the docs
+!docs/source/images/*.png
+!docs/source/images/*.svg
+
 # Ruff
 .ruff_cache/
 
