@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parents[2]))
 
 import quantify  # noqa: E402
 
-release = quantify.__version__
+release = quantify.__version__  # type: ignore
 version = release.split("+", 1)[0]
 
 # -- Project information -----------------------------------------------------
@@ -195,6 +195,11 @@ autoapi_options = [
 autoapi_python_class_content = "class"
 autoapi_keep_files = False
 
+
+# -- bibtex ------------------------------------------------------------------
+
+bibtex_bibfiles = ["refs.bib"]
+bibtex_reference_style = "author_year"
 
 # Configure pydata-sphinx-theme version switcher based on detected CI environment
 # variables.
