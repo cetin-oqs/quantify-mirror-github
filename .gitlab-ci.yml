@@ -25,6 +25,9 @@ build-ci-image:
 build-package:
   stage: Build
   image: $CI_IMAGE
+  needs:
+    - job: build-ci-image
+      artifacts: false
   before_script:
     - git config --add --global safe.directory $CI_PROJECT_DIR
     - pip install build
@@ -66,7 +69,7 @@ pyright:
   before_script:
     - pip install ".[test]" pyright
   script:
-    - pyright quantify # applying pyright only to the APIs
+    - pyright quantify
   rules:
     - when: on_success
 
