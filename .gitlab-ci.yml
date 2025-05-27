@@ -1,8 +1,8 @@
 workflow:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_COMMIT_TAG
+    - if: "$CI_PIPELINE_SOURCE == 'merge_request_event'"
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
+    - if: "$CI_COMMIT_TAG"
     - when: never
 
 stages:
@@ -18,11 +18,15 @@ variables:
 # 1) build our custom runner image once per MR/branch
 build-ci-image:
   stage: Build
-  image: docker:20.10.16
+  image: docker:24
   services:
-    - name: docker:20.10.16-dind
+    - name: docker:24-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_DRIVER: overlay2
   before_script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - docker build -f .ci/Dockerfile.runner -t "$CI_IMAGE" .
     - docker push "$CI_IMAGE"
@@ -37,35 +41,48 @@ build-package:
       artifacts: false
   before_script:
     - git config --add --global safe.directory $CI_PROJECT_DIR
-    - pip install build
+    - pip install --upgrade pip build
   script:
     - python -m build
+    - ls -la dist/
   artifacts:
     paths:
       - dist
       - "*.egg-info"
+    expire_in: "1 week"
   rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
+      variables:
+        CFLAGS: "-O2 -s"
     - when: on_success
 
 # 2) everything else uses that image
 default:
   image: $CI_IMAGE
-  before_script:
-    - pip install --upgrade pip setuptools wheel
-    - pip install dist/*py3-none-any.whl
   interruptible: true
 
 .cache-pip:
   cache:
-    key: "$CI_JOB_NAME-pip"
+    key: "pip-cache"
     paths:
       - .cache/pip
+    policy: pull-push
+
+# Base template for jobs that need the built package
+.with-package:
+  extends: .cache-pip
+  needs:
+    - job: build-package
+      artifacts: true
+  before_script:
+    - pip install --upgrade pip setuptools wheel
+    - pip install dist/*.whl
 
 pre-commit:
   stage: Test
   extends: .cache-pip
   before_script:
-    - pip install pre-commit
+    - pip install --upgrade pip pre-commit
   script:
     - pre-commit run --all-files --show-diff-on-failure
   rules:
@@ -73,8 +90,10 @@ pre-commit:
 
 pyright:
   stage: Test
-  extends: .cache-pip
+  extends: .with-package
   before_script:
+    - pip install --upgrade pip setuptools wheel
+    - pip install dist/*.whl
     - pip install ".[test]" pyright
   script:
     - pyright quantify
@@ -83,28 +102,24 @@ pyright:
 
 pytest:
   stage: Test
-  extends: .cache-pip
+  extends: .with-package
   before_script:
-    - pip install -e ".[test]"
+    - pip install --upgrade pip setuptools wheel
+    - pip install -e dist/*.whl
+    - pip install ".[test]"
   script:
-    - pytest --maxfail=1 --disable-warnings -q
+    - xvfb-run -a pytest --maxfail=1 --disable-warnings -q
+  coverage: '/TOTAL.*\s+(\d+%)$/'
   rules:
     - when: on_success
 
 docs:
   stage: Docs
-  extends: .cache-pip
-  needs:
-    - job: build-package
-      artifacts: true
-    - job: pre-commit
-      artifacts: false
-    - job: pyright
-      artifacts: false
-    - job: pytest
-      artifacts: false
+  extends: .with-package
   before_script:
-    - pip install -e ".[docs]" sphinx sphinx-rtd-theme
+    - pip install --upgrade pip setuptools wheel
+    - pip install dist/*.whl
+    - pip install ".[docs]" sphinx sphinx-rtd-theme
   script:
     - xvfb-run -a sphinx-build -b html docs/source docs/_build/html
   artifacts:
@@ -132,53 +147,52 @@ pages:
     paths:
       - public
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
       when: on_success
 
-release (TestPyPI):
+"release (TestPyPI)":
   stage: Release
   needs:
     - job: build-package
       artifacts: true
     - job: docs
       artifacts: false
-
   extends: .cache-pip
   variables:
     TWINE_USERNAME: __token__
     TWINE_PASSWORD: "${PYPI_API_TOKEN_TEST}"
-
+  before_script:
+    - pip install --upgrade pip twine
   script:
     - |
       if [ -z "$TWINE_USERNAME" ] || [ -z "$TWINE_PASSWORD" ]; then
         echo "Error: TWINE_USERNAME or TWINE_PASSWORD is not set."
         exit 1
       fi
-
     - |
       twine upload --verbose --repository testpypi dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
         echo "Twine upload failed. Check credentials or permissions.";
         exit 1;
       }
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v[0-9]+.[0-9]+.[0-9]+((rc|a|b)[0-9]+)?$/
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
       variables:
         # Optimize compiled binaries and strip symbol information
         CFLAGS: "-O2 -s"
       when: on_success
     - when: never
 
-release (PyPI):
+"release (PyPI)":
   stage: Release
   needs:
-    - job: release (TestPyPI)
-      artifacts: true
-
+    - job: "release (TestPyPI)"
+      artifacts: false
   extends: .cache-pip
   variables:
     TWINE_USERNAME: __token__
     TWINE_PASSWORD: "${PYPI_API_TOKEN_PROD}"
-
+  before_script:
+    - pip install --upgrade pip twine
   script:
     - |
       if [ -z "$TWINE_USERNAME" ] || [ -z "$TWINE_PASSWORD" ]; then
@@ -191,7 +205,7 @@ release (PyPI):
         exit 1;
       }
   rules:
-    - if: $CI_COMMIT_TAG =~ /^v[0-9]+.[0-9]+.[0-9]+((rc|a|b)[0-9]+)?$/
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
       variables:
         # Optimize compiled binaries and strip symbol information
         CFLAGS: "-O2 -s"
