@@ -86,10 +86,16 @@ docs:
   needs:
     - job: build-package
       artifacts: true
+    - job: pre-commit
+      artifacts: false
+    - job: pyright
+      artifacts: false
+    - job: pytest
+      artifacts: false
   before_script:
     - pip install -e ".[docs]" sphinx sphinx-rtd-theme
   script:
-  - xvfb-run -a sphinx-build -b html docs/source docs/_build/html
+    - xvfb-run -a sphinx-build -b html docs/source docs/_build/html
   artifacts:
     paths:
       - docs/_build/html
