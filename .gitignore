@@ -54,6 +54,8 @@ coverage.xml
 # Sphinx documentation
 docs/_build/
 docs/build_errors.log
+# autoapi folder
+docs/source/autoapi/
 
 # PyBuilder
 target/
@@ -112,6 +114,10 @@ tmp_disasm.q1asm
 
 # Always include json schemas
 !**/schemas/*.json
+
+# Always include images for the docs
+!docs/source/images/*.png
+!docs/source/images/*.svg
 
 # Ruff
 .ruff_cache/

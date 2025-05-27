@@ -83,6 +83,20 @@ docs = [
     "sphinx",                     # core
     "sphinx-autobuild",           # live‑reload preview
     "sphinx-autodoc-typehints",   # inline type hints
+    "jupyter-sphinx",
+    "jupytext",
+    "myst-nb",
+    "hvplot",
+    "plotly",
+    "scanpydoc",
+    "sphinx-autoapi",
+    "sphinx-design",
+    "sphinx-jsonschema",
+    "sphinx-togglebutton",
+    "sphinx-copybutton",
+    "sphinxcontrib-bibtex",
+    "sphinxcontrib-mermaid",
+    "quantify_scheduler[zhinst]",
 ]
 
 test = [
@@ -101,9 +115,16 @@ test = [
 "Issue tracker" = "https://gitlab.com/quantify-os/quantify/-/issues"
 "Slack" = "https://join.slack.com/t/quantify-hq/shared_invite/zt-1nd78r4e9-rbWdna53cW4DO_YbtMhVuA"
 
+[tool.setuptools]
+include-package-data = true
+zip-safe = false
+
 [tool.setuptools.packages.find]
 include = ["quantify", "quantify.*"]
 exclude = ["*.git*", "logs*", "rr-cache*"]
+
+[tool.setuptools.package-data]
+quantify_core = ["py.typed", "**/schemas/*.json"]
 
 [tool.setuptools.dynamic]
 readme = { file = ["README.md"], content-type = "text/markdown" }
@@ -150,8 +171,6 @@ lint.ignore = [
             "PLR0913",
             # Class attribute `compile` is shadowing a python builtin
             "A003",
-            # Missing type annotation for `self` in method
-            # "ANN101",
             # Magic value used in comparison, consider replacing `...` with a constant variable
             "PLR2004",
             # First line of docstring should be in imperative mood

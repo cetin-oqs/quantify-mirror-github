@@ -21,11 +21,10 @@ from pydantic import (
 from quantify.structure.model import (
     DataStructure,
 )
+from quantify.structure.types import Graph, NDArray  # noqa: TC001 pydantic needs it
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
-
-    from quantify.structure.types import Graph, NDArray
 
 LatencyCorrection = float
 """
@@ -112,6 +111,10 @@ class SoftwareDistortionCorrection(DataStructure):
                 f"clipping_values: {clipping_values}"
             )
         return clipping_values
+
+
+# See <https://docs.pydantic.dev/2.10/errors/usage_errors/#class-not-fully-defined>.
+SoftwareDistortionCorrection.model_rebuild()
 
 
 class ModulationFrequencies(DataStructure):
@@ -337,6 +340,10 @@ class Connectivity(DataStructure):
         ax.set_axis_off()  # type: ignore
 
         return ax  # type: ignore
+
+
+# See <https://docs.pydantic.dev/2.10/errors/usage_errors/#class-not-fully-defined>.
+Connectivity.model_rebuild()
 
 
 @dataclass

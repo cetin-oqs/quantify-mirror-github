@@ -117,11 +117,12 @@ def heterodyne_spec_sched_nco(
             import numpy as np
             from qcodes.instrument.parameter import ManualParameter
 
-            from quantify.gettables import ScheduleGettable
+            # from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import
-            heterodyne_spec_sched_nco
+            from quantify.schedules.spectroscopy_schedules import (
+                heterodyne_spec_sched_nco
+            )
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -147,13 +148,13 @@ def heterodyne_spec_sched_nco(
                 "clock": device_element.name + ".ro",
                 "init_duration": device_element.reset.duration(),
             }
-            spec_gettable = ScheduleGettable(
-                quantum_device=quantum_device,
-                schedule_function=heterodyne_spec_sched_nco,
-                schedule_kwargs=schedule_kwargs,
-                real_imag=False,
-                batched=True,
-            )
+            # spec_gettable = ScheduleGettable(
+            #     quantum_device=quantum_device,
+            #     schedule_function=heterodyne_spec_sched_nco,
+            #     schedule_kwargs=schedule_kwargs,
+            #     real_imag=False,
+            #     batched=True,
+            # )
 
             ...
 
@@ -369,11 +370,12 @@ def two_tone_spec_sched_nco(
             import numpy as np
             from qcodes.instrument.parameter import ManualParameter
 
-            from quantify.gettables import ScheduleGettable
+            # from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import
-            two_tone_spec_sched_nco
+            from quantify.schedules.spectroscopy_schedules import (
+                two_tone_spec_sched_nco
+            )
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -405,13 +407,13 @@ def two_tone_spec_sched_nco(
                 "ro_integration_time": device_element.measure.integration_time(),
                 "init_duration": 300e-6,
             }
-            spec_gettable = ScheduleGettable(
-                quantum_device=quantum_device,
-                schedule_function=two_tone_spec_sched_nco,
-                schedule_kwargs=schedule_kwargs,
-                real_imag=False,
-                batched=True,
-            )
+            # spec_gettable = ScheduleGettable(
+            #     quantum_device=quantum_device,
+            #     schedule_function=two_tone_spec_sched_nco,
+            #     schedule_kwargs=schedule_kwargs,
+            #     real_imag=False,
+            #     batched=True,
+            # )
 
             ...
 

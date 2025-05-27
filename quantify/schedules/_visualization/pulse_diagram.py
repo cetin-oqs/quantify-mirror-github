@@ -34,7 +34,6 @@ from quantify.waveforms import interpolated_complex_waveform
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
-    from numpy.typing import NDArray
 
     from quantify.operations import Operation
     from quantify.schedules import Schedule
@@ -162,8 +161,8 @@ def get_sampled_pulses_from_voltage_offsets(
             time = time[start_idx:stop_idx]
             signal = signal[start_idx:stop_idx]
 
-            time_as_array: NDArray[np.float64] = np.array(time, dtype=np.float64)
-            signal_as_array: NDArray[np.float64] = np.array(signal, dtype=np.float64)
+            time_as_array = np.array(time)
+            signal_as_array = np.array(signal)
 
             if modulation != "off":
                 new_time = np.linspace(
@@ -599,7 +598,7 @@ def pulse_diagram_plotly(
                     col=1,
                 )
 
-            fig.update_xaxes(
+            fig.update_xaxes(  # type: ignore
                 row=row,
                 col=1,
                 tickformat=".2s",
@@ -607,7 +606,7 @@ def pulse_diagram_plotly(
                 ticksuffix="s",
                 showgrid=True,
             )
-            fig.update_yaxes(
+            fig.update_yaxes(  # type: ignore
                 row=row,
                 col=1,
                 tickformat=".2s",
@@ -634,7 +633,7 @@ def pulse_diagram_plotly(
                 row=row,
                 col=1,
             )
-            fig.add_shape(
+            fig.add_shape(  # type: ignore
                 type="rect",
                 xref="x",
                 yref=yref,
@@ -650,7 +649,7 @@ def pulse_diagram_plotly(
                 fillcolor="rgba(255,0,0,0.1)",
                 layer="below",
             )
-            fig.update_xaxes(
+            fig.update_xaxes(  # type: ignore
                 row=row,
                 col=1,
                 tickformat=".2s",
@@ -658,7 +657,7 @@ def pulse_diagram_plotly(
                 ticksuffix="s",
                 showgrid=True,
             )
-            fig.update_yaxes(
+            fig.update_yaxes(  # type: ignore
                 row=row,
                 col=1,
                 tickformat=".2s",
@@ -668,7 +667,7 @@ def pulse_diagram_plotly(
                 autorange=True,
             )
 
-    fig.update_xaxes(
+    fig.update_xaxes(  # type: ignore
         row=n_rows,
         col=1,
         title="Time",

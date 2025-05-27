@@ -1,6 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-"""Helpers for testing quantify_core."""
+"""Helpers for testing quantify."""
 
 import os
 import pathlib
