@@ -50,7 +50,7 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
     .. admonition:: Example
 
         .. jupyter-execute::
-
+            :no-execute:
 
             from quantify.analysis.conditional_oscillation_analysis import (
                 ConditionalOscillationAnalysis

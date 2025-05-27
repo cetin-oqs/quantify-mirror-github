@@ -27,6 +27,7 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
     .. admonition:: Example
 
         .. jupyter-execute::
+            :no-execute:
 
             import quantify.data.handling as dh
             from quantify.analysis.readout_calibration_analysis import (
