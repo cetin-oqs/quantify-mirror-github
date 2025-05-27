@@ -4,9 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quantify"
-description="""\
+version = "0.0.0a0"
+description = """\
 A framework for controlling quantum computing and solid-state physics experiments.\
 """
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 maintainers = [
     {name = "Olga Lebiga", email = "olga@orangeqs.com"},
     {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
@@ -16,7 +19,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: BSD License",
     "Natural Language :: English",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering",
@@ -25,8 +27,6 @@ keywords = [
     "quantum",
     "quantify",
 ]
-license = { file="LICENSE" }
-version = "0.0.0a0"
 dynamic = ["readme"]
 
 dependencies = [
