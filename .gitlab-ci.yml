@@ -94,7 +94,7 @@ pyright:
   before_script:
     - pip install --upgrade pip setuptools wheel
     - pip install dist/*.whl
-    - pip install ".[test]"
+    - pip install ".[dev]"
   script:
     - pyright quantify
   rules:
