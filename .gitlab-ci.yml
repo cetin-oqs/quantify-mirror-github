@@ -94,7 +94,7 @@ pyright:
   before_script:
     - pip install --upgrade pip setuptools wheel
     - pip install dist/*.whl
-    - pip install ".[test]" pyright
+    - pip install ".[test]"
   script:
     - pyright quantify
   rules:
@@ -105,7 +105,7 @@ pytest:
   extends: .with-package
   before_script:
     - pip install --upgrade pip setuptools wheel
-    - pip install -e dist/*.whl
+    - pip install dist/*.whl
     - pip install ".[test]"
   script:
     - xvfb-run -a pytest --maxfail=1 --disable-warnings -q
