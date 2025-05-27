@@ -113,6 +113,8 @@ pages:
   stage: Docs
   extends: .cache-pip
   needs:
+    - job: build-package
+      artifacts: true
     - job: docs
       artifacts: true
   script:
