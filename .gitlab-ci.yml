@@ -1,9 +1,11 @@
 workflow:
   rules:
-    - if: "$CI_PIPELINE_SOURCE == 'merge_request_event'"
+    - if: '$CI_COMMIT_MESSAGE =~ /\[(skip ci|ci skip)\]/i'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
     - if: "$CI_COMMIT_TAG"
-    - when: never
+    - when: always
 
 stages:
   - Build
@@ -13,34 +15,47 @@ stages:
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  CI_IMAGE: "$CI_REGISTRY_IMAGE:ci-$CI_COMMIT_REF_SLUG"
+  CI_IMAGE: "$CI_REGISTRY_IMAGE:ci-$CI_COMMIT_REF_SLUG-$CI_PIPELINE_ID"
 
-# 1) build our custom runner image once per MR/branch
+default:
+  image: $CI_IMAGE
+  interruptible: true
+
+cache:
+  key: "$CI_PROJECT_NAME"
+  paths:
+    - .cache/pip
+  policy: pull-push
+
 build-ci-image:
   stage: Build
-  image: docker:24
+  image: docker:24.0.2
   services:
-    - name: docker:24-dind
+    - name: docker:24.0.2-dind
       alias: docker
   variables:
-    DOCKER_HOST: "tcp://docker:2375"
     DOCKER_DRIVER: overlay2
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
   before_script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-  script:
-    - docker build -f .ci/Dockerfile.runner -t "$CI_IMAGE" .
-    - docker push "$CI_IMAGE"
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  script: |
+    if ! docker pull "$CI_IMAGE" 2>/dev/null; then
+      echo "Image doesn't exist, building…"
+      docker build --pull -f .ci/Dockerfile.runner -t "$CI_IMAGE" .
+      docker push "$CI_IMAGE"
+    else
+      echo "Using cached CI image $CI_IMAGE"
+    fi
   rules:
     - when: on_success
 
 build-package:
   stage: Build
   image: $CI_IMAGE
-  needs:
-    - job: build-ci-image
-      artifacts: false
+  needs: ["build-ci-image"]
   before_script:
-    - git config --add --global safe.directory $CI_PROJECT_DIR
+    - git config --add --global safe.directory "$CI_PROJECT_DIR"
     - pip install --upgrade pip build
   script:
     - python -m build
@@ -49,34 +64,23 @@ build-package:
     paths:
       - dist
       - "*.egg-info"
-    expire_in: "1 week"
+    expire_in: 1 week
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
       variables:
         CFLAGS: "-O2 -s"
     - when: on_success
 
-# 2) everything else uses that image
-default:
-  image: $CI_IMAGE
-  interruptible: true
-
 .cache-pip:
   cache:
-    key: "pip-cache"
+    key: "$CI_PROJECT_NAME"
     paths:
       - .cache/pip
     policy: pull-push
 
-# Base template for jobs that need the built package
-.with-package:
-  extends: .cache-pip
-  needs:
-    - job: build-package
-      artifacts: true
-  before_script:
-    - pip install --upgrade pip setuptools wheel
-    - pip install dist/*.whl
+.before_install_package: &before_install_package |
+  pip install --upgrade pip setuptools wheel && \
+  pip install dist/*.whl
 
 pre-commit:
   stage: Test
@@ -86,40 +90,42 @@ pre-commit:
   script:
     - pre-commit run --all-files --show-diff-on-failure
   rules:
-    - when: on_success
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: on_success
 
 pyright:
   stage: Test
-  extends: .with-package
+  extends: .cache-pip
+  needs: ["build-package"]
   before_script:
-    - pip install --upgrade pip setuptools wheel
-    - pip install dist/*.whl
+    - *before_install_package
     - pip install ".[dev]"
   script:
     - pyright quantify
   rules:
-    - when: on_success
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: on_success
 
 pytest:
   stage: Test
-  extends: .with-package
+  extends: .cache-pip
+  needs: ["build-package"]
   before_script:
-    - pip install --upgrade pip setuptools wheel
-    - pip install dist/*.whl
+    - *before_install_package
     - pip install ".[test]"
   script:
     - xvfb-run -a pytest --maxfail=1 --disable-warnings -q
-  coverage: '/TOTAL.*\s+(\d+%)$/'
   rules:
-    - when: on_success
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: on_success
 
 docs:
   stage: Docs
-  extends: .with-package
+  extends: .cache-pip
+  needs: ["build-package"]
   before_script:
-    - pip install --upgrade pip setuptools wheel
-    - pip install dist/*.whl
-    - pip install ".[docs]" sphinx sphinx-rtd-theme
+    - *before_install_package
+    - pip install ".[docs]"
   script:
     - xvfb-run -a sphinx-build -b html docs/source docs/_build/html
   artifacts:
@@ -130,16 +136,17 @@ docs:
     name: "pages/$CI_COMMIT_REF_SLUG"
     url: "https://quantify-os.gitlab.io/-/quantify/-/jobs/${CI_JOB_ID}/artifacts/docs/_build/html/index.html"
   rules:
-    - when: on_success
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: on_success
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
+      when: manual
 
 pages:
   stage: Docs
   extends: .cache-pip
   needs:
-    - job: build-package
-      artifacts: true
-    - job: docs
-      artifacts: true
+    - build-package
+    - docs
   script:
     - mkdir -p public
     - cp -r docs/_build/html/* public/
@@ -150,17 +157,13 @@ pages:
     - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
       when: on_success
 
-"release (TestPyPI)":
+release_testpypi:
   stage: Release
-  needs:
-    - job: build-package
-      artifacts: true
-    - job: docs
-      artifacts: false
   extends: .cache-pip
+  needs: ["build-package", "docs"]
   variables:
-    TWINE_USERNAME: __token__
-    TWINE_PASSWORD: "${PYPI_API_TOKEN_TEST}"
+    TWINE_USERNAME: "__token__"
+    TWINE_PASSWORD: "$PYPI_API_TOKEN_TEST"
   before_script:
     - pip install --upgrade pip twine
   script:
@@ -182,15 +185,13 @@ pages:
       when: on_success
     - when: never
 
-"release (PyPI)":
+release_pypi:
   stage: Release
-  needs:
-    - job: "release (TestPyPI)"
-      artifacts: false
   extends: .cache-pip
+  needs: ["release_testpypi"]
   variables:
-    TWINE_USERNAME: __token__
-    TWINE_PASSWORD: "${PYPI_API_TOKEN_PROD}"
+    TWINE_USERNAME: "__token__"
+    TWINE_PASSWORD: "$PYPI_API_TOKEN_PROD"
   before_script:
     - pip install --upgrade pip twine
   script:
