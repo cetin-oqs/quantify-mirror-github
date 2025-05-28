@@ -25,12 +25,12 @@ see [quantify-os.org](https://quantify-os.org/).
 Quantify is maintained by the Quantify Consortium consisting of Qblox and
 Orange Quantum Systems.
 
-[<img src="https://cdn.sanity.io/images/ostxzp7d/production/f9ab429fc72aea1b31c4b2c7fab5e378b67d75c3-132x31.svg" alt="Qblox logo" width=200px/>](https://qblox.com)
+[<img src="https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/Qblox_logo.svg" alt="Qblox logo" width=200px/>](https://qblox.com)
 &nbsp;
 &nbsp;
 &nbsp;
 &nbsp;
-[<img src="https://orangeqs.com/OQS_logo_with_text.svg" alt="Orange Quantum Systems logo" width=200px/>](https://orangeqs.com)
+[<img src="https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/OQS_logo_with_text.svg" alt="Orange Quantum Systems logo" width=200px/>](https://orangeqs.com)
 
 &nbsp;
 
