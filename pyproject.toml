@@ -124,7 +124,7 @@ include = ["quantify", "quantify.*"]
 exclude = ["*.git*", "logs*", "rr-cache*"]
 
 [tool.setuptools.package-data]
-quantify_core = ["py.typed", "**/schemas/*.json"]
+quantify = ["py.typed", "**/schemas/*.json"]
 
 [tool.setuptools.dynamic]
 readme = { file = ["README.md"], content-type = "text/markdown" }
