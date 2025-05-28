@@ -1,10 +1,7 @@
 workflow:
   rules:
-    - if: '$CI_COMMIT_MESSAGE =~ /\[(skip ci|ci skip)\]/i'
+    - if: $CI_COMMIT_MESSAGE =~ /\[(skip ci|ci skip)\]/i
       when: never
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
-    - if: "$CI_COMMIT_TAG"
     - when: always
 
 stages:
@@ -15,17 +12,11 @@ stages:
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
-  CI_IMAGE: "$CI_REGISTRY_IMAGE:ci-$CI_COMMIT_REF_SLUG-$CI_PIPELINE_ID"
+  CI_IMAGE: "$CI_REGISTRY_IMAGE:ci-$CI_COMMIT_REF_SLUG"
 
 default:
   image: $CI_IMAGE
   interruptible: true
-
-cache:
-  key: "$CI_PROJECT_NAME"
-  paths:
-    - .cache/pip
-  policy: pull-push
 
 build-ci-image:
   stage: Build
@@ -37,12 +28,18 @@ build-ci-image:
     DOCKER_DRIVER: overlay2
     DOCKER_HOST: "tcp://docker:2375"
     DOCKER_TLS_CERTDIR: ""
+  cache: []
   before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - echo "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   script: |
     if ! docker pull "$CI_IMAGE" 2>/dev/null; then
       echo "Image doesn't exist, building…"
-      docker build --pull -f .ci/Dockerfile.runner -t "$CI_IMAGE" .
+      docker build \
+      --build-arg BUILDKIT_INLINE_CACHE=1 \
+      --cache-from "$CI_IMAGE" \
+      --file .ci/Dockerfile.runner \
+      --tag "$CI_IMAGE" \
+      .
       docker push "$CI_IMAGE"
     else
       echo "Using cached CI image $CI_IMAGE"
@@ -71,22 +68,22 @@ build-package:
         CFLAGS: "-O2 -s"
     - when: on_success
 
-.cache-pip:
+.install_package:
   cache:
-    key: "$CI_PROJECT_NAME"
-    paths:
-      - .cache/pip
+    key:
+      files: [pyproject.toml]
+    paths: [.cache/pip]
     policy: pull-push
-
-.before_install_package: &before_install_package |
-  pip install --upgrade pip setuptools wheel && \
-  pip install dist/*.whl
+  before_script:
+    - pip install --upgrade pip setuptools wheel
+    - pip install dist/*.whl
 
 pre-commit:
   stage: Test
-  extends: .cache-pip
+  needs: ["build-ci-image", "build-package"]
+  extends: .install_package
   before_script:
-    - pip install --upgrade pip pre-commit
+    - pip install pre-commit
   script:
     - pre-commit run --all-files --show-diff-on-failure
   rules:
@@ -95,10 +92,9 @@ pre-commit:
 
 pyright:
   stage: Test
-  extends: .cache-pip
-  needs: ["build-package"]
+  needs: ["build-ci-image", "build-package"]
+  extends: .install_package
   before_script:
-    - *before_install_package
     - pip install ".[dev]"
   script:
     - pyright quantify
@@ -108,10 +104,9 @@ pyright:
 
 pytest:
   stage: Test
-  extends: .cache-pip
-  needs: ["build-package"]
+  needs: ["build-ci-image", "build-package"]
+  extends: .install_package
   before_script:
-    - *before_install_package
     - pip install ".[test]"
   script:
     - xvfb-run -a pytest --maxfail=1 --disable-warnings -q
@@ -121,10 +116,9 @@ pytest:
 
 docs:
   stage: Docs
-  extends: .cache-pip
-  needs: ["build-package"]
+  needs: ["build-ci-image", "build-package"]
+  extends: .install_package
   before_script:
-    - *before_install_package
     - pip install ".[docs]"
   script:
     - xvfb-run -a sphinx-build -b html docs/source docs/_build/html
@@ -143,10 +137,7 @@ docs:
 
 pages:
   stage: Docs
-  extends: .cache-pip
-  needs:
-    - build-package
-    - docs
+  needs: ["build-package", "docs"]
   script:
     - mkdir -p public
     - cp -r docs/_build/html/* public/
@@ -159,7 +150,6 @@ pages:
 
 release_testpypi:
   stage: Release
-  extends: .cache-pip
   needs: ["build-package", "docs"]
   variables:
     TWINE_USERNAME: "__token__"
@@ -187,7 +177,6 @@ release_testpypi:
 
 release_pypi:
   stage: Release
-  extends: .cache-pip
   needs: ["release_testpypi"]
   variables:
     TWINE_USERNAME: "__token__"

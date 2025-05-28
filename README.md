@@ -1,6 +1,6 @@
 # Quantify
 
-![Quantify logo](https://gitlab.com/quantify-os/quantify-core/-/raw/main/docs/source/images/QUANTIFY_LANDSCAPE.svg)
+![Quantify logo](https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/QUANTIFY_LANDSCAPE.svg)
 
 [![Pipeline Status](https://gitlab.com/quantify-os/quantify/badges/main/pipeline.svg)](https://gitlab.com/quantify-os/quantify/-/pipelines)
 [![Coverage](https://gitlab.com/quantify-os/quantify/badges/main/coverage.svg)](https://quantify-os.org/quantify/coverage/)
