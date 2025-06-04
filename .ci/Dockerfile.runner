@@ -9,7 +9,7 @@ RUN apt-get update -qq \
       libgl1-mesa-glx \
       libqt5gui5 libqt5widgets5 \
       libhdf5-dev \
+      xauth \
       xvfb \
       x11-xserver-utils \
-      xauth \
  && rm -rf /var/lib/apt/lists/*

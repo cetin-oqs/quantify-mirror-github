@@ -88,7 +88,7 @@ pre-commit:
     - pre-commit run --all-files --show-diff-on-failure
   rules:
     - when: on_success
-    # - if: '$CI_PIPELINE_SOURCE == "merge_request_event" 
+    # - if: '$CI_PIPELINE_SOURCE == "merge_request_event"
     #   when: on_success
     # - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
     #   when: on_success
@@ -103,7 +103,7 @@ pyright:
     - pyright quantify
   rules:
     - when: on_success
-    # - if: '$CI_PIPELINE_SOURCE == "merge_request_event" 
+    # - if: '$CI_PIPELINE_SOURCE == "merge_request_event"
     #   when: on_success
     # - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
     #   when: on_success
@@ -118,7 +118,7 @@ pytest:
     - xvfb-run -a pytest --maxfail=1 --disable-warnings -q
   rules:
     - when: on_success
-    # - if: '$CI_PIPELINE_SOURCE == "merge_request_event" 
+    # - if: '$CI_PIPELINE_SOURCE == "merge_request_event"
     #   when: on_success
     # - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
     #   when: on_success
