@@ -1,27 +1,22 @@
----
 engines:
-  rubocop:
-    exclude_paths:
-      - "config/test.yml"
-    base_sub_dir: "test/baseDir"
-  duplication:
-    exclude_paths:
-      - "config/test.yml"
-    config:
-      languages:
-        - "ruby"
+  ruff:
+    enabled: true
+    configuration:
+      config: "pyproject.toml"
+
 languages:
-  css:
-    extensions:
-      - ".scss"
   python:
-    enabled: false
+    enabled: true
+
 exclude_paths:
-  - ".bundle/**"
-  - "spec/**/*"
-  - "benchmarks/**/*"
-  - "**.min.js"
-  - "**/tests/**"
+  - "tests/**"
   - "docs/**"
+  - "**/__pycache__/**"
+  - "**/*.ipynb"
+  - "**/*.md"
+  - "**/*.json"
+  - "**/*.yml"
+  - "**/migrations/**"
+
 include_paths:
-  - "**/tests/integration/**"
+  - "quantify/**"
