@@ -187,7 +187,9 @@ lint.ignore = [
             # No blank lines allowed before class docstring (conflicts with black)
             "D211",
             # Functions or methods that have more than 12 branches
-            "PLR0912"
+            "PLR0912",
+            # Ignore "function too complex"
+            "C901"
 ]
 
 [tool.ruff.lint.isort]
