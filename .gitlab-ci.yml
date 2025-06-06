@@ -170,13 +170,13 @@ release_testpypi:
   before_script:
     - pip install --upgrade pip twine
   script:
+    # - |
+    #   if [ -z "$TWINE_USERNAME" ] || [ -z "$TWINE_PASSWORD" ]; then
+    #     echo "Error: TWINE_USERNAME or TWINE_PASSWORD is not set."
+    #     exit 1
+    #   fi
     - |
-      if [ -z "$TWINE_USERNAME" ] || [ -z "$TWINE_PASSWORD" ]; then
-        echo "Error: TWINE_USERNAME or TWINE_PASSWORD is not set."
-        exit 1
-      fi
-    - |
-      twine upload --verbose --repository testpypi dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
+      twine upload --verbose --repository testpypi dist/* -p "$PYPI_API_TOKEN_TEST" || {
         echo "Twine upload failed. Check credentials or permissions.";
         exit 1;
       }
