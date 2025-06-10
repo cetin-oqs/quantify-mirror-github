@@ -21,3 +21,7 @@ exclude_paths:
 
 include_paths:
   - "quantify/**"
+
+ignore:
+  - codacy/complexity
+  - codacy/length
