@@ -173,7 +173,7 @@ release_testpypi:
 
 release_pypi:
   stage: Release
-  needs: ["release_testpypi"]
+  needs: ["build-package", "docs", "release_testpypi"]
   variables:
     TWINE_USERNAME: "__token__"
     TWINE_PASSWORD: "$PYPI_API_TOKEN_PROD"
@@ -186,7 +186,7 @@ release_pypi:
         exit 1
       fi
     - |
-      twine upload --verbose dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
+      twine upload --verbose dist/* -p "$PYPI_API_TOKEN_PROD" || {
         echo "Twine upload failed. Check credentials or permissions.";
         exit 1;
       }
