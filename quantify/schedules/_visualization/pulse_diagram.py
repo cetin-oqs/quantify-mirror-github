@@ -565,7 +565,7 @@ def pulse_diagram_plotly(
             fig.add_trace(
                 go.Scatter(
                     x=pulse.time,
-                    y=pulse.signal.real,
+                    y=pulse.signal.real,  # type: ignore
                     mode="lines",
                     name=pulse.label,
                     legendgroup=legendgroup,
@@ -584,7 +584,7 @@ def pulse_diagram_plotly(
                 fig.add_trace(
                     go.Scatter(
                         x=pulse.time,
-                        y=pulse.signal.imag,
+                        y=pulse.signal.imag,  # type: ignore
                         mode="lines",
                         name=f"{pulse.label} (imag)",
                         legendgroup=legendgroup,
@@ -730,18 +730,18 @@ def plot_single_subplot_mpl(
 
     for i, (port, data) in enumerate(sampled_schedule.items()):
         for pulse in data:
-            ax.plot(pulse.time, pulse.signal.real, color=f"C{i}", label=f"port {port}")
-            ax.fill_between(pulse.time, pulse.signal.real, color=f"C{i}", alpha=0.2)
+            ax.plot(pulse.time, pulse.signal.real, color=f"C{i}", label=f"port {port}")  # type: ignore
+            ax.fill_between(pulse.time, pulse.signal.real, color=f"C{i}", alpha=0.2)  # type: ignore
 
             if np.iscomplexobj(pulse.signal):
                 ax.plot(
                     pulse.time,
-                    pulse.signal.imag,
+                    pulse.signal.imag,  # type: ignore
                     color=f"C{i}",
                     linestyle="--",
                     label=f"port {port} (imag)",
                 )
-                ax.fill_between(pulse.time, pulse.signal.imag, color=f"C{i}", alpha=0.4)
+                ax.fill_between(pulse.time, pulse.signal.imag, color=f"C{i}", alpha=0.4)  # type: ignore
 
     deduplicate_legend_handles_labels(ax)
     set_xlabel(label="Time", unit="s", axis=ax)
@@ -786,24 +786,30 @@ def plot_multiple_subplots_mpl(
         for pulse in data:
             axs[i].plot(
                 pulse.time,
-                pulse.signal.real,
+                pulse.signal.real,  # type: ignore
                 color=color[pulse.label],
                 label=pulse.label,
             )
             axs[i].fill_between(
-                pulse.time, pulse.signal.real, color=color[pulse.label], alpha=0.2
+                pulse.time,
+                pulse.signal.real,  # type: ignore
+                color=color[pulse.label],
+                alpha=0.2,
             )
 
             if np.iscomplexobj(pulse.signal):
                 axs[i].plot(
                     pulse.time,
-                    pulse.signal.imag,
+                    pulse.signal.imag,  # type: ignore
                     color=color[pulse.label],
                     linestyle="--",
                     label=f"{pulse.label} (imag)",
                 )
                 axs[i].fill_between(
-                    pulse.time, pulse.signal.imag, color=color[pulse.label], alpha=0.4
+                    pulse.time,
+                    pulse.signal.imag,  # type: ignore
+                    color=color[pulse.label],
+                    alpha=0.4,
                 )
 
         deduplicate_legend_handles_labels(axs[i])

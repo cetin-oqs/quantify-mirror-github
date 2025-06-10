@@ -81,6 +81,7 @@ def make_fadded_colors(  # noqa: D103
     sat_vals = (np.linspace(1.0, 0.0, num) ** sat_power) * hls[2]
     alpha_vals = np.linspace(1.0, min_alpha, num)
     colors = tuple(
-        set_hlsa(color, s=s, a=a, to_hex=to_hex) for s, a in zip(sat_vals, alpha_vals)
+        set_hlsa(color, s=s, a=a, to_hex=to_hex)  # type: ignore
+        for s, a in zip(sat_vals, alpha_vals)
     )
     return colors

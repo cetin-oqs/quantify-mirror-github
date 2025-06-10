@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 
     from numpy.typing import NDArray
 
+    ComplexArray = NDArray[np.complexfloating]
+
 
 def square(t: np.ndarray | list[float], amp: float | complex) -> np.ndarray:
     """Generate a square pulse."""
@@ -340,7 +342,7 @@ def sudden_net_zero(
 
 def interpolated_complex_waveform(
     t: np.ndarray,
-    samples: np.ndarray,
+    samples: ComplexArray,
     t_samples: np.ndarray,
     interpolation: str = "linear",
     **kwargs,
