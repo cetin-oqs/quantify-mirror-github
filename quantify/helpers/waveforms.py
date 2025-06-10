@@ -18,6 +18,7 @@ from quantify.math import closest_number_ceil
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
+
     ComplexArray = NDArray[np.complexfloating]
     from quantify.schedules.schedule import Schedule
 

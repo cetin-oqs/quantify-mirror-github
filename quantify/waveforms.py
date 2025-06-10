@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Sized
 
     from numpy.typing import NDArray
+
     ComplexArray = NDArray[np.complexfloating]
 
 
