@@ -17,6 +17,9 @@ from quantify.helpers.importers import import_python_object_from_string
 from quantify.math import closest_number_ceil
 
 if TYPE_CHECKING:
+    from numpy.typing import NDArray
+
+    ComplexArray = NDArray[np.complexfloating]
     from quantify.schedules.schedule import Schedule
 
 
@@ -389,7 +392,7 @@ def apply_mixer_skewness_corrections(
 
     """
 
-    def skew_real(_waveform: np.ndarray, alpha: float, phi: float) -> np.ndarray:
+    def skew_real(_waveform: ComplexArray, alpha: float, phi: float) -> np.ndarray:
         original_amp = np.max(np.abs(_waveform.real))
         intermediate_wf = _waveform.real + _waveform.imag * np.tan(phi)
         new_amp = np.max(np.abs(intermediate_wf))
@@ -400,7 +403,7 @@ def apply_mixer_skewness_corrections(
         )
         return intermediate_wf * original_amp * np.sqrt(alpha)
 
-    def skew_imag(_waveform: np.ndarray, alpha: float, phi: float) -> np.ndarray:
+    def skew_imag(_waveform: ComplexArray, alpha: float, phi: float) -> np.ndarray:
         original_amp = np.max(np.abs(_waveform.imag))
         intermediate_wf = _waveform.imag / np.cos(phi)
         new_amp = np.max(np.abs(intermediate_wf))
@@ -453,7 +456,7 @@ def modulate_waveform(
     return envelope * modulation
 
 
-def normalize_waveform_data(data: np.ndarray) -> tuple[np.ndarray, float, float]:
+def normalize_waveform_data(data: ComplexArray) -> tuple[np.ndarray, float, float]:
     """
     Normalize waveform data, such that the value is +1.0 where the absolute value is
     maximal.
