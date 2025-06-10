@@ -7,8 +7,8 @@
       ```
       ### Compatibility info
 
-      - Python: `python>=x.x.x` 
-      - 
+      - Python: `python>=x.x.x`
+      -
       ```
 
 4. CI pipeline:
@@ -54,6 +54,3 @@
 10. [ ] Post the new release in Slack (`#software-for-users` and `#software-for-developers`).
     - PS Rockets are a must! 🚀🚀🚀
 11. [ ] Inform the Quantify Marketing Team.
-
-
-
