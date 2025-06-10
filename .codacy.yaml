@@ -21,7 +21,3 @@ exclude_paths:
 
 include_paths:
   - "quantify/**"
-
-tools:
-  - name: lizard
-    enabled: false
