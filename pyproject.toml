@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quantify"
-version = "0.0.0a0"
+
 description = """\
 A framework for controlling quantum computing and solid-state physics experiments.\
 """
@@ -27,7 +27,7 @@ keywords = [
     "quantum",
     "quantify",
 ]
-dynamic = ["readme"]
+dynamic = ["readme", "version"]
 
 dependencies = [
     "netCDF4",

@@ -87,8 +87,7 @@ pre-commit:
   script:
     - pre-commit run --all-files --show-diff-on-failure
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-      when: on_success
+    - when: on_success
 
 pyright:
   stage: Test
@@ -99,8 +98,7 @@ pyright:
   script:
     - pyright quantify
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-      when: on_success
+    - when: on_success
 
 pytest:
   stage: Test
@@ -111,8 +109,8 @@ pytest:
   script:
     - xvfb-run -a pytest --maxfail=1 --disable-warnings -q
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-      when: on_success
+    - when: on_success
+
 
 docs:
   stage: Docs
@@ -130,12 +128,8 @@ docs:
     name: "pages/$CI_COMMIT_REF_SLUG"
     url: "https://quantify-os.gitlab.io/-/quantify/-/jobs/${CI_JOB_ID}/artifacts/docs/_build/html/index.html"
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-      when: on_success
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
-      when: manual
-    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
-      when: on_success
+    - when: on_success
+
 
 pages:
   stage: Docs
@@ -147,8 +141,8 @@ pages:
     paths:
       - public
   rules:
-    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"
-      when: on_success
+    - when: on_success
+
 
 release_testpypi:
   stage: Release
@@ -165,7 +159,7 @@ release_testpypi:
         exit 1
       fi
     - |
-      twine upload --verbose --repository testpypi dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
+      twine upload --verbose --repository testpypi dist/* -p "$PYPI_API_TOKEN_TEST" || {
         echo "Twine upload failed. Check credentials or permissions.";
         exit 1;
       }
@@ -179,7 +173,7 @@ release_testpypi:
 
 release_pypi:
   stage: Release
-  needs: ["release_testpypi"]
+  needs: ["build-package", "docs", "release_testpypi"]
   variables:
     TWINE_USERNAME: "__token__"
     TWINE_PASSWORD: "$PYPI_API_TOKEN_PROD"
@@ -192,7 +186,7 @@ release_pypi:
         exit 1
       fi
     - |
-      twine upload --verbose dist/* -u "$TWINE_USERNAME" -p "$TWINE_PASSWORD" || {
+      twine upload --verbose dist/* -p "$PYPI_API_TOKEN_PROD" || {
         echo "Twine upload failed. Check credentials or permissions.";
         exit 1;
       }
