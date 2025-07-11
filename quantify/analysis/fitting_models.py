@@ -376,11 +376,11 @@ class LorentzianModel(lmfit.model.Model):
         self.set_param_hint("width", value=width_guess)
 
         # The guess for the vertical offset is the mean absolute value of the data
-        c_guess = np.mean(data)
-        self.set_param_hint("c", value=c_guess)
+        self.set_param_hint("c", value=np.mean(data))
 
         # Calculate A_guess from difference between the peak and the backround level
-        a_guess = np.pi * width_guess * (np.max(data) - c_guess)
+        height_guess = data[np.argmax(np.abs(data - mean))] - mean
+        a_guess = np.pi * width_guess * height_guess
         self.set_param_hint("a", value=a_guess)
 
         params = self.make_params()
@@ -472,15 +472,10 @@ class ResonatorModel(lmfit.model.Model):
 
     # pylint: disable=too-many-locals
     # pylint: disable=missing-function-docstring
-    def guess(  # noqa: D102
-        self, data: np.ndarray, x: NDArray | None = None, **kws
-    ) -> lmfit.parameter.Parameters | None:
-        if x is None:
-            f = kws.get("f")
-            if f is None:
-                return None
-        else:
-            f = x
+    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
+        f = kws.get("f")
+        if f is None:
+            return None
 
         argmin_s21 = np.abs(data).argmin()
         fmin = f.min()
@@ -536,15 +531,11 @@ class ExpDecayModel(lmfit.model.Model):
         self.set_param_hint("n_factor", expr="1", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(  # noqa: D102
-        self, data: np.ndarray, x: np.ndarray | None = None, **kws
-    ) -> lmfit.parameter.Parameters | None:
-        if x is None:
-            delay = kws.get("delay")
-            if delay is None:
-                return None
-        else:
-            delay = x
+    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
+        delay = kws.get("delay")
+
+        if delay is None:
+            return None
 
         # To guess the upper amplitude and offset,
         # use the first and last values of the data
@@ -589,15 +580,10 @@ class RabiModel(lmfit.model.Model):
         self.set_param_hint("amp180", expr="1/(2*frequency)", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(  # noqa: D102
-        self, data: np.ndarray, x: NDArray | None = None, **kws
-    ) -> lmfit.parameter.Parameters | None:
-        if x is None:
-            drive_amp = kws.get("drive_amp")
-            if drive_amp is None:
-                return None
-        else:
-            drive_amp = x
+    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
+        drive_amp = kws.get("drive_amp")
+        if drive_amp is None:
+            return None
 
         amp_guess = abs(max(data) - min(data)) / 2  # amp is positive by convention
         offs_guess = np.mean(data)
@@ -641,17 +627,13 @@ class DecayOscillationModel(lmfit.model.Model):
         self.set_param_hint("n_factor", expr="1", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(  # noqa: D102
-        self, data: np.ndarray, x: np.ndarray | None = None, **kws
-    ) -> lmfit.parameter.Parameters:
-        if x is None:
-            t = kws.get("t")
-            if t is None:
-                raise ValueError(
-                    'Time variable "t" must be specified in order to guess parameters'
-                )
-        else:
-            t = x
+    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
+        t = kws.get("t")
+        if t is None:
+            raise ValueError(
+                'Time variable "t" must be specified in order to guess parameters'
+            )
+            return None
 
         amp_guess = abs(max(data) - min(data)) / 2  # amp is positive by convention
         exp_offs_guess = np.mean(data)

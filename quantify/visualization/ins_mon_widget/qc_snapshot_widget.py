@@ -5,6 +5,9 @@
 from __future__ import annotations
 
 import json
+from enum import Enum
+import pprint
+from typing import Any, Optional, Tuple
 from collections import OrderedDict
 from enum import Enum
 from typing import Any
@@ -61,9 +64,9 @@ class QcSnapshotWidget(QtWidgets.QTreeWidget):
 
     def setData(self, data) -> None:  # noqa: ANN001, N802
         """
-        Data should be a snapshot dict.
+        Set snapshot data to display on the widget.
 
-        See :class: `~quantify.data.handling.snapshot`.
+        Data should be a snapshot dict: see :class: `~quantify.data.handling.snapshot`
         """
         self.buildTreeSnapshot(snapshot=data)
         self.resizeColumnToContents(0)

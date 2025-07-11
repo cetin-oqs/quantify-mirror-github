@@ -12,6 +12,7 @@ import tempfile
 import threading
 import time
 import types
+from collections.abc import Iterable
 from functools import reduce
 from itertools import chain
 from pathlib import Path
@@ -19,9 +20,12 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Callable,
+    Hashable,
+    Dict,
     Literal,
     Optional,
     Protocol,
+    Sequence,
     TypeVar,
     cast,
 )
@@ -143,6 +147,14 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         )
         """Instrument responsible for live plotting. Can be set to ``None`` to disable
         live plotting."""
+
+        self.metadata_compression = ManualParameter(
+            vals=vals.Enum(None, "bz2", "gzip", "lzma"),
+            initial_value=None,
+            instrument=self,
+            name="metadata_compression",
+        )
+        """Compression algorithm used for saving metadata/snapshot files."""
 
         self.update_interval = ManualParameter(
             initial_value=0.5,
@@ -311,6 +323,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             "WeightedIntegratedSeparated",
             "NumericalSeparatedWeightedIntegration",
             "NumericalWeightedIntegration",
+            "WeightedThresholdedAcquisition",
         ):
             ret_val = []
             if real_imag:
@@ -383,13 +396,13 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 "NumericalSeparatedWeightedIntegration",
                 "NumericalWeightedIntegration",
                 "ThresholdedAcquisition",
+                "WeightedThresholdedAcquisition",
             ) and num_dims not in (1, 2):
                 raise ValueError(
                     f"Data returned by an gettable for "
                     f"{acq_protocol} acquisition protocol is expected to be an "
                     f"array of complex numbers with with one or two dimensions: "
-                    f"acquisition index and optionally repetition index. This is not "
-                    f"the case for "
+                    f"acquisition index and optionally repetition index. This is not the case for "
                     f"acquisition channel {acq_channel}, that has data "
                     f"type {acq_channel_data.dtype} and {num_dims} dimensions: "
                     f"{', '.join(str(dim) for dim in acq_channel_data.dims)}."
@@ -409,6 +422,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 "NumericalSeparatedWeightedIntegration",
                 "NumericalWeightedIntegration",
                 "ThresholdedAcquisition",
+                "WeightedThresholdedAcquisition",
             ):
                 raise ValueError(f"ScheduleGettable does not support {acq_protocol}.")
 
@@ -475,7 +489,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._safe_write_dataset()  # Write the empty dataset
 
             snap = snapshot(update=False, clean=True)  # Save a snapshot of all
-            self._experiment.save_snapshot(snap)
+            self._experiment.save_snapshot(
+                snap, compression=self.metadata_compression()
+            )
         else:
             self._exp_folder = None
 

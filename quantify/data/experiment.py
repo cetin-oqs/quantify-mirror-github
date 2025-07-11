@@ -52,6 +52,7 @@ class QuantifyExperiment:
         else:
             self.tuid = TUID(tuid)
             self.dataset = None
+        self.tuid = TUID(self.tuid)
 
     def __repr__(self) -> str:  # noqa: D105
         classname = ".".join([self.__module__, self.__class__.__qualname__])
@@ -155,7 +156,11 @@ class QuantifyExperiment:
         """
         return load_json(full_path=self.experiment_directory / SNAPSHOT_FILENAME)
 
-    def save_snapshot(self, snapshot: dict[str, Any] | None = None) -> None:
+    def save_snapshot(
+        self,
+        snapshot: Optional[Dict[str, Any]] = None,
+        compression: Optional[str] = None,
+    ) -> None:
         """
         Writes the snapshot to disk as specified by
         `~.experiment_directory`.
@@ -164,6 +169,9 @@ class QuantifyExperiment:
         ----------
         snapshot
             The snapshot to be written to the directory
+        compression
+            The compression type to use. Can be one of 'gzip', 'bz2', 'lzma'.
+            Defaults to None, which means no compression.
 
         """
         if snapshot is None:
@@ -172,6 +180,7 @@ class QuantifyExperiment:
             directory=self._get_or_create_experiment_directory(),
             filename=SNAPSHOT_FILENAME,
             data=snapshot,
+            compression=compression,
         )
 
     def load_metadata(self) -> dict[str, Any]:

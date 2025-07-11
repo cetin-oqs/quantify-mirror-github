@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from pathlib import Path
 from time import sleep
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Dict, Tuple, Union
 
 import numpy as np
+import xarray as xr
 from qcodes.instrument import Instrument
 from qcodes.parameters import ManualParameter
 

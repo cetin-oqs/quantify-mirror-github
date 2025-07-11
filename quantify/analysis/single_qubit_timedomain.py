@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Union
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -16,6 +16,7 @@ from quantify.analysis.calibration import (
     has_calibration_points,
     rotate_to_calibrated_axis,
 )
+from quantify.data.types import TUID
 from quantify.visualization.mpl_plotting import (
     plot_fit,
     plot_textbox,
@@ -30,7 +31,7 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
     """Base Analysis class for single-qubit timedomain experiments."""
 
     # pylint: disable=attribute-defined-outside-init, arguments-differ, line-too-long
-    def run(self, calibration_points: bool | Literal["auto"] = "auto"):  # noqa: ANN201
+    def run(self, calibration_points: Union[bool, Literal["auto"]] = "auto"):
         r"""
         Parameters
         ----------

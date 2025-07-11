@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from abc import abstractmethod
 from copy import deepcopy
-from typing import Callable
+from typing import Any, Callable
 
 import xarray as xr
 
@@ -173,9 +173,7 @@ class AdapterH5NetCDF(DatasetAdapterBase):
 
     @classmethod
     def _transform(
-        cls,
-        dataset: xr.Dataset,
-        vals_converter: Callable = json.dumps,  # type: ignore
+        cls, dataset: xr.Dataset, vals_converter: Callable[Any, Any] = json.dumps
     ) -> xr.Dataset:
         dataset = xr.Dataset(
             dataset,
@@ -184,7 +182,7 @@ class AdapterH5NetCDF(DatasetAdapterBase):
             ),
         )
 
-        for var_name in dataset.variables:
+        for var_name in dataset.variables.keys():
             # The new dataset generated above has already a deepcopy of the attributes.
             _ = cls.attrs_convert(
                 dataset[var_name].attrs, inplace=True, vals_converter=vals_converter

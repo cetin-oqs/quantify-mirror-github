@@ -27,6 +27,7 @@ from IPython.display import display
 from matplotlib.collections import QuadMesh
 from methodtools import lru_cache
 from qcodes.utils import NumpyJSONEncoder
+from typing_extensions import Self
 from uncertainties import ufloat
 
 from quantify.data.handling import (
@@ -69,6 +70,7 @@ settings = AnalysisSettings(
         "mpl_fig_formats": ["png", "svg"],
         "mpl_exclude_fig_titles": False,
         "mpl_transparent_background": True,
+        "save_fit_results": True,
     }
 )
 """
@@ -281,6 +283,18 @@ class BaseAnalysis(metaclass=AnalysisMeta):
 
         self.plot_figures = plot_figures
 
+    def __repr__(self):
+        """
+        Return an unambiguous string representation of the BaseAnalysis object.
+
+        Includes the analysis name and, if available, the TUID and label for
+        debugging and reconstruction purposes.
+        """
+        if self.tuid is None:
+            return f"{self.name}()"
+        else:
+            return f'{self.name}(tuid="{self.tuid}", label="{self.label}")'  # pyright: ignore
+
     analysis_steps = AnalysisSteps
     """
     Defines the steps of the analysis specified as an :class:`~enum.Enum`.
@@ -428,6 +442,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             .. code-block:: python
 
                 from quantify.analysis.base_analysis import BaseAnalysis
+		from typing_extensions import Self
 
                 class MyAnalysis(BaseAnalysis):
                     def run(self, optional_argument_one: float = 3.5e9):
@@ -623,6 +638,8 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         Saves the :code:`lmfit.model.model_result` objects for each fit in a
         sub-directory within the analysis directory.
         """
+        if not self.settings_overwrite["save_fit_results"]:
+            return
         for fr_name, fit_result in self.fit_results.items():
             path = os.path.join(self.results_dir, f"{fr_name}.txt")
             lmfit.model.save_modelresult(fit_result, path)
