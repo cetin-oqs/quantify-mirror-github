@@ -11,13 +11,13 @@ from typing import Union
 import numpy as np
 import xarray as xr
 
-import quantify_core.data.dataset_attrs as dattrs
-import quantify_core.data.handling as dh
-import quantify_core.measurement.control as mc
-from quantify_core.analysis.calibration import rotate_to_calibrated_axis
-from quantify_core.analysis.fitting_models import exp_decay_func
-from quantify_core.measurement.control import grid_setpoints
-from quantify_core.utilities.examples_support import (
+import quantify.data.dataset_attrs as dattrs
+import quantify.data.handling as dh
+import quantify.measurement.control as mc
+from quantify.analysis.calibration import rotate_to_calibrated_axis
+from quantify.analysis.fitting_models import exp_decay_func
+from quantify.measurement.control import grid_setpoints
+from quantify.utilities.examples_support import (
     mk_dataset_attrs,
     mk_iq_shots,
     mk_main_coord_attrs,
@@ -125,7 +125,7 @@ def mk_shots_from_probabilities(probabilities: Union[np.ndarray, list], **kwargs
         The list/array of the probabilities of one of the states.
     **kwargs
         Keyword arguments passed to
-        :func:`~quantify_core.utilities.examples_support.mk_iq_shots`.
+        :func:`~quantify.utilities.examples_support.mk_iq_shots`.
 
     Returns
     -------
@@ -202,7 +202,7 @@ def mk_t1_av_dataset(
         The probabilities of finding the qubit in the excited state.
     **kwargs
         Keyword arguments passed to
-        :func:`~quantify_core.utilities.examples_support.mk_iq_shots`.
+        :func:`~quantify.utilities.examples_support.mk_iq_shots`.
     """
     if t1_times is None:
         t1_times = np.linspace(0, 120e-6, 30)
@@ -246,7 +246,7 @@ def mk_t1_av_with_cal_dataset(
         The probabilities of finding the qubit in the excited state.
     **kwargs
         Keyword arguments passed to
-        :func:`~quantify_core.utilities.examples_support.mk_iq_shots`.
+        :func:`~quantify.utilities.examples_support.mk_iq_shots`.
     """
     # reuse previous dataset
     dataset_av = mk_t1_av_dataset(t1_times, probabilities, **kwargs)
@@ -302,7 +302,7 @@ def mk_t1_shots_dataset(
         The probabilities of finding the qubit in the excited state.
     **kwargs
         Keyword arguments passed to
-        :func:`~quantify_core.utilities.examples_support.mk_iq_shots`.
+        :func:`~quantify.utilities.examples_support.mk_iq_shots`.
     """
     # reuse previous dataset
     dataset_av_with_cal = mk_t1_av_with_cal_dataset(t1_times, probabilities, **kwargs)
@@ -383,7 +383,7 @@ def mk_t1_traces_dataset(
         The probabilities of finding the qubit in the excited state.
     **kwargs
         Keyword arguments passed to
-        :func:`~quantify_core.utilities.examples_support.mk_iq_shots`.
+        :func:`~quantify.utilities.examples_support.mk_iq_shots`.
     """
     dataset_shots = mk_t1_shots_dataset(t1_times, probabilities, **kwargs)
     shots = dataset_shots.q0_iq_shots.values

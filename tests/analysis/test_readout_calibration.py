@@ -31,6 +31,14 @@ from tests.fixtures.data import *  # noqa: F403
             0.0079211,
             -0.11857,
         ),
+        # dataset with blobs phase np.pi/3
+        ("20250522-124805-670-268fee", -0.0006539222727661782, 7.412065607082965),
+        # dataset with flipped blobs phase np.pi/3
+        ("20250522-124811-167-62ba0c", 0.0006895225374590243, 4.057147283249042),
+        # dataset with blobs phase 2*np.pi/3
+        ("20250522-125147-088-126753", -0.000683036945318069, 6.288826679632406),
+        # dataset with flipped blobs phase 2*np.pi/3
+        ("20250522-125152-962-78e4bc", 0.0006960853616184543, 3.1061587727080457),
     ],
 )
 def analysis_and_ref(tmp_test_data_dir, request):

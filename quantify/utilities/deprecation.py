@@ -18,9 +18,9 @@ def _find_stack_level() -> int:
     """
     # pylint: disable=import-outside-toplevel,invalid-name
 
-    import quantify_core  # noqa: PLC0415
+    import quantify  # noqa: PLC0415
 
-    pkg_dir = os.path.dirname(quantify_core.__file__)
+    pkg_dir = os.path.dirname(quantify.__file__)
     test_dir = os.path.join(pkg_dir, "tests")
 
     # https://stackoverflow.com/questions/17407119/python-inspect-stack-is-slow
@@ -69,7 +69,7 @@ def deprecated(
             raise RuntimeError("Could not determine module of the deprecated object.")
         # We assume that the package name and the first part of module name are
         # the same, but package name has - instead of _, for example if root module name
-        # is "quantify_core", package name is assumed to be "quantify-core".
+        # is "quantify", package name is assumed to be "quantify-core".
         package = old_module.__name__.split(".", 1)[0].replace("_", "-")
 
         maybe_brackets = "" if isinstance(func_or_class, type) else "()"

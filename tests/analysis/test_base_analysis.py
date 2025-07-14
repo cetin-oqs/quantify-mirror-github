@@ -14,6 +14,10 @@ from jsonschema import ValidationError
 import quantify.data.handling as dh
 from quantify.analysis import base_analysis as ba
 from tests.fixtures.data import *  # noqa: F403
+from quantify.analysis.single_qubit_timedomain import (
+    T1Analysis,
+)
+from quantify.data.handling import set_datadir
 
 TUID_1D_1PLOT = "20200430-170837-001-315f36"
 TUID_1D_2PLOTS = "20210118-202044-211-58ddb0"
@@ -158,7 +162,16 @@ def test_basic1d_analysis(tmp_test_data_dir):
         a_obj = ba.Basic1DAnalysis(tuid=tuid).run()
 
     # test that the right figures get created.
-    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}  # type: ignore
+    assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}
+
+
+def test_base_analysis_repr(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+
+    tuid = TUID_1D_1PLOT
+    a_obj = ba.BasicAnalysis(tuid=tuid)
+    repr = a_obj.__repr__()
+    assert repr == f'{a_obj.name}(tuid="{tuid}", label="{a_obj.label}")'
 
 
 def test_base_analysis_html_repr(tmp_test_data_dir):

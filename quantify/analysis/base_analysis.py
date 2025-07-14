@@ -442,7 +442,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             .. code-block:: python
 
                 from quantify.analysis.base_analysis import BaseAnalysis
-		from typing_extensions import Self
+                from typing_extensions import Self
 
                 class MyAnalysis(BaseAnalysis):
                     def run(self, optional_argument_one: float = 3.5e9):

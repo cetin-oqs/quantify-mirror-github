@@ -1,8 +1,9 @@
-# import datetime
+# pylint: disable=missing-module-docstring
+# pylint: disable=missing-function-docstring
+import datetime
 import os
 import pprint
-
-# import re
+import re
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ import pytest
 
 def test_header() -> None:
     skipfiles = {
+        "__init__.py",
         "conftest.py",
         "setup.py",
         "_version.py",

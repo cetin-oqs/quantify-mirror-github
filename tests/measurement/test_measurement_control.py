@@ -10,6 +10,7 @@ import time
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
+from typing import Sequence
 from unittest.mock import Mock
 
 import adaptive
@@ -17,8 +18,15 @@ import numpy as np
 import pytest
 import xarray as xr
 from qcodes.instrument import ChannelTuple, Instrument
-from qcodes.instrument_drivers.mock_instruments import DummyChannel, DummyInstrument
 from qcodes.parameters import ManualParameter, Parameter
+
+try:
+    from qcodes.instrument_drivers.mock_instruments import DummyChannel, DummyInstrument
+except ImportError:
+    from qcodes.tests.instrument_mocks import (
+        DummyChannel,
+        DummyInstrument,
+    )  # support for python 3.8 and 3.9
 from qcodes.utils import validators as vals
 from scipy import optimize
 from xarray import Dataset
@@ -1265,7 +1273,7 @@ def test_meas_ctrl_plotmon_integration(meas_ctrl, parameters):
 @pytest.mark.skip(reason="Disable test for now")
 def test_meas_ctrl_insmon_integration():
     inst_mon = InstrumentMonitor("insmon_meas_ctrl")
-    assert inst_mon.widget._get_entries_json()
+    assert inst_mon.widget.getNodes()
     inst_mon.close()
 
 

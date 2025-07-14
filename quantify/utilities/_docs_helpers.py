@@ -1,6 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
 """Helpers for building docs"""
+
 from __future__ import annotations
 
 import shutil
@@ -8,9 +9,9 @@ import tempfile
 from pathlib import Path
 from typing import Union
 
-import quantify_core.data.handling as dh
-from quantify_core.data.types import TUID
-from quantify_core.utilities._tests_helpers import get_test_data_dir
+import quantify.data.handling as dh
+from quantify.data.types import TUID
+from quantify.utilities._tests_helpers import get_test_data_dir
 
 
 def create_tmp_dir_from_test_dataset(tuid: Union[TUID, str]):
