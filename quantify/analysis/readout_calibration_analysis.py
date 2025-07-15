@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-import math
-
 import lmfit
 import matplotlib.pyplot as plt
 import numpy as np

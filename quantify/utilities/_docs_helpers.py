@@ -1,20 +1,24 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
-"""Helpers for building docs"""
+"""Helpers for building docs."""
 
 from __future__ import annotations
 
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Union
+from typing import TYPE_CHECKING
 
 import quantify.data.handling as dh
-from quantify.data.types import TUID
 from quantify.utilities._tests_helpers import get_test_data_dir
 
+if TYPE_CHECKING:
+    from quantify.data.types import TUID
 
-def create_tmp_dir_from_test_dataset(tuid: Union[TUID, str]):
+
+def create_tmp_dir_from_test_dataset(
+    tuid: TUID | str,
+) -> tuple[Path, tempfile.TemporaryDirectory]:
     """
     Creates a temporary directory and copies the test dataset into a folder under the
     corresponding date. After using the `tmp_dir` you should call `tmp_dir.cleanup()`.
@@ -38,6 +42,7 @@ def create_tmp_dir_from_test_dataset(tuid: Union[TUID, str]):
     tmp_dir:
         The :class:`tempfile.TemporaryDirectory` so that :code:`tmp_dir.cleanup()`
         can be called.
+
     """
     # not calling dh.get_datadir to avoid warning
     old_dir = dh._datadir  # pylint: disable=no-member

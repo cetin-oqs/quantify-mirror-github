@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
-from typing import Literal, Union
+from typing import Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
+from typing_extensions import Self
 
 from quantify.analysis import base_analysis as ba
 from quantify.analysis import fitting_models as fm
@@ -16,7 +17,6 @@ from quantify.analysis.calibration import (
     has_calibration_points,
     rotate_to_calibrated_axis,
 )
-from quantify.data.types import TUID
 from quantify.visualization.mpl_plotting import (
     plot_fit,
     plot_textbox,
@@ -31,7 +31,7 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
     """Base Analysis class for single-qubit timedomain experiments."""
 
     # pylint: disable=attribute-defined-outside-init, arguments-differ, line-too-long
-    def run(self, calibration_points: Union[bool, Literal["auto"]] = "auto"):
+    def run(self, calibration_points: bool | Literal["auto"] = "auto") -> Self:
         r"""
         Parameters
         ----------

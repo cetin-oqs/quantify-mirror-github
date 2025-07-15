@@ -12,7 +12,7 @@ import tempfile
 import threading
 import time
 import types
-from collections.abc import Iterable
+from collections.abc import Hashable, Iterable, Sequence
 from functools import reduce
 from itertools import chain
 from pathlib import Path
@@ -20,12 +20,9 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Callable,
-    Hashable,
-    Dict,
     Literal,
     Optional,
     Protocol,
-    Sequence,
     TypeVar,
     cast,
 )
@@ -402,8 +399,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                     f"Data returned by an gettable for "
                     f"{acq_protocol} acquisition protocol is expected to be an "
                     f"array of complex numbers with with one or two dimensions: "
-                    f"acquisition index and optionally repetition index. This is not the case for "
-                    f"acquisition channel {acq_channel}, that has data "
+                    f"acquisition index and optionally repetition index. This is not "
+                    f"the case for acquisition channel {acq_channel}, that has data "
                     f"type {acq_channel_data.dtype} and {num_dims} dimensions: "
                     f"{', '.join(str(dim) for dim in acq_channel_data.dims)}."
                 )

@@ -11,7 +11,7 @@ import os
 import sys
 from copy import deepcopy
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, List
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import numpy as np
@@ -26,7 +26,7 @@ from qcodes.instrument import (
 
 import quantify.data.dataset_adapters as da
 from quantify.data.types import TUID
-from quantify.utilities.general import delete_keys_from_dict, get_subclasses
+from quantify.utilities.general import delete_keys_from_dict, get_subclasses, load_json
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -472,6 +472,7 @@ def load_snapshot(
     ------
     FileNotFoundError
         If no snapshot file (compressed or uncompressed) can be found.
+
     """
     exp_container = locate_experiment_container(tuid=tuid, datadir=datadir)
     path = Path(exp_container) / file

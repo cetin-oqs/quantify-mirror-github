@@ -1,14 +1,15 @@
 import numpy as np
 import pytest
 from deepdiff import DeepDiff
-from qcodes.instrument import Instrument, ManualParameter, InstrumentChannel
+from qcodes.instrument import Instrument, InstrumentChannel, ManualParameter
 from qcodes.utils import validators
-from quantify.data.handling import set_datadir, load_snapshot, snapshot
+
+from quantify.data.handling import load_snapshot, set_datadir, snapshot
 from quantify.utilities.experiment_helpers import (
-    create_plotmon_from_historical,
-    load_settings_onto_instrument,
-    get_all_parents,
     compare_snapshots,
+    create_plotmon_from_historical,
+    get_all_parents,
+    load_settings_onto_instrument,
 )
 
 
@@ -98,19 +99,30 @@ def test_compare_snapshots(tmp_test_data_dir, mock_instr):
     # these tests.
     initial_diff = {
         "type_changes": {
-            "root['instruments']['DummyInstrument']['parameters']['none_param_warning']['value']": {
+            (
+                "root['instruments']['DummyInstrument']['parameters']"
+                "['none_param_warning']['value']"
+            ): {
                 "old_type": type(None),
-                "new_type": int,  # Parameter is initialised to 1 and cannot be set to None
+                # Parameter is initialised to 1 and cannot be set to None:
+                "new_type": int,
                 "old_value": None,
                 "new_value": 1,
             },
-            "root['instruments']['DummyInstrument']['parameters']['numpy_array_param']['value']": {
+            (
+                "root['instruments']['DummyInstrument']['parameters']"
+                "['numpy_array_param']['value']"
+            ): {
                 "old_type": list,
-                "new_type": np.int32,  # We cannot compare numpy arrays with lists
+                # We cannot compare numpy arrays with lists:
+                "new_type": np.int32,
                 "old_value": [0, 1, 2, 3],
                 "new_value": np.array([0, 1, 2, 3]),
             },
-            "root['instruments']['DummyInstrument']['parameters']['error_param']['value']": {
+            (
+                "root['instruments']['DummyInstrument']['parameters']"
+                "['error_param']['value']"
+            ): {
                 "old_type": int,
                 "new_type": type(
                     None
@@ -144,7 +156,10 @@ def test_compare_snapshots(tmp_test_data_dir, mock_instr):
     initial_diff.update(
         {
             "values_changed": {
-                "root['instruments']['DummyInstrument']['parameters']['settable_param']['value']": {
+                (
+                    "root['instruments']['DummyInstrument']['parameters']"
+                    "['settable_param']['value']"
+                ): {
                     "new_value": 10,
                     "old_value": 5,
                 }

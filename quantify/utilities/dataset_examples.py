@@ -1,12 +1,8 @@
 # Repository: https://gitlab.com/quantify-os/quantify-core
 # Licensed according to the LICENCE file on the main branch
-"""
-Factories of exemplary and mock datasets to be used for testing and documentation.
-"""
+"""Factories of exemplary and mock datasets to be used for testing and documentation."""
 
 from __future__ import annotations
-
-from typing import Union
 
 import numpy as np
 import xarray as xr
@@ -29,7 +25,7 @@ from quantify.utilities.examples_support import (
 )
 
 
-def mk_2d_dataset_v1(num_amps: int = 10, num_times: int = 100):
+def mk_2d_dataset_v1(num_amps: int = 10, num_times: int = 100) -> xr.Dataset:
     """Generates a 2D Quantify dataset (v1).
 
     Parameters
@@ -38,6 +34,7 @@ def mk_2d_dataset_v1(num_amps: int = 10, num_times: int = 100):
         Number of x points.
     num_times
         Number of y points.
+
     """
     amps, times = np.linspace(-1, 1, num_amps), np.linspace(0, 10, num_times)
     amps, times = grid_setpoints([amps, times])
@@ -65,7 +62,9 @@ def mk_2d_dataset_v1(num_amps: int = 10, num_times: int = 100):
     return dataset
 
 
-def mk_two_qubit_chevron_data(rep_num: int = 5, seed: int | None = 112233):
+def mk_two_qubit_chevron_data(
+    rep_num: int = 5, seed: int | None = 112233
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Generates data that look similar to a two-qubit Chevron experiment.
 
@@ -86,8 +85,8 @@ def mk_two_qubit_chevron_data(rep_num: int = 5, seed: int | None = 112233):
         Q0 population values.
     population_q1
         Q1 population values.
-    """
 
+    """
     rng = np.random.default_rng(seed=seed)  # random number generator
 
     amp_values = np.linspace(0.45, 0.55, 30)
@@ -116,7 +115,9 @@ def mk_two_qubit_chevron_data(rep_num: int = 5, seed: int | None = 112233):
     return amp_values, time_values, pop_q0, pop_q1
 
 
-def mk_shots_from_probabilities(probabilities: Union[np.ndarray, list], **kwargs):
+def mk_shots_from_probabilities(
+    probabilities: np.ndarray | list, **kwargs
+) -> np.ndarray:
     """Generates multiple shots for a list of probabilities assuming two states.
 
     Parameters
@@ -131,8 +132,8 @@ def mk_shots_from_probabilities(probabilities: Union[np.ndarray, list], **kwargs
     -------
     :
         Array containing the shots. Shape: (num_shots, len(probabilities)).
-    """
 
+    """
     shots = np.array(
         tuple(
             mk_iq_shots(probabilities=[prob, 1 - prob], **kwargs)
@@ -157,6 +158,7 @@ def mk_two_qubit_chevron_dataset(**kwargs) -> xr.Dataset:
     -------
     :
         A mock Quantify dataset.
+
     """
     amp_values, time_values, pop_q0, pop_q1 = mk_two_qubit_chevron_data(**kwargs)
 
@@ -203,6 +205,7 @@ def mk_t1_av_dataset(
     **kwargs
         Keyword arguments passed to
         :func:`~quantify.utilities.examples_support.mk_iq_shots`.
+
     """
     if t1_times is None:
         t1_times = np.linspace(0, 120e-6, 30)
@@ -247,6 +250,7 @@ def mk_t1_av_with_cal_dataset(
     **kwargs
         Keyword arguments passed to
         :func:`~quantify.utilities.examples_support.mk_iq_shots`.
+
     """
     # reuse previous dataset
     dataset_av = mk_t1_av_dataset(t1_times, probabilities, **kwargs)
@@ -303,6 +307,7 @@ def mk_t1_shots_dataset(
     **kwargs
         Keyword arguments passed to
         :func:`~quantify.utilities.examples_support.mk_iq_shots`.
+
     """
     # reuse previous dataset
     dataset_av_with_cal = mk_t1_av_with_cal_dataset(t1_times, probabilities, **kwargs)
@@ -384,6 +389,7 @@ def mk_t1_traces_dataset(
     **kwargs
         Keyword arguments passed to
         :func:`~quantify.utilities.examples_support.mk_iq_shots`.
+
     """
     dataset_shots = mk_t1_shots_dataset(t1_times, probabilities, **kwargs)
     shots = dataset_shots.q0_iq_shots.values
@@ -439,7 +445,7 @@ def mk_t1_traces_dataset(
 def mk_surface7_cyles_dataset(num_cycles: int = 3, **kwargs) -> xr.Dataset:
     """
     See also :func:`mk_surface7_sched` inlined in the documentation as an example in:
-        :ref:`sec-dataset-advanced-examples`
+        :ref:`sec-dataset-advanced-examples`.
 
 
 
@@ -449,8 +455,8 @@ def mk_surface7_cyles_dataset(num_cycles: int = 3, **kwargs) -> xr.Dataset:
         The number of repeating cycles before the final measurement.
     **kwargs
         Keyword arguments passed to :func:`~.mk_shots_from_probabilities`.
-    """
 
+    """
     cycles = range(num_cycles)
 
     mock_data = mk_shots_from_probabilities(
@@ -530,6 +536,7 @@ def mk_nested_mc_dataset(
         Range for mock random values.
     seed
         Random number generator seed passed to ``numpy.random.default_rng``.
+
     """
     rng = np.random.default_rng(seed=seed)  # random number generator
 

@@ -1,9 +1,7 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-function-docstring
-import datetime
 import os
 import pprint
-import re
 from pathlib import Path
 
 import pytest

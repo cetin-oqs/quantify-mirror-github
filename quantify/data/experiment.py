@@ -158,8 +158,8 @@ class QuantifyExperiment:
 
     def save_snapshot(
         self,
-        snapshot: Optional[Dict[str, Any]] = None,
-        compression: Optional[str] = None,
+        snapshot: dict[str, Any] | None = None,
+        compression: str | None = None,
     ) -> None:
         """
         Writes the snapshot to disk as specified by

@@ -4,13 +4,17 @@
 
 from __future__ import annotations
 
+import bz2
+import gzip
 import json
 import lzma
 import pathlib
 from collections.abc import Iterator, MutableMapping
-from typing import Any, TypeVar
+from typing import IO, Any, Callable, Literal, TypeVar, Union
 
 from qcodes.utils.json_utils import NumpyJSONEncoder
+
+JSONType = Union[dict[str, Any], list[Any], str, int, float, bool, None]
 
 
 def delete_keys_from_dict(dictionary: MutableMapping, keys: set) -> dict:
@@ -97,8 +101,8 @@ def get_keys_containing(obj: dict | Any, key) -> set:  # noqa: ANN001, ANN401
 def save_json(
     directory: pathlib.Path,
     filename: str,
-    data: Any,
-    compression: Literal[None, "bz2", "gzip", "lzma"] = None,
+    data: dict | list,
+    compression: Literal[None, bz2, gzip, lzma] = None,
 ) -> None:
     """
     Utility function to save serializable data to disk, optionally with compression.
@@ -123,6 +127,7 @@ def save_json(
         If the filename is not a string
     ValueError
         If the compression type is not supported
+
     """
     if not isinstance(directory, pathlib.Path):
         directory = pathlib.Path(directory)
@@ -187,11 +192,12 @@ def load_json(full_path: pathlib.Path) -> dict[str, Any]:
         If compressed file is corrupted
     OSError
         If error reading file
-    """
-    with open(full_path, encoding="utf-8") as file:
-        return json.load(file)
 
-    def read_json(file_path: pathlib.Path, opener) -> Any:
+    """
+
+    def read_json(
+        file_path: pathlib.Path, opener: Callable[[Any, str], IO[str]]
+    ) -> JSONType:
         """Helper function to read JSON with given file opener.
 
         Parameters
@@ -210,6 +216,7 @@ def load_json(full_path: pathlib.Path) -> dict[str, Any]:
         ------
         json.JSONDecodeError, OSError, ValueError
             If reading or decoding fails
+
         """
         try:
             with opener(file_path, "rt", encoding="utf-8") as file:
@@ -247,7 +254,7 @@ def load_json(full_path: pathlib.Path) -> dict[str, Any]:
     )
 
 
-def load_json_safe(full_path: pathlib.Path) -> Optional[dict[str, Any]]:
+def load_json_safe(full_path: pathlib.Path) -> dict[str, Any] | None:
     """
     Safely loads JSON file contents, returns None if loading fails.
 
@@ -265,6 +272,7 @@ def load_json_safe(full_path: pathlib.Path) -> Optional[dict[str, Any]]:
     -----
     Catches TypeError, FileNotFoundError, json.JSONDecodeError, and OSError
     silently and returns None instead of raising exceptions.
+
     """
     try:
         return load_json(full_path=full_path)

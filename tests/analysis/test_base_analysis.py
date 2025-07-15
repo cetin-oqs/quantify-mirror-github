@@ -14,10 +14,6 @@ from jsonschema import ValidationError
 import quantify.data.handling as dh
 from quantify.analysis import base_analysis as ba
 from tests.fixtures.data import *  # noqa: F403
-from quantify.analysis.single_qubit_timedomain import (
-    T1Analysis,
-)
-from quantify.data.handling import set_datadir
 
 TUID_1D_1PLOT = "20200430-170837-001-315f36"
 TUID_1D_2PLOTS = "20210118-202044-211-58ddb0"

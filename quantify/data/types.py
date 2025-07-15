@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import datetime
 import sys
-from typing import Type, cast
+from typing import cast
 
 py_311_plus = sys.version_info >= (3, 11)
 

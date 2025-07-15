@@ -4,12 +4,6 @@
 import gc
 import json
 import os
-import bz2
-import gzip
-import lzma
-from pathlib import Path
-import pytest
-from quantify.data.handling import load_snapshot
 import shutil
 import tempfile
 from datetime import datetime
@@ -24,8 +18,7 @@ from qcodes import Instrument, InstrumentChannel, ManualParameter
 from qcodes.utils.helpers import NumpyJSONEncoder
 
 import quantify.data.handling as dh
-
-# from quantify.analysis.base_analysis import BasicAnalysis
+from quantify.analysis.base_analysis import BasicAnalysis
 from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl
 from tests.fixtures.data import *  # noqa: F403

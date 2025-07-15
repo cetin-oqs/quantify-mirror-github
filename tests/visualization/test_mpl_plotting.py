@@ -9,9 +9,8 @@ import numpy as np
 import xarray as xr
 
 import quantify.data.handling as dh
-
-# from quantify.analysis.fitting_models import CosineModel
-from quantify.visualization.mpl_plotting import set_cyclic_colormap  # , plot_fit
+from quantify.analysis.fitting_models import CosineModel
+from quantify.visualization.mpl_plotting import plot_fit, set_cyclic_colormap
 
 dh.set_datadir(tempfile.TemporaryDirectory().name)
 
@@ -73,7 +72,7 @@ def test_plot_fit() -> None:
     fig_default, ax_default = plt.subplots()
     (cos_data_default,) = ax_default.plot(x, cos_data, ".")
     cos_fit_default, cos_guess_default = plot_fit(ax_default, cos_result)
-    legend_default = ax_default.legend()
+    ax_default.legend()
 
     assert isinstance(cos_fit_default, plt.Line2D)
     assert cos_fit_default.get_color() == "C3"
@@ -115,7 +114,7 @@ def test_plot_fit() -> None:
         fit_kwargs=fit_kwargs_sin,
         init_kwargs=init_kwargs_sin,
     )
-    legend_custom = ax_custom.legend()
+    ax_custom.legend()
 
     assert isinstance(cos_fit_custom, plt.Line2D)
     assert cos_fit_custom.get_color() == fit_kwargs_cos["c"]

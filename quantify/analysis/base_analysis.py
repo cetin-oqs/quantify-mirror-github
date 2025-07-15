@@ -27,7 +27,6 @@ from IPython.display import display
 from matplotlib.collections import QuadMesh
 from methodtools import lru_cache
 from qcodes.utils import NumpyJSONEncoder
-from typing_extensions import Self
 from uncertainties import ufloat
 
 from quantify.data.handling import (
@@ -283,7 +282,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
 
         self.plot_figures = plot_figures
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """
         Return an unambiguous string representation of the BaseAnalysis object.
 

@@ -7,8 +7,9 @@ import bz2
 import gzip
 import json
 import lzma
-import numpy as np
 from pathlib import Path
+
+import numpy as np
 import pytest
 
 from quantify.utilities.general import (
@@ -25,17 +26,17 @@ from quantify.utilities.general import (
 def test_delete_keys_from_dict() -> None:
     test_dict = {"a": 5, "b": 6, "c": {"D": 4, "E": 8}}
 
-    assert "a" in test_dict.keys()
+    assert "a" in test_dict
     test_dict = delete_keys_from_dict(test_dict, {"a"})
-    assert "a" not in test_dict.keys()
+    assert "a" not in test_dict
 
     assert isinstance(test_dict["c"], dict)
-    assert "D" in test_dict["c"].keys()
+    assert "D" in test_dict["c"]
 
     test_dict = delete_keys_from_dict(test_dict, {"D"})
 
     assert isinstance(test_dict["c"], dict)
-    assert "D" not in test_dict["c"].keys()
+    assert "D" not in test_dict["c"]
 
 
 def test_without():

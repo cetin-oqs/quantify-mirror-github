@@ -10,7 +10,7 @@ import lmfit
 import numpy as np
 
 if TYPE_CHECKING:
-    from numpy.typing import NDArray
+    from numpy.typing import ArrayLike, NDArray
 
 
 def get_model_common_doc() -> str:
@@ -360,6 +360,7 @@ class LorentzianModel(lmfit.model.Model):
 
         # Guess that the resonance is where the function takes its maximal
         # value
+        mean = np.mean(data)
         x0_guess = x[np.argmax(data)]
         self.set_param_hint("x0", value=x0_guess)
 
@@ -472,7 +473,8 @@ class ResonatorModel(lmfit.model.Model):
 
     # pylint: disable=too-many-locals
     # pylint: disable=missing-function-docstring
-    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
+    def guess(self, data: ArrayLike, **kws) -> lmfit.parameter.Parameters:
+        """Guess parameters for the model."""
         f = kws.get("f")
         if f is None:
             return None
@@ -531,7 +533,8 @@ class ExpDecayModel(lmfit.model.Model):
         self.set_param_hint("n_factor", expr="1", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
+    def guess(self, data: ArrayLike, **kws) -> lmfit.parameter.Parameters:
+        """Guess parameters for the model."""
         delay = kws.get("delay")
 
         if delay is None:
@@ -580,7 +583,8 @@ class RabiModel(lmfit.model.Model):
         self.set_param_hint("amp180", expr="1/(2*frequency)", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
+    def guess(self, data: ArrayLike, **kws) -> lmfit.parameter.Parameters:
+        """Guess parameters for the model."""
         drive_amp = kws.get("drive_amp")
         if drive_amp is None:
             return None
@@ -627,7 +631,8 @@ class DecayOscillationModel(lmfit.model.Model):
         self.set_param_hint("n_factor", expr="1", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data, **kws) -> lmfit.parameter.Parameters:
+    def guess(self, data: ArrayLike, **kws) -> lmfit.parameter.Parameters:
+        """Guess parameters for the model."""
         t = kws.get("t")
         if t is None:
             raise ValueError(

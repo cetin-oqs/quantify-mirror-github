@@ -182,7 +182,7 @@ class AdapterH5NetCDF(DatasetAdapterBase):
             ),
         )
 
-        for var_name in dataset.variables.keys():
+        for var_name in dataset.variables:
             # The new dataset generated above has already a deepcopy of the attributes.
             _ = cls.attrs_convert(
                 dataset[var_name].attrs, inplace=True, vals_converter=vals_converter
