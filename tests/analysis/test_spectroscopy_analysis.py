@@ -12,7 +12,6 @@ from uncertainties.core import Variable
 
 import quantify.data.handling as dh
 from quantify.analysis import spectroscopy_analysis as sa
-from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(
@@ -45,7 +44,6 @@ from tests.fixtures.data import *  # noqa: F403
         ),
     ],
 )
-@pytest.mark.skip(reason="Disable test for now")
 def analysis_and_ref(tmp_test_data_dir, request):
     dh.set_datadir(tmp_test_data_dir)
 
@@ -57,7 +55,6 @@ def analysis_and_ref(tmp_test_data_dir, request):
     return analysis, (fr, Ql, Qe)
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_load_fit_results(analysis_and_ref, tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
     analysis, _ = analysis_and_ref
@@ -68,7 +65,6 @@ def test_load_fit_results(analysis_and_ref, tmp_test_data_dir):
         assert loaded_fit_result.params == fit_result.params
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_raw_data_not_in_processed_dataset(analysis_and_ref, tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
     analysis, _ = analysis_and_ref
@@ -86,7 +82,6 @@ def test_raw_data_not_in_processed_dataset(analysis_and_ref, tmp_test_data_dir):
     assert "S21" in dataset_processed.data_vars
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_figures_generated(analysis_and_ref):
     """Test that the right figures get created."""
     analysis, _ = analysis_and_ref
@@ -98,7 +93,6 @@ def test_figures_generated(analysis_and_ref):
 
 
 # pylint: disable=invalid-name
-@pytest.mark.skip(reason="Disable test for now")
 def test_quantities_of_interest(analysis_and_ref):
     analysis, (fr, Ql, Qe) = analysis_and_ref
     assert set(analysis.quantities_of_interest.keys()) == {
