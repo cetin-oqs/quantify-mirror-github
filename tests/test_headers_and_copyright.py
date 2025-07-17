@@ -19,7 +19,7 @@ def test_header() -> None:
         # breaks the test. It was decided to skip this file.
         "SI_utilities.py",
     }
-    skipdirs = {"docs", ".", "tests", "__pycache__", "venv"}
+    skipdirs = {"docs", ".", "tests", "__pycache__", "venv", "build"}
     failures = []
     quantify_path = Path(__file__).resolve().parent.parent.resolve()
     header_lines = [

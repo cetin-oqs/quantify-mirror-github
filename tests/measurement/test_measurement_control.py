@@ -1247,7 +1247,6 @@ def test_progress_callback(meas_ctrl, parameters):
     assert progress_param() == 100
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_meas_ctrl_plotmon_integration(meas_ctrl, parameters):
     plotmon = PlotMonitor_pyqt("plotmon_meas_ctrl")
 
