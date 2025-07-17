@@ -12,6 +12,7 @@ from uncertainties.core import Variable
 
 import quantify.data.handling as dh
 from quantify.analysis import spectroscopy_analysis as sa
+from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(
