@@ -15,8 +15,7 @@ from quantify.analysis import spectroscopy_analysis as sa
 
 
 @pytest.fixture(
-    scope="session",
-    autouse=True,
+    scope="module",
     params=[
         (
             "20210305-152943-497-ad8670",
@@ -65,21 +64,21 @@ def test_load_fit_results(analysis_and_ref, tmp_test_data_dir):
         assert loaded_fit_result.params == fit_result.params
 
 
-# def test_raw_data_not_in_processed_dataset(analysis_and_ref, tmp_test_data_dir):
-#     dh.set_datadir(tmp_test_data_dir)
-#     analysis, _ = analysis_and_ref
+def test_raw_data_not_in_processed_dataset(analysis_and_ref, tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    analysis, _ = analysis_and_ref
 
-#     container = Path(dh.locate_experiment_container(analysis.tuid))
-#     file_path = (
-#         container / "analysis_ResonatorSpectroscopyAnalysis" / "dataset_processed.hdf5"
-#     )
-#     dataset_processed = dh.load_dataset_from_path(file_path)
+    container = Path(dh.locate_experiment_container(analysis.tuid))
+    file_path = (
+        container / "analysis_ResonatorSpectroscopyAnalysis" / "dataset_processed.hdf5"
+    )
+    dataset_processed = dh.load_dataset_from_path(file_path)
 
-#     assert "x0" in dataset_processed.dims
-#     assert "x0" in dataset_processed.coords
-#     assert "y0" not in dataset_processed.data_vars
-#     assert "y1" not in dataset_processed.data_vars
-#     assert "S21" in dataset_processed.data_vars
+    assert "x0" in dataset_processed.dims
+    assert "x0" in dataset_processed.coords
+    assert "y0" not in dataset_processed.data_vars
+    assert "y1" not in dataset_processed.data_vars
+    assert "S21" in dataset_processed.data_vars
 
 
 def test_figures_generated(analysis_and_ref):
