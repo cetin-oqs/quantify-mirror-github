@@ -107,7 +107,7 @@ pytest:
   before_script:
     - pip install ".[test]"
   script:
-    - xvfb-run -a pytest --maxfail=1 --disable-warnings -q
+    - xvfb-run -a pytest --maxfail=1 --disable-warnings -q -n 1
   rules:
     - when: on_success
 
