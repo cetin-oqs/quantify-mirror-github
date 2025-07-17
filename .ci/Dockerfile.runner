@@ -23,4 +23,3 @@ RUN pip install --upgrade --no-cache \
         pytest \
         pytest-mock \
         twine
-
