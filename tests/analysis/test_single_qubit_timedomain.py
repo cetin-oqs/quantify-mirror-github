@@ -19,7 +19,7 @@ from quantify.data.handling import set_datadir
 from tests.fixtures.data import *  # noqa: F403
 
 
-@pytest.fixture(scope="module", autouse=True)
+@pytest.fixture(scope="session", autouse=True)
 def t1_analysis_no_cal_points(tmp_test_data_dir):
     """
     Used to run the analysis a single time and run unit tests against the created
