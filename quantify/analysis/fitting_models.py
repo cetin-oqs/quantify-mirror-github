@@ -1,6 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-# ruff: noqa: ARG001
+# ruff: noqa: ARG001, ARG002
 
 """Models and fit functions to be used with the lmfit fitting framework."""
 
@@ -548,7 +548,7 @@ class ExpDecayModel(lmfit.model.Model):
 
     # pylint: disable=missing-function-docstring
     def guess(
-        self, data: NDArray, x: NDArray, **kws
+        self, data: NDArray, x: NDArray | None = None, **kws
     ) -> lmfit.parameter.Parameters | None:
         """Guess parameters for the model."""
         delay = kws.get("delay")
@@ -600,7 +600,7 @@ class RabiModel(lmfit.model.Model):
 
     # pylint: disable=missing-function-docstring
     def guess(
-        self, data: NDArray, x: NDArray, **kws
+        self, data: NDArray, x: NDArray | None = None, **kws
     ) -> lmfit.parameter.Parameters | None:
         """Guess parameters for the model."""
         drive_amp = kws.get("drive_amp")
@@ -650,8 +650,9 @@ class DecayOscillationModel(lmfit.model.Model):
 
     # pylint: disable=missing-function-docstring
     def guess(
-        self, data: NDArray, x: NDArray, **kws
+        self, data: NDArray, x: NDArray | None = None, **kws
     ) -> lmfit.parameter.Parameters | None:
+        """Guess parameters for the model."""
         t = kws.get("t")
         if t is None:
             raise ValueError(

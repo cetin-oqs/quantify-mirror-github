@@ -236,11 +236,11 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
 
         # aspect equal to see the shape of the blobs
         ax.set_aspect("equal", adjustable="box")
-        xlim = np.array(ax.get_xlim())
+        xlim = tuple(ax.get_xlim())
         ylim = ax.get_ylim()
 
         y_at_xlim = (
-            -self._lda.coef_[0][0] * xlim - self._lda.intercept_[0]
+            -self._lda.coef_[0][0] * np.array(xlim) - self._lda.intercept_[0]
         ) / self._lda.coef_[0][1]
 
         # draw the discriminating line across the visible region.

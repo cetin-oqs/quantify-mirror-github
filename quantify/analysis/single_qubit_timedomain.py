@@ -9,7 +9,6 @@ from typing import Literal
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
-from typing_extensions import Self
 
 from quantify.analysis import base_analysis as ba
 from quantify.analysis import fitting_models as fm
@@ -31,7 +30,9 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
     """Base Analysis class for single-qubit timedomain experiments."""
 
     # pylint: disable=attribute-defined-outside-init, arguments-differ, line-too-long
-    def run(self, calibration_points: bool | Literal["auto"] = "auto") -> Self:
+    def run(
+        self, calibration_points: bool | Literal["auto"] = "auto"
+    ) -> ba.BaseAnalysis:
         r"""
         Parameters
         ----------

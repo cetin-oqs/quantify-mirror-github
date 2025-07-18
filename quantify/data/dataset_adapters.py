@@ -173,7 +173,7 @@ class AdapterH5NetCDF(DatasetAdapterBase):
 
     @classmethod
     def _transform(
-        cls, dataset: xr.Dataset, vals_converter: Callable[Any, Any] = json.dumps
+        cls, dataset: xr.Dataset, vals_converter: Callable[[Any], Any] = json.dumps
     ) -> xr.Dataset:
         dataset = xr.Dataset(
             dataset,
