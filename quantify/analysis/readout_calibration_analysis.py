@@ -291,7 +291,7 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
                 1.05 * self.dataset_processed.y1.max(),
             ]  # type: ignore
         )
-        ax.set_xlim(xlim)
+        ax.set_xlim(xlim)  # type: ignore
         ax.set_ylim(ylim)
         qpl.set_suptitle_from_dataset(fig, self.dataset)  # type: ignore
 

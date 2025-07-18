@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Union
 
 from quantify.data.handling import (
     DATASET_NAME,
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 
 SNAPSHOT_FILENAME = "snapshot.json"
 METADATA_FILENAME = "metadata.json"
+JSONType = Union[dict[str, Any], list[Any], str, int, float, bool, None]
 
 
 class QuantifyExperiment:
@@ -138,7 +139,7 @@ class QuantifyExperiment:
         path = self._get_or_create_experiment_directory(name=name) / DATASET_NAME
         write_dataset(path, dataset)
 
-    def load_snapshot(self) -> dict[str, Any]:
+    def load_snapshot(self) -> JSONType:
         """
         Loads the snapshot from the directory specified by
         `~.experiment_directory`.
@@ -180,10 +181,10 @@ class QuantifyExperiment:
             directory=self._get_or_create_experiment_directory(),
             filename=SNAPSHOT_FILENAME,
             data=snapshot,
-            compression=compression,
+            compression=compression,  # type: ignore
         )
 
-    def load_metadata(self) -> dict[str, Any]:
+    def load_metadata(self) -> JSONType:
         """
         Loads the metadata from the directory specified by
         `~.experiment_directory`.

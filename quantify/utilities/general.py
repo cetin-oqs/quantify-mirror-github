@@ -101,8 +101,8 @@ def get_keys_containing(obj: dict | Any, key) -> set:  # noqa: ANN001, ANN401
 def save_json(
     directory: pathlib.Path,
     filename: str,
-    data: dict | list,
-    compression: Literal[None, bz2, gzip, lzma] = None,
+    data: dict | list | None,
+    compression: Literal[None, "bz2", "gzip", "lzma"] = None,
 ) -> None:
     """
     Utility function to save serializable data to disk, optionally with compression.
@@ -168,7 +168,7 @@ def save_json(
             json.dump(data, file, cls=NumpyJSONEncoder, indent=4)
 
 
-def load_json(full_path: pathlib.Path) -> dict[str, Any]:
+def load_json(full_path: pathlib.Path) -> JSONType:
     """
     Load JSON data from a file with automatic compression detection.
 
@@ -219,7 +219,7 @@ def load_json(full_path: pathlib.Path) -> dict[str, Any]:
 
         """
         try:
-            with opener(file_path, "rt", encoding="utf-8") as file:
+            with opener(file_path, "rt", encoding="utf-8") as file:  # type: ignore
                 return json.load(file)
         except json.JSONDecodeError as e:
             raise json.JSONDecodeError(e.msg, e.doc, e.pos) from None
@@ -254,7 +254,7 @@ def load_json(full_path: pathlib.Path) -> dict[str, Any]:
     )
 
 
-def load_json_safe(full_path: pathlib.Path) -> dict[str, Any] | None:
+def load_json_safe(full_path: pathlib.Path) -> JSONType | None:
     """
     Safely loads JSON file contents, returns None if loading fails.
 

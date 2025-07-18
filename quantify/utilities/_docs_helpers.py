@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 def create_tmp_dir_from_test_dataset(
-    tuid: TUID | str,
+    tuid: TUID,
 ) -> tuple[Path, tempfile.TemporaryDirectory]:
     """
     Creates a temporary directory and copies the test dataset into a folder under the
@@ -45,7 +45,7 @@ def create_tmp_dir_from_test_dataset(
 
     """
     # not calling dh.get_datadir to avoid warning
-    old_dir = dh._datadir  # pylint: disable=no-member
+    old_dir = dh._datadir  # type: ignore # pylint: disable=no-member
     dh.set_datadir(get_test_data_dir())
     exp_container = Path(dh.locate_experiment_container(tuid=tuid))
     if old_dir:

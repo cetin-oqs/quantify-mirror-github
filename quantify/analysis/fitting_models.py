@@ -253,12 +253,12 @@ def lorentzian_func(
 
 
 def exp_decay_func(
-    t: float,
+    t: float | NDArray[np.float64],
     tau: float,
     amplitude: float,
     offset: float,
     n_factor: float,
-) -> float:
+) -> float | NDArray:
     r"""
     General exponential decay function.
 
@@ -658,7 +658,6 @@ class DecayOscillationModel(lmfit.model.Model):
             raise ValueError(
                 'Time variable "t" must be specified in order to guess parameters'
             )
-            return None
 
         amp_guess = abs(max(data) - min(data)) / 2  # amp is positive by convention
         exp_offs_guess = np.mean(data)

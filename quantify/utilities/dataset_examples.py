@@ -37,7 +37,9 @@ def mk_2d_dataset_v1(num_amps: int = 10, num_times: int = 100) -> xr.Dataset:
 
     """
     amps, times = np.linspace(-1, 1, num_amps), np.linspace(0, 10, num_times)
-    amps, times = grid_setpoints([amps, times])
+    amp_vals = np.linspace(-1, 1, num_amps)
+    time_vals = np.linspace(0, 10, num_times)
+    amps, times = grid_setpoints([list(amp_vals), list(time_vals)])
     sig = amps * np.cos(times)
 
     attrs = dict(
@@ -92,7 +94,7 @@ def mk_two_qubit_chevron_data(
     amp_values = np.linspace(0.45, 0.55, 30)
     time_values = np.linspace(0, 100e-9, 40)
 
-    amp_values, time_values = mc.grid_setpoints([amp_values, time_values])
+    amp_values, time_values = mc.grid_setpoints([list(amp_values), list(time_values)])
     amp_values_norm = np.abs(
         (amp_values - amp_values.mean()) / (amp_values - amp_values.mean()).max()
     )
@@ -136,7 +138,7 @@ def mk_shots_from_probabilities(
     """
     shots = np.array(
         tuple(
-            mk_iq_shots(probabilities=[prob, 1 - prob], **kwargs)
+            mk_iq_shots(probabilities=(prob, 1 - prob), **kwargs)
             for prob in probabilities
         )
     ).T
@@ -211,8 +213,8 @@ def mk_t1_av_dataset(
         t1_times = np.linspace(0, 120e-6, 30)
 
     if probabilities is None:
-        probabilities = exp_decay_func(
-            t=t1_times, tau=50e-6, offset=0, n_factor=1, amplitude=1
+        probabilities = np.array(
+            exp_decay_func(t=t1_times, tau=50e-6, offset=0, n_factor=1, amplitude=1)
         )
 
     q0_iq_av = mk_shots_from_probabilities(probabilities, **kwargs).mean(axis=0)
@@ -314,7 +316,8 @@ def mk_t1_shots_dataset(
     if probabilities is None:
         probabilities = dataset_av_with_cal.q0_iq_av.values
         probabilities = rotate_to_calibrated_axis(
-            probabilities, *dataset_av_with_cal.q0_iq_av_cal.values
+            probabilities,  # type: ignore
+            *dataset_av_with_cal.q0_iq_av_cal.values,
         ).real
     # generate mock data containing all the shots,
     # NB not the same data that was used for the average above, but this is just a mock
@@ -508,10 +511,10 @@ def mk_surface7_cyles_dataset(num_cycles: int = 3, **kwargs) -> xr.Dataset:
 # pylint: disable=too-many-arguments
 def mk_nested_mc_dataset(
     num_points: int = 12,
-    flux_bias_min_max: tuple = (-0.04, 0.04),
-    resonator_freqs_min_max: tuple = (7e9, 7.3e9),
-    qubit_freqs_min_max: tuple = (4.5e9, 5.0e9),
-    t1_values_min_max: tuple = (20e-6, 50e-6),
+    flux_bias_min_max: tuple[float, float] = (-0.04, 0.04),
+    resonator_freqs_min_max: tuple[float, float] = (7e9, 7.3e9),
+    qubit_freqs_min_max: tuple[float, float] = (4.5e9, 5.0e9),
+    t1_values_min_max: tuple[float, float] = (20e-6, 50e-6),
     seed: int | None = 112233,
 ) -> xr.Dataset:
     """
