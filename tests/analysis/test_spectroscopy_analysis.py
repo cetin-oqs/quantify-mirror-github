@@ -15,7 +15,8 @@ from quantify.analysis import spectroscopy_analysis as sa
 
 
 @pytest.fixture(
-    scope="module",
+    scope="session",
+    autouse=True,
     params=[
         (
             "20210305-152943-497-ad8670",
