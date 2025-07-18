@@ -1,5 +1,7 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
+# ruff: noqa: ARG001
+
 """Models and fit functions to be used with the lmfit fitting framework."""
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ import lmfit
 import numpy as np
 
 if TYPE_CHECKING:
-    from numpy.typing import ArrayLike, NDArray
+    from numpy.typing import NDArray
 
 
 def get_model_common_doc() -> str:
@@ -415,9 +417,7 @@ class CosineModel(lmfit.model.Model):
         )  # enforce phase range
 
     # pylint: disable=missing-function-docstring
-    def guess(
-        self, data: np.ndarray, x: np.ndarray, **kws
-    ) -> lmfit.parameter.Parameters:
+    def guess(self, data: NDArray, x: NDArray, **kws) -> lmfit.parameter.Parameters:
         """
         Guess parameters based on the data.
 
@@ -473,8 +473,22 @@ class ResonatorModel(lmfit.model.Model):
 
     # pylint: disable=too-many-locals
     # pylint: disable=missing-function-docstring
-    def guess(self, data: ArrayLike, **kws) -> lmfit.parameter.Parameters:
-        """Guess parameters for the model."""
+    def guess(
+        self, data: NDArray, x: NDArray | None = None, **kws
+    ) -> lmfit.parameter.Parameters | None:
+        """
+        Guess parameters based on the data.
+
+        Parameters
+        ----------
+        data: np.ndarray
+            Data to fit to
+        x: np.ndarray
+            Independet variable
+        kws
+            Additional fit parameters
+
+        """
         f = kws.get("f")
         if f is None:
             return None
@@ -533,7 +547,9 @@ class ExpDecayModel(lmfit.model.Model):
         self.set_param_hint("n_factor", expr="1", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data: ArrayLike, **kws) -> lmfit.parameter.Parameters:
+    def guess(
+        self, data: NDArray, x: NDArray, **kws
+    ) -> lmfit.parameter.Parameters | None:
         """Guess parameters for the model."""
         delay = kws.get("delay")
 
@@ -583,7 +599,9 @@ class RabiModel(lmfit.model.Model):
         self.set_param_hint("amp180", expr="1/(2*frequency)", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data: ArrayLike, **kws) -> lmfit.parameter.Parameters:
+    def guess(
+        self, data: NDArray, x: NDArray, **kws
+    ) -> lmfit.parameter.Parameters | None:
         """Guess parameters for the model."""
         drive_amp = kws.get("drive_amp")
         if drive_amp is None:
@@ -631,8 +649,9 @@ class DecayOscillationModel(lmfit.model.Model):
         self.set_param_hint("n_factor", expr="1", vary=False)
 
     # pylint: disable=missing-function-docstring
-    def guess(self, data: ArrayLike, **kws) -> lmfit.parameter.Parameters:
-        """Guess parameters for the model."""
+    def guess(
+        self, data: NDArray, x: NDArray, **kws
+    ) -> lmfit.parameter.Parameters | None:
         t = kws.get("t")
         if t is None:
             raise ValueError(
