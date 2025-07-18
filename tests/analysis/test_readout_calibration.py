@@ -13,7 +13,8 @@ from tests.fixtures.data import *  # noqa: F403
 
 
 @pytest.fixture(
-    scope="module",
+    scope="session",
+    autouse=True,
     params=[
         (
             "20230509-135911-755-9471f2",
