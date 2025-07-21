@@ -15,11 +15,14 @@ RUN apt-get update -qq \
       x11-xserver-utils \
  && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --create-home --shell /bin/bash quantify
-USER quantify
-ENV PATH="/home/quantify/.local/bin:${PATH}"
-RUN pip install --upgrade --no-cache \
-        pip \
-        pytest \
-        pytest-mock \
-        twine
+# RUN useradd --create-home --shell /bin/bash quantify
+# USER quantify
+# ENV PATH="/home/quantify/.local/bin:${PATH}"
+# RUN pip install --upgrade --no-cache \
+#         pip \
+#         pytest \
+#         pytest-mock \
+#         twine \
+#         git \
+#         xauth \
+#         xvfb
