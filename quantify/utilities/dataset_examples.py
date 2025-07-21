@@ -318,10 +318,10 @@ def mk_t1_shots_dataset(
         probabilities = rotate_to_calibrated_axis(
             probabilities,  # type: ignore
             *dataset_av_with_cal.q0_iq_av_cal.values,
-        ).real # type: ignore
+        ).real  # type: ignore
     # generate mock data containing all the shots,
     # NB not the same data that was used for the average above, but this is just a mock
-    q0_iq_shots = mk_shots_from_probabilities(probabilities, **kwargs) # type: ignore
+    q0_iq_shots = mk_shots_from_probabilities(probabilities, **kwargs)  # type: ignore
     q0_iq_shots_cal = mk_shots_from_probabilities([0, 1], **kwargs)
 
     # the xarray dimensions will now require an outer repetitions dimension
