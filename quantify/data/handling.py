@@ -494,7 +494,7 @@ def load_snapshot(
                 return json.loads(
                     json.dumps(data), cls=DecodeToNumpy, list_to_ndarray=True
                 )
-            return data
+            return data # type: ignore
 
     raise FileNotFoundError(f"No snapshot file found at {path} or compressed variants")
 
