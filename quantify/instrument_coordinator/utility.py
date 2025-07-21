@@ -159,7 +159,7 @@ def check_already_existing_acquisition(
             # The return values are two `DataArray`s with only coordinates which are
             # common in the inputs.
             common_0, common_1 = xarray.align(
-                new_dataset[acq_channel], current_dataset[acq_channel], join="inner"
+                _data_array, current_dataset[acq_channel], join="inner"
             )
 
             # We need to check if the values are `math.nan`, because if they are,

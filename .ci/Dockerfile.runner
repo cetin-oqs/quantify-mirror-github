@@ -1,5 +1,6 @@
 FROM python:3.12-slim
 
+USER root
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update -qq \
@@ -13,3 +14,12 @@ RUN apt-get update -qq \
       xvfb \
       x11-xserver-utils \
  && rm -rf /var/lib/apt/lists/*
+
+RUN useradd --create-home --shell /bin/bash quantify
+USER quantify
+ENV PATH="/home/quantify/.local/bin:${PATH}"
+RUN pip install --upgrade --no-cache \
+        pip \
+        pytest \
+        pytest-mock \
+        twine

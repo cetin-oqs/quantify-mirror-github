@@ -18,8 +18,7 @@ from qcodes import Instrument, InstrumentChannel, ManualParameter
 from qcodes.utils.helpers import NumpyJSONEncoder
 
 import quantify.data.handling as dh
-
-# from quantify.analysis.base_analysis import BasicAnalysis
+from quantify.analysis.base_analysis import BasicAnalysis
 from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl
 from tests.fixtures.data import *  # noqa: F403
@@ -641,18 +640,18 @@ def test_decode_list_to_numpy():
     assert decoded["-inf_value"] == float("-inf")
 
 
-# def test_load_analysis_output_files(tmp_test_data_dir):
-#     dh.set_datadir(tmp_test_data_dir)
+def test_load_analysis_output_files(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
 
-#     # We need to run an analysis first, so the files to be loaded are generated
-#     BasicAnalysis(tuid=TUID_1D_1PLOT).run()
+    # We need to run an analysis first, so the files to be loaded are generated
+    BasicAnalysis(tuid=TUID_1D_1PLOT).run()
 
-#     assert isinstance(
-#         dh.load_quantities_of_interest(TUID_1D_1PLOT, BasicAnalysis.__name__), dict
-#     )
-#     assert isinstance(
-#         dh.load_processed_dataset(TUID_1D_1PLOT, BasicAnalysis.__name__), xr.Dataset
-#     )
+    assert isinstance(
+        dh.load_quantities_of_interest(TUID_1D_1PLOT, BasicAnalysis.__name__), dict
+    )
+    assert isinstance(
+        dh.load_processed_dataset(TUID_1D_1PLOT, BasicAnalysis.__name__), xr.Dataset
+    )
 
 
 def test_is_uniformly_spaced_array():

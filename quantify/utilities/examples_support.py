@@ -10,6 +10,7 @@ from time import sleep
 from typing import TYPE_CHECKING, Any, Callable
 
 import numpy as np
+import xarray as xr
 from qcodes.instrument import Instrument
 from qcodes.parameters import ManualParameter
 

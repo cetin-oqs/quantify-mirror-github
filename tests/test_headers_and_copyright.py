@@ -1,8 +1,7 @@
-# import datetime
+# pylint: disable=missing-module-docstring
+# pylint: disable=missing-function-docstring
 import os
 import pprint
-
-# import re
 from pathlib import Path
 
 import pytest
@@ -10,6 +9,7 @@ import pytest
 
 def test_header() -> None:
     skipfiles = {
+        "__init__.py",
         "conftest.py",
         "setup.py",
         "_version.py",
@@ -19,7 +19,7 @@ def test_header() -> None:
         # breaks the test. It was decided to skip this file.
         "SI_utilities.py",
     }
-    skipdirs = {"docs", ".", "tests", "__pycache__", "venv"}
+    skipdirs = {"docs", ".", "tests", "__pycache__", "venv", "build"}
     failures = []
     quantify_path = Path(__file__).resolve().parent.parent.resolve()
     header_lines = [

@@ -30,7 +30,9 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
     """Base Analysis class for single-qubit timedomain experiments."""
 
     # pylint: disable=attribute-defined-outside-init, arguments-differ, line-too-long
-    def run(self, calibration_points: bool | Literal["auto"] = "auto"):  # noqa: ANN201
+    def run(
+        self, calibration_points: bool | Literal["auto"] = "auto"
+    ) -> ba.BaseAnalysis:
         r"""
         Parameters
         ----------

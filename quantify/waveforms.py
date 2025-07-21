@@ -100,7 +100,7 @@ def soft_square(t: NDArray | list[float], amp: float | complex) -> NDArray:
     """
     data = square(t, amp)
     if len(t) > 1:
-        window = signal.windows.hann(int(len(t) / 2))
+        window = signal.windows.hann(int(len(t) / 2))  # type:ignore
         data = signal.convolve(data, window, mode="same") / sum(window)
     return data
 

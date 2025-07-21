@@ -12,6 +12,7 @@ from quantify.analysis.calibration import (
 )
 from quantify.analysis.single_qubit_timedomain import SingleQubitTimedomainAnalysis
 from quantify.data.handling import set_datadir
+from quantify.utilities.examples_support import mk_iq_shots
 from tests.fixtures.data import *  # noqa: F403
 
 
@@ -30,8 +31,43 @@ def test_rotate_to_calibrated_axis():
     )
 
     np.testing.assert_array_almost_equal(
-        actual=corrected_data, desired=np.array([0.0, 1.0]), decimal=15
+        corrected_data, np.array([0.0, 1.0]), decimal=15
     )
+
+
+def test_has_calibration_points_outside_cal(angles):
+    probabilities = np.array([0] * 20 + list(np.linspace(0, 1, 30)) + [1] * 20)
+    center_0 = 0.6 + 1.2j
+    center_1 = -0.2 + 0.5j
+    data = np.array(
+        tuple(
+            mk_iq_shots(
+                50,
+                sigmas=[0.3] * 2,
+                centers=[center_0, center_1],
+                probabilities=[prob, 1 - prob],
+            ).mean()
+            for prob in probabilities
+        )
+    )
+
+    for points, has_cal in zip(
+        [data, np.concatenate((data, [center_0, center_1]))], [False, True]
+    ):
+        for angle in angles:
+            assert has_calibration_points(points * np.exp(1j * angle)) == has_cal
+
+
+def test_has_calibration_points_points_only_single_cluster(angles):
+    center_0 = 0.6 + 1.2j
+    center_1 = -0.2 + 0.5j
+    data = mk_iq_shots(30, sigmas=[0.05], centers=[center_0], probabilities=[1])
+
+    for points, has_cal in zip(
+        [data, np.concatenate((data, [center_1]))], [False, True]
+    ):
+        for angle in angles:
+            assert has_calibration_points(points * np.exp(1j * angle)) == has_cal
 
 
 @pytest.mark.parametrize(

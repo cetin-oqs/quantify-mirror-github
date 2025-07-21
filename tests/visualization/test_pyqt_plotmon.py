@@ -16,8 +16,7 @@ from quantify.visualization import PlotMonitor_pyqt
 from tests.fixtures.data import *  # noqa: F403
 
 
-@pytest.mark.skip(reason="Disable test for now")
-# @pytest.fixture(scope="function")
+@pytest.fixture(scope="function")
 def plotmon_instance(request, tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
     plotmon = PlotMonitor_pyqt(name="plotmon")
@@ -31,22 +30,19 @@ def plotmon_instance(request, tmp_test_data_dir):
     return plotmon
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_attributes_created_during_init(plotmon_instance):
     hasattr(plotmon_instance, "main_QtPlot")
     hasattr(plotmon_instance, "secondary_QtPlot")
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_validator_accepts_tuid_objects(plotmon_instance):
     plotmon_instance.tuids_append(TUID("20200504-191556-002-4209ee"))
     plotmon_instance.tuids([])  # reset for next tests
 
 
-# @pytest.mark.xfail(
-#    sys.platform.startswith("win"), reason="Plotmon test fails regularly on Windows"
-# )
-@pytest.mark.skip(reason="Disable test for now")
+@pytest.mark.xfail(
+    sys.platform.startswith("win"), reason="Plotmon test fails regularly on Windows"
+)
 def test_basic_1d_plot(plotmon_instance):
     plotmon_instance.tuids_max_num(1)
     # Test 1D plotting using an example dataset
@@ -68,7 +64,6 @@ def test_basic_1d_plot(plotmon_instance):
     plotmon_instance.tuids([])  # reset for next tests
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_basic_2d_plot(plotmon_instance):
     plotmon_instance.tuids_max_num(1)
     # Test 2D plotting using an example dataset
@@ -96,7 +91,6 @@ def test_basic_2d_plot(plotmon_instance):
     plotmon_instance.tuids([])  # reset for next tests
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_2d_plot_from_1d_scan_with_two_uniformly_spaced_settables(plotmon_instance):
     plotmon_instance.tuids_max_num(1)
     tuid = "20220409-095654-698-b2dc1f"
@@ -108,7 +102,6 @@ def test_2d_plot_from_1d_scan_with_two_uniformly_spaced_settables(plotmon_instan
     plotmon_instance.tuids([])  # reset for next tests
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_persistence(plotmon_instance):
     """
     NB this test reuses same too datasets, ideally the user will
@@ -172,7 +165,6 @@ def test_persistence(plotmon_instance):
     plotmon_instance.tuids([])  # reset for next tests
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_set_geometry(plotmon_instance):
     # N.B. x an y are absolute, OS docs or menu bars might prevent certain positions
     xywh = (400, 400, 300, 400)
@@ -196,7 +188,6 @@ def test_set_geometry(plotmon_instance):
     assert xywh_new != xywh_init_sec
 
 
-@pytest.mark.skip(reason="Disable test for now")
 def test_changed_datadir_main_process(plotmon_instance):
     # This test ensures that the remote process always uses the same datadir
     # even when it is changed in the main process

@@ -110,7 +110,6 @@ tmp_disasm.q1asm
 *.png
 *.svg
 *.json
-*.hdf5
 
 # Always include json schemas
 !**/schemas/*.json

@@ -59,7 +59,7 @@ dependencies = [
     "scikit-learn",
     "scipy >=1.5.0, !=1.6.0",
     "typing-extensions",         # Independency from python version for "new" typing features
-    "uncertainties",
+    "uncertainties<v3.2.3",
     "xarray >=0.19.0",
     "xxhash",
 ]
