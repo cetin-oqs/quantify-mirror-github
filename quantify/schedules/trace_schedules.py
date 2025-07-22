@@ -257,9 +257,9 @@ def long_time_trace(
     The function generates a :class:`~Schedule` for a time trace experiment
     where single side band integration (i.e. ``SSBIntegrationComplex``) is
     applied repeatedly. Compared to the Trace schedule which returns one point
-    each ns for 16.4 μs (qblox instrument), the long time trace allows the
+    each ns for 16.4 μs, the long time trace allows the
     user to customize the integration time and the number of data points in the trace
-    (a minimum of 300 ns (qblox instrument) for the integration time is needed in
+    (a minimum of 300 ns for the integration time is needed in
     between two points). The resulting :class:`~Schedule` can be used for
     quantum experiments involving dynamic processes (charge transition) and
     time-dependent measurements (Elzerman Readout).
@@ -274,8 +274,7 @@ def long_time_trace(
         The start of the data acquisition with respect to the start of the pulse in
         seconds.
     integration_time
-        Integration time per point in the trace. A minimum of 300ns is required du
-        to the spacing of acquisition protocols in QbloxInstrument.
+        Integration time per point in the trace. A minimum of 300ns is required.
     port
         The location on the device where the
         pulse should be applied.

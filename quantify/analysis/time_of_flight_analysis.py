@@ -34,8 +34,7 @@ class TimeOfFlightAnalysis(ba.BaseAnalysis):
             By default 4 ns.
         playback_delay
             Time from the start of playback to appearance of pulse at the output
-            of the instrument in seconds. By default 146 ns, which is the playback
-            delay for Qblox instruments.
+            of the instrument in seconds. By default 146 ns.
 
         Returns
         -------

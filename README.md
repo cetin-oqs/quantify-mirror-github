@@ -30,10 +30,8 @@ for the usage instructions.
 
 For a general overview of Quantify and connecting to its open-source community,
 see [quantify-os.org](https://quantify-os.org/).
-Quantify is maintained by the Quantify Consortium consisting of Qblox and
-Orange Quantum Systems.
+Quantify is maintained by the Orange Quantum Systems.
 
-[<img src="https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/Qblox_logo.svg" alt="Qblox logo" width=200px/>](https://qblox.com)
 &nbsp;
 &nbsp;
 &nbsp;

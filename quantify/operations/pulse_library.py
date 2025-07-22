@@ -50,10 +50,6 @@ class ShiftClockPhase(Operation):
 
     This is a low-level operation and therefore depends on the backend.
 
-    Currently only implemented for Qblox backend, refer to
-    :class:`~quantify.backends.qblox.operation_handling.virtual.NcoPhaseShiftStrategy`
-    for more details.
-
     Parameters
     ----------
     phase_shift
@@ -126,10 +122,6 @@ class SetClockFrequency(Operation):
 
     This is a low-level operation and therefore depends on the backend.
 
-    Currently only implemented for Qblox backend, refer to
-    :class:`~quantify.backends.qblox.operation_handling.virtual.NcoSetClockFrequencyStrategy`
-    for more details.
-
     Parameters
     ----------
     clock
@@ -169,9 +161,6 @@ class SetClockFrequency(Operation):
 class VoltageOffset(Operation):
     """
     Operation that represents setting a constant offset to the output voltage.
-
-    Please refer to :ref:`sec-qblox-offsets-long-voltage-offsets` in the reference guide
-    for more details.
 
     Parameters
     ----------
@@ -382,8 +371,7 @@ class MarkerPulse(Operation):
     """
     Digital pulse that is HIGH for the specified duration.
 
-    Marker pulse is played on marker output. Currently only implemented for Qblox
-    backend.
+    Marker pulse is played on marker output.
 
     Parameters
     ----------

@@ -34,8 +34,7 @@ class BinMode(StrEnum):  # type: ignore
 
     Note that not all `AcquisitionProtocols` and backends support all possible
     BinModes. For more information, please see the :ref:`sec-acquisition-protocols`
-    reference guide and some of the Qblox-specific :ref:`acquisition details
-    <sec-qblox-acquisition-details>`.
+    reference guide.
     """
 
     APPEND = "append"

@@ -72,8 +72,7 @@ class Trace(Acquisition):
         the hardware. ``BinMode.AVERAGE``, the default, works on most hardware. This bin
         mode stores the weighted average value of the new result and the old values.
         ``BinMode.FIRST`` is used for hardware where only the result of the first
-        acquisition in a Schedule is stored, e.g. for a Trace acquisition with Qblox QTM
-        modules.
+        acquisition in a Schedule is stored, e.g. for a Trace acquisition.
     t0
         The acquisition start time in seconds, by default 0.
 
@@ -323,11 +322,6 @@ class ThresholdedAcquisition(Acquisition):
 
     The rotation angle and threshold value for each qubit can be set through
     the device configuration.
-
-    .. admonition:: Note
-
-        Thresholded acquisition is currently only supported by the Qblox
-        backend.
 
     .. admonition:: Examples
 
