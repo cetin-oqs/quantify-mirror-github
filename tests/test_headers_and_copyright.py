@@ -1,9 +1,9 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-function-docstring
 import datetime
+import importlib.util
 import os
 import pprint
-import re
 from pathlib import Path
 
 import pytest
@@ -55,19 +55,19 @@ def test_header() -> None:
 
 
 def test_docs_copyright() -> None:
-    quantify_path = Path(__file__).resolve().parent.parent.resolve()
-    conf_file = quantify_path / "docs" / "source" / "conf.py"
-    current_year = str(datetime.datetime.now().year)
-    cr_match = r'^\s*copyright\s*=\s*f["\']\{datetime\.now\(\)\.year\} Orange Quantum Systems["\']'
-    pattern = re.compile(cr_match)
-    copyright_found = False
-    with open(conf_file) as file:
-        for line in file:
-            if pattern.search(line):
-                copyright_found = True
-                break
+    # Path to conf.py
+    conf_file = Path(__file__).resolve().parent.parent / "docs" / "source" / "conf.py"
 
-    assert copyright_found, (
-        f"No correct copyright claim for {current_year} matching "
-        f"`{cr_match}` in {str(conf_file)}."
-    )
+    # Dynamically import conf.py
+    spec = importlib.util.spec_from_file_location("conf", conf_file)
+    if spec is None:
+        return
+    conf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(conf)  # type: ignore
+
+    # Get evaluated copyright
+    current_year = str(datetime.datetime.now().year)
+    value = getattr(conf, "copyright", "")
+
+    assert current_year in value, f"Expected year {current_year} in copyright: {value}"
+    assert "Orange Quantum Systems" in value, "Missing organization name in copyright"
