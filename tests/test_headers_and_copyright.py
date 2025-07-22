@@ -57,16 +57,14 @@ def test_header() -> None:
 def test_docs_copyright() -> None:
     quantify_path = Path(__file__).resolve().parent.parent.resolve()
     conf_file = quantify_path / "docs" / "source" / "conf.py"
-    copyright_found = False
     current_year = str(datetime.datetime.now().year)
-    cr_match = rf'copyright\s*=\s*["\'].*{current_year} Orange Quantum Systems["\']'
+    cr_match = r'^\s*copyright\s*=\s*f["\']\{datetime\.now\(\)\.year\} Orange Quantum Systems["\']'
+    pattern = re.compile(cr_match)
+    copyright_found = False
     with open(conf_file) as file:
-        for line in file.readlines():
-            print(line)
-            print(re.match(cr_match, line))
-            if re.match(cr_match, line):
-                if current_year in line:
-                    copyright_found = True
+        for line in file:
+            if pattern.search(line):
+                copyright_found = True
                 break
 
     assert copyright_found, (

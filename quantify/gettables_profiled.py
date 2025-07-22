@@ -6,11 +6,6 @@ Module representing the Q-Profile quantum control electronics profiler.
 Profiling of the control electronics is enabled by using the
 :class:`ProfiledScheduleGettable` in place of
 :class:`~.ScheduleGettable`.
-
-.. note::
-
-    The :class:`ProfiledScheduleGettable` is currently only tested to support Qblox
-    hardware.
 """
 
 from __future__ import annotations

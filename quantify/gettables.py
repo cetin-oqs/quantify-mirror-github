@@ -263,8 +263,7 @@ class ScheduleGettable:
         The basic information in the report includes the schedule, device config and
         hardware config. The method attempts to compile the schedule, and if it
         succeeds, it runs the experiment and adds the compiled schedule, a snapshot of
-        the instruments, and logs from the actual hardware (only Qblox instruments
-        supported currently) to the zipfile.
+        the instruments, and logs from the actual hardware to the zipfile.
         A full error trace is also included if any of these steps fail.
 
         Returns
