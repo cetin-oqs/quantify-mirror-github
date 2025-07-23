@@ -53,6 +53,8 @@ build-package:
   needs: ["build-ci-image"]
   before_script:
     - git config --add --global safe.directory "$CI_PROJECT_DIR"
+    - git fetch --unshallow || true
+    - git fetch --tags
     - pip install --upgrade pip build
   script:
     - python -m build
