@@ -11,12 +11,20 @@ stages:
   - Release
 
 variables:
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
   CI_IMAGE: "$CI_REGISTRY_IMAGE:ci-$CI_COMMIT_REF_SLUG"
 
 default:
   image: $CI_IMAGE
   interruptible: true
+
+.pip_cache_template:
+  cache:
+    key:
+      files:
+        - pyproject.toml
+    paths:
+      - .cache/pip/
+    policy: pull-push
 
 build-ci-image:
   stage: Build
@@ -48,6 +56,7 @@ build-ci-image:
     - when: on_success
 
 build-package:
+  extends: .pip_cache_template
   stage: Build
   image: $CI_IMAGE
   needs: ["build-ci-image"]
@@ -65,21 +74,13 @@ build-package:
       - "*.egg-info"
     expire_in: 1 week
 
-.install_package:
-  cache:
-    key:
-      files: [pyproject.toml]
-    paths: [.cache/pip]
-    policy: pull-push
+pre-commit:
+  extends: .pip_cache_template
+  stage: Test
+  needs: ["build-ci-image", "build-package"]
   before_script:
     - pip install --upgrade pip setuptools wheel
     - pip install dist/*.whl
-
-pre-commit:
-  stage: Test
-  needs: ["build-ci-image", "build-package"]
-  extends: .install_package
-  before_script:
     - pip install pre-commit
   script:
     - pre-commit run --all-files --show-diff-on-failure
@@ -87,10 +88,12 @@ pre-commit:
     - when: on_success
 
 pyright:
+  extends: .pip_cache_template
   stage: Test
   needs: ["build-ci-image", "build-package"]
-  extends: .install_package
   before_script:
+    - pip install --upgrade pip setuptools wheel
+    - pip install dist/*.whl
     - pip install ".[dev]"
   script:
     - pyright quantify
@@ -100,20 +103,46 @@ pyright:
 pytest:
   stage: Test
   needs: ["build-ci-image", "build-package"]
-  extends: .install_package
+  variables:
+    DISPLAY: ":99.0"
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.10", "3.11", "3.12"]
+  image: python:${PYTHON_VERSION}-slim
+  cache:
+    key:
+      files:
+        - pyproject.toml
+      prefix: ${PYTHON_VERSION}
+    paths:
+      - .cache/pip/
+      - .cache/apt/
+    policy: pull-push
   before_script:
-    - pip install ".[test]"
+    - mkdir -p .cache/apt
+    - pip install --upgrade pip setuptools wheel
+    - pip install dist/*.whl
+    - |  # Install X11/Qt dependencies needed for GUI testing
+      apt-get update -qq && apt-get install -qq -y --no-install-recommends \
+        -o Dir::Cache="$CI_PROJECT_DIR/.cache/apt" \
+        xvfb xauth x11-utils \
+        libx11-xcb1 libxkbcommon-x11-0 \
+        libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+        libxcb-randr0 libxcb-render-util0 libxcb-xfixes0 \
+        libxcb-cursor0 libgl1 libegl1 libdbus-1-3 libglib2.0-0
+    - pip install diff-cover pytest pytest-cov pytest-mock pytest-mpl pytest-xdist pytest-qt
+    #- pip install ".[test]"
   script:
-    - xvfb-run -a pytest --disable-warnings -q -n 1
+    - xvfb-run -a -s "-screen 0 1280x1024x24" pytest --disable-warnings
   rules:
     - when: on_success
-
 
 docs:
   stage: Docs
   needs: ["build-ci-image", "build-package"]
-  extends: .install_package
   before_script:
+    - pip install --upgrade pip setuptools wheel
+    - pip install dist/*.whl
     - pip install ".[docs]"
   script:
     - xvfb-run -a sphinx-build -b html docs/source docs/_build/html
@@ -127,7 +156,6 @@ docs:
   rules:
     - when: on_success
 
-
 pages:
   stage: Docs
   needs: ["build-package", "docs"]
@@ -139,7 +167,6 @@ pages:
       - public
   rules:
     - when: on_success
-
 
 release_testpypi:
   stage: Release
@@ -163,7 +190,6 @@ release_testpypi:
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
       variables:
-        # Optimize compiled binaries and strip symbol information
         CFLAGS: "-O2 -s"
       when: on_success
     - when: never
@@ -190,7 +216,6 @@ release_pypi:
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
       variables:
-        # Optimize compiled binaries and strip symbol information
         CFLAGS: "-O2 -s"
       when: manual
     - when: never
