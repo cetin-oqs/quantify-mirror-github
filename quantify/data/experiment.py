@@ -184,7 +184,7 @@ class QuantifyExperiment:
             compression=compression,  # type: ignore
         )
 
-    def load_metadata(self) -> JSONType:
+    def load_metadata(self) -> dict[str, Any]:
         """
         Loads the metadata from the directory specified by
         `~.experiment_directory`.
