@@ -200,7 +200,12 @@ class QuantifyExperiment:
             If no file with metadata can be found
 
         """
-        return load_json(full_path=self.experiment_directory / METADATA_FILENAME)
+        metadata = load_json(full_path=self.experiment_directory / METADATA_FILENAME)
+        if not isinstance(metadata, dict):
+            raise TypeError(
+                f"Expected metadata to be a dict, got {type(metadata).__name__}"
+            )
+        return metadata
 
     def save_metadata(self, metadata: dict[str, Any] | None = None) -> None:
         """
