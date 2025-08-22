@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import math
+from operator import itemgetter
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -494,6 +495,82 @@ class BasicTransmonElement(DeviceElement):
 
     """
 
+    _ELEMENT_TEMPLATE: dict[str, dict[str, Any]] = {
+        "reset": {
+            "factory": pulse_library.IdlePulse,
+            "kwargs": {
+                "duration": itemgetter("reset_dur"),
+            },
+        },
+        "Rxy": {
+            "factory": pulse_factories.rxy_drag_pulse,
+            "kwargs": {
+                "amp180": itemgetter("rxy_amp180"),
+                "motzoi": itemgetter("rxy_motzoi"),
+                "port": itemgetter("mic_port"),
+                "clock": itemgetter("clk_01"),
+                "duration": itemgetter("rxy_dur"),
+                "reference_magnitude": itemgetter("rxy_refmag"),
+            },
+            "gate_keys": ["theta", "phi"],
+        },
+        "Rz": {
+            "factory": pulse_factories.phase_shift,
+            "kwargs": {
+                "clock": itemgetter("clk_01"),
+            },
+            "gate_keys": ["theta"],
+        },
+        "H": {
+            "factory": composite_factories.hadamard_as_y90z,
+            "kwargs": {
+                "qubit": itemgetter("name"),
+            },
+        },
+        "pulse_compensation": {
+            "factory": None,
+            "kwargs": {
+                "port": itemgetter("mic_port"),
+                "clock": itemgetter("clk_01"),
+                "max_compensation_amp": itemgetter("pulse_comp_max_amp"),
+                "time_grid": itemgetter("pulse_comp_time_grid"),
+                "sampling_rate": itemgetter("pulse_comp_sampling_rate"),
+            },
+        },
+        "measure": {
+            "factory": measurement_factories._dispersive_measurement,
+            "kwargs": {
+                "port": itemgetter("ro_port"),
+                "clock": itemgetter("clk_ro"),
+                "pulse_type": itemgetter("meas_pulse_type"),
+                "pulse_amp": itemgetter("meas_pulse_amp"),
+                "pulse_duration": itemgetter("meas_pulse_dur"),
+                "acq_delay": itemgetter("meas_acq_delay"),
+                "acq_duration": itemgetter("meas_acq_dur"),
+                "acq_channel": itemgetter("meas_acq_chan"),
+                "acq_protocol_default": "SSBIntegrationComplex",
+                "reset_clock_phase": itemgetter("meas_reset_clk"),
+                "reference_magnitude": itemgetter("meas_refmag"),
+                "acq_weights_a": itemgetter("meas_wt_a"),
+                "acq_weights_b": itemgetter("meas_wt_b"),
+                "acq_weights_sampling_rate": itemgetter("meas_wt_rate"),
+                "acq_rotation": itemgetter("meas_rotation"),
+                "acq_threshold": itemgetter("meas_threshold"),
+                "num_points": itemgetter("meas_num_points"),
+                "freq": None,
+                "gate_pulse_amp": None,
+                "gate_port": None,
+            },
+            "gate_keys": [
+                "acq_channel_override",
+                "acq_index",
+                "bin_mode",
+                "acq_protocol",
+                "feedback_trigger_label",
+            ],
+        },
+    }
+
     def __init__(self, name: str, **kwargs) -> None:  # noqa: D107
         submodules_to_add = {
             "reset": IdlingReset,
@@ -529,6 +606,56 @@ class BasicTransmonElement(DeviceElement):
         self.clock_freqs: ClocksFrequencies
         """Submodule :class:`~.ClocksFrequencies`."""
 
+    @classmethod
+    def get_element_template(cls) -> dict:
+        """
+        Returns the merged static operation template for this transmon element.
+
+        See `DeviceElement.get_element_template` for extension and override pattern.
+        """
+        return super().get_element_template()
+
+    @property
+    def pre_computed_calls(self) -> dict:
+        """
+        Runtime values for this transmon element.
+
+        See `DeviceElement.pre_computed_calls` for extension and override pattern.
+        """
+        return {
+            "reset_dur": self.reset.duration(),
+            "rxy_dur": self.rxy.duration(),
+            "rxy_refmag": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
+                self.rxy.reference_magnitude
+            ),
+            "rxy_amp180": self.rxy.amp180(),
+            "rxy_motzoi": self.rxy.motzoi(),
+            "mic_port": self.ports.microwave(),
+            "clk_01": f"{self.name}.01",
+            "name": self.name,
+            "pulse_comp_max_amp": self.pulse_compensation.max_compensation_amp(),
+            "pulse_comp_time_grid": self.pulse_compensation.time_grid(),
+            "pulse_comp_sampling_rate": self.pulse_compensation.sampling_rate(),
+            "ro_port": self.ports.readout(),
+            "clk_ro": f"{self.name}.ro",
+            "meas_pulse_type": self.measure.pulse_type(),
+            "meas_pulse_amp": self.measure.pulse_amp(),
+            "meas_pulse_dur": self.measure.pulse_duration(),
+            "meas_acq_delay": self.measure.acq_delay(),
+            "meas_acq_dur": self.measure.integration_time(),
+            "meas_acq_chan": self.measure.acq_channel(),
+            "meas_reset_clk": self.measure.reset_clock_phase(),
+            "meas_refmag": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
+                self.measure.reference_magnitude
+            ),
+            "meas_wt_a": self.measure.acq_weights_a(),
+            "meas_wt_b": self.measure.acq_weights_b(),
+            "meas_wt_rate": self.measure.acq_weights_sampling_rate(),
+            "meas_rotation": self.measure.acq_rotation(),
+            "meas_threshold": self.measure.acq_threshold(),
+            "meas_num_points": self.measure.num_points(),
+        }
+
     def _generate_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
         """
         Generate part of the device configuration specific to a single qubit.
@@ -536,94 +663,7 @@ class BasicTransmonElement(DeviceElement):
         This method is intended to be used when this object is part of a
         device object containing multiple elements.
         """
-        device_element_config = {
-            f"{self.name}": {
-                "reset": OperationCompilationConfig(
-                    factory_func=pulse_library.IdlePulse,
-                    factory_kwargs={
-                        "duration": self.reset.duration(),
-                    },
-                ),
-                # example of a pulse with a parametrized mapping, using a factory
-                "Rxy": OperationCompilationConfig(
-                    factory_func=pulse_factories.rxy_drag_pulse,
-                    factory_kwargs={
-                        "amp180": self.rxy.amp180(),
-                        "motzoi": self.rxy.motzoi(),
-                        "port": self.ports.microwave(),
-                        "clock": f"{self.name}.01",
-                        "duration": self.rxy.duration(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
-                            self.rxy.reference_magnitude
-                        ),
-                    },
-                    gate_info_factory_kwargs=[
-                        "theta",
-                        "phi",
-                    ],  # the keys from the gate info to pass to the factory function
-                ),
-                "Rz": OperationCompilationConfig(
-                    factory_func=pulse_factories.phase_shift,
-                    factory_kwargs={
-                        "clock": f"{self.name}.01",
-                    },
-                    gate_info_factory_kwargs=[
-                        "theta",
-                    ],  # the keys from the gate info to pass to the factory function
-                ),
-                "H": OperationCompilationConfig(
-                    factory_func=composite_factories.hadamard_as_y90z,
-                    factory_kwargs={
-                        "qubit": f"{self.name}",
-                    },
-                ),
-                "pulse_compensation": OperationCompilationConfig(
-                    factory_func=None,
-                    factory_kwargs={
-                        "port": self.ports.microwave(),
-                        "clock": f"{self.name}.01",
-                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),  # noqa: E501
-                        "time_grid": self.pulse_compensation.time_grid(),
-                        "sampling_rate": self.pulse_compensation.sampling_rate(),
-                    },
-                ),
-                # the measurement also has a parametrized mapping, and uses a
-                # factory function.
-                "measure": OperationCompilationConfig(
-                    factory_func=measurement_factories.dispersive_measurement_transmon,
-                    factory_kwargs={
-                        "port": self.ports.readout(),
-                        "clock": f"{self.name}.ro",
-                        "pulse_type": self.measure.pulse_type(),
-                        "pulse_amp": self.measure.pulse_amp(),
-                        "pulse_duration": self.measure.pulse_duration(),
-                        "acq_delay": self.measure.acq_delay(),
-                        "acq_duration": self.measure.integration_time(),
-                        "acq_channel": self.measure.acq_channel(),
-                        "acq_protocol_default": "SSBIntegrationComplex",
-                        "reset_clock_phase": self.measure.reset_clock_phase(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
-                            self.measure.reference_magnitude
-                        ),
-                        "acq_weights_a": self.measure.acq_weights_a(),
-                        "acq_weights_b": self.measure.acq_weights_b(),
-                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),  # noqa: E501
-                        "acq_rotation": self.measure.acq_rotation(),
-                        "acq_threshold": self.measure.acq_threshold(),
-                        "num_points": self.measure.num_points(),
-                        "freq": None,
-                    },
-                    gate_info_factory_kwargs=[
-                        "acq_channel_override",
-                        "acq_index",
-                        "bin_mode",
-                        "acq_protocol",
-                        "feedback_trigger_label",
-                    ],
-                ),
-            }
-        }
-        return device_element_config
+        return super()._generate_config()
 
     def generate_device_config(self) -> DeviceCompilationConfig:
         """

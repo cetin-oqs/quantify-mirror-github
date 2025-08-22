@@ -30,6 +30,7 @@ keywords = [
 dynamic = ["readme", "version"]
 
 dependencies = [
+    "deepmerge",
     "netCDF4",
     "adaptive",
     "appnope",
