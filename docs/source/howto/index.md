@@ -1,4 +1,4 @@
-# Examples and how-to guides
+# Examples
 
 This section contains examples and code snippets,
 that demonstrate usage of Quantify tooling and utilities.
