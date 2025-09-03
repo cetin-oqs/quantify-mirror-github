@@ -114,11 +114,11 @@ html_context = {
 
 html_theme_options = {
     "logo": {
-        "link": "https://quantify-os.org",
+        "link": "https://quantify-os.gitlab.io/quantify/",
         "image_light": "images/QUANTIFY_LANDSCAPE.svg",
         "image_dark": "images/QUANTIFY_LANDSCAPE_DM.svg",
     },
-    "navbar_end": ["search-field.html", "navbar-icon-links.html"],
+    "navbar_end": ["theme-switcher", "navbar-icon-links.html"],
     "icon_links": [
         {
             "name": "GitLab",
