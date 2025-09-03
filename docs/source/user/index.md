@@ -16,5 +16,4 @@ installation
 bibliography
 authors
 changelog
-release_notes
 ```

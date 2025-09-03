@@ -118,10 +118,7 @@ html_theme_options = {
         "image_light": "images/QUANTIFY_LANDSCAPE.svg",
         "image_dark": "images/QUANTIFY_LANDSCAPE_DM.svg",
     },
-    "navbar_end": [
-        "theme-switcher",
-        "navbar-icon-links.html"
-    ],
+    "navbar_end": ["theme-switcher", "navbar-icon-links.html"],
     "icon_links": [
         {
             "name": "GitLab",
