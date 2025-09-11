@@ -48,7 +48,8 @@
                     "ts": "2022-05-10 09:22:16",
                     "name": "a",
                     "unit": "",
-                    "label": "a"
+                    "label": "a",
+                    "metadata": {"test_metadata": "mytestvalue"}
                 }
             },
             "name": "DummyInstrument"

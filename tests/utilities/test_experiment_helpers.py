@@ -224,20 +224,20 @@ def test_load_settings_onto_instrument(tmp_test_data_dir, mock_instr):
     ):
         load_settings_onto_instrument(instr, tuid, exception_handling="warn")
 
-    assert instr.get("IDN") == {
+    assert instr.IDN() == {
         "vendor": None,
         "model": "DummyInstrument",
         "serial": None,
         "firmware": None,
     }
-    assert instr.get("settable_param") == 5
-    assert instr.get("gettable_param") == 20
-    assert instr.get("none_param") is None
-    assert instr.get("none_param_warning") == 1
-    assert not instr.get("boolean_param")
-    assert isinstance(instr.get("numpy_array_param"), np.ndarray)
-    assert instr.get("numpy_array_param").shape[0] == 4
-    assert (instr.get("numpy_array_param") == np.array([0, 1, 2, 3])).all()
+    assert instr.settable_param() == 5
+    assert instr.gettable_param() == 20
+    assert instr.none_param() is None
+    assert instr.none_param_warning() == 1
+    assert not instr.boolean_param()
+    assert isinstance(instr.numpy_array_param(), np.ndarray)
+    assert instr.numpy_array_param().shape[0] == 4
+    assert (instr.numpy_array_param() == np.array([0, 1, 2, 3])).all()
 
     instr.close()
 
@@ -259,9 +259,9 @@ def test_load_settings_onto_numpy_param(tmp_test_data_dir, mock_instr):
 
     load_settings_onto_instrument(instr.numpy_array_param, tuid)
 
-    assert isinstance(instr.get("numpy_array_param"), np.ndarray)
-    assert instr.get("numpy_array_param").shape[0] == 4
-    assert (instr.get("numpy_array_param") == np.array([0, 1, 2, 3])).all()
+    assert isinstance(instr.numpy_array_param(), np.ndarray)
+    assert instr.numpy_array_param().shape[0] == 4
+    assert (instr.numpy_array_param() == np.array([0, 1, 2, 3])).all()
 
     instr.close()
 
@@ -328,7 +328,10 @@ def test_get_all_parents(mock_instr_nested):
     assert parents == [mock_instr_nested]
 
 
-def test_load_settings_onto_instrument_submodules(tmp_test_data_dir, mock_instr_nested):
+@pytest.mark.parametrize("load_metadata", [True, False])
+def test_load_settings_onto_instrument_submodules(
+    tmp_test_data_dir, mock_instr_nested, load_metadata: bool
+):
     """
     Test that we can successfully load the settings of a dummy instrument
     """
@@ -337,17 +340,23 @@ def test_load_settings_onto_instrument_submodules(tmp_test_data_dir, mock_instr_
 
     # set some random values
     mock_instr_nested.a(23)
+    mock_instr_nested.a.metadata = {"test_metadata": "othervalue"}
     mock_instr_nested.mod_a.b(42)
     mock_instr_nested.mod_b.mod_c.c(23.1)
 
     # load settings from a dataset
     tuid = "20220509-204728-327-69b211"
-    load_settings_onto_instrument(mock_instr_nested, tuid)
+    load_settings_onto_instrument(mock_instr_nested, tuid, load_metadata=load_metadata)
 
     assert mock_instr_nested.a() == 5
     assert mock_instr_nested.mod_a.b() == 3
-
     assert mock_instr_nested.mod_b.mod_c.c() == 2
+
+    assert mock_instr_nested.a.metadata == (
+        {"test_metadata": "mytestvalue"}
+        if load_metadata
+        else {"test_metadata": "othervalue"}
+    )
 
 
 def test_load_settings_onto_one_submodule(tmp_test_data_dir, mock_instr_nested):
