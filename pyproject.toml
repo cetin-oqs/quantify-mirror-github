@@ -30,6 +30,7 @@ keywords = [
 dynamic = ["readme", "version"]
 
 dependencies = [
+    "bokeh",
     "deepmerge",
     "netCDF4",
     "adaptive",
