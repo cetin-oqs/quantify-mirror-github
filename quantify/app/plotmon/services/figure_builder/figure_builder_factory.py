@@ -1,10 +1,16 @@
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import PlotType
-from quantify.app.plotmon.services.figure_builder.one_d_figure_builder import OneDFigureBuilder
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import BaseFigureBuilder
+from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
+    BaseFigureBuilder,
+    PlotType,
+)
+from quantify.app.plotmon.services.figure_builder.one_d_figure_builder import (
+    OneDFigureBuilder,
+)
+
 
 class FigureBuilderFactory:
     """
     Factory class to get the appropriate figure builder based on plot type."""
+
     _builders = {
         PlotType.ONE_D: OneDFigureBuilder(),
         #PlotType.ONE_D_MULTILINE: OneDMultilineFigureBuilder(),
@@ -15,6 +21,7 @@ class FigureBuilderFactory:
     def get_builder(cls, plot_type: PlotType) -> BaseFigureBuilder:
         """
         Get the appropriate figure builder based on the plot type.
+
         Parameters
         ----------
         plot_type : PlotType
@@ -24,5 +31,6 @@ class FigureBuilderFactory:
         -------
             BaseFigureBuilder
                 An instance of a figure builder corresponding to the plot type.
-            """
+
+        """
         return cls._builders[plot_type]

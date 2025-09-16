@@ -7,12 +7,27 @@ from enum import Enum
 from bokeh.models import ColumnDataSource
 from bokeh.plotting import figure as Figure
 
+
 class PlotType(Enum):
     """
     Enumeration of supported plot types."""
+
     ONE_D = "1d"
     TWO_D = "2d"
     ONE_D_MULTILINE = "1d_multiline"
+
+    @staticmethod
+    def from_str(label: str) -> "PlotType":
+        """Convert a string to a PlotType enum member."""
+        match label.lower():
+            case "1d":
+                return PlotType.ONE_D
+            case "2d":
+                return PlotType.TWO_D
+            case "1d_multiline":
+                return PlotType.ONE_D_MULTILINE
+            case _:
+                raise ValueError(f"Unknown plot type: {label}")
 
 
 class BaseFigureBuilder(ABC):
@@ -21,7 +36,7 @@ class BaseFigureBuilder(ABC):
     """
 
     @abstractmethod
-    def build_figure(self, config: dict, sources: dict[str, ColumnDataSource], active_tuids: set[str], tuids: set[str]) -> Figure:
+    def build_figure(self, config: dict, sources: dict[str, ColumnDataSource], active_tuids: set[str], selected_tuids: set[str], tuids: set[str]) -> Figure:
         """
         Build a figure based on the provided configuration and plot data from the sources.
 
@@ -37,4 +52,5 @@ class BaseFigureBuilder(ABC):
         Returns
         -------
         A Bokeh Figure object.
+
         """

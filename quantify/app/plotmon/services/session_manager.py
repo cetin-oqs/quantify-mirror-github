@@ -6,9 +6,10 @@ Ensures thread-safe, isolated data for each Bokeh session in Plotmon application
 import copy
 import logging
 from typing import Tuple
-from bokeh.document import Document
-from bokeh.models import ColumnDataSource
+
 from bokeh.core.types import ID
+from bokeh.document import Document
+from bokeh.models import Column, ColumnDataSource
 
 
 class SessionManager:
@@ -18,10 +19,11 @@ class SessionManager:
         self._docs: dict[int | ID, Document] = {}
         self._sources: dict[int | ID, dict[str, ColumnDataSource]] = {}
         self._base_sources = {}
+        self._layouts = {}
 
     def get_doc_and_sources(
         self, doc: Document
-    ) -> Tuple[Document, dict[str, ColumnDataSource]]:
+    ) -> Tuple[Document, dict[str, ColumnDataSource], None|Column]:
         """Retrieve or create a unique set of data sources for the given document.
         This ensures that each document has its own copy of the data sources to prevent
         cross-document interference.
@@ -30,19 +32,22 @@ class SessionManager:
         ----------
         doc : Document
             The Bokeh document for which to retrieve or create data sources.
-            Returns
-            -------
+
+        Returns
+        -------
             tuple[Document, dict[str, ColumnDataSource]]
                 The document and its associated data sources.
+
         """
-        session_id = doc.session_context.id if doc.session_context else id(doc)
+        session_id = self.get_current_session_id(doc)
         if session_id not in self._sources:
             self._sources[session_id] = {
-                name: ColumnDataSource(data=copy.deepcopy(source.data))
+                f"{name}": ColumnDataSource(data=copy.deepcopy(source.data))
                 for name, source in self._base_sources.items()
             }
             self._docs[session_id] = doc
-        return self._docs[session_id], self._sources[session_id]
+            self._layouts[session_id] = None  # Initialize layout for this session
+        return self._docs[session_id], self._sources[session_id], self._layouts[session_id]
 
     def all_sessions(self):
         """Get all managed sessions."""
@@ -62,7 +67,29 @@ class SessionManager:
             del self._docs[session_id]
         if session_id in self._sources:
             del self._sources[session_id]
-    
+
     def add_base_source(self, name: str, source: ColumnDataSource) -> None:
         """Add a base source to be copied for new sessions."""
         self._base_sources[name] = source
+
+    def update_sources(self, new_sources: dict[str, ColumnDataSource]) -> None:
+        """Add new sources to base sources, then for each existing session, add a copy of the new sources."""
+        for name, source in new_sources.items():
+            if name not in self._base_sources:
+                self._base_sources[name] = source
+                for session_id, sources in self._sources.items():
+                    sources[name] = ColumnDataSource(data=copy.deepcopy(source.data))
+
+    def set_layout(self, doc: Document, layout: Column) -> None:
+        """Set the layout for a specific document's session."""
+        session_id = self.get_current_session_id(doc)
+        self._layouts[session_id] = layout
+
+    def get_layout(self, doc: Document) -> None|Column:
+        """Get the layout for a specific document's session."""
+        session_id = self.get_current_session_id(doc)
+        return self._layouts.get(session_id, None)
+
+    def get_current_session_id(self, doc: Document) -> int | ID:
+        """Get the session ID for the current document."""
+        return doc.session_context.id if doc.session_context else id(doc)
