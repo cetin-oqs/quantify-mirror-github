@@ -56,6 +56,7 @@ dependencies = [
     "pyqtgraph",
     "qcodes >=0.37.0",           # 0.37.0 replaces deprecated pyqtgraph functionality
     "qcodes-loop",
+    "quantify_scheduler",
     "rich[jupyter]",
     "scikit-learn",
     "scipy >=1.5.0, !=1.6.0",
