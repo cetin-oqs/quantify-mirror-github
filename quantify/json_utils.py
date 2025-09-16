@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """Module containing quantify JSON utilities."""
 
 from __future__ import annotations
@@ -13,17 +13,23 @@ import warnings
 from datetime import datetime, timezone
 from enum import Enum
 from types import ModuleType
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any
 
 import fastjsonschema
 import numpy as np
+from pydantic import BaseModel
 from qcodes.instrument import Instrument
-from typing_extensions import Self
 
-from quantify import enums
 from quantify.data.handling import get_datadir
+from quantify import enums
 from quantify.helpers import inspect as inspect_helpers
 from quantify.helpers.importers import import_python_object_from_string
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from typing_extensions import Self
+
+    from quantify.operations import Operation
 
 current_python_version = sys.version_info
 
@@ -43,12 +49,12 @@ DEFAULT_TYPES = [
 ]
 
 
-def validate_json(data, schema):  # noqa: ANN001, ANN201
+def validate_json(data: dict, schema: str) -> object:
     """Validate schema using jsonschema-rs."""
     return fastjsonschema.validate(schema, data)
 
 
-def load_json_schema(relative_to: str | pathlib.Path, filename: str) -> Any:  # noqa: ANN401
+def load_json_schema(relative_to: str | pathlib.Path, filename: str) -> str:
     """
     Load a JSON schema from file. Expects a 'schemas' directory in the same directory
     as ``relative_to``.
@@ -98,7 +104,7 @@ def load_json_validator(relative_to: str | pathlib.Path, filename: str) -> Calla
     """
     definition = load_json_schema(relative_to, filename)
     validator = fastjsonschema.compile(definition, handlers={}, formats={})
-    return validator  # type: ignore  (complicated return type)
+    return validator  # type: ignore  # (complicated return type)
 
 
 class UnknownDeserializationTypeError(Exception):
@@ -116,7 +122,7 @@ class JSONSchemaValMixin:
     schema_filename: str
 
     @classmethod
-    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401, ANN102
+    def is_valid(cls, object_to_be_validated: Operation) -> bool:
         """
         Checks if the object is valid according to its schema.
 
@@ -165,11 +171,9 @@ class SchedulerJSONDecoder(json.JSONDecoder):
 
     _classes: dict[str, type[Any]]
 
-    def __init__(self, *args, **kwargs) -> None:  # noqa D107
+    def __init__(self, *args, **kwargs) -> None:
         extended_modules: list[ModuleType] = kwargs.pop("modules", [])
-        invalid_modules = list(
-            filter(lambda o: not isinstance(o, ModuleType), extended_modules)
-        )
+        invalid_modules = list(filter(lambda o: not isinstance(o, ModuleType), extended_modules))
         if invalid_modules:
             raise ValueError(
                 f"Attempting to create a Schedule decoder class SchedulerJSONDecoder. "
@@ -178,17 +182,15 @@ class SchedulerJSONDecoder(json.JSONDecoder):
             )
 
         super().__init__(
-            object_hook=self.custom_object_hook,
             *args,
             **kwargs,
+            object_hook=self.custom_object_hook,
         )
 
         self._classes = inspect_helpers.get_classes(*[enums, *extended_modules])
         self._classes.update({t.__name__: t for t in DEFAULT_TYPES})
 
-    def decode_dict(
-        self, obj: dict[str, Any]
-    ) -> dict[str, Any] | np.ndarray | object | Instrument:
+    def decode_dict(self, obj: dict[str, Any]) -> dict[str, Any] | np.ndarray | object | Instrument:
         """
         Returns the deserialized JSON dictionary.
 
@@ -211,8 +213,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
                 class_type = self._get_type_from_string(obj["deserialization_type"])
             except UnknownDeserializationTypeError as exc:
                 raise UnknownDeserializationTypeError(
-                    f"Object '{obj}' cannot be deserialized to type "
-                    f"'{obj['deserialization_type']}'"
+                    f"Object '{obj}' cannot be deserialized to type '{obj['deserialization_type']}'"
                 ) from exc
 
             if "mode" in obj and obj["mode"] == "__init__":
@@ -227,7 +228,11 @@ class SchedulerJSONDecoder(json.JSONDecoder):
                 return class_type
 
             new_obj = class_type.__new__(class_type)  # type: ignore
-            new_obj.__setstate__(obj)
+            if hasattr(new_obj, "__json_setstate__"):
+                # Handle JSON deserialization separately from YAML.
+                new_obj.__json_setstate__(obj)
+            else:
+                new_obj.__setstate__(obj)
             return new_obj
 
         return obj
@@ -252,7 +257,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
             return self.decode_dict(obj)
         return obj
 
-    def _get_type_from_string(self, deserialization_type: str) -> type:  # type:ignore
+    def _get_type_from_string(self, deserialization_type: str) -> type:
         """
         Get the python type based on the description string.
 
@@ -263,6 +268,8 @@ class SchedulerJSONDecoder(json.JSONDecoder):
             2. Try to import the type. This works only if ``deserialization_type`` is
                 formatted as a dot-separated path to the type. E.g.
                 ``quantify.json_utils.SchedulerJSONDecoder``.
+            3. (deprecated) Try to find the class by its ``__name__`` in a predefined
+                selection of types present in ``quantify``.
 
         Parameters
         ----------
@@ -297,51 +304,100 @@ class SchedulerJSONEncoder(json.JSONEncoder):
     string.
     """
 
-    def default(self, o: Any) -> Any:  # noqa: ANN401
+    def default(self, o: object) -> object:  # noqa: PLR0911
         """
         Overloads the json.JSONEncoder default method that returns a serializable
         object. It will try 3 different serialization methods which are, in order,
         check if the object is to be serialized to a string using repr. If not, try
         to use ``__getstate__``. Finally, try to serialize the ``__dict__`` property.
         """
-        if isinstance(
-            o,
-            (  # type: ignore  (type checker cannot deal with numpy types)
-                complex,
-                np.int32,
-                np.complex128,
-                np.int64,
-                enums.StrEnum,
-                Enum,
-            ),
-        ):
-            return {
-                "deserialization_type": type(o).__name__,
-                "mode": "__init__",
-                "data": str(o),
-            }
-        if isinstance(o, (np.ndarray,)):
-            return {
-                "deserialization_type": type(o).__name__,
-                "mode": "__init__",
-                "data": list(o),
-            }
-        if o in DEFAULT_TYPES:
-            return {"deserialization_type": o.__name__, "mode": "type"}
-        if hasattr(o, "__getstate__"):
-            return o.__getstate__()
-        if hasattr(o, "__dict__"):
-            return o.__dict__
+        try:
+            if isinstance(
+                o,
+                (  # type: ignore  # (type checker cannot deal with numpy types)
+                    complex,
+                    np.int32,
+                    np.complex128,
+                    np.int64,
+                    enums.StrEnum,
+                    Enum,
+                ),
+            ):
+                return {
+                    "deserialization_type": type(o).__name__,
+                    "mode": "__init__",
+                    "data": str(o),
+                }
+            elif isinstance(o, (np.ndarray,)):
+                return {
+                    "deserialization_type": type(o).__name__,
+                    "mode": "__init__",
+                    "data": list(o),
+                }
+            elif o in DEFAULT_TYPES:
+                assert isinstance(o, type)
+                return {"deserialization_type": o.__name__, "mode": "type"}
+            elif hasattr(o, "__json_getstate__"):
+                # Handle JSON serialization separately from YAML.
+                return o.__json_getstate__()  # pyright: ignore[reportAttributeAccessIssue]
+            elif hasattr(o, "__getstate__") and not isinstance(o, type):
+                # We only call __getstate__ on instances, not on class objects.
+                # Pyright does not support verifying this properly.
+                # <https://github.com/microsoft/pyright/issues/7363>
+                return o.__getstate__()  # pyright: ignore[reportAttributeAccessIssue]
+            elif isinstance(o, type) and hasattr(o, "__module__") and hasattr(o, "__name__"):
+                # Handle class objects by returning their fully qualified name
+                return {
+                    "deserialization_type": "type",
+                    "mode": "type",
+                    "data": f"{o.__module__}.{o.__name__}",
+                }
+            elif isinstance(o, BaseModel):
+                # Special case for pydantic models
+                return o.model_dump()
+            elif hasattr(o, "__dict__"):
+                return o.__dict__
 
-        # Let the base class default method raise the TypeError
-        return json.JSONEncoder.default(self, o)
+            # Try string representation as a last resort
+            return {"string_representation": str(o)}
+        except Exception:
+            # If we hit any serialization error, use a safe fallback
+            return {"unserializable_object": True, "type": str(type(o).__name__)}
 
 
-class JSONSerializableMixin:
+class JSONSerializable:
     """
-    Mixin to allow de/serialization of arbitrary objects using
-    :class:`~SchedulerJSONEncoder`and :class:`~SchedulerJSONDecoder`.
+    Mixin to allow de/serialization of arbitrary objects using :class:`~SchedulerJSONEncoder`
+    and :class:`~SchedulerJSONDecoder`.
     """
+
+    def to_dict(self) -> dict[str, Any]:
+        """
+        Convert the object to a dictionary representation.
+
+        Returns
+        -------
+            Dictionary representation of the object.
+
+        """
+        return json.loads(self.to_json())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Self:
+        """
+        Convert a dictionary to an instance of the attached class.
+
+        Parameters
+        ----------
+        data
+            The dictionary data to convert.
+
+        Returns
+        -------
+            The deserialized object.
+
+        """
+        return json.loads(json.dumps(data), cls=SchedulerJSONDecoder)
 
     def to_json(self) -> str:
         """
@@ -357,7 +413,7 @@ class JSONSerializableMixin:
 
     def to_json_file(
         self,
-        directory: str | None = None,
+        path: str | None = None,
         add_timestamp: bool = True,
     ) -> str:
         """
@@ -365,11 +421,11 @@ class JSONSerializableMixin:
 
         Examples
         --------
-        Saving a :class:`~quantify_scheduler.QuantumDevice` will use its name and current timestamp
+        Saving a :class:`~quantify.QuantumDevice` will use its name and current timestamp
 
         .. code-block:: python
 
-            from quantify_scheduler import QuantumDevice
+            from quantify import QuantumDevice
 
             single_qubit_device = QuantumDevice("single_qubit_device")
             ...
@@ -381,7 +437,7 @@ class JSONSerializableMixin:
 
         Parameters
         ----------
-        directory
+        path
             The path to the directory where the file is created. Default
             is `None`, in which case the file will be saved in the directory
             determined by :func:`~quantify.data.handling.get_datadir()`.
@@ -396,22 +452,16 @@ class JSONSerializableMixin:
             The name of the file containing the serialized object.
 
         """  # noqa: E501
-        if directory is None:
-            directory = get_datadir()
+        if path is None:
+            path = get_datadir()
 
-        name = getattr(self, "name")  # This is to shut up the linter about self.name
+        name = getattr(self, "name")  # noqa: B009 This is to shut up the linter about self.name
 
         if add_timestamp:
             timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")
-            filename = os.path.join(directory, f"{name}_{timestamp}.json")
+            filename = os.path.join(path, f"{name}_{timestamp}.json")
         else:
-            filename = os.path.join(directory, f"{name}.json")
-
-        if os.path.exists(filename):
-            warnings.warn(
-                f"The specified filename {filename} to store the object's data"
-                f"structure already exists and will be overwritten."
-            )
+            filename = os.path.join(path, f"{name}.json")
 
         with open(filename, "w") as file:
             file.write(self.to_json())
@@ -419,7 +469,7 @@ class JSONSerializableMixin:
         return filename
 
     @classmethod
-    def from_json(cls, data: str) -> Self:  # noqa: ANN102
+    def from_json(cls, data: str) -> Self:
         """
         Convert the JSON data to an instance of the attached class.
 
@@ -437,15 +487,16 @@ class JSONSerializableMixin:
         return json.loads(data, cls=SchedulerJSONDecoder)
 
     @classmethod
-    def from_json_file(cls, filename: str) -> Self:  # noqa: ANN102
+    def from_json_file(cls, filename: str) -> Self:
         """
         Read JSON data from a file and convert it to an instance of the attached class.
 
         Examples
         --------
+
         .. code-block:: python
 
-            from quantify_scheduler import QuantumDevice
+            from quantify import QuantumDevice
 
             single_qubit_device = QuantumDevice.from_json_file("/tmp/single_qubit_device_2024-11-14_13-36-59_UTC.json")
 

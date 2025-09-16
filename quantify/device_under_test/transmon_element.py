@@ -1,12 +1,11 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """The module contains definitions related to transmon elements."""
 
 from __future__ import annotations
 
 import math
-from operator import itemgetter
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from qcodes.instrument import InstrumentChannel
@@ -30,53 +29,58 @@ from quantify.operations import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+
     from qcodes.instrument.base import InstrumentBase
 
 
 class Ports(InstrumentChannel):
     """Submodule containing the ports."""
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         parent: InstrumentBase,
         name: str,
-        **kwargs: Any,  # noqa: ANN401
+        *,
+        microwave: str | None = None,
+        flux: str | None = None,
+        readout: str | None = None,
     ) -> None:
         super().__init__(parent=parent, name=name)
 
-        self.microwave = Parameter(
+        self.microwave = ManualParameter(
             name="microwave",
             instrument=self,
-            initial_cache_value=kwargs.get("microwave", f"{parent.name}:mw"),
-            set_cmd=False,
+            initial_value=microwave or f"{parent.name}:mw",
         )
         """Name of the element's microwave port."""
 
-        self.flux = Parameter(
+        self.flux = ManualParameter(
             name="flux",
             instrument=self,
-            initial_cache_value=kwargs.get("flux", f"{parent.name}:fl"),
-            set_cmd=False,
+            initial_value=flux or f"{parent.name}:fl",
         )
         """Name of the element's flux port."""
 
-        self.readout = Parameter(
+        self.readout = ManualParameter(
             name="readout",
             instrument=self,
-            initial_cache_value=kwargs.get("readout", f"{parent.name}:res"),
-            set_cmd=False,
+            initial_value=readout or f"{parent.name}:res",
         )
         """Name of the element's readout port."""
 
 
 class ClocksFrequencies(InstrumentChannel):
-    """Submodule containing the clock frequencies specifying the transitions to address."""  # noqa: E501
+    """Submodule containing the clock frequencies specifying the transitions to address."""
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         parent: InstrumentBase,
         name: str,
-        **kwargs: Any,  # noqa: ANN401
+        *,
+        f01: float = math.nan,
+        f12: float = math.nan,
+        readout: float = math.nan,
     ) -> None:
         super().__init__(parent=parent, name=name)
 
@@ -85,7 +89,7 @@ class ClocksFrequencies(InstrumentChannel):
             instrument=self,
             label="Qubit frequency",
             unit="Hz",
-            initial_value=kwargs.get("f01", math.nan),
+            initial_value=f01,
             vals=Numbers(min_value=0, max_value=1e12, allow_nan=True),
         )
         """Frequency of the 01 clock"""
@@ -95,7 +99,7 @@ class ClocksFrequencies(InstrumentChannel):
             instrument=self,
             label="Frequency of the |1>-|2> transition",
             unit="Hz",
-            initial_value=kwargs.get("f12", math.nan),
+            initial_value=f12,
             vals=Numbers(min_value=0, max_value=1e12, allow_nan=True),
         )
         """Frequency of the 12 clock"""
@@ -105,7 +109,7 @@ class ClocksFrequencies(InstrumentChannel):
             instrument=self,
             label="Readout frequency",
             unit="Hz",
-            initial_value=kwargs.get("readout", math.nan),
+            initial_value=readout,
             vals=Numbers(min_value=0, max_value=1e12, allow_nan=True),
         )
         """Frequency of the ro clock. """
@@ -114,18 +118,13 @@ class ClocksFrequencies(InstrumentChannel):
 class IdlingReset(InstrumentChannel):
     """Submodule containing parameters for doing a reset by idling."""
 
-    def __init__(  # noqa: D107
-        self,
-        parent: InstrumentBase,
-        name: str,
-        **kwargs: Any,  # noqa: ANN401
-    ) -> None:
+    def __init__(self, parent: InstrumentBase, name: str, *, duration: float = 200e-6) -> None:
         super().__init__(parent=parent, name=name)
 
         self.duration = ManualParameter(
             name="duration",
             instrument=self,
-            initial_value=kwargs.get("duration", 200e-6),
+            initial_value=duration,
             unit="s",
             vals=validators.Numbers(min_value=0, max_value=1),
         )
@@ -139,18 +138,24 @@ class RxyDRAG(InstrumentChannel):
     The Rxy operation uses a DRAG pulse.
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         parent: InstrumentBase,
         name: str,
-        **kwargs: Any,  # noqa: ANN401
+        *,
+        amp180: float = math.nan,
+        motzoi: float = 0,
+        duration: float = 20e-9,
+        reference_magnitude_dBm: float = math.nan,
+        reference_magnitude_V: float = math.nan,
+        reference_magnitude_A: float = math.nan,
     ) -> None:
         super().__init__(parent=parent, name=name)
         self.amp180 = ManualParameter(
             name="amp180",
             instrument=self,
             label=r"$\pi-pulse amplitude$",
-            initial_value=kwargs.get("amp180", math.nan),
+            initial_value=amp180,
             unit="",
             vals=Numbers(min_value=-10, max_value=10, allow_nan=True),
         )
@@ -159,7 +164,7 @@ class RxyDRAG(InstrumentChannel):
         self.motzoi = ManualParameter(
             name="motzoi",
             instrument=self,
-            initial_value=kwargs.get("motzoi", 0),
+            initial_value=motzoi,
             unit="",
             vals=validators.Numbers(min_value=-1, max_value=1),
         )
@@ -169,7 +174,7 @@ class RxyDRAG(InstrumentChannel):
         self.duration = ManualParameter(
             name="duration",
             instrument=self,
-            initial_value=kwargs.get("duration", 20e-9),
+            initial_value=duration,
             unit="s",
             vals=validators.Numbers(min_value=0, max_value=1),
         )
@@ -180,9 +185,9 @@ class RxyDRAG(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dBm=kwargs.get("reference_magnitude_dBm", math.nan),
-                V=kwargs.get("reference_magnitude_V", math.nan),
-                A=kwargs.get("reference_magnitude_A", math.nan),
+                dBm=reference_magnitude_dBm,
+                V=reference_magnitude_V,
+                A=reference_magnitude_A,
             ),
         )
 
@@ -190,17 +195,20 @@ class RxyDRAG(InstrumentChannel):
 class PulseCompensationModule(InstrumentChannel):
     """Submodule containing parameters for performing a PulseCompensation operation."""
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         parent: InstrumentBase,
         name: str,
-        **kwargs: Any,  # noqa: ANN401
+        *,
+        max_compensation_amp: float = math.nan,
+        time_grid: float = math.nan,
+        sampling_rate: float = math.nan,
     ) -> None:
         super().__init__(parent=parent, name=name)
         self.max_compensation_amp = ManualParameter(
             name="max_compensation_amp",
             instrument=self,
-            initial_value=kwargs.get("max_compensation_amp", math.nan),
+            initial_value=max_compensation_amp,
             unit="",
             vals=Numbers(min_value=0, allow_nan=True),
         )
@@ -209,7 +217,7 @@ class PulseCompensationModule(InstrumentChannel):
         self.time_grid = ManualParameter(
             name="time_grid",
             instrument=self,
-            initial_value=kwargs.get("time_grid", math.nan),
+            initial_value=time_grid,
             unit="",
             vals=Numbers(min_value=0, allow_nan=True),
         )
@@ -218,7 +226,7 @@ class PulseCompensationModule(InstrumentChannel):
         self.sampling_rate = ManualParameter(
             name="sampling_rate",
             instrument=self,
-            initial_value=kwargs.get("sampling_rate", math.nan),
+            initial_value=sampling_rate,
             unit="",
             vals=Numbers(min_value=0, allow_nan=True),
         )
@@ -233,11 +241,28 @@ class DispersiveMeasurement(InstrumentChannel):
     :func:`~quantify.operations.measurement_factories.dispersive_measurement_transmon`.
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         parent: InstrumentBase,
         name: str,
-        **kwargs: Any,  # noqa: ANN401
+        *,
+        pulse_type: str = "SquarePulse",
+        pulse_amp: float = 0.25,
+        pulse_duration: float = 300e-9,
+        acq_channel: Hashable = 0,
+        acq_delay: float = 0,
+        integration_time: float = 1e-6,
+        reset_clock_phase: bool = True,
+        acq_weights_a: np.ndarray | None = None,
+        acq_weights_b: np.ndarray | None = None,
+        acq_weights_sampling_rate: float = 1e9,
+        acq_weight_type: Literal["SSB", "Numerical"] = "SSB",
+        reference_magnitude_dBm: float = math.nan,
+        reference_magnitude_V: float = math.nan,
+        reference_magnitude_A: float = math.nan,
+        acq_rotation: float = 0,
+        acq_threshold: float = 0,
+        num_points: int = 1,
     ) -> None:
         super().__init__(parent=parent, name=name)
 
@@ -245,7 +270,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.pulse_type = ManualParameter(
             name="pulse_type",
             instrument=self,
-            initial_value=kwargs.get("pulse_type", "SquarePulse"),
+            initial_value=pulse_type,
             vals=pulse_types,
         )
         """Envelope function that defines the shape of the readout pulse prior to
@@ -254,7 +279,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.pulse_amp = ManualParameter(
             name="pulse_amp",
             instrument=self,
-            initial_value=kwargs.get("pulse_amp", 0.25),
+            initial_value=pulse_amp,
             unit="",
             vals=validators.Numbers(min_value=0, max_value=1),
         )
@@ -263,7 +288,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.pulse_duration = ManualParameter(
             name="pulse_duration",
             instrument=self,
-            initial_value=kwargs.get("pulse_duration", 300e-9),
+            initial_value=pulse_duration,
             unit="s",
             vals=validators.Numbers(min_value=0, max_value=1),
         )
@@ -272,7 +297,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.acq_channel = ManualParameter(
             name="acq_channel",
             instrument=self,
-            initial_value=kwargs.get("acq_channel", 0),
+            initial_value=acq_channel,
             unit="",
             vals=_Hashable(),
         )
@@ -281,7 +306,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.acq_delay = ManualParameter(
             name="acq_delay",
             instrument=self,
-            initial_value=kwargs.get("acq_delay", 0),
+            initial_value=acq_delay,
             unit="s",
             # in principle the values should be a few 100 ns but the validator is here
             # only to protect against silly typos that lead to out of memory errors.
@@ -295,7 +320,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.integration_time = ManualParameter(
             name="integration_time",
             instrument=self,
-            initial_value=kwargs.get("integration_time", 1e-6),
+            initial_value=integration_time,
             unit="s",
             # in principle the values should be a few us but the validator is here
             # only to protect against silly typos that lead to out of memory errors.
@@ -306,7 +331,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.reset_clock_phase = ManualParameter(
             name="reset_clock_phase",
             instrument=self,
-            initial_value=kwargs.get("reset_clock_phase", True),
+            initial_value=reset_clock_phase,
             vals=validators.Bool(),
         )
         """The phase of the measurement clock will be reset by the
@@ -316,7 +341,9 @@ class DispersiveMeasurement(InstrumentChannel):
         self.acq_weights_a = ManualParameter(
             name="acq_weights_a",
             instrument=self,
-            initial_value=kwargs.get("acq_weights_a", np.array([], dtype=np.float64)),
+            initial_value=(
+                acq_weights_a if acq_weights_a is not None else np.array([], dtype=np.float64)
+            ),
             vals=validators.Arrays(),
         )
         """The weights for the I path. Used when specifying the
@@ -326,7 +353,9 @@ class DispersiveMeasurement(InstrumentChannel):
         self.acq_weights_b = ManualParameter(
             name="acq_weights_b",
             instrument=self,
-            initial_value=kwargs.get("acq_weights_b", np.array([], dtype=np.float64)),
+            initial_value=(
+                acq_weights_b if acq_weights_b is not None else np.array([], dtype=np.float64)
+            ),
             vals=validators.Arrays(),
         )
         """The weights for the Q path. Used when specifying the
@@ -336,7 +365,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.acq_weights_sampling_rate = ManualParameter(
             name="acq_weights_sampling_rate",
             instrument=self,
-            initial_value=kwargs.get("acq_weights_sampling_rate"),
+            initial_value=acq_weights_sampling_rate,
             vals=validators.Numbers(min_value=1, max_value=10e9),
         )
         """The sample rate of the weights arrays, in Hertz. Used when specifying the
@@ -347,7 +376,7 @@ class DispersiveMeasurement(InstrumentChannel):
         self.acq_weight_type = ManualParameter(
             name="acq_weight_type",
             instrument=self,
-            initial_value=kwargs.get("acq_weight_type", "SSB"),
+            initial_value=acq_weight_type,
             vals=ro_acq_weight_type_validator,
         )
 
@@ -356,35 +385,35 @@ class DispersiveMeasurement(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dBm=kwargs.get("reference_magnitude_dBm", math.nan),
-                V=kwargs.get("reference_magnitude_V", math.nan),
-                A=kwargs.get("reference_magnitude_A", math.nan),
+                dBm=reference_magnitude_dBm,
+                V=reference_magnitude_V,
+                A=reference_magnitude_A,
             ),
         )
 
         self.acq_rotation = ManualParameter(
             "acq_rotation",
             instrument=self,
-            initial_value=kwargs.get("acq_rotation", 0),
+            initial_value=acq_rotation,
         )
         """The phase rotation in degrees required to perform thresholded
         acquisition. Note that rotation is performed before the threshold. For
         more details see
-        :class:`~quantify.operations.acquisition_library.ThresholdedAcquisition`."""  # noqa
+        :class:`~quantify.operations.acquisition_library.ThresholdedAcquisition`."""
 
         self.acq_threshold = ManualParameter(
             "acq_threshold",
             instrument=self,
-            initial_value=kwargs.get("acq_threshold", 0),
+            initial_value=acq_threshold,
         )
         """The threshold value against which the rotated and integrated result
         is compared against. For more details see
-        :class:`~quantify.operations.acquisition_library.ThresholdedAcquisition`."""  # noqa
+        :class:`~quantify.operations.acquisition_library.ThresholdedAcquisition`."""
 
         self.num_points = ManualParameter(
             name="num_points",
             instrument=self,
-            initial_value=kwargs.get("num_points"),
+            initial_value=num_points,
             vals=validators.Ints(min_value=1),
         )
         """
@@ -406,18 +435,21 @@ class ReferenceMagnitude(InstrumentChannel):
     automatically set to nan.
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         parent: InstrumentBase,
         name: str,
-        **kwargs: Any,  # noqa: ANN401
+        *,
+        dBm: float = math.nan,
+        V: float = math.nan,
+        A: float = math.nan,
     ) -> None:
         super().__init__(parent=parent, name=name)
 
         self.dBm = Parameter(
             "reference_magnitude_dBm",
             instrument=self,
-            initial_value=kwargs.get("dBm", math.nan),
+            initial_value=dBm,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_dBm"),
             unit="dBm",
             vals=Numbers(allow_nan=True),
@@ -425,7 +457,7 @@ class ReferenceMagnitude(InstrumentChannel):
         self.V = Parameter(
             "reference_magnitude_V",
             instrument=self,
-            initial_value=kwargs.get("V", math.nan),
+            initial_value=V,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_V"),
             unit="V",
             vals=Numbers(allow_nan=True),
@@ -433,7 +465,7 @@ class ReferenceMagnitude(InstrumentChannel):
         self.A = Parameter(
             "reference_magnitude_A",
             instrument=self,
-            initial_value=kwargs.get("A", math.nan),
+            initial_value=A,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_A"),
             unit="A",
             vals=Numbers(allow_nan=True),
@@ -484,6 +516,24 @@ class BasicTransmonElement(DeviceElement):
 
     The qubit is coupled to a readout resonator.
 
+
+    .. admonition:: Examples
+
+        Qubit parameters can be set through submodule attributes
+
+        .. jupyter-execute::
+
+            from quantify import BasicTransmonElement
+
+            device_element = BasicTransmonElement("q3")
+
+            device_element.rxy.amp180(0.1)
+            device_element.measure.pulse_amp(0.25)
+            device_element.measure.pulse_duration(300e-9)
+            device_element.measure.acq_delay(430e-9)
+            device_element.measure.integration_time(1e-6)
+            ...
+
     Parameters
     ----------
     name
@@ -495,83 +545,7 @@ class BasicTransmonElement(DeviceElement):
 
     """
 
-    _ELEMENT_TEMPLATE: dict[str, dict[str, Any]] = {
-        "reset": {
-            "factory": pulse_library.IdlePulse,
-            "kwargs": {
-                "duration": itemgetter("reset_dur"),
-            },
-        },
-        "Rxy": {
-            "factory": pulse_factories.rxy_drag_pulse,
-            "kwargs": {
-                "amp180": itemgetter("rxy_amp180"),
-                "motzoi": itemgetter("rxy_motzoi"),
-                "port": itemgetter("mic_port"),
-                "clock": itemgetter("clk_01"),
-                "duration": itemgetter("rxy_dur"),
-                "reference_magnitude": itemgetter("rxy_refmag"),
-            },
-            "gate_keys": ["theta", "phi"],
-        },
-        "Rz": {
-            "factory": pulse_factories.phase_shift,
-            "kwargs": {
-                "clock": itemgetter("clk_01"),
-            },
-            "gate_keys": ["theta"],
-        },
-        "H": {
-            "factory": composite_factories.hadamard_as_y90z,
-            "kwargs": {
-                "qubit": itemgetter("name"),
-            },
-        },
-        "pulse_compensation": {
-            "factory": None,
-            "kwargs": {
-                "port": itemgetter("mic_port"),
-                "clock": itemgetter("clk_01"),
-                "max_compensation_amp": itemgetter("pulse_comp_max_amp"),
-                "time_grid": itemgetter("pulse_comp_time_grid"),
-                "sampling_rate": itemgetter("pulse_comp_sampling_rate"),
-            },
-        },
-        "measure": {
-            "factory": measurement_factories._dispersive_measurement,
-            "kwargs": {
-                "port": itemgetter("ro_port"),
-                "clock": itemgetter("clk_ro"),
-                "pulse_type": itemgetter("meas_pulse_type"),
-                "pulse_amp": itemgetter("meas_pulse_amp"),
-                "pulse_duration": itemgetter("meas_pulse_dur"),
-                "acq_delay": itemgetter("meas_acq_delay"),
-                "acq_duration": itemgetter("meas_acq_dur"),
-                "acq_channel": itemgetter("meas_acq_chan"),
-                "acq_protocol_default": "SSBIntegrationComplex",
-                "reset_clock_phase": itemgetter("meas_reset_clk"),
-                "reference_magnitude": itemgetter("meas_refmag"),
-                "acq_weights_a": itemgetter("meas_wt_a"),
-                "acq_weights_b": itemgetter("meas_wt_b"),
-                "acq_weights_sampling_rate": itemgetter("meas_wt_rate"),
-                "acq_rotation": itemgetter("meas_rotation"),
-                "acq_threshold": itemgetter("meas_threshold"),
-                "num_points": itemgetter("meas_num_points"),
-                "freq": None,
-                "gate_pulse_amp": None,
-                "gate_port": None,
-            },
-            "gate_keys": [
-                "acq_channel_override",
-                "acq_index",
-                "bin_mode",
-                "acq_protocol",
-                "feedback_trigger_label",
-            ],
-        },
-    }
-
-    def __init__(self, name: str, **kwargs) -> None:  # noqa: D107
+    def __init__(self, name: str, **kwargs) -> None:
         submodules_to_add = {
             "reset": IdlingReset,
             "rxy": RxyDRAG,
@@ -580,17 +554,16 @@ class BasicTransmonElement(DeviceElement):
             "ports": Ports,
             "clock_freqs": ClocksFrequencies,
         }
-        submodule_data = {
-            sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add
-        }
+        # the logic below is to support passing a dictionary to the constructor
+        # e.g. `DeviceElement("q0", rxy={"amp180": 0.1})`. But we're planning to
+        # remove this feature (SE-551).
+        submodule_data = {sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add}
         super().__init__(name, **kwargs)
 
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(
-                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
-                ),
+                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
             )
 
         self.reset: IdlingReset
@@ -606,56 +579,6 @@ class BasicTransmonElement(DeviceElement):
         self.clock_freqs: ClocksFrequencies
         """Submodule :class:`~.ClocksFrequencies`."""
 
-    @classmethod
-    def get_element_template(cls) -> dict:
-        """
-        Returns the merged static operation template for this transmon element.
-
-        See `DeviceElement.get_element_template` for extension and override pattern.
-        """
-        return super().get_element_template()
-
-    @property
-    def pre_computed_calls(self) -> dict:
-        """
-        Runtime values for this transmon element.
-
-        See `DeviceElement.pre_computed_calls` for extension and override pattern.
-        """
-        return {
-            "reset_dur": self.reset.duration(),
-            "rxy_dur": self.rxy.duration(),
-            "rxy_refmag": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
-                self.rxy.reference_magnitude
-            ),
-            "rxy_amp180": self.rxy.amp180(),
-            "rxy_motzoi": self.rxy.motzoi(),
-            "mic_port": self.ports.microwave(),
-            "clk_01": f"{self.name}.01",
-            "name": self.name,
-            "pulse_comp_max_amp": self.pulse_compensation.max_compensation_amp(),
-            "pulse_comp_time_grid": self.pulse_compensation.time_grid(),
-            "pulse_comp_sampling_rate": self.pulse_compensation.sampling_rate(),
-            "ro_port": self.ports.readout(),
-            "clk_ro": f"{self.name}.ro",
-            "meas_pulse_type": self.measure.pulse_type(),
-            "meas_pulse_amp": self.measure.pulse_amp(),
-            "meas_pulse_dur": self.measure.pulse_duration(),
-            "meas_acq_delay": self.measure.acq_delay(),
-            "meas_acq_dur": self.measure.integration_time(),
-            "meas_acq_chan": self.measure.acq_channel(),
-            "meas_reset_clk": self.measure.reset_clock_phase(),
-            "meas_refmag": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
-                self.measure.reference_magnitude
-            ),
-            "meas_wt_a": self.measure.acq_weights_a(),
-            "meas_wt_b": self.measure.acq_weights_b(),
-            "meas_wt_rate": self.measure.acq_weights_sampling_rate(),
-            "meas_rotation": self.measure.acq_rotation(),
-            "meas_threshold": self.measure.acq_threshold(),
-            "meas_num_points": self.measure.num_points(),
-        }
-
     def _generate_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
         """
         Generate part of the device configuration specific to a single qubit.
@@ -663,15 +586,102 @@ class BasicTransmonElement(DeviceElement):
         This method is intended to be used when this object is part of a
         device object containing multiple elements.
         """
-        return super()._generate_config()
+        device_element_config = {
+            f"{self.name}": {
+                "reset": OperationCompilationConfig(
+                    factory_func=pulse_library.IdlePulse,
+                    factory_kwargs={
+                        "duration": self.reset.duration(),
+                    },
+                ),
+                # example of a pulse with a parametrized mapping, using a factory
+                "Rxy": OperationCompilationConfig(
+                    factory_func=pulse_factories.rxy_drag_pulse,
+                    factory_kwargs={
+                        "amp180": self.rxy.amp180(),
+                        "motzoi": self.rxy.motzoi(),
+                        "port": self.ports.microwave(),
+                        "clock": f"{self.name}.01",
+                        "duration": self.rxy.duration(),
+                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
+                            self.rxy.reference_magnitude
+                        ),
+                    },
+                    gate_info_factory_kwargs=[
+                        "theta",
+                        "phi",
+                    ],  # the keys from the gate info to pass to the factory function
+                ),
+                "Rz": OperationCompilationConfig(
+                    factory_func=pulse_factories.phase_shift,
+                    factory_kwargs={
+                        "clock": f"{self.name}.01",
+                    },
+                    gate_info_factory_kwargs=[
+                        "theta",
+                    ],  # the keys from the gate info to pass to the factory function
+                ),
+                "H": OperationCompilationConfig(
+                    factory_func=composite_factories.hadamard_as_y90z,
+                    factory_kwargs={
+                        "qubit": f"{self.name}",
+                    },
+                ),
+                "pulse_compensation": OperationCompilationConfig(
+                    factory_func=None,
+                    factory_kwargs={
+                        "port": self.ports.microwave(),
+                        "clock": f"{self.name}.01",
+                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),
+                        "time_grid": self.pulse_compensation.time_grid(),
+                        "sampling_rate": self.pulse_compensation.sampling_rate(),
+                    },
+                ),
+                # the measurement also has a parametrized mapping, and uses a
+                # factory function.
+                "measure": OperationCompilationConfig(
+                    factory_func=measurement_factories.dispersive_measurement_transmon,
+                    factory_kwargs={
+                        "port": self.ports.readout(),
+                        "clock": f"{self.name}.ro",
+                        "pulse_type": self.measure.pulse_type(),
+                        "pulse_amp": self.measure.pulse_amp(),
+                        "pulse_duration": self.measure.pulse_duration(),
+                        "acq_delay": self.measure.acq_delay(),
+                        "acq_duration": self.measure.integration_time(),
+                        "acq_channel": self.measure.acq_channel(),
+                        "acq_protocol_default": "SSBIntegrationComplex",
+                        "reset_clock_phase": self.measure.reset_clock_phase(),
+                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
+                            self.measure.reference_magnitude
+                        ),
+                        "acq_weights_a": self.measure.acq_weights_a(),
+                        "acq_weights_b": self.measure.acq_weights_b(),
+                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),
+                        "acq_rotation": self.measure.acq_rotation(),
+                        "acq_threshold": self.measure.acq_threshold(),
+                        "num_points": self.measure.num_points(),
+                        "freq": None,
+                    },
+                    gate_info_factory_kwargs=[
+                        "acq_channel_override",
+                        "coords",
+                        "acq_index",
+                        "bin_mode",
+                        "acq_protocol",
+                        "feedback_trigger_label",
+                    ],
+                ),
+            }
+        }
+        return device_element_config
 
     def generate_device_config(self) -> DeviceCompilationConfig:
         """
         Generate a valid device config.
 
         The config will be used for the quantify-scheduler making use of the
-        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
-        function.
+        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
 
         This enables the settings of this device element to be used in isolation.
 

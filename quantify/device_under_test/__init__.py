@@ -1,5 +1,3 @@
-# Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
 """
 Module containing instruments that represent quantum devices and elements.
 
@@ -9,7 +7,8 @@ The elements and their components are intended to generate valid
 :ref:`quantum-device layer description<sec-user-guide-quantum-device>`.
 """
 
-from quantify.device_under_test.quantum_device import QuantumDevice
-from quantify.device_under_test.transmon_element import BasicTransmonElement
-
-__all__ = ["QuantumDevice", "BasicTransmonElement"]
+from .composite_square_edge import CompositeSquareEdge
+from .nv_element import BasicElectronicNVElement
+from .quantum_device import QuantumDevice
+from .spin_element import BasicSpinElement, ChargeSensor
+from .transmon_element import BasicTransmonElement
