@@ -8,3 +8,6 @@ These utilities are grouped into the following categories:
     - Python inspect helper functions.
     - General utilities.
 """
+from .deprecation import deprecated
+
+__all__ = ["deprecated"]

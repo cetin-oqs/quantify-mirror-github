@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """Python inspect helper functions."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ def get_classes(*modules: ModuleType) -> dict[str, type[Any]]:
 
     .. code-block::
 
-        from quantify.helpers import inspect
+        from quantify_scheduler.helpers import inspect
         from my_module import foo
 
         class_dict: dict[str, type] = inspect.get_classes(foo)
@@ -44,7 +44,11 @@ def get_classes(*modules: ModuleType) -> dict[str, type[Any]]:
         module_name: str = module.__name__
         classes += inspect.getmembers(
             sys.modules[module_name],
-            lambda member: inspect.isclass(member) and member.__module__ == module_name,
+            # We need to use the default argument technique to capture the correct value
+            # of `module_name` within each lambda creation.
+            # See: https://docs.python-guide.org/writing/gotchas/#late-binding-closures
+            lambda member, current_module_name=module_name: inspect.isclass(member)
+            and member.__module__ == current_module_name,
         )
     return dict(classes)
 
@@ -104,9 +108,7 @@ def make_uml_diagram(
 
         try:
             diagram_name = f"{abs_module_path.name}.png"
-            sp.run(  # nosec B603
-                ["dot", "-Tpng", "classes.dot", "-o", diagram_name], check=True
-            )
+            sp.run(["dot", "-Tpng", "classes.dot", "-o", diagram_name], check=True)  # nosec B603
             os.remove("classes.dot")
             os.remove("packages.dot")
         except (sp.CalledProcessError, FileNotFoundError):

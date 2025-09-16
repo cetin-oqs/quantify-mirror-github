@@ -14,7 +14,7 @@ R = TypeVar("R")
 
 def _find_stack_level() -> int:
     """
-    Find the first place in the stack that is not inside quantify-core
+    Find the first place in the stack that is not inside quantify
     (tests notwithstanding).
     (adopted from pandas.util._exceptions.find_stack_level).
     """
