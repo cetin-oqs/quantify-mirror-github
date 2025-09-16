@@ -237,11 +237,7 @@ class PlotmonApp(Handler):
         Only updates the plot for the current session/document.
         """
         session_id = self.session_manager.get_current_session_id(doc)
-        prev_selected = self._selected_tuids.get(session_id, set())
-        # Union minus intersection: select tuids that are in either set but not both
-        new_selected = set(selected_tuids)
-        toggled = (prev_selected | new_selected) - (prev_selected & new_selected)
-        self._selected_tuids[session_id] = toggled
+        self._selected_tuids[session_id] = selected_tuids
         sources = self.session_manager.get_sources(session_id)
         layout = self.session_manager.get_layout(doc)
         doc.add_next_tick_callback(lambda d=doc, s=sources, l=layout: self.serve(d, s, l))
