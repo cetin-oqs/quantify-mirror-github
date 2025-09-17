@@ -56,6 +56,7 @@ class Ports(InstrumentModule):
         optical_control: str | None = None,
         optical_readout: str | None = None,
     ) -> None:
+        """Initialize Ports submodule."""
         super().__init__(parent=parent, name=name)
 
         self.microwave = ManualParameter(
@@ -100,6 +101,7 @@ class ClockFrequencies(InstrumentModule):
         ge1: float = math.nan,
         ionization: float = math.nan,
     ) -> None:
+        """Initialize ClockFrequencies submodule."""
         super().__init__(parent=parent, name=name)
 
         self.f01 = ManualParameter(
@@ -155,12 +157,14 @@ class ClockFrequencies(InstrumentModule):
             initial_value=ionization,
             vals=_NonNegativeFrequencies(),
         )
-        """Frequency of the green ionization laser for manipulation of the NVs charge state."""
+        """Frequency of the green ionization laser
+        for manipulation of the NVs charge state."""
 
 
 class SpectroscopyOperationNV(InstrumentModule):
     """
-    Convert the SpectroscopyOperation into a hermite, square, or gaussian microwave pulse.
+    Convert the SpectroscopyOperation into a hermite, square,
+    or gaussian microwave pulse.
 
     This class contains parameters with a certain amplitude and duration for
     spin-state manipulation.
@@ -176,8 +180,11 @@ class SpectroscopyOperationNV(InstrumentModule):
         *,
         amplitude: float = math.nan,
         duration: float = 8e-6,
-        pulse_shape: Literal["SquarePulse", "SkewedHermitePulse", "GaussPulse"] = "SquarePulse",
+        pulse_shape: Literal[
+            "SquarePulse", "SkewedHermitePulse", "GaussPulse"
+        ] = "SquarePulse",
     ) -> None:
+        """Initialize SpectroscopyOperationNV submodule."""
         super().__init__(parent=parent, name=name)
 
         self.amplitude = ManualParameter(
@@ -225,6 +232,7 @@ class ResetSpinpump(InstrumentModule):
         amplitude: float = math.nan,
         duration: float = 50e-6,
     ) -> None:
+        """Initialize ResetSpinpump submodule."""
         super().__init__(parent=parent, name=name)
 
         self.amplitude = ManualParameter(
@@ -267,6 +275,7 @@ class Measure(InstrumentModule):
         time_source: TimeSource | str = TimeSource.FIRST,
         time_ref: TimeRef | str = TimeRef.START,
     ) -> None:
+        """Initialize Measure submodule."""
         super().__init__(parent=parent, name=name)
 
         self.pulse_amplitude = ManualParameter(
@@ -352,7 +361,8 @@ class Measure(InstrumentModule):
 
 class ChargeReset(InstrumentModule):
     """
-    Submodule containing parameters to run an ionization laser square pulse to reset the NV.
+    Submodule containing parameters to run an
+    ionization laser square pulse to reset the NV.
 
     After resetting, the qubit should be in its negatively charged state.
     """
@@ -365,6 +375,7 @@ class ChargeReset(InstrumentModule):
         amplitude: float = math.nan,
         duration: float = 20e-6,
     ) -> None:
+        """Initialize ChargeReset submodule."""
         super().__init__(parent=parent, name=name)
 
         self.amplitude = ManualParameter(
@@ -406,6 +417,7 @@ class CRCount(InstrumentModule):
         acq_delay: float = 0,
         acq_channel: Hashable = 0,
     ) -> None:
+        """Initialize CRCount submodule."""
         super().__init__(parent=parent, name=name)
 
         self.readout_pulse_amplitude = ManualParameter(
@@ -494,6 +506,7 @@ class RxyNV(InstrumentModule):
         duration: float = 20e-9,
         pulse_shape: Literal["SkewedHermitePulse", "GaussPulse"] = "SkewedHermitePulse",
     ) -> None:
+        """Initialize RxyNV submodule."""
         super().__init__(parent=parent, name=name)
 
         self.amp180 = ManualParameter(
@@ -538,8 +551,8 @@ class BasicElectronicNVElement(DeviceElement):
     """
     A device element representing an electronic qubit in an NV center.
 
-    The submodules contain the necessary device element parameters to translate higher-level
-    operations into pulses. Please see the documentation of these classes.
+    The submodules contain the necessary device element parameters to translate
+    higher-level operations into pulses. Please see the documentation of these classes.
 
     .. admonition:: Examples
 
@@ -562,6 +575,7 @@ class BasicElectronicNVElement(DeviceElement):
     """
 
     def __init__(self, name: str, **kwargs) -> None:
+        """Initialize BasicElectronicNVElement."""
         submodules_to_add = {
             "spectroscopy_operation": SpectroscopyOperationNV,
             "ports": Ports,
@@ -576,13 +590,17 @@ class BasicElectronicNVElement(DeviceElement):
         # the logic below is to support passing a dictionary to the constructor
         # e.g. `DeviceElement("q0", rxy={"amp180": 0.1})`. But we're planning to
         # remove this feature (SE-551).
-        submodule_data = {sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add}
+        submodule_data = {
+            sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add
+        }
         super().__init__(name, **kwargs)
 
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
+                sub_class(
+                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
+                ),
             )
 
         self.spectroscopy_operation: SpectroscopyOperationNV
@@ -671,7 +689,9 @@ class BasicElectronicNVElement(DeviceElement):
                     factory_kwargs={
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.f_larmor",
-                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),
+                        "max_compensation_amp": (
+                            self.pulse_compensation.max_compensation_amp()
+                        ),
                         "time_grid": self.pulse_compensation.time_grid(),
                         "sampling_rate": self.pulse_compensation.sampling_rate(),
                     },
@@ -735,7 +755,8 @@ class BasicElectronicNVElement(DeviceElement):
         Generate a valid device config for the quantify-scheduler.
 
         This makes use of the
-        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
+        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
+        function.
 
         This enables the settings of this qubit to be used in isolation.
 

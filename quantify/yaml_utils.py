@@ -8,12 +8,12 @@ import os
 from datetime import datetime, timezone
 from enum import Enum
 from typing import TYPE_CHECKING, Any
-from typing_extensions import Self
 
 import numpy as np
 import ruamel.yaml as ry
 from qcodes.instrument import Instrument
 from qcodes.instrument.instrument_meta import InstrumentMeta
+from typing_extensions import Self
 
 from quantify.data.handling import get_datadir
 
@@ -22,8 +22,12 @@ if TYPE_CHECKING:
 
 
 def represent_enum(representer: ry.Representer, data: Enum) -> ry.ScalarNode:
-    """Provide a value-based representation for Enum instances in YAML."""
-    # An enum value can be any scalar type; if there's no matching representer, default to str.
+    """Provide a value-based representation for Enum instances in YAML.
+
+    # An enum value can be any scalar type.
+    # If there's no matching representer, default to str.
+    default to str.
+    """
     repr_method = representer.yaml_representers.get(type(data.value), str)
     return repr_method(representer, data.value)
 
@@ -38,7 +42,8 @@ def represent_ndarray(representer: ry.Representer, data: np.ndarray) -> ry.Mappi
             "data": data.tolist(),
         },
     )
-    # Set flow_style for "shape" and "data", so they aren't serialized one element per line.
+    # Set flow_style for "shape" and "data".
+    # This prevents them from being serialized one element per line.
     for key in node.value:
         if key[0].value in ("shape", "data"):
             key[1].flow_style = True
@@ -61,7 +66,7 @@ def construct_ndarray(constructor: ry.Constructor, node: ry.MappingNode) -> np.n
 # - Key Order: it preserves the order of keys in YAML mappings (dictionaries)
 # - Formatting: it attempts to maintain the original indentation and whitespace
 # - Anchors and Aliases: it preserves YAML anchors and aliases
-# - Tags: it handles tags, including custom tags that are used to represent your custom classes
+# - Tags: it handles tags, including custom tags for representing your custom classes
 yaml = ry.YAML(typ="rt")
 
 # Support Enum and its subclasses
@@ -91,10 +96,11 @@ class YAMLSerializable(metaclass=YAMLSerializableMeta):
     """
     Mixin to allow (de)serialization of instruments from/to YAML.
 
-    NOTE: Only works with ``Instrument`` subclasses, for others use `@yaml.register_class`.
+    NOTE: Only works with ``Instrument`` subclasses.
+    For others use `@yaml.register_class`.
 
-    NOTE: `to_yaml` and `from_yaml` methods cannot be created because they would be found
-      and used by the ``ruamel.yaml`` representers and constructors.
+    NOTE: `to_yaml` and `from_yaml` methods cannot be created because they would be
+    found and used by the ``ruamel.yaml`` representers and constructors.
     """
 
     def to_yaml_file(

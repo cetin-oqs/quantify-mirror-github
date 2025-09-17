@@ -6,18 +6,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from quantify.utilities import deprecated
 from quantify.enums import BinMode
 from quantify.helpers.collections import make_hash, without
 from quantify.operations.control_flow_library import ControlFlowOperation
 from quantify.schedules.schedule import ScheduleBase
+from quantify.utilities import deprecated
 
 if TYPE_CHECKING:
     from quantify.operations.operation import Operation
     from quantify.schedules.schedule import Schedule
 
 
-def get_pulse_uuid(pulse_info: dict[str, Any], excludes: list[str] | None = None) -> int:
+def get_pulse_uuid(
+    pulse_info: dict[str, Any], excludes: list[str] | None = None
+) -> int:
     """
     Return an unique identifier for a pulse.
 

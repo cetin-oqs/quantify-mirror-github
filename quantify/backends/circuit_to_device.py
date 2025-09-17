@@ -16,7 +16,6 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
-from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 from quantify.operations.control_flow_library import ControlFlowOperation
 from quantify.operations.pulse_compensation_library import (
     Port,
@@ -24,6 +23,7 @@ from quantify.operations.pulse_compensation_library import (
 )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedulable, Schedule, ScheduleBase
+from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -40,8 +40,8 @@ def compile_circuit_to_device_with_config_validation(
 
     Before calling this function, the schedule can contain abstract operations (gates or
     measurements). This function adds pulse and acquisition information with respect to
-    ``config`` as they are expected to arrive to device (latency or distortion corrections
-    are not taken into account).
+    ``config`` as they are expected to arrive at the device. Latency or distortion
+    corrections are not taken into account.
 
     From a point of view of :ref:`sec-compilation`, this function converts a schedule
     defined on a quantum-circuit layer to a schedule defined on a quantum-device layer.
@@ -59,11 +59,14 @@ def compile_circuit_to_device_with_config_validation(
     Returns
     -------
     :
-        The modified ``schedule`` with pulse information added to all gates, or the unmodified
-        schedule if circuit to device compilation is not necessary.
+        The modified ``schedule`` with pulse information added to all gates,
+        or the unmodified schedule if circuit to device compilation is not
+        necessary.
 
     """
-    device_cfg = DeviceCompilationConfig.model_validate(config.device_compilation_config)
+    device_cfg = DeviceCompilationConfig.model_validate(
+        config.device_compilation_config
+    )
 
     return _compile_circuit_to_device(
         operation=schedule, device_cfg=device_cfg, device_overrides={}
@@ -138,7 +141,8 @@ def _compile_circuit_to_device(  # noqa: PLR0911
                 device_overrides=device_overrides,
             )
 
-        # it is a two device element operation if the operation not in the device element config
+        # It is a two-device-element operation if the operation is not present
+        # in the configuration for the device element.
         elif (
             len(device_elements) == 2
             and operation_type not in device_cfg.elements[device_elements[0]]
@@ -150,9 +154,10 @@ def _compile_circuit_to_device(  # noqa: PLR0911
                 device_cfg=device_cfg,
                 device_overrides=device_overrides,
             )
-        # we only support 2 device element operations and single device element operations.
-        # some single device element operations (reset, measure) can be expressed as acting
-        # on multiple device elements simultaneously. That is covered through this for-loop.
+        # we only support single and two-device-element operations.
+        # certain single-device-element operations (e.g., reset, measure)
+        # may act on multiple device elements at once; this is handled
+        # by the logic in this for-loop.
         else:
             return _compile_multiplexed(
                 operation=operation,
@@ -210,7 +215,9 @@ def set_pulse_and_acquisition_clock(
         When clock frequency is NaN.
 
     """
-    device_cfg = DeviceCompilationConfig.model_validate(config.device_compilation_config)
+    device_cfg = DeviceCompilationConfig.model_validate(
+        config.device_compilation_config
+    )
 
     all_clock_freqs: dict[str, float] = {}
     _extract_clock_freqs(schedule, all_clock_freqs)
@@ -233,7 +240,9 @@ def _extract_clock_freqs(
 ) -> None:
     if isinstance(operation, ScheduleBase):
         for inner_operation in operation.operations.values():
-            _extract_clock_freqs(operation=inner_operation, all_clock_freqs=all_clock_freqs)
+            _extract_clock_freqs(
+                operation=inner_operation, all_clock_freqs=all_clock_freqs
+            )
         for clock, clock_data in operation.resources.items():
             if "freq" in clock_data:
                 freq = clock_data["freq"]
@@ -301,7 +310,7 @@ def _set_pulse_and_acquisition_clock(
 
     """
     if isinstance(operation, ScheduleBase):
-        # verify that required clocks are present; print warning if they are inconsistent
+        # check required clocks are present; warn if inconsistent
         verified_clocks = []
         for inner_op_key in operation.operations:
             # Only if we have a valid device-level operation, we can assign clocks
@@ -327,7 +336,9 @@ def _set_pulse_and_acquisition_clock(
                 continue
             # raises ValueError if no clock found;
             # enters if condition if clock only in device config
-            if not _valid_clock_in_schedule(clock, all_clock_freqs, schedule, operation):
+            if not _valid_clock_in_schedule(
+                clock, all_clock_freqs, schedule, operation
+            ):
                 clock_resource = ClockResource(name=clock, freq=all_clock_freqs[clock])
                 schedule.add_resource(clock_resource)
             verified_clocks.append(clock)
@@ -506,7 +517,9 @@ def _compile_multiplexed(
             device_overrides=device_overrides,
         )
 
-        device_op_device_overrides = device_op.data.get("gate_info", {}).get("device_overrides", {})
+        device_op_device_overrides = device_op.data.get("gate_info", {}).get(
+            "device_overrides", {}
+        )
         new_device_overrides = {**device_op_device_overrides, **device_overrides}
 
         if isinstance(device_op, ScheduleBase):
@@ -579,7 +592,9 @@ def _compile_single_device_element(
         device_overrides=device_overrides,
     )
 
-    device_op_device_overrides = device_op.data.get("gate_info", {}).get("device_overrides", {})
+    device_op_device_overrides = device_op.data.get("gate_info", {}).get(
+        "device_overrides", {}
+    )
     new_device_overrides = {**device_op_device_overrides, **device_overrides}
 
     if isinstance(device_op, ScheduleBase):
@@ -614,7 +629,8 @@ def _compile_two_device_elements(
         if symmetric_operation:
             possible_permutations = permutations(device_elements, 2)
             operable_edges = {
-                f"{permutation[0]}_{permutation[1]}" for permutation in possible_permutations
+                f"{permutation[0]}_{permutation[1]}"
+                for permutation in possible_permutations
             }
             valid_edge_list = list(operable_edges.intersection(device_cfg.edges))
             if len(valid_edge_list) == 1:
@@ -624,9 +640,13 @@ def _compile_two_device_elements(
                     kind="edge", missing=edge, allowed=list(device_cfg.edges.keys())
                 )
             elif len(valid_edge_list) > 1:
-                raise MultipleKeysError(operation=operation_type, matches=valid_edge_list)
+                raise MultipleKeysError(
+                    operation=operation_type, matches=valid_edge_list
+                )
         else:
-            raise ConfigKeyError(kind="edge", missing=edge, allowed=list(device_cfg.edges.keys()))
+            raise ConfigKeyError(
+                kind="edge", missing=edge, allowed=list(device_cfg.edges.keys())
+            )
 
     edge_config = device_cfg.edges[edge]
     if operation_type not in edge_config:
@@ -641,7 +661,9 @@ def _compile_two_device_elements(
         operation, edge_config[operation_type], device_overrides
     )
 
-    device_op_device_overrides = device_op.data.get("gate_info", {}).get("device_overrides", {})
+    device_op_device_overrides = device_op.data.get("gate_info", {}).get(
+        "device_overrides", {}
+    )
     new_device_overrides = {**device_op_device_overrides, **device_overrides}
 
     if isinstance(device_op, ScheduleBase):
@@ -656,11 +678,15 @@ def _compile_two_device_elements(
 
 
 def _compile_circuit_to_device_pulse_compensation(
-    operation: PulseCompensation, device_cfg: DeviceCompilationConfig, device_overrides: dict
+    operation: PulseCompensation,
+    device_cfg: DeviceCompilationConfig,
+    device_overrides: dict,
 ) -> PulseCompensation:
     """Compiles circuit-level pulse compensation operation to device-level."""
     if (
-        device_elements := operation.data.get("pulse_compensation_info", {}).get("device_elements")
+        device_elements := operation.data.get("pulse_compensation_info", {}).get(
+            "device_elements"
+        )
     ) is not None:
         max_compensation_amp: dict[Port, float] = {}
         time_grid: float | None = None
@@ -668,33 +694,40 @@ def _compile_circuit_to_device_pulse_compensation(
 
         for device_element in device_elements:
             if (
-                pulse_compensation_element := device_cfg.elements.get(device_element, {}).get(
-                    "pulse_compensation"
-                )
+                pulse_compensation_element := device_cfg.elements.get(
+                    device_element, {}
+                ).get("pulse_compensation")
             ) is not None:
                 if pulse_compensation_element.factory_func is not None:
                     raise ValueError(
-                        f"'factory_func' in the device configuration for pulse compensation "
-                        f"for device element '{device_element}' is not 'None'. "
-                        f"Only 'None' is allowed for 'factory_func' for pulse compensation."
+                        "'factory_func' in the device configuration for pulse "
+                        f"compensation for device element '{device_element}' is "
+                        "not 'None'. Only 'None' is allowed for 'factory_func' "
+                        "for pulse compensation."
                     )
-                current_time_grid = pulse_compensation_element.factory_kwargs["time_grid"]
+                current_time_grid = pulse_compensation_element.factory_kwargs[
+                    "time_grid"
+                ]
                 if (time_grid != current_time_grid) and (time_grid is not None):
                     raise ValueError(
-                        f"'time_grid' must be the same for every device element "
-                        f"for pulse compensation. 'time_grid' for "
+                        "'time_grid' must be the same for every device element "
+                        "for pulse compensation. 'time_grid' for "
                         f"device element '{device_element}' is '{current_time_grid}', "
                         f"for others it is '{time_grid}'."
                     )
                 time_grid = current_time_grid
 
-                current_sampling_rate = pulse_compensation_element.factory_kwargs["sampling_rate"]
-                if (sampling_rate != current_sampling_rate) and (sampling_rate is not None):
+                current_sampling_rate = pulse_compensation_element.factory_kwargs[
+                    "sampling_rate"
+                ]
+                if (sampling_rate != current_sampling_rate) and (
+                    sampling_rate is not None
+                ):
                     raise ValueError(
-                        f"'sampling_rate' must be the same for "
-                        f"every device element for pulse compensation. "
-                        f"'sampling_rate' for device element '{device_element}' is "
-                        f"'{current_sampling_rate}', for others it is '{sampling_rate}'."
+                        "'sampling_rate' must be the same for every device element "
+                        "for pulse compensation. 'sampling_rate' for device element "
+                        f"'{device_element}' is '{current_sampling_rate}', for others "
+                        f"it is '{sampling_rate}'."
                     )
                 sampling_rate = current_sampling_rate
 
@@ -704,14 +737,18 @@ def _compile_circuit_to_device_pulse_compensation(
                 ]
 
         return PulseCompensation(
-            body=_compile_circuit_to_device(operation.body, device_cfg, device_overrides),
+            body=_compile_circuit_to_device(
+                operation.body, device_cfg, device_overrides
+            ),
             max_compensation_amp=max_compensation_amp,
             time_grid=time_grid,
             sampling_rate=sampling_rate,
         )
     else:
         return PulseCompensation(
-            body=_compile_circuit_to_device(operation.body, device_cfg, device_overrides),
+            body=_compile_circuit_to_device(
+                operation.body, device_cfg, device_overrides
+            ),
             max_compensation_amp=operation.max_compensation_amp,
             time_grid=operation.time_grid,
             sampling_rate=operation.sampling_rate,
@@ -759,13 +796,13 @@ def _get_device_repr_from_cfg_multiplexed(
     if operation_cfg.gate_info_factory_kwargs is not None:
         for key in operation_cfg.gate_info_factory_kwargs:
             gate_info = operation.data["gate_info"][key]
-            # Hack alert: not all parameters in multiplexed operation are
-            # necessary passed for each element separately. We assume that if they do
-            # (say, acquisition index and channel for measurement), they are passed as
-            # a list or tuple. If they don't (say, it is hard to imagine different
-            # acquisition protocols for device element during multiplexed readout), they are
-            # assumed to NOT be a list or tuple. If this spoils the correct behaviour of
-            # your program in future: sorry :(
+            # Hack alert: not all parameters in a multiplexed operation are necessarily
+            # passed for each element separately. We assume that if they are (e.g.,
+            # acquisition index and channel for measurement), they are passed as a list
+            # or tuple. If they are not (e.g., it is hard to imagine different
+            # acquisition protocols for each device element during multiplexed readout),
+            # they are assumed to NOT be a list or tuple. If this spoils the correct
+            # behaviour of your program in the future: sorry :(
             if isinstance(gate_info, (tuple, list)):
                 factory_kwargs[key] = gate_info[mux_idx]
             else:
@@ -784,12 +821,14 @@ class ConfigKeyError(KeyError):
     """Custom exception for when a key is missing in a configuration file."""
 
     def __init__(self, kind: str, missing: str, allowed: list[str]) -> None:
+        """Initialize the exception."""
         self.value = (
             f'{kind} "{missing}" is not present in the configuration file;'
             + f" {kind} must be one of the following: {allowed}"
         )
 
     def __str__(self) -> str:
+        """Return the error message."""
         return repr(self.value)
 
 
@@ -797,6 +836,7 @@ class MultipleKeysError(KeyError):
     """Custom exception for when symmetric keys are found in a configuration file."""
 
     def __init__(self, operation: str, matches: list[str]) -> None:
+        """Initialize the exception."""
         self.value = (
             f"Symmetric Operation {operation} matches the following edges {matches}"
             f" in the QuantumDevice. You can only specify a single edge for a symmetric"
@@ -804,4 +844,5 @@ class MultipleKeysError(KeyError):
         )
 
     def __str__(self) -> str:
+        """Return the error message."""
         return repr(self.value)

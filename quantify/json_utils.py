@@ -9,7 +9,6 @@ import json
 import os
 import pathlib
 import sys
-import warnings
 from datetime import datetime, timezone
 from enum import Enum
 from types import ModuleType
@@ -20,13 +19,14 @@ import numpy as np
 from pydantic import BaseModel
 from qcodes.instrument import Instrument
 
-from quantify.data.handling import get_datadir
 from quantify import enums
+from quantify.data.handling import get_datadir
 from quantify.helpers import inspect as inspect_helpers
 from quantify.helpers.importers import import_python_object_from_string
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
     from typing_extensions import Self
 
     from quantify.operations import Operation
@@ -172,8 +172,18 @@ class SchedulerJSONDecoder(json.JSONDecoder):
     _classes: dict[str, type[Any]]
 
     def __init__(self, *args, **kwargs) -> None:
+        """Initialize the SchedulerJSONDecoder.
+
+        Parameters
+        ----------
+        *args, **kwargs
+            Arguments passed to the parent JSONDecoder.
+
+        """
         extended_modules: list[ModuleType] = kwargs.pop("modules", [])
-        invalid_modules = list(filter(lambda o: not isinstance(o, ModuleType), extended_modules))
+        invalid_modules = list(
+            filter(lambda o: not isinstance(o, ModuleType), extended_modules)
+        )
         if invalid_modules:
             raise ValueError(
                 f"Attempting to create a Schedule decoder class SchedulerJSONDecoder. "
@@ -190,7 +200,9 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         self._classes = inspect_helpers.get_classes(*[enums, *extended_modules])
         self._classes.update({t.__name__: t for t in DEFAULT_TYPES})
 
-    def decode_dict(self, obj: dict[str, Any]) -> dict[str, Any] | np.ndarray | object | Instrument:
+    def decode_dict(
+        self, obj: dict[str, Any]
+    ) -> dict[str, Any] | np.ndarray | object | Instrument:
         """
         Returns the deserialized JSON dictionary.
 
@@ -213,7 +225,8 @@ class SchedulerJSONDecoder(json.JSONDecoder):
                 class_type = self._get_type_from_string(obj["deserialization_type"])
             except UnknownDeserializationTypeError as exc:
                 raise UnknownDeserializationTypeError(
-                    f"Object '{obj}' cannot be deserialized to type '{obj['deserialization_type']}'"
+                    f"Object '{obj}' cannot be deserialized to type "
+                    f"'{obj['deserialization_type']}'"
                 ) from exc
 
             if "mode" in obj and obj["mode"] == "__init__":
@@ -345,7 +358,11 @@ class SchedulerJSONEncoder(json.JSONEncoder):
                 # Pyright does not support verifying this properly.
                 # <https://github.com/microsoft/pyright/issues/7363>
                 return o.__getstate__()  # pyright: ignore[reportAttributeAccessIssue]
-            elif isinstance(o, type) and hasattr(o, "__module__") and hasattr(o, "__name__"):
+            elif (
+                isinstance(o, type)
+                and hasattr(o, "__module__")
+                and hasattr(o, "__name__")
+            ):
                 # Handle class objects by returning their fully qualified name
                 return {
                     "deserialization_type": "type",
@@ -367,8 +384,8 @@ class SchedulerJSONEncoder(json.JSONEncoder):
 
 class JSONSerializable:
     """
-    Mixin to allow de/serialization of arbitrary objects using :class:`~SchedulerJSONEncoder`
-    and :class:`~SchedulerJSONDecoder`.
+    Mixin to allow de/serialization of arbitrary objects using
+    :class:`~SchedulerJSONEncoder` and :class:`~SchedulerJSONDecoder`.
     """
 
     def to_dict(self) -> dict[str, Any]:

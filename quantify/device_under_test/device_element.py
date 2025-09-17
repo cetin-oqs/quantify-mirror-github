@@ -26,6 +26,7 @@ class DeviceElement(YAMLSerializable, JSONSerializable, Instrument):
     """
 
     def __init__(self, name: str, **kwargs) -> None:
+        """Initialize the DeviceElement object."""
         if "-" in name or "_" in name:
             raise ValueError(
                 f"Invalid DeviceElement name '{name}'. Hyphens and "
@@ -46,7 +47,8 @@ class DeviceElement(YAMLSerializable, JSONSerializable, Instrument):
         element_data: dict[str, Any] = {"name": self.name}
         for submodule_name, submodule_data in snapshot["submodules"].items():
             element_data[submodule_name] = {
-                name: data["value"] for name, data in submodule_data["parameters"].items()
+                name: data["value"]
+                for name, data in submodule_data["parameters"].items()
             }
 
         state = {
@@ -63,7 +65,8 @@ class DeviceElement(YAMLSerializable, JSONSerializable, Instrument):
         element_data: dict[str, Any] = {"name": self.name}
         for submodule_name, submodule_data in snapshot["submodules"].items():
             element_data[submodule_name] = {
-                name: data["value"] for name, data in submodule_data["parameters"].items()
+                name: data["value"]
+                for name, data in submodule_data["parameters"].items()
             }
 
         return element_data
@@ -76,7 +79,8 @@ class DeviceElement(YAMLSerializable, JSONSerializable, Instrument):
             constructor.construct_mapping(node, maptyp=data, deep=True)
         else:
             data = constructor.construct_mapping(node, deep=True)
-        # The name attribute needs to be passed explicitly and separately to this `Instrument`.
+        # The name attribute needs to be passed explicitly
+        # and separately to this `Instrument`.
         return cls(name=data.pop("name"), **data)
 
     def generate_device_config(self) -> DeviceCompilationConfig:

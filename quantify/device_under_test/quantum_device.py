@@ -13,7 +13,7 @@ from qcodes.utils import validators
 
 from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
-    SerialCompilationConfig,    
+    SerialCompilationConfig,
 )
 from quantify.backends.types.common import (
     HardwareCompilationConfig,
@@ -50,6 +50,7 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
     """
 
     def __init__(self, name: str) -> None:
+        """Initialize QuantumDevice."""
         super().__init__(name=name)
 
         self.elements = ManualParameter(
@@ -104,8 +105,8 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
                 "If `False`, the compilation modifies the schedule, thereby "
                 "making the original schedule unusable for further usage; this "
                 "improves compilation time. Warning: if `False`, the returned schedule "
-                "references objects from the original schedule, please refrain from modifying "
-                "the original schedule after compilation in this case!"
+                "references objects from the original schedule, please refrain "
+                "from modifying the original schedule after compilation in this case!"
             ),
             vals=validators.Bool(),
             instrument=self,
@@ -115,13 +116,12 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
         """
         The input dictionary used to generate a valid HardwareCompilationConfig using
         :meth:`~.generate_hardware_compilation_config`.
-        This configures the compilation from the quantum-device layer to the control-hardware layer.
-
+        This configures the compilation from the quantum-device layer
+        to the control-hardware layer.
 
         Useful methods to write and reload the configuration from a json file are
         :meth:`~.HardwareConfig.load_from_json_file` and
         :meth:`~.HardwareConfig.write_to_json_file`.
-
         """
 
         self.scheduling_strategy = ManualParameter(
@@ -136,8 +136,8 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
 
     def __json_getstate__(self) -> dict[str, Any]:  # type: ignore
         """
-        Serializes :class:`~QuantumDevice` into a dict containing serialized :class:`~DeviceElement`
-        and :class:`~Edge` objects plus ``cfg_sched_repetitions``.
+        Serializes :class:`~QuantumDevice` into a dict containing serialized
+        :class:`~DeviceElement` and :class:`~Edge` objects plus `cfg_sched_repetitions`.
         """
         data: dict[str, Any] = {"name": self.name}
 
@@ -164,10 +164,13 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
         data: dict[str, Any] = {"name": self.name}
 
         data["elements"] = {
-            element_name: self.get_element(element_name) for element_name in self.elements()
+            element_name: self.get_element(element_name)
+            for element_name in self.elements()
         }
 
-        data["edges"] = {edge_name: self.get_edge(edge_name) for edge_name in self.edges()}
+        data["edges"] = {
+            edge_name: self.get_edge(edge_name) for edge_name in self.edges()
+        }
 
         data["cfg_sched_repetitions"] = int(self.cfg_sched_repetitions())
 
@@ -175,8 +178,8 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
 
     def __json_setstate__(self, state: dict[str, Any]) -> None:
         """
-        Deserializes a dict of serialized :class:`~DeviceElement` and :class:`~Edge` objects
-        into a `QuantumDevice`.
+        Deserializes a dict of serialized :class:`~DeviceElement` and
+        :class:`~Edge` objects into a `QuantumDevice`.
         """
         self.__init__(state["data"]["name"])
 
@@ -253,18 +256,20 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
                 closed_instruments.append(device_name)
         if closed_instruments:
             raise RuntimeError(
-                f"Cannot serialize '{self.name}'. Instruments '{closed_instruments}' have "
-                f"been closed and their information cannot be retrieved any longer. "
-                f"If you do not wish to include these in the "
-                f"serialization, please remove using `QuantumDevice.remove_element` or "
-                f"`QuantumDevice.remove_edge`."
+                f"Cannot serialize '{self.name}'. Instruments '{closed_instruments}' "
+                "have been closed and their information cannot be retrieved any longer."
+                " If you do not wish to include these in the serialization, please "
+                "remove using `QuantumDevice.remove_element` or "
+                "`QuantumDevice.remove_edge`."
             )
 
         # Let the JSON mixin handle serialization.
         return super().to_json()
 
     def generate_compilation_config(self) -> SerialCompilationConfig:
-        """Generate a config for use with a :class:`~.graph_compilation.QuantifyCompiler`."""
+        """Generate a config for use with a
+        :class:`~.graph_compilation.QuantifyCompiler`.
+        """
         return SerialCompilationConfig(
             name="QuantumDevice-generated SerialCompilationConfig",
             keep_original_schedule=self.keep_original_schedule(),
@@ -313,7 +318,8 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
             edge_cfg = edge.generate_edge_config()
             edges_cfg.update(edge_cfg)
 
-        # Ignore pyright because of a bug (the error is in the DeviceCompilationConfig class)
+        # Ignore pyright because of a bug
+        # (the error is in the DeviceCompilationConfig class)
         device_config = DeviceCompilationConfig(  # type: ignore
             elements=elements_cfg,
             clocks=clocks,
@@ -341,7 +347,7 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
             if "backend" in hardware_config:
                 raise ValueError(
                     f"`{HardwareCompilationConfig.__name__}` no longer takes a"
-                    f" 'backend' field; instead, specify the 'config_type', which should"
+                    " 'backend' field; instead, specify the 'config_type', which should"
                     " contain a string reference to the backend-specific datastructure"
                     " that should be parsed."
                 )
@@ -350,8 +356,8 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
                 hardware_compilation_config_model = import_python_object_from_string(
                     hardware_compilation_config_model
                 )
-            hardware_compilation_config = hardware_compilation_config_model.model_validate(
-                hardware_config
+            hardware_compilation_config = (
+                hardware_compilation_config_model.model_validate(hardware_config)
             )
 
         return hardware_compilation_config

@@ -163,8 +163,10 @@ def find_port_clock_path(hardware_config: dict, port: str, clock: str) -> list:
     Returns
     -------
     :
-        A list representing the keys to the port-clock combination in the hardware config.
-        If the port-clock location is in a list, the list index is also included in this path.
+        A list representing the keys to the port-clock combination in the
+        hardware config.
+        If the port-clock location is in a list, the list index is also
+        included in this path.
 
     """
 
@@ -174,7 +176,10 @@ def find_port_clock_path(hardware_config: dict, port: str, clock: str) -> list:
         for k, v in hardware_config.items():
             # If key is port, we are done
             if k == "port":
-                if hardware_config["port"] == port and hardware_config["clock"] == clock:
+                if (
+                    hardware_config["port"] == port
+                    and hardware_config["clock"] == clock
+                ):
                     return path
 
             # If value is list, append key to path and loop trough its elements.
@@ -201,7 +206,8 @@ def find_port_clock_path(hardware_config: dict, port: str, clock: str) -> list:
     port_clock_path = recursive_find(hardware_config, port, clock, path=[])
     if port_clock_path is None:
         raise KeyError(
-            f"The combination of {port=} and {clock=} could not be found in {hardware_config=}."
+            f"The combination of {port=} and {clock=} could not be found in "
+            f"{hardware_config=}."
         )
     else:
         return port_clock_path

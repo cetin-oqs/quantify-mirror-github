@@ -22,7 +22,8 @@ if TYPE_CHECKING:
 class HardwareConfig(ManualParameter):
     """
     The input dictionary used to generate a valid HardwareCompilationConfig.
-    This configures the compilation from the quantum-device layer to the control-hardware layer.
+    This configures the compilation from the quantum-device layer to the
+    control-hardware layer.
 
     Parameters
     ----------
@@ -34,14 +35,17 @@ class HardwareConfig(ManualParameter):
     def __init__(
         self, configuration: dict | None = None, instrument: QuantumDevice | None = None
     ) -> None:
+        """Initialize the HardwareConfig object."""
         super().__init__(
             "hardware_config",
             instrument=instrument,
             initial_value=configuration,
             docstring=(
-                "The input dictionary used to generate a valid HardwareCompilationConfig "
-                "using quantum_device.generate_hardware_compilation_config(). This configures "
-                "the compilation from the quantum-device layer to the control-hardware layer."
+                "The input dictionary used to generate a valid "
+                "HardwareCompilationConfig using "
+                "quantum_device.generate_hardware_compilation_config(). "
+                "This configures the compilation from the quantum-device "
+                "layer to the control-hardware layer."
             ),
         )
 

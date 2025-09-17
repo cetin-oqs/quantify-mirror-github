@@ -45,6 +45,20 @@ class PortsChargeSensor(InstrumentChannel):
         gate: str | None = None,
         readout: str | None = None,
     ) -> None:
+        """Initialize PortsChargeSensor.
+
+        Parameters
+        ----------
+        parent
+            The parent instrument.
+        name
+            The name of the submodule.
+        gate
+            Name of the gate port.
+        readout
+            Name of the readout port.
+
+        """
         super().__init__(parent=parent, name=name)
 
         self.gate = ManualParameter(
@@ -74,6 +88,22 @@ class PortsSpin(PortsChargeSensor):
         gate: str | None = None,
         readout: str | None = None,
     ) -> None:
+        """Initialize PortsSpin.
+
+        Parameters
+        ----------
+        parent
+            The parent instrument.
+        name
+            The name of the submodule.
+        microwave
+            Name of the microwave port.
+        gate
+            Name of the gate port.
+        readout
+            Name of the readout port.
+
+        """
         super().__init__(parent=parent, name=name, gate=gate, readout=readout)
 
         self.microwave = ManualParameter(
@@ -85,7 +115,7 @@ class PortsSpin(PortsChargeSensor):
 
 
 class ClocksFrequenciesSensor(InstrumentChannel):
-    """Submodule containing the clock frequencies specifying the transitions to address."""
+    """Submodule containing clock frequencies specifying transitions to address."""
 
     def __init__(
         self,
@@ -94,6 +124,18 @@ class ClocksFrequenciesSensor(InstrumentChannel):
         *,
         readout: float = math.nan,
     ) -> None:
+        """Initialize ClocksFrequenciesSensor.
+
+        Parameters
+        ----------
+        parent
+            The parent instrument.
+        name
+            The name of the submodule.
+        readout
+            Readout frequency.
+
+        """
         super().__init__(parent=parent, name=name)
 
         self.readout = ManualParameter(
@@ -108,7 +150,7 @@ class ClocksFrequenciesSensor(InstrumentChannel):
 
 
 class ClocksFrequenciesSpin(ClocksFrequenciesSensor):
-    """Submodule containing the clock frequencies specifying the transitions to address."""
+    """Submodule containing clock frequencies specifying transitions to address."""
 
     def __init__(
         self,
@@ -118,6 +160,20 @@ class ClocksFrequenciesSpin(ClocksFrequenciesSensor):
         f_larmor: float = math.nan,
         readout: float = math.nan,
     ) -> None:
+        """Initialize ClocksFrequenciesSpin.
+
+        Parameters
+        ----------
+        parent
+            The parent instrument.
+        name
+            The name of the submodule.
+        f_larmor
+            Larmor frequency.
+        readout
+            Readout frequency.
+
+        """
         super().__init__(parent=parent, name=name, readout=readout)
 
         self.f_larmor = ManualParameter(
@@ -145,10 +201,30 @@ class RxyGaussian(InstrumentChannel):
         *,
         amp180: float = math.nan,
         duration: float = 20e-9,
-        reference_magnitude_dBm: float = math.nan,
-        reference_magnitude_V: float = math.nan,
-        reference_magnitude_A: float = math.nan,
+        reference_magnitude_dbm: float = math.nan,
+        reference_magnitude_v: float = math.nan,
+        reference_magnitude_a: float = math.nan,
     ) -> None:
+        """Initialize RxyGaussian.
+
+        Parameters
+        ----------
+        parent
+            The parent instrument.
+        name
+            The name of the submodule.
+        amp180
+            Amplitude for pi pulse.
+        duration
+            Duration of the control pulse.
+        reference_magnitude_dbm
+            Reference magnitude in dBm.
+        reference_magnitude_v
+            Reference magnitude in V.
+        reference_magnitude_a
+            Reference magnitude in A.
+
+        """
         super().__init__(parent=parent, name=name)
         self.amp180 = ManualParameter(
             name="amp180",
@@ -174,9 +250,9 @@ class RxyGaussian(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dBm=reference_magnitude_dBm,
-                V=reference_magnitude_V,
-                A=reference_magnitude_A,
+                dBm=reference_magnitude_dbm,
+                V=reference_magnitude_v,
+                A=reference_magnitude_a,
             ),
         )
         """Reference magnitude."""
@@ -193,15 +269,32 @@ class DispersiveMeasurementSpin(DispersiveMeasurement):
     def __init__(
         self, parent: InstrumentBase, name: str, *, gate_pulse_amp: float = 0, **kwargs
     ) -> None:
+        """Initialize DispersiveMeasurementSpin.
+
+        Parameters
+        ----------
+        parent
+            The parent instrument.
+        name
+            The name of the submodule.
+        gate_pulse_amp
+            Amplitude of the gate pulse.
+        **kwargs
+            Additional keyword arguments.
+
+        """
         # Pop integration_time from kwargs to avoid triggering the parent validator
         integration_time = kwargs.pop("integration_time", None)
 
         super().__init__(parent=parent, name=name, **kwargs)
 
-        # TODO: this should be refactored when we redesign how quantify supports different qubits.
+        # TODO: this should be refactored when we redesign how quantify
+        # supports different qubits.
         # See QTFY-738.
         self.integration_time.remove_validator()
-        self.integration_time.add_validator(vals=validators.Numbers(min_value=0, max_value=10e-3))
+        self.integration_time.add_validator(
+            vals=validators.Numbers(min_value=0, max_value=10e-3)
+        )
         if integration_time is not None:
             self.integration_time(integration_time)
 
@@ -254,6 +347,16 @@ class BasicSpinElement(DeviceElement):
     #  TODO replace those submodules with proper parameters,
     #   and set the kwargs parameter type to `Unpack[InstrumentBaseKWArgs]`
     def __init__(self, name: str, **kwargs: Any) -> None:  # noqa: ANN401
+        """Initialize BasicSpinElement.
+
+        Parameters
+        ----------
+        name
+            The name of the spin element.
+        **kwargs
+            Additional keyword arguments for submodules.
+
+        """
         submodules_to_add = {
             "reset": IdlingReset,
             "rxy": RxyGaussian,
@@ -265,13 +368,17 @@ class BasicSpinElement(DeviceElement):
         # the logic below is to support passing a dictionary to the constructor
         # e.g. `DeviceElement("q0", rxy={"amp180": 0.1})`. But we're planning to
         # remove this feature (SE-551).
-        submodule_data = {sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add}
+        submodule_data = {
+            sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add
+        }
         super().__init__(name, **kwargs)
 
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
+                sub_class(
+                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
+                ),
             )
 
         self.reset: IdlingReset
@@ -289,9 +396,9 @@ class BasicSpinElement(DeviceElement):
 
     def _generate_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
         """
-        Generate part of the device configuration specific to a single qubit trapped in a quantum
-        dot. A resonator to perform dispersive readout is attached to the gate to perform charge
-        sensing.
+        Generate device configuration for a single qubit trapped in a quantum
+        dot. A resonator to perform dispersive readout is attached to the gate
+        to perform charge sensing.
 
         This method is intended to be used when this object is part of a
         device object containing multiple elements.
@@ -312,8 +419,10 @@ class BasicSpinElement(DeviceElement):
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.f_larmor",
                         "duration": self.rxy.duration(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
-                            self.rxy.reference_magnitude
+                        "reference_magnitude": (
+                            pulse_library.ReferenceMagnitude.from_parameter(
+                                self.rxy.reference_magnitude
+                            )
                         ),
                     },
                     gate_info_factory_kwargs=[
@@ -353,12 +462,16 @@ class BasicSpinElement(DeviceElement):
                         "acq_channel": self.measure.acq_channel(),
                         "acq_protocol_default": "SSBIntegrationComplex",
                         "reset_clock_phase": self.measure.reset_clock_phase(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
-                            self.measure.reference_magnitude
+                        "reference_magnitude": (
+                            pulse_library.ReferenceMagnitude.from_parameter(
+                                self.measure.reference_magnitude
+                            )
                         ),
                         "acq_weights_a": self.measure.acq_weights_a(),
                         "acq_weights_b": self.measure.acq_weights_b(),
-                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),
+                        "acq_weights_sampling_rate": (
+                            self.measure.acq_weights_sampling_rate()
+                        ),
                         "acq_rotation": self.measure.acq_rotation(),
                         "acq_threshold": self.measure.acq_threshold(),
                         "num_points": self.measure.num_points(),
@@ -378,7 +491,9 @@ class BasicSpinElement(DeviceElement):
                     factory_kwargs={
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.f_larmor",
-                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),
+                        "max_compensation_amp": (
+                            self.pulse_compensation.max_compensation_amp()
+                        ),
                         "time_grid": self.pulse_compensation.time_grid(),
                         "sampling_rate": self.pulse_compensation.sampling_rate(),
                     },
@@ -392,7 +507,8 @@ class BasicSpinElement(DeviceElement):
         Generate a valid device config.
 
         The config will be used for the quantify-scheduler making use of the
-        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
+        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
+        function.
 
         This enables the settings of this qubit to be used in isolation.
 
@@ -415,8 +531,8 @@ class BasicSpinElement(DeviceElement):
 
 class ChargeSensor(DeviceElement):
     """
-    A device element representing a Charge Senseor connected to a tank circuit to perform
-    dispersive readoud.
+    A device element representing a Charge Sensor connected to a tank circuit
+    to perform dispersive readout.
 
     .. admonition:: Examples
 
@@ -446,6 +562,16 @@ class ChargeSensor(DeviceElement):
     """
 
     def __init__(self, name: str, **kwargs: Any) -> None:  # noqa: ANN401
+        """Initialize ChargeSensor.
+
+        Parameters
+        ----------
+        name
+            The name of the charge sensor.
+        **kwargs
+            Additional keyword arguments for submodules.
+
+        """
         submodules_to_add = {
             "measure": DispersiveMeasurementSpin,
             "pulse_compensation": PulseCompensationModule,
@@ -455,13 +581,17 @@ class ChargeSensor(DeviceElement):
         # the logic below is to support passing a dictionary to the constructor
         # e.g. `DeviceElement("q0", rxy={"amp180": 0.1})`. But we're planning to
         # remove this feature (SE-551).
-        submodule_data = {sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add}
+        submodule_data = {
+            sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add
+        }
         super().__init__(name, **kwargs)
 
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
+                sub_class(
+                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
+                ),
             )
 
         """Submodule :class:`~.RxyGaussian`."""
@@ -500,12 +630,16 @@ class ChargeSensor(DeviceElement):
                         "acq_channel": self.measure.acq_channel(),
                         "acq_protocol_default": "SSBIntegrationComplex",
                         "reset_clock_phase": self.measure.reset_clock_phase(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
-                            self.measure.reference_magnitude
+                        "reference_magnitude": (
+                            pulse_library.ReferenceMagnitude.from_parameter(
+                                self.measure.reference_magnitude
+                            )
                         ),
                         "acq_weights_a": self.measure.acq_weights_a(),
                         "acq_weights_b": self.measure.acq_weights_b(),
-                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),
+                        "acq_weights_sampling_rate": (
+                            self.measure.acq_weights_sampling_rate()
+                        ),
                         "acq_rotation": self.measure.acq_rotation(),
                         "acq_threshold": self.measure.acq_threshold(),
                         "num_points": self.measure.num_points(),
@@ -525,7 +659,9 @@ class ChargeSensor(DeviceElement):
                     factory_kwargs={
                         "port": self.ports.gate(),
                         "clock": "cl0.baseband",
-                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),
+                        "max_compensation_amp": (
+                            self.pulse_compensation.max_compensation_amp()
+                        ),
                         "time_grid": self.pulse_compensation.time_grid(),
                         "sampling_rate": self.pulse_compensation.sampling_rate(),
                     },
@@ -539,7 +675,8 @@ class ChargeSensor(DeviceElement):
         Generate a valid device config.
 
         The config will be used for the quantify-scheduler making use of the
-        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
+        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
+        function.
 
         This enables the settings of this qubit to be used in isolation.
 

@@ -46,6 +46,7 @@ class Ports(InstrumentChannel):
         flux: str | None = None,
         readout: str | None = None,
     ) -> None:
+        """Initialize Ports submodule."""
         super().__init__(parent=parent, name=name)
 
         self.microwave = ManualParameter(
@@ -71,7 +72,10 @@ class Ports(InstrumentChannel):
 
 
 class ClocksFrequencies(InstrumentChannel):
-    """Submodule containing the clock frequencies specifying the transitions to address."""
+    """
+    Submodule containing the clock frequencies specifying the transitions
+    to address.
+    """
 
     def __init__(
         self,
@@ -82,6 +86,7 @@ class ClocksFrequencies(InstrumentChannel):
         f12: float = math.nan,
         readout: float = math.nan,
     ) -> None:
+        """Initialize ClocksFrequencies submodule."""
         super().__init__(parent=parent, name=name)
 
         self.f01 = ManualParameter(
@@ -118,7 +123,10 @@ class ClocksFrequencies(InstrumentChannel):
 class IdlingReset(InstrumentChannel):
     """Submodule containing parameters for doing a reset by idling."""
 
-    def __init__(self, parent: InstrumentBase, name: str, *, duration: float = 200e-6) -> None:
+    def __init__(
+        self, parent: InstrumentBase, name: str, *, duration: float = 200e-6
+    ) -> None:
+        """Initialize IdlingReset submodule."""
         super().__init__(parent=parent, name=name)
 
         self.duration = ManualParameter(
@@ -146,11 +154,13 @@ class RxyDRAG(InstrumentChannel):
         amp180: float = math.nan,
         motzoi: float = 0,
         duration: float = 20e-9,
-        reference_magnitude_dBm: float = math.nan,
-        reference_magnitude_V: float = math.nan,
-        reference_magnitude_A: float = math.nan,
+        reference_magnitude_dbm: float = math.nan,
+        reference_magnitude_v: float = math.nan,
+        reference_magnitude_a: float = math.nan,
     ) -> None:
+        """Initialize RxyDRAG submodule."""
         super().__init__(parent=parent, name=name)
+
         self.amp180 = ManualParameter(
             name="amp180",
             instrument=self,
@@ -185,9 +195,9 @@ class RxyDRAG(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dBm=reference_magnitude_dBm,
-                V=reference_magnitude_V,
-                A=reference_magnitude_A,
+                dbm=reference_magnitude_dbm,
+                v=reference_magnitude_v,
+                a=reference_magnitude_a,
             ),
         )
 
@@ -204,6 +214,7 @@ class PulseCompensationModule(InstrumentChannel):
         time_grid: float = math.nan,
         sampling_rate: float = math.nan,
     ) -> None:
+        """Initialize PulseCompensationModule submodule."""
         super().__init__(parent=parent, name=name)
         self.max_compensation_amp = ManualParameter(
             name="max_compensation_amp",
@@ -257,14 +268,26 @@ class DispersiveMeasurement(InstrumentChannel):
         acq_weights_b: np.ndarray | None = None,
         acq_weights_sampling_rate: float = 1e9,
         acq_weight_type: Literal["SSB", "Numerical"] = "SSB",
-        reference_magnitude_dBm: float = math.nan,
-        reference_magnitude_V: float = math.nan,
-        reference_magnitude_A: float = math.nan,
+        reference_magnitude_dbm: float = math.nan,
+        reference_magnitude_v: float = math.nan,
+        reference_magnitude_a: float = math.nan,
         acq_rotation: float = 0,
         acq_threshold: float = 0,
         num_points: int = 1,
     ) -> None:
+        """Initialize DispersiveMeasurement submodule."""
         super().__init__(parent=parent, name=name)
+        # Use reference magnitude arguments to initialize submodule
+        self.add_submodule(
+            name="reference_magnitude",
+            submodule=ReferenceMagnitude(
+                parent=self,
+                name="reference_magnitude",
+                dbm=reference_magnitude_dbm,
+                v=reference_magnitude_v,
+                a=reference_magnitude_a,
+            ),
+        )
 
         pulse_types = validators.Enum("SquarePulse")
         self.pulse_type = ManualParameter(
@@ -342,7 +365,9 @@ class DispersiveMeasurement(InstrumentChannel):
             name="acq_weights_a",
             instrument=self,
             initial_value=(
-                acq_weights_a if acq_weights_a is not None else np.array([], dtype=np.float64)
+                acq_weights_a
+                if acq_weights_a is not None
+                else np.array([], dtype=np.float64)
             ),
             vals=validators.Arrays(),
         )
@@ -354,7 +379,9 @@ class DispersiveMeasurement(InstrumentChannel):
             name="acq_weights_b",
             instrument=self,
             initial_value=(
-                acq_weights_b if acq_weights_b is not None else np.array([], dtype=np.float64)
+                acq_weights_b
+                if acq_weights_b is not None
+                else np.array([], dtype=np.float64)
             ),
             vals=validators.Arrays(),
         )
@@ -385,9 +412,9 @@ class DispersiveMeasurement(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dBm=reference_magnitude_dBm,
-                V=reference_magnitude_V,
-                A=reference_magnitude_A,
+                dbm=reference_magnitude_dbm,
+                v=reference_magnitude_v,
+                a=reference_magnitude_a,
             ),
         )
 
@@ -440,32 +467,33 @@ class ReferenceMagnitude(InstrumentChannel):
         parent: InstrumentBase,
         name: str,
         *,
-        dBm: float = math.nan,
-        V: float = math.nan,
-        A: float = math.nan,
+        dbm: float = math.nan,
+        v: float = math.nan,
+        a: float = math.nan,
     ) -> None:
+        """Initialize ReferenceMagnitude submodule."""
         super().__init__(parent=parent, name=name)
 
-        self.dBm = Parameter(
+        self.dbm = Parameter(
             "reference_magnitude_dBm",
             instrument=self,
-            initial_value=dBm,
+            initial_value=dbm,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_dBm"),
             unit="dBm",
             vals=Numbers(allow_nan=True),
         )
-        self.V = Parameter(
+        self.v = Parameter(
             "reference_magnitude_V",
             instrument=self,
-            initial_value=V,
+            initial_value=v,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_V"),
             unit="V",
             vals=Numbers(allow_nan=True),
         )
-        self.A = Parameter(
+        self.a = Parameter(
             "reference_magnitude_A",
             instrument=self,
-            initial_value=A,
+            initial_value=a,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_A"),
             unit="A",
             vals=Numbers(allow_nan=True),
@@ -546,6 +574,7 @@ class BasicTransmonElement(DeviceElement):
     """
 
     def __init__(self, name: str, **kwargs) -> None:
+        """Initialize BasicTransmonElement."""
         submodules_to_add = {
             "reset": IdlingReset,
             "rxy": RxyDRAG,
@@ -557,13 +586,17 @@ class BasicTransmonElement(DeviceElement):
         # the logic below is to support passing a dictionary to the constructor
         # e.g. `DeviceElement("q0", rxy={"amp180": 0.1})`. But we're planning to
         # remove this feature (SE-551).
-        submodule_data = {sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add}
+        submodule_data = {
+            sub_name: kwargs.pop(sub_name, {}) for sub_name in submodules_to_add
+        }
         super().__init__(name, **kwargs)
 
         for sub_name, sub_class in submodules_to_add.items():
             self.add_submodule(
                 sub_name,
-                sub_class(parent=self, name=sub_name, **submodule_data.get(sub_name, {})),
+                sub_class(
+                    parent=self, name=sub_name, **submodule_data.get(sub_name, {})
+                ),
             )
 
         self.reset: IdlingReset
@@ -603,7 +636,7 @@ class BasicTransmonElement(DeviceElement):
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.01",
                         "duration": self.rxy.duration(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
+                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
                             self.rxy.reference_magnitude
                         ),
                     },
@@ -632,7 +665,7 @@ class BasicTransmonElement(DeviceElement):
                     factory_kwargs={
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.01",
-                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),
+                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),  # noqa: E501
                         "time_grid": self.pulse_compensation.time_grid(),
                         "sampling_rate": self.pulse_compensation.sampling_rate(),
                     },
@@ -652,12 +685,12 @@ class BasicTransmonElement(DeviceElement):
                         "acq_channel": self.measure.acq_channel(),
                         "acq_protocol_default": "SSBIntegrationComplex",
                         "reset_clock_phase": self.measure.reset_clock_phase(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(
+                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
                             self.measure.reference_magnitude
                         ),
                         "acq_weights_a": self.measure.acq_weights_a(),
                         "acq_weights_b": self.measure.acq_weights_b(),
-                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),
+                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),  # noqa: E501
                         "acq_rotation": self.measure.acq_rotation(),
                         "acq_threshold": self.measure.acq_threshold(),
                         "num_points": self.measure.num_points(),
@@ -681,7 +714,8 @@ class BasicTransmonElement(DeviceElement):
         Generate a valid device config.
 
         The config will be used for the quantify-scheduler making use of the
-        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
+        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
+        function.
 
         This enables the settings of this device element to be used in isolation.
 

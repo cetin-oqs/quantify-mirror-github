@@ -9,7 +9,10 @@ class StrEnum(str, Enum):
     """Enum that can be directly serialized to string."""
 
     def __str__(self) -> str:
-        # Needs to be implemented for compatibility with qcodes cache.
+        """Return the string representation of the enum value.
+
+        Needed for compatibility with qcodes cache.
+        """
         return str(self.value)
 
 

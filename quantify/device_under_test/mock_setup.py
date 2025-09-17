@@ -9,7 +9,6 @@ from typing import Any
 
 import numpy as np
 
-from quantify.measurement.control import MeasurementControl
 from quantify.device_under_test.composite_square_edge import (
     CompositeSquareEdge,
 )
@@ -17,6 +16,7 @@ from quantify.device_under_test.nv_element import BasicElectronicNVElement
 from quantify.device_under_test.quantum_device import QuantumDevice
 from quantify.device_under_test.transmon_element import BasicTransmonElement
 from quantify.instrument_coordinator import InstrumentCoordinator
+from quantify.measurement.control import MeasurementControl
 
 
 def set_up_mock_transmon_setup() -> dict:
@@ -45,14 +45,23 @@ def set_up_mock_transmon_setup() -> dict:
     q3 = BasicTransmonElement("q3")
     q4 = BasicTransmonElement("q4")
 
-    # Ensure the readout pulse is not replaced by offsets on Qblox backend for testing purposes.
+    # Ensure the readout pulse is not replaced by
+    # offsets on Qblox backend for testing purposes.
     q0.measure.pulse_duration(50e-9)
 
-    edge_q0_q2 = CompositeSquareEdge(parent_element_name=q0.name, child_element_name=q2.name)
-    edge_q1_q2 = CompositeSquareEdge(parent_element_name=q1.name, child_element_name=q2.name)
+    edge_q0_q2 = CompositeSquareEdge(
+        parent_element_name=q0.name, child_element_name=q2.name
+    )
+    edge_q1_q2 = CompositeSquareEdge(
+        parent_element_name=q1.name, child_element_name=q2.name
+    )
 
-    edge_q2_q3 = CompositeSquareEdge(parent_element_name=q2.name, child_element_name=q3.name)
-    edge_q2_q4 = CompositeSquareEdge(parent_element_name=q2.name, child_element_name=q4.name)
+    edge_q2_q3 = CompositeSquareEdge(
+        parent_element_name=q2.name, child_element_name=q3.name
+    )
+    edge_q2_q4 = CompositeSquareEdge(
+        parent_element_name=q2.name, child_element_name=q4.name
+    )
 
     quantum_device = QuantumDevice(name="quantum_device")
     quantum_device.add_element(q0)

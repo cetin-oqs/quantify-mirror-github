@@ -23,13 +23,12 @@ from pydantic import (
     model_validator,
 )
 
-from quantify_scheduler.backends.qblox import constants
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.structure.model import (
     DataStructure,
     deserialize_class,
 )
-from quantify.structure.types import Graph, NDArray
+from quantify_scheduler.backends.qblox import constants
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -38,6 +37,7 @@ if TYPE_CHECKING:
         SimpleNodeConfig,  # noqa: TC004 (causes circular import otherwise)
     )
     from quantify.enums import TriggerCondition
+    from quantify.structure.types import Graph, NDArray
 
 LatencyCorrection = float
 """
@@ -114,7 +114,9 @@ class SoftwareDistortionCorrection(DataStructure):
 
     @field_validator("clipping_values")
     @classmethod
-    def _only_two_clipping_values(cls, clipping_values) -> list | None | ValueError:
+    def _only_two_clipping_values(
+        cls, clipping_values: list | None
+    ) -> list | None | ValueError:
         if clipping_values and len(clipping_values) != 2:
             raise KeyError(
                 f"Clipping values should contain only two values, min and max.\n"
@@ -154,6 +156,7 @@ class DistortionCorrection(DataStructure):
     """
 
     def __init__(self, **data) -> None:
+        """Initialize the DistortionCorrection object."""
         super().__init__(**data)
         warnings.warn(
             "DistortionCorrection is deprecated and will be removed from "
@@ -288,7 +291,9 @@ class HardwareOptions(DataStructure):
 
 
 class LocalOscillatorDescription(DataStructure):
-    """Information needed to specify a Local Oscillator in the :class:`~.CompilationConfig`."""
+    """Information needed to specify a Local Oscillator in the
+    :class:`~.CompilationConfig`.
+    """
 
     instrument_type: Literal["LocalOscillator"]
     """The field discriminator for this HardwareDescription datastructure."""
@@ -306,8 +311,11 @@ class LocalOscillatorDescription(DataStructure):
 
     @field_validator("generic_icc_name")
     @classmethod
-    def _only_default_generic_icc_name(cls, generic_icc_name) -> str | None:
-        if generic_icc_name is not None and generic_icc_name != constants.GENERIC_IC_COMPONENT_NAME:
+    def _only_default_generic_icc_name(cls, generic_icc_name: str | None) -> str | None:
+        if (
+            generic_icc_name is not None
+            and generic_icc_name != constants.GENERIC_IC_COMPONENT_NAME
+        ):
             raise NotImplementedError(
                 f"Specified name '{generic_icc_name}' as a generic instrument "
                 f"coordinator component, but the Qblox backend currently only "
@@ -325,7 +333,9 @@ class IQMixerDescription(DataStructure):
 
 
 class OpticalModulatorDescription(DataStructure):
-    """Information needed to specify an optical modulator in the :class:`~.CompilationConfig`."""
+    """Information needed to specify an optical modulator in the
+    :class:`~.CompilationConfig`.
+    """
 
     instrument_type: Literal["OpticalModulator"]
     """The field discriminator for this HardwareDescription datastructure."""
@@ -351,11 +361,12 @@ class HardwareDescription(DataStructure):
 
 class Connectivity(DataStructure):
     """
-    Connectivity between ports on the quantum device and control hardware inputs/outputs.
+    Connectivity between ports on the quantum device and control hardware
+    inputs/outputs.
 
     The connectivity graph can be parsed from a list of edges, which are given by a
-    set of two strings that each correspond to an input/output on an instrument or a port
-    on the quantum device.
+    set of two strings that each correspond to an input/output on an instrument or a
+    port on the quantum device.
 
     .. note::
         To specify connections between more than one pair of ports at once, one can
@@ -395,7 +406,9 @@ class Connectivity(DataStructure):
 
     @field_validator("graph", mode="before")
     @classmethod
-    def _unroll_lists_of_ports_in_edges_input(cls, graph) -> list[tuple[Any, Any]]:  # type: ignore
+    def _unroll_lists_of_ports_in_edges_input(
+        cls, graph: list[tuple[Any, Any]]
+    ) -> list[tuple[Any, Any]]:
         if isinstance(graph, list):
             list_of_edges = []
             for edge_input in graph:
@@ -509,8 +522,8 @@ class HardwareCompilationConfig(DataStructure):
     that can be executed on the control hardware.
 
     This datastructure defines the overall structure of a ``HardwareCompilationConfig``.
-    Specific hardware backends should customize fields within this structure by inheriting
-    from this class and specifying their own `"config_type"`, see e.g.,
+    Specific hardware backends should customize fields within this structure by
+    inheriting from this class and specifying their own `"config_type"`, see e.g.,
     :class:`~quantify.backends.qblox_backend.QbloxHardwareCompilationConfig`,
     :class:`~quantify.backends.zhinst_backend.ZIHardwareCompilationConfig`.
     """
@@ -533,7 +546,9 @@ class HardwareCompilationConfig(DataStructure):
     The :class:`~quantify.backends.types.common.HardwareOptions` used in the
     compilation from the quantum-device layer to the control-hardware layer.
     """
-    connectivity: Connectivity | dict  # Dict for legacy support for the old hardware config
+    connectivity: (
+        Connectivity | dict
+    )  # Dict for legacy support for the old hardware config
     """
     Datastructure representing how ports on the quantum device are connected to ports
     on the control hardware.
@@ -545,7 +560,7 @@ class HardwareCompilationConfig(DataStructure):
     """
 
     @field_serializer("config_type")
-    def _serialize_backend_func(self, v):
+    def _serialize_backend_func(self, v: type[HardwareCompilationConfig]) -> str:
         return export_python_object_to_path_string(v)
 
     @field_validator("config_type", mode="before")
@@ -559,7 +574,7 @@ class HardwareCompilationConfig(DataStructure):
         return config_type  # type: ignore
 
     @model_validator(mode="after")
-    def _check_connectivity_graph_nodes_format(self):
+    def _check_connectivity_graph_nodes_format(self) -> None:
         if isinstance(self.connectivity, Connectivity):
             for node in self.connectivity.graph:
                 if "." in node:
@@ -569,9 +584,13 @@ class HardwareCompilationConfig(DataStructure):
                             f"Invalid node. Instrument '{instrument_name}'"
                             f" not found in hardware description."
                         )
-                    self.connectivity.graph.nodes[node]["instrument_name"] = instrument_name
+                    self.connectivity.graph.nodes[node]["instrument_name"] = (
+                        instrument_name
+                    )
                 elif ":" in node:
-                    self.connectivity.graph.nodes[node]["instrument_name"] = "QuantumDevice"
+                    self.connectivity.graph.nodes[node]["instrument_name"] = (
+                        "QuantumDevice"
+                    )
                 else:
                     raise ValueError(
                         "Invalid node format. "
@@ -580,7 +599,9 @@ class HardwareCompilationConfig(DataStructure):
         return self
 
     @model_validator(mode="after")
-    def _connectivity_old_style_hw_cfg_empty_hw_options_and_descriptions(self):
+    def _connectivity_old_style_hw_cfg_empty_hw_options_and_descriptions(
+        self,
+    ) -> None:
         if isinstance(self.connectivity, dict):
             if self.hardware_description != {}:
                 raise ValueError(
@@ -605,5 +626,6 @@ class ThresholdedTriggerCountMetadata:
     """The threshold of the ThresholdedTriggerCount acquisition."""
     condition: TriggerCondition
     """
-    The comparison condition (greater-equal, less-than) for the ThresholdedTriggerCount acquisition.
+    The comparison condition (greater-equal, less-than) for the
+    ThresholdedTriggerCount acquisition.
     """

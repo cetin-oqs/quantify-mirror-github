@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from qcodes.instrument import InstrumentChannel
 from qcodes.instrument.parameter import ManualParameter
@@ -33,12 +33,14 @@ class PortSpinEdge(InstrumentChannel):
         *,
         gate: str | None = None,
     ) -> None:
+        """Initialize PortSpinEdge submodule."""
         super().__init__(parent=parent, name=name)
 
         self.gate = ManualParameter(
             name="gate",
             instrument=self,
-            initial_value=gate or f"{parent._parent_element_name}_{parent._child_element_name}:gt",
+            initial_value=gate
+            or f"{parent._parent_element_name}_{parent._child_element_name}:gt",
         )
         """Name of the element's gate port."""
 
@@ -46,7 +48,8 @@ class PortSpinEdge(InstrumentChannel):
 class SpinInit(InstrumentChannel):
     """Submodule containing parameters for performing a SpinInit operation."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, ARG002
+    def __init__(self, parent: InstrumentBase, name: str) -> None:
+        """Initialize SpinInit submodule."""
         super().__init__(parent=parent, name=name)
 
 
@@ -54,6 +57,7 @@ class CZ(InstrumentChannel):
     """Submodule containing parameters for performing a CZ operation."""
 
     def __init__(self, parent: InstrumentBase, name: str, **kwargs: float) -> None:
+        """Initialize CZ submodule."""
         super().__init__(parent=parent, name=name)
         self.square_amp = ManualParameter(
             "square_amp",
@@ -78,7 +82,9 @@ class CZ(InstrumentChannel):
             r""" square pulse operation has been performed.""",
             unit="degrees",
             parameter_class=ManualParameter,
-            initial_value=kwargs.get(f"{parent._parent_element_name}_phase_correction", 0),
+            initial_value=kwargs.get(
+                f"{parent._parent_element_name}_phase_correction", 0
+            ),
             vals=Numbers(min_value=-1e12, max_value=1e12, allow_nan=True),
         )
         self.add_parameter(
@@ -87,7 +93,9 @@ class CZ(InstrumentChannel):
             r""" Square pulse operation has been performed.""",
             unit="degrees",
             parameter_class=ManualParameter,
-            initial_value=kwargs.get(f"{parent._child_element_name}_phase_correction", 0),
+            initial_value=kwargs.get(
+                f"{parent._child_element_name}_phase_correction", 0
+            ),
             vals=Numbers(min_value=-1e12, max_value=1e12, allow_nan=True),
         )
 
@@ -95,7 +103,8 @@ class CZ(InstrumentChannel):
 class CNOT(InstrumentChannel):
     """Submodule containing parameters for performing a CNOT operation."""
 
-    def __init__(self, parent: InstrumentBase, name: str, **kwargs: Any) -> None:  # noqa: ANN401, ARG002
+    def __init__(self, parent: InstrumentBase, name: str) -> None:
+        """Initialize CNOT submodule."""
         super().__init__(parent=parent, name=name)
 
 
@@ -112,6 +121,7 @@ class SpinEdge(Edge):
         child_element_name: str,
         **kwargs,
     ) -> None:
+        """Initialize SpinEdge submodule."""
         spin_init_data = kwargs.pop("spin_init", {})
         cz_data = kwargs.pop("cz", {})
         cnot_data = kwargs.pop("cnot", {})
@@ -123,10 +133,14 @@ class SpinEdge(Edge):
             **kwargs,
         )
 
-        self.add_submodule("spin_init", SpinInit(parent=self, name="spin_init", **spin_init_data))
+        self.add_submodule(
+            "spin_init", SpinInit(parent=self, name="spin_init", **spin_init_data)
+        )
         self.add_submodule("cz", CZ(parent=self, name="cz", **cz_data))
         self.add_submodule("cnot", CNOT(parent=self, name="cnot", **cnot_data))
-        self.add_submodule("ports", PortSpinEdge(parent=self, name="ports", **ports_data))
+        self.add_submodule(
+            "ports", PortSpinEdge(parent=self, name="ports", **ports_data)
+        )
 
     def generate_edge_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
         """
@@ -134,7 +148,8 @@ class SpinEdge(Edge):
 
         Fills in the edges information to produce a valid device config for the
         quantify-scheduler making use of the
-        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation` function.
+        :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
+        function.
         """
         edge_op_config = {
             f"{self.name}": {
@@ -152,11 +167,15 @@ class SpinEdge(Edge):
                         "virt_z_parent_qubit_phase": self.cz.parameters[
                             f"{self._parent_element_name}_phase_correction"
                         ](),
-                        "virt_z_parent_qubit_clock": f"{self.parent_device_element.name}.f_larmor",
+                        "virt_z_parent_qubit_clock": (
+                            f"{self.parent_device_element.name}.f_larmor"
+                        ),
                         "virt_z_child_qubit_phase": self.cz.parameters[
                             f"{self._child_element_name}_phase_correction"
                         ](),
-                        "virt_z_child_qubit_clock": f"{self.child_device_element.name}.f_larmor",
+                        "virt_z_child_qubit_clock": (
+                            f"{self.child_device_element.name}.f_larmor"
+                        ),
                     },
                 ),
                 "CNOT": OperationCompilationConfig(

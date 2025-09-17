@@ -46,9 +46,10 @@ def rxy_drag_pulse(
         Duration of the pulse in seconds.
     clock
         Name of the clock used to modulate the pulse.
-    reference_magnitude : :class:`~quantify.operations.pulse_library.ReferenceMagnitude`,
-        Optional scaling value and unit for the unitless amplitude. Uses settings in
-        hardware config if not provided.
+    reference_magnitude :
+        :class:`~quantify.operations.pulse_library.ReferenceMagnitude`
+        Optional scaling value and unit for the unitless amplitude.
+        Uses settings in hardware config if not provided.
 
     Returns
     -------
@@ -85,8 +86,9 @@ def rxy_gauss_pulse(
     reference_magnitude: pulse_library.ReferenceMagnitude | None = None,
 ) -> pulse_library.GaussPulse:
     """
-    Generate a Gaussian drive with :class:`~.operations.pulse_library.GaussPulse` that achieves
-    the right rotation angle ``theta`` based on a calibrated pi-pulse amplitude.
+    Generate a Gaussian drive with :class:`~.operations.pulse_library.GaussPulse`
+    that achieves the right rotation angle ``theta`` based on a
+    calibrated pi-pulse amplitude.
 
     Parameters
     ----------
@@ -102,9 +104,10 @@ def rxy_gauss_pulse(
         Duration of the pulse in seconds.
     clock
         Name of the clock used to modulate the pulse.
-    reference_magnitude : :class:`~quantify.operations.pulse_library.ReferenceMagnitude`,
-        Optional scaling value and unit for the unitless amplitude. Uses settings in
-        hardware config if not provided.
+    reference_magnitude :
+        :class:`~quantify.operations.pulse_library.ReferenceMagnitude`
+        Optional scaling value and unit for the unitless amplitude.
+        Uses settings in hardware config if not provided.
 
     Returns
     -------
@@ -132,8 +135,8 @@ def phase_shift(
     clock: str,
 ) -> pulse_library.ShiftClockPhase:
     """
-    Generate a :class:`~.operations.pulse_library.ShiftClockPhase` that shifts the phase of the
-    ``clock`` by an angle `theta`.
+    Generate a :class:`~.operations.pulse_library.ShiftClockPhase`
+    that shifts the phase of the ``clock`` by an angle `theta`.
 
     Parameters
     ----------
@@ -190,9 +193,10 @@ def composite_square_pulse(
         The phase shift in degrees applied to the child qubit.
     virt_z_child_qubit_clock
         The clock of which to shift the phase applied to the child qubit.
-    reference_magnitude : :class:`~quantify.operations.pulse_library.ReferenceMagnitude`,
-        Optional scaling value and unit for the unitless amplitude. Uses settings in
-        hardware config if not provided.
+    reference_magnitude :
+        :class:`~quantify.operations.pulse_library.ReferenceMagnitude`
+        Optional scaling value and unit for the unitless amplitude.
+        Uses settings in hardware config if not provided.
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
@@ -244,11 +248,12 @@ def rxy_pulse(
     reference_magnitude: pulse_library.ReferenceMagnitude | None = None,
 ) -> pulse_library.SkewedHermitePulse | pulse_library.GaussPulse:
     """
-    Generate a Hermite or Gaussian drive pulse for a specified rotation on the Bloch sphere.
+    Generate a Hermite or Gaussian drive pulse for a specified rotation
+    on the Bloch sphere.
 
     The pulse achieves the desired rotation angle ``theta`` using a calibrated pi-pulse
-    amplitude ``amp180``. The shape of the pulse can be either a skewed Hermite pulse or a
-    Gaussian pulse, depending on the specified `pulse_shape`.
+    amplitude ``amp180``. The shape of the pulse can be either a skewed Hermite pulse
+    or a Gaussian pulse, depending on the specified `pulse_shape`.
 
     Parameters
     ----------
@@ -270,7 +275,8 @@ def rxy_pulse(
     pulse_shape : Literal["SkewedHermitePulse", "GaussPulse"]
         Shape of the pulse to be generated.
     reference_magnitude : pulse_library.ReferenceMagnitude | None, optional
-        Reference magnitude for hardware configuration. If not provided, defaults to `None`.
+        Reference magnitude for hardware configuration.
+        If not provided, defaults to `None`.
 
     Returns
     -------
@@ -300,7 +306,8 @@ def rxy_pulse(
         )
     else:
         raise ValueError(
-            f"Unsupported pulse shape: {pulse_shape}. Use 'SkewedHermitePulse' or 'GaussPulse'."
+            f"Unsupported pulse shape: {pulse_shape}. "
+            "Use 'SkewedHermitePulse' or 'GaussPulse'."
         )
 
 
@@ -311,7 +318,11 @@ def nv_spec_pulse_mw(
     port: str,
     pulse_shape: Literal["SquarePulse", "SkewedHermitePulse", "GaussPulse"],
     reference_magnitude: pulse_library.ReferenceMagnitude | None = None,
-) -> pulse_library.SquarePulse | pulse_library.SkewedHermitePulse | pulse_library.GaussPulse:
+) -> (
+    pulse_library.SquarePulse
+    | pulse_library.SkewedHermitePulse
+    | pulse_library.GaussPulse
+):
     """
     Generate a microwave pulse for spectroscopy experiments.
 
@@ -337,7 +348,8 @@ def nv_spec_pulse_mw(
 
     Returns
     -------
-    pulse_library.SquarePulse | pulse_library.SkewedHermitePulse | pulse_library.GaussPulse
+    pulse_library.SquarePulse | pulse_library.SkewedHermitePulse |
+    pulse_library.GaussPulse
         The generated pulse operation based on the specified shape and parameters.
 
     """
@@ -440,4 +452,6 @@ def spin_init_pulse(
 
 def non_implemented_pulse(**kwargs) -> Schedule:
     """Raise an error indicating that the requested gate or pulse is not implemented."""
-    raise NotImplementedError("The gate or pulse you are trying to use is not implemented yet.")
+    raise NotImplementedError(
+        "The gate or pulse you are trying to use is not implemented yet."
+    )

@@ -33,7 +33,9 @@ if TYPE_CHECKING:
 SchedulableLabel = Union[str, None]
 FullSchedulableLabel = tuple[SchedulableLabel, ...]
 AcquisitionIndices = Union[int, list[int]]
-SchedulableLabelToAcquisitionIndex = dict[tuple[FullSchedulableLabel, int], AcquisitionIndices]
+SchedulableLabelToAcquisitionIndex = dict[
+    tuple[FullSchedulableLabel, int], AcquisitionIndices
+]
 """
 A mapping from schedulables to an acquisition index.
 
@@ -77,7 +79,9 @@ def _generate_acq_channels_data_binned_average(
             f"within the same acquisition channel, ordered by time.",
         )
     new_acq_index = len(acq_channel_data.coords)
-    schedulable_label_to_acq_index[(full_schedulable_label, acq_num_in_operation)] = new_acq_index
+    schedulable_label_to_acq_index[(full_schedulable_label, acq_num_in_operation)] = (
+        new_acq_index
+    )
     acq_channel_data.coords.append(coords)
 
 
@@ -97,7 +101,8 @@ def _generate_acq_channels_data_binned_append(
     """
     # Bear in mind: contrary to the average case,
     # we do not test whether the `acq_index`
-    # are defined in order (starting from 0 and incremented by one for each new acquisition),
+    # are defined in order (starting from 0 and incremented by one for each
+    # new acquisition),
     # because that's very complicated in case there are loops inside the schedule.
     # We just assume that they are.
 
@@ -114,7 +119,8 @@ def _generate_acq_channels_data_binned_append(
         if acq_index is not None:
             warnings.warn(
                 (
-                    f"Explicitly defined acquisition index for an append mode acquisition "
+                    f"Explicitly defined acquisition index for an append mode "
+                    f"acquisition "
                     f"within a loop will not be supported in the future. "
                     f"Ignoring {acq_index=} for {acq_channel=}."
                 ),
@@ -130,10 +136,12 @@ def _generate_acq_channels_data_binned_append(
         ]
     first_acq_index = len(acq_channel_data.coords)
     number_of_new_acq_indices = len(multiple_coords)
-    schedulable_label_to_acq_index[(full_schedulable_label, acq_num_in_operation)] = list(
-        range(
-            first_acq_index,
-            first_acq_index + number_of_new_acq_indices,
+    schedulable_label_to_acq_index[(full_schedulable_label, acq_num_in_operation)] = (
+        list(
+            range(
+                first_acq_index,
+                first_acq_index + number_of_new_acq_indices,
+            )
         )
     )
     acq_channel_data.coords.extend(multiple_coords)
@@ -252,7 +260,8 @@ def _generate_acq_channels_data_for_protocol(
             )
         else:
             raise ValueError(
-                f"Unsupported acquisition protocol '{protocol}' with bin mode '{bin_mode}' "
+                f"Unsupported acquisition protocol '{protocol}' with bin mode "
+                f"'{bin_mode}' "
                 f"on acq_channel '{acq_channel}'.",
             )
 
@@ -274,7 +283,9 @@ def _generate_acq_channels_data(
     In this latter case, it will generate the acq_index.
     """
     if isinstance(operation, ScheduleBase):
-        sorted_schedulables = sorted(operation.schedulables.values(), key=lambda s: s["abs_time"])
+        sorted_schedulables = sorted(
+            operation.schedulables.values(), key=lambda s: s["abs_time"]
+        )
         for schedulable in sorted_schedulables:
             schedulable_label = schedulable["name"]
             new_full_schedulable_label = full_schedulable_label + (schedulable_label,)
@@ -288,8 +299,11 @@ def _generate_acq_channels_data(
                 nested_loop_repetitions=nested_loop_repetitions,
             )
     elif isinstance(operation, LoopOperation):
-        # For control flows, `None` signifies we refer to the `body` of the control flow.
-        new_full_schedulable_label: FullSchedulableLabel = full_schedulable_label + (None,)
+        # For control flows, `None` signifies we refer to the `body` of the
+        # control flow.
+        new_full_schedulable_label: FullSchedulableLabel = full_schedulable_label + (
+            None,
+        )
         repetitions: int = operation.data["control_flow_info"]["repetitions"]
         new_nested_loop_repetitions: list[int] = nested_loop_repetitions + [repetitions]
         _generate_acq_channels_data(
@@ -301,7 +315,8 @@ def _generate_acq_channels_data(
             nested_loop_repetitions=new_nested_loop_repetitions,
         )
     elif isinstance(operation, ConditionalOperation):
-        # For control flows, `None` signifies we refer to the `body` of the control flow.
+        # For control flows, `None` signifies we refer to the `body` of the
+        # control flow.
         new_full_schedulable_label = full_schedulable_label + (None,)
         _generate_acq_channels_data(
             operation=operation.body,
@@ -356,7 +371,8 @@ def generate_acq_channels_data(
     and validate schedule regarding the acquisitions.
 
     This function generates the ``AcquisitionChannelData`` for every ``acq_channel``,
-    and the ``SchedulableLabelToAcquisitionIndex``. It assumes the schedule is device-level.
+    and the ``SchedulableLabelToAcquisitionIndex``.
+    It assumes the schedule is device-level.
     """
     acq_channels_data: AcquisitionChannelsData = dict()
     schedulable_label_to_acq_index: SchedulableLabelToAcquisitionIndex = dict()
@@ -367,18 +383,28 @@ def generate_acq_channels_data(
     # and mapping for Schedulables where acq_index is None.
     #
     # The reason for this is that
-    # *   for compatibility reasons, temporarily we'd like to allow users to explicitly specify
-    #     acquisition index on the operation (the long-term intention is not to allow this,
+    # *   for compatibility reasons, temporarily we'd like to allow users to
+    #     explicitly specify
+    #     acquisition index on the operation (the long-term intention is not to
+    #     allow this,
     #     and only allow the compiler to generate an acquisition index itself), and
-    # *   the acquisition mapping data stores each acquisition index in a list, and the list
-    #     index is not stored explicitly (to store memory), only implicitly in the `coords` list.
-    # Imagine the schedule: `Acq(acq_index=0); Acq(acq_index(acq_index=None); Acq(acq_index=1);`.
-    # We choose the following convention: the acquisition indices start from 0, increment by 1, this
-    # is a restriction **only** where the acquisition index is explicitly set by the user.
-    # (We could have chosen a different convention, but probably for the user this is easier than
-    # the other convention that the acquisition indices are incremented by one for all acquisitions,
+    # *   the acquisition mapping data stores each acquisition index in a list,
+    #     and the list
+    #     index is not stored explicitly (to store memory), only implicitly in
+    #     the `coords` list.
+    # Imagine the schedule:
+    # `Acq(acq_index=0); Acq(acq_index(acq_index=None); Acq(acq_index=1);`.
+    # We choose the following convention: the acquisition indices start from 0,
+    # increment by 1, this
+    # is a restriction **only** where the acquisition index is explicitly set by
+    # the user.
+    # (We could have chosen a different convention, but probably for the user
+    # this is easier than
+    # the other convention that the acquisition indices are incremented by one
+    # for all acquisitions,
     # even when the acquisition index is not explicitly specified by the user.)
-    # Then, the only way to generate the acquisition mapping is by first iterating through the
+    # Then, the only way to generate the acquisition mapping is by first
+    # iterating through the
     # acquisition operations where the acquisition index has been explicitly defined.
     _generate_acq_channels_data(
         schedule,
