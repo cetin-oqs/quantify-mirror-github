@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """Common resources for use with the quantify."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ class Resource(UserDict):
 
     """
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str) -> None:
         super().__init__()
         self.data["name"] = name
 
@@ -63,16 +63,16 @@ class Resource(UserDict):
         """
         return f"{self.__class__.__name__}(name='{self.name}')"
 
-    def __getstate__(self) -> dict:  # noqa: D105
+    def __getstate__(self) -> dict[str, object]:
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
-    def __setstate__(self, state) -> None:  # noqa: ANN001, D105
+    def __setstate__(self, state: dict[str, dict]) -> None:
         self.data = state["data"]
 
-    def __hash__(self) -> int:  # noqa: D105
+    def __hash__(self) -> int:
         return make_hash(self.data)
 
     @property
@@ -96,7 +96,7 @@ class ClockResource(Resource):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         name: str,
         freq: float,
@@ -111,7 +111,7 @@ class ClockResource(Resource):
             "phase": phase,
         }
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         freq = self.data["freq"]
         phase = self.data["phase"]
         return f"{super().__str__()[:-1]}, freq={freq}, phase={phase})"
@@ -132,7 +132,7 @@ class BasebandClockResource(Resource):
 
     IDENTITY = "cl0.baseband"
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str) -> None:
         super().__init__(name)
 
         self.data = {
@@ -158,7 +158,7 @@ class DigitalClockResource(Resource):
 
     IDENTITY = "digital"
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str) -> None:
         super().__init__(name)
 
         self.data = {
