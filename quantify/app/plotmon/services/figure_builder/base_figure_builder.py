@@ -3,9 +3,12 @@ Abstract base class for figure builders.
 """
 from abc import ABC, abstractmethod
 from enum import Enum
+from typing import Tuple
 
-from bokeh.models import ColumnDataSource
+from bokeh.models import ColumnDataSource, Range
 from bokeh.plotting import figure as Figure
+
+from quantify.app.plotmon.services.plotmon_service import TuidData
 
 
 class PlotType(Enum):
@@ -13,7 +16,7 @@ class PlotType(Enum):
     Enumeration of supported plot types."""
 
     ONE_D = "1d"
-    TWO_D = "2d"
+    HEATMAP = "heatmap"
     ONE_D_MULTILINE = "1d_multiline"
 
     @staticmethod
@@ -22,8 +25,8 @@ class PlotType(Enum):
         match label.lower():
             case "1d":
                 return PlotType.ONE_D
-            case "2d":
-                return PlotType.TWO_D
+            case "heatmap":
+                return PlotType.HEATMAP
             case "1d_multiline":
                 return PlotType.ONE_D_MULTILINE
             case _:
@@ -36,7 +39,7 @@ class BaseFigureBuilder(ABC):
     """
 
     @abstractmethod
-    def build_figure(self, config: dict, sources: dict[str, ColumnDataSource], active_tuids: set[str], selected_tuids: set[str], tuids: set[str]) -> Figure:
+    def build_figure(self, config: dict, sources: dict[str, ColumnDataSource], tuid_data: TuidData, ranges: dict[str, Range]) -> Figure:
         """
         Build a figure based on the provided configuration and plot data from the sources.
 

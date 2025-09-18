@@ -2,6 +2,9 @@ from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
     PlotType,
 )
+from quantify.app.plotmon.services.figure_builder.heatmat_builder import (
+    HeatmapFigureBuilder
+)
 from quantify.app.plotmon.services.figure_builder.one_d_figure_builder import (
     OneDFigureBuilder,
 )
@@ -13,6 +16,7 @@ class FigureBuilderFactory:
 
     _builders = {
         PlotType.ONE_D: OneDFigureBuilder(),
+        PlotType.HEATMAP: HeatmapFigureBuilder(),
         #PlotType.ONE_D_MULTILINE: OneDMultilineFigureBuilder(),
         #PlotType.TWO_D: TwoDFigureBuilder(),
     }

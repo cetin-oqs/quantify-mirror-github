@@ -37,3 +37,22 @@ class BaseCache(ABC):
 
         """
         raise NotImplementedError
+
+    def get_all(self, prefix: str = "", suffix: str = "") -> dict[str, dict]:
+        """
+        Retrieve all cached data, optionally filtered by a prefix.
+
+        Parameters
+        ----------
+        prefix : str
+            The prefix to filter cached data keys.
+        suffix : str
+            The suffix to filter cached data keys.
+
+        Returns
+        -------
+        dict[str, dict]
+            A dictionary of all cached data, with keys as cache ids and values as the cached data.
+
+        """
+        raise NotImplementedError

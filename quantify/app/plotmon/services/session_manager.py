@@ -53,8 +53,10 @@ class SessionManager:
         """Get all managed sessions."""
         return self._docs.items()
 
-    def get_sources(self, identifier: int | ID) -> dict[str, ColumnDataSource]:
+    def get_sources(self, identifier: int | ID | None = None) -> dict[str, ColumnDataSource]:
         """Get sources for a specific session identifier."""
+        if identifier is None:
+            return self._sources
         return self._sources[identifier]
 
     def delete_session(self, session_id: None|int|ID) -> None:
@@ -77,7 +79,7 @@ class SessionManager:
         for name, source in new_sources.items():
             if name not in self._base_sources:
                 self._base_sources[name] = source
-                for session_id, sources in self._sources.items():
+                for _, sources in self._sources.items():
                     sources[name] = ColumnDataSource(data=copy.deepcopy(source.data))
 
     def set_layout(self, doc: Document, layout: Column) -> None:
@@ -93,3 +95,7 @@ class SessionManager:
     def get_current_session_id(self, doc: Document) -> int | ID:
         """Get the session ID for the current document."""
         return doc.session_context.id if doc.session_context else id(doc)
+
+    def get_all_session_ids(self):
+        """Get all managed session IDs."""
+        return set(self._docs.keys())

@@ -21,3 +21,11 @@ class InMemoryCache(BaseCache):
     def get(self, cache_id: str) -> dict | None:
         with self._cache_lock:
             return self._cache.get(cache_id, None)
+
+    def get_all(self, prefix: str = "", suffix: str = "") -> dict[str, dict]:
+        with self._cache_lock:
+            return {
+                key: value
+                for key, value in self._cache.items()
+                if key.startswith(prefix) and key.endswith(suffix)
+            }
