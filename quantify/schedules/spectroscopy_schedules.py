@@ -1,14 +1,21 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """Module containing schedules for common spectroscopy experiments."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import quantify.operations.pulse_library as pl
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
+from quantify.operations.gate_library import Measure, Reset
+from quantify.operations.nv_native_library import ChargeReset, CRCount
+from quantify.operations.pulse_library import (
+    IdlePulse,
+    SetClockFrequency,
+    SquarePulse,
+)
+from quantify.operations.shared_native_library import SpectroscopyOperation
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 
@@ -60,13 +67,13 @@ def heterodyne_spec_sched(
     sched = Schedule("Heterodyne spectroscopy", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequency))
 
-    sched.add(pl.IdlePulse(duration=init_duration), label="buffer")
+    sched.add(IdlePulse(duration=init_duration), label="buffer")
 
     if port_out is None:
         port_out = port
 
     pulse = sched.add(
-        pl.SquarePulse(
+        SquarePulse(
             duration=pulse_duration,
             amp=pulse_amp,
             port=port_out,
@@ -117,12 +124,10 @@ def heterodyne_spec_sched_nco(
             import numpy as np
             from qcodes.instrument.parameter import ManualParameter
 
-            # from quantify.gettables import ScheduleGettable
+            from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import (
-                heterodyne_spec_sched_nco
-            )
+            from quantify.schedules.spectroscopy_schedules import heterodyne_spec_sched_nco
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -148,13 +153,13 @@ def heterodyne_spec_sched_nco(
                 "clock": device_element.name + ".ro",
                 "init_duration": device_element.reset.duration(),
             }
-            # spec_gettable = ScheduleGettable(
-            #     quantum_device=quantum_device,
-            #     schedule_function=heterodyne_spec_sched_nco,
-            #     schedule_kwargs=schedule_kwargs,
-            #     real_imag=False,
-            #     batched=True,
-            # )
+            spec_gettable = ScheduleGettable(
+                quantum_device=quantum_device,
+                schedule_function=heterodyne_spec_sched_nco,
+                schedule_kwargs=schedule_kwargs,
+                real_imag=False,
+                batched=True,
+            )
 
             ...
 
@@ -187,7 +192,7 @@ def heterodyne_spec_sched_nco(
         Output port on the device where the pulse should be applied. If `None`, then use
         the same as `port`.
 
-    """
+    """  # noqa: E501 Line too long
     sched = Schedule("Fast heterodyne spectroscopy (NCO sweep)", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequencies.flat[0]))
 
@@ -195,15 +200,15 @@ def heterodyne_spec_sched_nco(
         port_out = port
 
     for acq_idx, freq in enumerate(frequencies):
-        sched.add(pl.IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
+        sched.add(IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
 
         sched.add(
-            pl.SetClockFrequency(clock=clock, clock_freq_new=freq),
+            SetClockFrequency(clock=clock, clock_freq_new=freq),
             label=f"set_freq {acq_idx} ({clock} {freq:e} Hz)",
         )
 
         spec_pulse = sched.add(
-            pl.SquarePulse(
+            SquarePulse(
                 duration=pulse_duration,
                 amp=pulse_amp,
                 port=port_out,
@@ -291,12 +296,12 @@ def two_tone_spec_sched(
     sched.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
     sched.add(
-        pl.IdlePulse(duration=init_duration),
+        IdlePulse(duration=init_duration),
         label="buffer",
     )
 
     sched.add(
-        pl.SquarePulse(
+        SquarePulse(
             duration=spec_pulse_duration,
             amp=spec_pulse_amp,
             port=spec_pulse_port,
@@ -306,7 +311,7 @@ def two_tone_spec_sched(
     )
 
     ro_pulse = sched.add(
-        pl.SquarePulse(
+        SquarePulse(
             duration=ro_pulse_duration,
             amp=ro_pulse_amp,
             port=ro_pulse_port,
@@ -370,12 +375,10 @@ def two_tone_spec_sched_nco(
             import numpy as np
             from qcodes.instrument.parameter import ManualParameter
 
-            # from quantify.gettables import ScheduleGettable
+            from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
             from quantify.device_under_test.transmon_element import BasicTransmonElement
-            from quantify.schedules.spectroscopy_schedules import (
-                two_tone_spec_sched_nco
-            )
+            from quantify.schedules.spectroscopy_schedules import two_tone_spec_sched_nco
 
             quantum_device = QuantumDevice(name="quantum_device")
             q0 = BasicTransmonElement("q0")
@@ -407,13 +410,13 @@ def two_tone_spec_sched_nco(
                 "ro_integration_time": device_element.measure.integration_time(),
                 "init_duration": 300e-6,
             }
-            # spec_gettable = ScheduleGettable(
-            #     quantum_device=quantum_device,
-            #     schedule_function=two_tone_spec_sched_nco,
-            #     schedule_kwargs=schedule_kwargs,
-            #     real_imag=False,
-            #     batched=True,
-            # )
+            spec_gettable = ScheduleGettable(
+                quantum_device=quantum_device,
+                schedule_function=two_tone_spec_sched_nco,
+                schedule_kwargs=schedule_kwargs,
+                real_imag=False,
+                batched=True,
+            )
 
             ...
 
@@ -466,17 +469,15 @@ def two_tone_spec_sched_nco(
     )
 
     for acq_idx, spec_pulse_freq in enumerate(spec_pulse_frequencies):
-        sched.add(pl.IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
+        sched.add(IdlePulse(duration=init_duration), label=f"buffer {acq_idx}")
 
         sched.add(
-            pl.SetClockFrequency(
-                clock=spec_pulse_clock, clock_freq_new=spec_pulse_freq
-            ),
+            SetClockFrequency(clock=spec_pulse_clock, clock_freq_new=spec_pulse_freq),
             label=f"set_freq {acq_idx} ({spec_pulse_clock} {spec_pulse_freq:e} Hz)",
         )
 
         spec_pulse = sched.add(
-            pl.SquarePulse(
+            SquarePulse(
                 duration=spec_pulse_duration,
                 amp=spec_pulse_amp,
                 port=spec_pulse_port,
@@ -486,7 +487,7 @@ def two_tone_spec_sched_nco(
         )
 
         ro_pulse = sched.add(
-            pl.SquarePulse(
+            SquarePulse(
                 duration=ro_pulse_duration,
                 amp=ro_pulse_amp,
                 port=ro_pulse_port,
@@ -512,5 +513,91 @@ def two_tone_spec_sched_nco(
             rel_time=ro_acquisition_delay,
             label=f"acquisition {acq_idx}",
         )
+
+    return sched
+
+
+def nv_dark_esr_sched(
+    qubit: str,
+    repetitions: int = 1,
+) -> Schedule:
+    """
+    Generates a schedule for a dark ESR experiment on an NV-center.
+
+    The spectroscopy frequency is taken from the device element. Please use the clock
+    specified in the `spectroscopy_operation` entry of the device config.
+
+    This schedule can currently not be compiled with the Zurich Instruments backend.
+
+    Parameters
+    ----------
+    qubit
+        Name of the `DeviceElement` representing the NV-center.
+    repetitions
+        Number of schedule repetitions.
+
+    Returns
+    -------
+    :
+        Schedule with a single frequency
+
+    """
+    device_element = qubit
+    sched = Schedule("Dark ESR Schedule", repetitions=repetitions)
+
+    sched.add(ChargeReset(device_element), label="Charge reset")
+    sched.add(CRCount(device_element), label="CRCount pre")
+    sched.add(Reset(device_element), label="Reset")
+    sched.add(SpectroscopyOperation(device_element), label="Spectroscopy")
+    sched.add(Measure(device_element), label="Measure")
+    sched.add(CRCount(device_element), label="CRCount post")
+    return sched
+
+
+def nv_dark_esr_sched_nco(
+    qubit: str,
+    spec_clock: str,
+    spec_frequencies: np.ndarray,
+    repetitions: int = 1,
+) -> Schedule:
+    """
+    Generates a schedule for a dark ESR experiment on an NV-center, in which
+    the NCO frequency is swept.
+
+    .. note::
+        This schedule currently cannot be compiled with the Zurich Instruments backend.
+
+    Parameters
+    ----------
+    qubit
+        Name of the `DeviceElement` representing the NV-center.
+    spec_clock
+        Reference clock of the spectroscopy operation.
+    spec_frequencies
+        Sample frequencies for the spectroscopy pulse in Hertz.
+    repetitions
+        Number of schedule repetitions.
+
+    Returns
+    -------
+    :
+        Schedule with NCO frequency sweeping for spectroscopy operation.
+
+    """
+    device_element = qubit
+    sched = Schedule("Dark ESR Schedule (NCO sweep)", repetitions=repetitions)
+
+    sched.add(ChargeReset(device_element), label="Charge reset pre 0")
+    sched.add(CRCount(device_element), label="CRCount pre 0")
+
+    for idx, spec_freq in enumerate(spec_frequencies):
+        sched.add(
+            SetClockFrequency(clock=spec_clock, clock_freq_new=spec_freq),
+            label=f"set_freq ({spec_clock} {spec_freq:e} Hz)",
+        )
+        sched.add(Reset(device_element), label=f"Reset {idx}")
+        sched.add(SpectroscopyOperation(device_element), label=f"Spectroscopy ({spec_freq:e} Hz)")
+        sched.add(Measure(device_element), label=f"Measure {idx}")
+        sched.add(CRCount(device_element), label=f"CRCount post {idx}")
 
     return sched

@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """
 Module containing schedules for common time domain experiments such as a Rabi and
 T1 measurement.
@@ -7,17 +7,24 @@ T1 measurement.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
-import quantify.operations.pulse_library as pl
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import X90, Measure, Reset, Rxy, X, Y
+from quantify.operations.pulse_library import (
+    DRAGPulse,
+    IdlePulse,
+    SquarePulse,
+)
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 def rabi_sched(
@@ -25,8 +32,8 @@ def rabi_sched(
     pulse_duration: np.ndarray | float,
     frequency: float,
     qubit: str,
-    port: str | None = None,
-    clock: str | None = None,
+    port: str = None,
+    clock: str = None,
     repetitions: int = 1,
 ) -> Schedule:
     """
@@ -44,14 +51,14 @@ def rabi_sched(
     frequency
         frequency of the qubit 01 transition.
     qubit
-        the qubit on which to perform a Rabi experiment.
+        the device element name on which to perform a Rabi experiment.
     port
         location on the chip where the Rabi pulse should be applied.
-        if set to :code:`None`, will use the naming convention :code:`"<qubit>:mw"` to
+        if set to :code:`None`, will use the naming convention :code:`"<device element name>:mw"` to
         infer the port.
     clock
         name of the location in frequency space where to apply the Rabi pulse.
-        if set to :code:`None`, will use the naming convention :code:`"<qubit>.01"` to
+        if set to :code:`None`, will use the naming convention :code:`"<device_element>.01"` to
         infer the clock.
     repetitions
         The amount of times the Schedule will be repeated.
@@ -71,15 +78,6 @@ def rabi_sched(
     elif len(durations) == 1:
         durations = np.ones(np.shape(amps)) * durations
     elif len(durations) != len(amps):
-        if not isinstance(pulse_amp, np.ndarray):
-            raise TypeError(
-                f"pulse_amp must be of type np.ndarray here but is {type(pulse_amp)}"
-            )
-        if not isinstance(pulse_duration, np.ndarray):
-            raise TypeError(
-                f"pulse_duration must be of type np.ndarray here but "
-                f"is {type(pulse_duration)}"
-            )
         raise ValueError(
             f"Shapes of pulse_amplitude ({pulse_amp.shape}) and "
             f"pulse_duration ({pulse_duration.shape}) are incompatible."
@@ -96,7 +94,7 @@ def rabi_sched(
     for i, (amp, duration) in enumerate(zip(amps, durations)):
         schedule.add(Reset(device_element), label=f"Reset {i}")
         schedule.add(
-            pl.DRAGPulse(
+            DRAGPulse(
                 duration=duration,
                 G_amp=amp,
                 D_amp=0,
@@ -107,7 +105,7 @@ def rabi_sched(
             label=f"Rabi_pulse {i}",
         )
         # N.B. acq_channel is not specified
-        schedule.add(Measure(device_element, acq_index=i), label=f"Measurement {i}")
+        schedule.add(Measure(device_element), label=f"Measurement {i}")
 
     return schedule
 
@@ -124,16 +122,15 @@ def t1_sched(
     Schedule sequence
         .. centered:: Reset -- pi -- Idle(tau) -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the
-    Bloch-Redfield model of decoherence and the :math:`T_1` experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
+    model of decoherence and the :math:`T_1` experiment.
 
     Parameters
     ----------
     times
         an array of wait times tau between the start of pi-pulse and the measurement.
     qubit
-        the name of the device element e.g., :code:`"q0"` to perform the T1 experiment
-        on.
+        the name of the device element e.g., :code:`"q0"` to perform the T1 experiment on.
     repetitions
         The amount of times the Schedule will be repeated.
 
@@ -153,7 +150,7 @@ def t1_sched(
         schedule.add(Reset(device_element), label=f"Reset {i}")
         schedule.add(X(device_element), label=f"pi {i}")
         schedule.add(
-            Measure(device_element, acq_index=i),
+            Measure(device_element),
             ref_pt="start",
             rel_time=tau,
             label=f"Measurement {i}",
@@ -174,8 +171,8 @@ def ramsey_sched(
     Schedule sequence
         .. centered:: Reset -- pi/2 -- Idle(tau) -- pi/2 -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the
-    Bloch-Redfield model of decoherence and the Ramsey experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
+    model of decoherence and the Ramsey experiment.
 
     Parameters
     ----------
@@ -183,15 +180,13 @@ def ramsey_sched(
         an array of wait times tau between the start of the first pi/2 pulse and
         the start of the second pi/2 pulse.
     artificial_detuning
-        frequency in Hz of the software emulated, or ``artificial`` qubit detuning,
-        which is implemented by changing the phase of the second pi/2 (recovery) pulse.
-        The artificial detuning changes the observed frequency of the Ramsey
-        oscillation, which can be useful to distinguish a slow oscillation due
-        to a small physical detuning from the decay of the dephasing noise.
+        frequency in Hz of the software emulated, or ``artificial`` qubit detuning, which is
+        implemented by changing the phase of the second pi/2 (recovery) pulse. The
+        artificial detuning changes the observed frequency of the Ramsey oscillation,
+        which can be useful to distinguish a slow oscillation due to a small physical
+        detuning from the decay of the dephasing noise.
     qubit
-        the name of the device element e.g., :code:`"q0"` to perform the Ramsey
-        experiment
-        on.
+        the name of the device element e.g., :code:`"q0"` to perform the Ramsey experiment on.
     repetitions
         The amount of times the Schedule will be repeated.
 
@@ -201,23 +196,26 @@ def ramsey_sched(
         An experiment schedule.
 
     """
-    device_element = qubit  # noqa: F841
+    device_element = qubit
     # ensure times is an iterable when passing floats.
     times = np.asarray(times)
     times = times.reshape(times.shape or (1,))
 
     schedule = Schedule("Ramsey", repetitions)
 
+    if isinstance(times, float):
+        times = [times]
+
     for i, tau in enumerate(times):
-        schedule.add(Reset(qubit), label=f"Reset {i}")
-        schedule.add(X90(qubit))
+        schedule.add(Reset(device_element), label=f"Reset {i}")
+        schedule.add(X90(device_element))
 
         # the phase of the second pi/2 phase progresses to propagate
         recovery_phase = np.rad2deg(2 * np.pi * artificial_detuning * tau)
         schedule.add(
-            Rxy(theta=90, phi=recovery_phase, qubit=qubit), ref_pt="start", rel_time=tau
+            Rxy(theta=90, phi=recovery_phase, qubit=device_element), ref_pt="start", rel_time=tau
         )
-        schedule.add(Measure(qubit, acq_index=i), label=f"Measurement {i}")
+        schedule.add(Measure(device_element), label=f"Measurement {i}")
     return schedule
 
 
@@ -233,8 +231,8 @@ def echo_sched(
     Schedule sequence
         .. centered:: Reset -- pi/2 -- Idle(tau/2) -- pi -- Idle(tau/2) -- pi/2 -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the
-    Bloch-Redfield model of decoherence and the echo experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
+    model of decoherence and the echo experiment.
 
     Parameters
     ----------
@@ -252,7 +250,7 @@ def echo_sched(
     :
         An experiment schedule.
 
-    """  # noqa: E501
+    """
     device_element = qubit
     # ensure times is an iterable when passing floats.
     times = np.asarray(times)
@@ -264,7 +262,7 @@ def echo_sched(
         schedule.add(X90(device_element))
         schedule.add(X(device_element), ref_pt="start", rel_time=tau / 2)
         schedule.add(X90(device_element), ref_pt="start", rel_time=tau / 2)
-        schedule.add(Measure(device_element, acq_index=i), label=f"Measurement {i}")
+        schedule.add(Measure(device_element), label=f"Measurement {i}")
     return schedule
 
 
@@ -288,16 +286,18 @@ def cpmg_sched(
     Parameters
     ----------
     n_gates
-        Number of CPMG Gates. Note that `n_gates=1` corresponds to an Echo experiment (:func:`~.echo_sched`).
+        Number of CPMG Gates.
+        Note that `n_gates=1` corresponds to an Echo experiment (:func:`~.echo_sched`).
     qubit
-        The name of the qubit, e.g., "q0", to perform the echo experiment on.
+        The name of the device element, e.g., "q0", to perform the echo experiment on.
     times
         An array of wait times between the pi/2 pulses. The wait times are
         subdivided into multiple IdlePulse(time/(2n)) operations. Be aware that
         time/(2n) must be an integer multiple of your hardware backend grid
         time.
     variant
-        CPMG using either pi_x ("X"), pi_y ("Y") or interleaved pi_x/pi_y ("XY") gates, default is "X".
+        CPMG using either pi_x ("X"), pi_y ("Y")
+        or interleaved pi_x/pi_y ("XY") gates, default is "X".
     artificial_detuning:
         The frequency in Hz of the software emulated, or ``artificial`` qubit detuning, which is
         implemented by changing the phase of the second pi/2 (recovery) pulse. The
@@ -313,14 +313,11 @@ def cpmg_sched(
     :
         An experiment schedule.
 
-    """  # noqa: E501
+    """
     device_element = qubit
     if variant not in ["X", "Y", "XY"]:
-        raise ValueError(
-            f"Unknown variant '{variant}'. Variant must be one of ('X', 'Y', 'XY')."
-        )
+        raise ValueError(f"Unknown variant '{variant}'. Variant must be one of ('X', 'Y', 'XY').")
 
-    device_element = qubit
     # ensure times is an iterable when passing floats.
     times = np.asarray(times)
     times = times.reshape(times.shape or (1,))
@@ -337,13 +334,13 @@ def cpmg_sched(
         inner = Schedule("inner")
 
         if variant != "XY":
-            inner.add(pl.IdlePulse(duration=idle_time))
+            inner.add(IdlePulse(duration=idle_time))
             if variant == "X":
                 echo_gate = X(device_element)
             elif variant == "Y":
                 echo_gate = Y(device_element)
             inner.add(echo_gate, label=f"pi {i}")
-            inner.add(pl.IdlePulse(duration=idle_time), ref_pt="start")
+            inner.add(IdlePulse(duration=idle_time), ref_pt="start")
             n_reps = n_gates
 
         else:
@@ -353,11 +350,11 @@ def cpmg_sched(
                     "for an XY interleaved schedule is 2."
                 )
 
-            inner.add(pl.IdlePulse(duration=idle_time))
+            inner.add(IdlePulse(duration=idle_time))
             inner.add(X(device_element), label=f"pi_x {i}")
-            inner.add(pl.IdlePulse(duration=2 * idle_time), ref_pt="start")
+            inner.add(IdlePulse(duration=2 * idle_time), ref_pt="start")
             inner.add(Y(device_element), label=f"pi_y {i}")
-            inner.add(pl.IdlePulse(duration=idle_time), ref_pt="start")
+            inner.add(IdlePulse(duration=idle_time), ref_pt="start")
             n_reps = int(n_gates / 2)
 
         schedule.add(
@@ -370,14 +367,14 @@ def cpmg_sched(
         )
         recovery_phase = np.rad2deg(2 * np.pi * artificial_detuning * tau)
         schedule.add(Rxy(theta=90, phi=recovery_phase, qubit=device_element))
-        schedule.add(Measure(device_element, acq_index=i), label=f"Measurement {i}")
+        schedule.add(Measure(device_element), label=f"Measurement {i}")
 
     return schedule
 
 
 def allxy_sched(
     qubit: str,
-    element_select_idx: np.ndarray | int = np.arange(21),
+    element_select_idx: Iterable[int] | int = np.arange(21),
     repetitions: int = 1,
 ) -> Schedule:
     """
@@ -388,16 +385,16 @@ def allxy_sched(
 
     for a specific set of combinations of x90, x180, y90, y180 and idle rotations.
 
-    See section 2.3.2 of :cite:t:`reed_entanglement_2013` for an explanation of
+    See section 5.2.3 of :cite:t:`reed_entanglement_2013` for an explanation of
     the AllXY experiment and it's applications in diagnosing errors in single-qubit
     control pulses.
 
     Parameters
     ----------
     qubit
-        the name of the qubit e.g., :code:`"q0"` to perform the experiment on.
+        the name of the device element e.g., :code:`"q0"` to perform the experiment on.
     element_select_idx
-        the index of the particular element of the AllXY experiment to exectute.
+        the index of the particular element of the AllXY experiment to execute.
     repetitions
         The amount of times the Schedule will be repeated.
 
@@ -407,8 +404,9 @@ def allxy_sched(
         An experiment schedule.
 
     """
-    element_idxs = np.asarray(element_select_idx)
-    element_idxs = element_idxs.reshape(element_idxs.shape or (1,))
+    device_element = qubit
+    if isinstance(element_select_idx, int):
+        element_select_idx = [element_select_idx]
 
     # all combinations of Idle, X90, Y90, X180 and Y180 gates that are part of
     # the AllXY experiment
@@ -437,20 +435,19 @@ def allxy_sched(
     ]
     schedule = Schedule("AllXY", repetitions)
 
-    for i, elt_idx in enumerate(element_idxs):
+    for i, elt_idx in enumerate(element_select_idx):
         # check index valid
         if elt_idx > len(allxy_combinations) or elt_idx < 0:
             raise ValueError(
-                f"Invalid index selected: {elt_idx}. "
-                "Index must be in range 0 to 21 inclusive."
+                f"Invalid index selected: {elt_idx}. Index must be in range 0 to 21 inclusive."
             )
 
-        ((th0, phi0), (th1, phi1)) = allxy_combinations[elt_idx]
+        (th0, phi0), (th1, phi1) = allxy_combinations[elt_idx]
 
-        schedule.add(Reset(qubit), label=f"Reset {i}")
-        schedule.add(Rxy(qubit=qubit, theta=th0, phi=phi0))
-        schedule.add(Rxy(qubit=qubit, theta=th1, phi=phi1))
-        schedule.add(Measure(qubit, acq_index=i), label=f"Measurement {i}")
+        schedule.add(Reset(device_element), label=f"Reset {i}")
+        schedule.add(Rxy(qubit=device_element, theta=th0, phi=phi0))
+        schedule.add(Rxy(qubit=device_element, theta=th1, phi=phi1))
+        schedule.add(Measure(device_element), label=f"Measurement {i}")
     return schedule
 
 
@@ -497,9 +494,7 @@ def readout_calibration_sched(
 
     """
     device_element = qubit
-    schedule = Schedule(
-        f"Readout calibration {device_element}, {prepared_states}", repetitions
-    )
+    schedule = Schedule(f"Readout calibration {device_element}, {prepared_states}", repetitions)
 
     for i, prep_state in enumerate(prepared_states):
         schedule.add(Reset(device_element), label=f"Reset {i}")
@@ -509,26 +504,20 @@ def readout_calibration_sched(
             schedule.add(Rxy(qubit=device_element, theta=180, phi=0))
         elif prep_state == 2:
             raise NotImplementedError(
-                "Preparing the qubit in the second excited (2) state is not supported "
-                "yet."
+                "Preparing the qubit in the second excited (2) state is not supported yet."
             )
         else:
             raise ValueError(f"Prepared state ({prep_state}) must be either 0, 1 or 2.")
         schedule.add(
-            Measure(
-                device_element,
-                acq_index=i,
-                bin_mode=BinMode.APPEND,
-                acq_protocol=acq_protocol,
-            ),
+            Measure(device_element, bin_mode=BinMode.APPEND, acq_protocol=acq_protocol),
             label=f"Measurement {i}",
         )
     return schedule
 
 
 def rabi_pulse_sched(
-    mw_G_amp: float,  # noqa: N803
-    mw_D_amp: float,  # noqa: N803
+    mw_G_amp: float,
+    mw_D_amp: float,
     mw_frequency: float,
     mw_clock: str,
     mw_port: str,
@@ -596,9 +585,9 @@ def rabi_pulse_sched(
     schedule.add_resource(ClockResource(name=mw_clock, freq=mw_frequency))
     schedule.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
-    schedule.add(pl.IdlePulse(duration=init_duration), label="qubit reset")
+    schedule.add(IdlePulse(duration=init_duration), label="qubit reset")
     schedule.add(
-        pl.DRAGPulse(
+        DRAGPulse(
             duration=mw_pulse_duration,
             G_amp=mw_G_amp,
             D_amp=mw_D_amp,
@@ -611,7 +600,7 @@ def rabi_pulse_sched(
     )
 
     ro_pulse = schedule.add(
-        pl.SquarePulse(
+        SquarePulse(
             duration=ro_pulse_duration,
             amp=ro_pulse_amp,
             port=ro_pulse_port,
@@ -626,7 +615,6 @@ def rabi_pulse_sched(
             duration=ro_integration_time,
             port=ro_pulse_port,
             clock=ro_pulse_clock,
-            acq_index=0,
             acq_channel=0,
         ),
         ref_op=ro_pulse,

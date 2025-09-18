@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """Module containing schedules for common two qubit experiments (transmon)."""
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ def chevron_cz_sched(
 
         # Measure system
         sched.add(
-            Measure(lf_qubit, hf_qubit, acq_index=acq_index),
+            Measure(lf_qubit, hf_qubit),
             label=f"Measure({lf_qubit},{hf_qubit}) {acq_index}",
         )
 
