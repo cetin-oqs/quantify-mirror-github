@@ -1,9 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
-"""
-A module containing factory functions for composite gates, which are replaced by
-schedules.
-"""
+# Licensed according to the LICENCE file on the main branch
+"""A module containing factory functions for composite gates, which are replaced by schedules."""
 
 from quantify.operations.gate_library import CZ, Y90, H, Z
 from quantify.schedules.schedule import Schedule
@@ -13,8 +10,7 @@ def hadamard_as_y90z(
     qubit: str,
 ) -> Schedule:
     """
-    Generate a :class:`~.schedules.schedule.Schedule` Y90 * Z (equivalent to a Hadamard
-    gate).
+    Generate a :class:`~.schedules.schedule.Schedule` Y90 * Z (equivalent to a Hadamard gate).
 
     Parameters
     ----------

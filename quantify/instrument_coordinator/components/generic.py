@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """Module containing a Generic InstrumentCoordinator Component."""
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
     """
 
     # NB `_instances` also used by `Instrument` class
-    _no_gc_instances: dict[str, base.InstrumentCoordinatorComponentBase] = dict()
+    _no_gc_instances: dict[str, InstrumentBase] = dict()
 
     def __new__(
         cls, instrument_reference: str | InstrumentBase = DEFAULT_NAME
@@ -54,9 +54,7 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
         cls._no_gc_instances[instrument.name] = instance
         return instance
 
-    def __init__(  # noqa: D107
-        self, instrument_reference: str | InstrumentBase = DEFAULT_NAME
-    ) -> None:
+    def __init__(self, instrument_reference: str | InstrumentBase = DEFAULT_NAME) -> None:
         if isinstance(instrument_reference, InstrumentBase):
             instrument = instrument_reference
         else:
@@ -106,10 +104,10 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
         """
         self._set_params_to_devices(params_config=params_config)
 
-    def _set_params_to_devices(self, params_config) -> None:  # noqa: ANN001
+    def _set_params_to_devices(self, params_config: dict) -> None:
         """
-        Set the parameters in the params_config dict to the generic devices set in
-        the hardware_config.
+        Set the parameters in the params_config dict
+        to the generic devices set in the hardware_config.
 
         The bool force_set_parameters is used to
         change the lazy_set behavior.
@@ -117,10 +115,7 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
         for key, value in params_config.items():
             if "." not in key:
                 error_msg = f"Key [{key}] is not valid in the params_config."
-                hint_msg = (
-                    "Ensure that it is in the format "
-                    + "'instrument_name.parameter_name'"
-                )
+                hint_msg = "Ensure that it is in the format " + "'instrument_name.parameter_name'"
                 raise KeyError(error_msg + hint_msg)
             instrument_name, parameter_name = key.split(".", maxsplit=1)
             instrument = self.find_instrument(instrument_name)
@@ -131,9 +126,7 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
                     )
                     param_to_set.set(value=value)
                 else:
-                    util.lazy_set(
-                        instrument=instrument, parameter_name=parameter_name, val=value
-                    )
+                    util.lazy_set(instrument=instrument, parameter_name=parameter_name, val=value)
             except ValueError as e:
                 set_function = getattr(instrument, parameter_name)
                 if callable(set_function):
@@ -143,10 +136,6 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
                         f"{key} is neither a parameter nor a callable function"
                     ) from e
 
-    # these methods are needed otherwise
-    # TypeError: Can't instantiate abstract class GenericInstrumentCoordinatorComponent
-    # without an implementation for abstract methods 'get_hardware_log',
-    # 'retrieve_acquisition', 'wait_done'
     def retrieve_acquisition(self) -> Dataset | None:
         """Retrieve acquisition."""
         pass

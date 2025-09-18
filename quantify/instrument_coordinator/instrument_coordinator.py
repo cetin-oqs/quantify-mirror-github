@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """Module containing the main InstrumentCoordinator Component."""
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ from quantify.schedules.schedule import CompiledSchedule
 
 class InstrumentCoordinator(qcodes_base.Instrument):
     """
-    The :class:`~.InstrumentCoordinator` serves as the central interface of the hardware
-    abstraction layer.
+    The :class:`~.InstrumentCoordinator` serves as
+    the central interface of the hardware abstraction layer.
 
     It provides a standardized interface to execute Schedules on
     control hardware.
@@ -48,8 +48,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
             my_sched: Schedule = ...  # a Schedule describing the experiment to perform
             quantum_device: QuantumDevice = ...  # the device under test
-            hardware_config: dict = ...  # a config file describing the connection to
-            the hardware
+            hardware_config: dict = ...  # a config file describing the connection to the hardware
 
             quantum_device.hardware_config(hardware_config)
 
@@ -84,9 +83,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
     """
 
-    def __init__(  # noqa: D107
-        self, name: str, add_default_generic_icc: bool = True
-    ) -> None:
+    def __init__(self, name: str, add_default_generic_icc: bool = True) -> None:
         super().__init__(name)
         self.components = parameter.ManualParameter(
             "components",
@@ -109,9 +106,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
         self._last_schedule = None
         if add_default_generic_icc:
-            self.add_component(
-                generic.GenericInstrumentCoordinatorComponent(generic.DEFAULT_NAME)
-            )
+            self.add_component(generic.GenericInstrumentCoordinatorComponent(generic.DEFAULT_NAME))
         self._compiled_schedule = None
 
     @property
@@ -139,10 +134,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
             The :class:`.InstrumentCoordinator`'s running state.
 
         """
-        return any(
-            self.find_instrument(c_name).is_running is True
-            for c_name in self.components()
-        )
+        return any(self.find_instrument(c_name).is_running is True for c_name in self.components())
 
     def get_component(self, full_name: str) -> base.InstrumentCoordinatorComponentBase:
         """
@@ -198,7 +190,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
         if not isinstance(component, base.InstrumentCoordinatorComponentBase):
             raise TypeError(
-                f"{repr(component)} is not "
+                f"{component!r} is not "
                 f"{base.__name__}.{base.InstrumentCoordinatorComponentBase.__name__}."
             )
 
@@ -245,9 +237,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
         """
         self._compiled_schedule = compiled_schedule
         if not CompiledSchedule.is_valid(self._compiled_schedule):
-            raise TypeError(
-                f"{self._compiled_schedule} is not a valid {CompiledSchedule.__name__}"
-            )
+            raise TypeError(f"{self._compiled_schedule} is not a valid {CompiledSchedule.__name__}")
 
         # Adds a reference to the last prepared schedule this can be accessed through
         # the self.last_schedule property.
@@ -259,9 +249,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
         # and values containing instructions in the format specific to that type
         # of hardware. See also the specification in the CompiledSchedule class.
         for instrument_name, args in compiled_instructions.items():
-            self.get_component(
-                base.instrument_to_component_name(instrument_name)
-            ).prepare(args)
+            self.get_component(base.instrument_to_component_name(instrument_name)).prepare(args)
 
     def start(self) -> None:
         """
@@ -307,17 +295,14 @@ class InstrumentCoordinator(qcodes_base.Instrument):
                     instrument = self.find_instrument(instr_name)
                     instrument.stop()
                 except AttributeError as e:
-                    warnings.warn(
-                        f"When stopping instrument {instr_name}: Error \n {e}."
-                    )
+                    warnings.warn(f"When stopping instrument {instr_name}: Error \n {e}.")
             else:
                 instrument = self.find_instrument(instr_name)
                 instrument.stop()
 
     def retrieve_acquisition(self) -> Dataset:
         """
-        Retrieves the latest acquisition results of the components with acquisition
-        capabilities.
+        Retrieves the latest acquisition results of the components with acquisition capabilities.
 
         Returns
         -------
@@ -328,9 +313,9 @@ class InstrumentCoordinator(qcodes_base.Instrument):
         """
         if self._compiled_schedule is None:
             raise ValueError(
-                "`InstrumentCoordinator` cannot retrieve acquisitions without "
-                "a compiled schedule. Please pass a compiled schedule to `.prepare`"
-                " and start the `InstrumentCoordinator`. e.g. \n"
+                "`InstrumentCoordinator` cannot retrieve acquisitions without a compiled "
+                "schedule. Please pass a compiled schedule to `.prepare` and "
+                "start the `InstrumentCoordinator`. e.g. \n"
                 " > ic.prepare(compiled_schedule)\n"
                 " > ic.start()\n"
                 " > ic.retrieve_acquisition()\n"
@@ -381,22 +366,19 @@ class InstrumentCoordinator(qcodes_base.Instrument):
         """
         if not self._compiled_schedule:
             raise RuntimeError(
-                "Compiled schedule not found. Please prepare the "
-                "`InstrumentCoordinator`."
+                "Compiled schedule not found. Please prepare the `InstrumentCoordinator`."
             )
 
         hardware_logs = {}
         for instr_name in self.components():
             component = self.get_component(instr_name)
-            if (
-                hardware_log := component.get_hardware_log(self._compiled_schedule)
-            ) is not None:
+            if (hardware_log := component.get_hardware_log(self._compiled_schedule)) is not None:
                 hardware_logs[component.instrument.name] = hardware_log
 
         return hardware_logs
 
 
-def _convert_acquisition_data_format(raw_results: Dataset) -> list:
+def _convert_acquisition_data_format(raw_results: Dataset) -> list[np.ndarray]:
     acquisition_dict = {}
     for channel in raw_results:
         if channel not in acquisition_dict:
