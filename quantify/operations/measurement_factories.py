@@ -26,6 +26,7 @@ from quantify.operations.acquisition_library import (
     TimetagTrace,
     Trace,
     TriggerCount,
+    WeightedThresholdedAcquisition,
 )
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.operation import Operation
@@ -47,14 +48,15 @@ def _dispersive_measurement(  # noqa: PLR0915
     pulse_amp: float,
     pulse_duration: float,
     port: str,
-    gate_pulse_amp: complex | None,
+    gate_pulse_amp: float | None,
     gate_port: str | None,
     clock: str,
     acq_duration: float,
     acq_delay: float,
     acq_channel: Hashable,
     acq_channel_override: Hashable | None,
-    acq_index: int,
+    coords: dict | None,
+    acq_index: int | None,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"],
     bin_mode: BinMode | None,
@@ -99,6 +101,8 @@ def _dispersive_measurement(  # noqa: PLR0915
         The acquisition channel.
     acq_channel_override
         An optional override for the acquisition channel.
+    coords
+        Coords.
     acq_index
         The index of the acquisition.
     acq_protocol
@@ -164,15 +168,6 @@ def _dispersive_measurement(  # noqa: PLR0915
             )
 
         if gate_pulse_amp is not None or gate_port is not None:
-            if not isinstance(gate_pulse_amp, complex):
-                raise TypeError(
-                    f"gate_pulse_amp must of type complex but is {type(gate_pulse_amp)}"
-                )
-
-            if not isinstance(gate_port, str):
-                raise TypeError(
-                    f"gate_port must be of type str but is {type(gate_port)}"
-                )
             subschedule.add(
                 SquarePulse(
                     amp=gate_pulse_amp,
@@ -197,6 +192,7 @@ def _dispersive_measurement(  # noqa: PLR0915
                 clock=clock,
                 duration=acq_duration,
                 acq_channel=acq_channel,
+                coords=coords,
                 acq_index=acq_index,
                 bin_mode=bin_mode,
                 t0=acq_delay,
@@ -206,7 +202,7 @@ def _dispersive_measurement(  # noqa: PLR0915
     elif acq_protocol in (
         "NumericalSeparatedWeightedIntegration",
         "NumericalWeightedIntegration",
-        "NumericalWeightedIntegrationComplex",
+        "WeightedThresholdedAcquisition",
     ):
         if (
             acq_weights_a is None
@@ -238,6 +234,7 @@ def _dispersive_measurement(  # noqa: PLR0915
                     weights_b=acq_weights_b,
                     weights_sampling_rate=acq_weights_sampling_rate,
                     acq_channel=acq_channel,
+                    coords=coords,
                     acq_index=acq_index,
                     bin_mode=bin_mode,
                     t0=acq_delay,
@@ -253,27 +250,39 @@ def _dispersive_measurement(  # noqa: PLR0915
                     weights_b=acq_weights_b,
                     weights_sampling_rate=acq_weights_sampling_rate,
                     acq_channel=acq_channel,
+                    coords=coords,
                     acq_index=acq_index,
                     bin_mode=bin_mode,
                     t0=acq_delay,
                 ),
                 ref_pt="start",
             )
+        elif acq_protocol == "WeightedThresholdedAcquisition":
+            subschedule.add(
+                WeightedThresholdedAcquisition(
+                    port=port,
+                    clock=clock,
+                    weights_a=acq_weights_a,
+                    weights_b=acq_weights_b,
+                    weights_sampling_rate=acq_weights_sampling_rate,
+                    acq_channel=acq_channel,
+                    coords=coords,
+                    acq_index=acq_index,
+                    bin_mode=bin_mode,
+                    t0=acq_delay,
+                    feedback_trigger_label=feedback_trigger_label,
+                    acq_threshold=acq_threshold,
+                ),
+                ref_pt="start",
+            )
     elif acq_protocol == "ThresholdedAcquisition":
-        if not isinstance(acq_rotation, float):
-            raise TypeError(
-                f"acq_rotation must be of type float but is {type(acq_rotation)}"
-            )
-        if not isinstance(acq_threshold, float):
-            raise TypeError(
-                f"acq_threshold must be of type float but is {type(acq_threshold)}"
-            )
         subschedule.add(
             ThresholdedAcquisition(
                 port=port,
                 clock=clock,
                 duration=acq_duration,
                 acq_channel=acq_channel,
+                coords=coords,
                 acq_index=acq_index,
                 bin_mode=bin_mode,
                 t0=acq_delay,
@@ -290,6 +299,7 @@ def _dispersive_measurement(  # noqa: PLR0915
                 clock=clock,
                 duration=acq_duration,
                 acq_channel=acq_channel,
+                coords=coords,
                 acq_index=acq_index,
                 t0=acq_delay,
             ),
@@ -319,14 +329,6 @@ def _dispersive_measurement(  # noqa: PLR0915
         subschedule.add(pulse_op)
 
         if gate_pulse_amp is not None or gate_port is not None:
-            if not isinstance(gate_pulse_amp, complex):
-                raise TypeError(
-                    f"gate_pulse_amp must of type complex but is {type(gate_pulse_amp)}"
-                )
-            if not isinstance(gate_port, str):
-                raise TypeError(
-                    f"gate_port must be of type str but is {type(gate_port)}"
-                )
             gate_pulse_op = SquarePulse(
                 amp=np.real(gate_pulse_amp),
                 duration=num_points * acq_duration,
@@ -342,6 +344,7 @@ def _dispersive_measurement(  # noqa: PLR0915
             clock=clock,
             duration=acq_duration,
             acq_channel=0,
+            coords=coords,
             acq_index=acq_index,
             bin_mode=bin_mode,
             t0=0,
@@ -391,7 +394,8 @@ def dispersive_measurement_transmon(
     acq_delay: float,
     acq_channel: Hashable,
     acq_channel_override: Hashable | None,
-    acq_index: int,
+    coords: dict | None,
+    acq_index: int | None,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"] = "SquarePulse",
     bin_mode: BinMode | None = BinMode.AVERAGE,
@@ -428,6 +432,8 @@ def dispersive_measurement_transmon(
         The acquisition channel.
     acq_channel_override
         An optional override for the acquisition channel.
+    coords
+        Coords.
     acq_index
         The index of the acquisition.
     acq_protocol
@@ -476,6 +482,7 @@ def dispersive_measurement_transmon(
         acq_delay=acq_delay,
         acq_channel=acq_channel,
         acq_channel_override=acq_channel_override,
+        coords=coords,
         acq_index=acq_index,
         acq_protocol=acq_protocol,
         pulse_type=pulse_type,
@@ -505,7 +512,8 @@ def dispersive_measurement_spin(
     acq_delay: float,
     acq_channel: Hashable,
     acq_channel_override: Hashable | None,
-    acq_index: int,
+    coords: dict | None,
+    acq_index: int | None,
     acq_protocol: str | None,
     pulse_type: Literal["SquarePulse"] = "SquarePulse",
     bin_mode: BinMode | None = BinMode.AVERAGE,
@@ -542,6 +550,8 @@ def dispersive_measurement_spin(
         The acquisition channel.
     acq_channel_override
         An optional override for the acquisition channel.
+    coords
+        Coords.
     acq_index
         The index of the acquisition.
     acq_protocol
@@ -594,6 +604,7 @@ def dispersive_measurement_spin(
         acq_delay=acq_delay,
         acq_channel=acq_channel,
         acq_channel_override=acq_channel_override,
+        coords=coords,
         acq_index=acq_index,
         acq_protocol=acq_protocol,
         pulse_type=pulse_type,
@@ -623,6 +634,7 @@ def optical_measurement(
     acq_clock: str,
     acq_channel: Hashable,
     acq_channel_override: Hashable | None,
+    coords: dict | None,
     acq_index: int,
     bin_mode: BinMode | None,
     acq_protocol: Literal["Trace", "TriggerCount", "Timetag", "TimetagTrace"] | None,
@@ -667,6 +679,8 @@ def optical_measurement(
         Default acquisition channel of the device element
     acq_channel_override
         Acquisition channel of the operation
+    coords
+        Coords.
     acq_index
         Acquisition index as defined in the Schedule
     bin_mode
@@ -762,6 +776,7 @@ def optical_measurement(
                 duration=acq_duration,
                 t0=t0_acquisition,
                 acq_channel=acq_channel,
+                coords=coords,
                 acq_index=acq_index,
                 bin_mode=bin_mode,
             )
@@ -774,6 +789,7 @@ def optical_measurement(
                 duration=acq_duration,
                 t0=t0_acquisition,
                 acq_channel=acq_channel,
+                coords=coords,
                 acq_index=acq_index,
                 bin_mode=bin_mode,
             )
@@ -794,6 +810,7 @@ def optical_measurement(
                 duration=acq_duration,
                 t0=t0_acquisition,
                 acq_channel=acq_channel,
+                coords=coords,
                 acq_index=acq_index,
                 bin_mode=bin_mode,
                 **timetag_args,
@@ -810,6 +827,7 @@ def optical_measurement(
                 duration=acq_duration,
                 t0=t0_acquisition,
                 acq_channel=acq_channel,
+                coords=coords,
                 acq_index=acq_index,
                 bin_mode=bin_mode,
                 **timetag_args,

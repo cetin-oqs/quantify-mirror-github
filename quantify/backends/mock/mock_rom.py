@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 
 # pyright: reportIncompatibleVariableOverride=false
 
@@ -35,11 +35,10 @@ from quantify.instrument_coordinator.components.base import (
 from quantify.operations.acquisition_library import Trace
 from quantify.schedules.schedule import CompiledSchedule, Schedule
 from quantify.structure.model import DataStructure
+from quantify.structure.types import NDArray  # noqa: TC001
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
-
-    from quantify.structure.types import NDArray
 
 
 class MockReadoutModule:
@@ -170,14 +169,14 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
         """Return whether the instrument coordinator component is running."""
         return True
 
-    def prepare(self, program: MockROMSettings) -> None:
+    def prepare(self, options: MockROMSettings) -> None:
         """Upload the settings to the ROM."""
-        self.rom.upload_waveforms(program.waveforms)
-        self.rom.upload_instructions(program.instructions)
-        self.rom.sampling_rate = program.sampling_rate
-        self.rom.gain = program.gain
+        self.rom.upload_waveforms(options.waveforms)
+        self.rom.upload_instructions(options.instructions)
+        self.rom.sampling_rate = options.sampling_rate
+        self.rom.gain = options.gain
 
-        self.acq_config = program.acq_config
+        self.acq_config = options.acq_config
 
     def start(self) -> None:
         """Execute the sequence."""
@@ -286,8 +285,8 @@ def hardware_compile(  # noqa: PLR0915
                 envelope=envelope,
                 freq=pc_mod_freqs.interm_freq,
             )
-            waveforms[f"{op.hash}_I"] = modulated_wf.real
-            waveforms[f"{op.hash}_Q"] = modulated_wf.imag
+            waveforms[f"{op.hash}_I"] = np.real(modulated_wf)
+            waveforms[f"{op.hash}_Q"] = np.imag(modulated_wf)
         elif isinstance(op, Trace):
             acq_info = op.data["acquisition_info"][0]
             port = acq_info["port"]

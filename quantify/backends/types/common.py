@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Common python dataclasses for multiple backends."""
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Literal,
+    Self,
 )
 
 import matplotlib.pyplot as plt
@@ -28,6 +29,10 @@ from quantify.structure.model import (
     DataStructure,
     deserialize_class,
 )
+from quantify.structure.types import (
+    Graph,  # noqa: TC001, TC004 - required at runtime for Pydantic forward refs
+    NDArray,  # noqa: TC001, TC004 - required at runtime for Pydantic forward refs
+)
 from quantify_scheduler.backends.qblox import constants
 
 if TYPE_CHECKING:
@@ -37,7 +42,6 @@ if TYPE_CHECKING:
         SimpleNodeConfig,  # noqa: TC004 (causes circular import otherwise)
     )
     from quantify.enums import TriggerCondition
-    from quantify.structure.types import Graph, NDArray
 
 LatencyCorrection = float
 """
@@ -574,7 +578,7 @@ class HardwareCompilationConfig(DataStructure):
         return config_type  # type: ignore
 
     @model_validator(mode="after")
-    def _check_connectivity_graph_nodes_format(self) -> None:
+    def _check_connectivity_graph_nodes_format(self) -> Self:
         if isinstance(self.connectivity, Connectivity):
             for node in self.connectivity.graph:
                 if "." in node:
@@ -601,7 +605,7 @@ class HardwareCompilationConfig(DataStructure):
     @model_validator(mode="after")
     def _connectivity_old_style_hw_cfg_empty_hw_options_and_descriptions(
         self,
-    ) -> None:
+    ) -> Self:
         if isinstance(self.connectivity, dict):
             if self.hardware_description != {}:
                 raise ValueError(

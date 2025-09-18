@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """The module provides classes related CZ operations."""
 
 from __future__ import annotations

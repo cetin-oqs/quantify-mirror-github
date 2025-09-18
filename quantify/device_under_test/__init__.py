@@ -21,14 +21,12 @@ from .mock_setup import (
     set_standard_params_basic_nv,
     set_standard_params_transmon,
     set_up_mock_basic_nv_setup,
-    set_up_mock_nv_setup,
     set_up_mock_transmon_setup,
 )
 
 # Element implementations
 from .nv_element import (
     BasicElectronicNVElement,
-    BasicSpinElement,
     ChargeReset,
     ClockFrequencies,
     CRCount,
@@ -41,7 +39,7 @@ from .nv_element import (
 )
 from .quantum_device import QuantumDevice
 from .spin_edge import CNOT, PortSpinEdge, SpinEdge, SpinInit
-from .spin_element import ChargeSensor
+from .spin_element import BasicSpinElement, ChargeSensor
 from .transmon_element import BasicTransmonElement
 
 __all__ = [
@@ -78,6 +76,5 @@ __all__ = [
     "set_standard_params_basic_nv",
     "set_standard_params_transmon",
     "set_up_mock_basic_nv_setup",
-    "set_up_mock_nv_setup",
     "set_up_mock_transmon_setup",
 ]

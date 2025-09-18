@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """The module contains definitions related to spin qubit elements."""
 
 from __future__ import annotations
@@ -250,9 +250,9 @@ class RxyGaussian(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dBm=reference_magnitude_dbm,
-                V=reference_magnitude_v,
-                A=reference_magnitude_a,
+                dbm=reference_magnitude_dbm,
+                v=reference_magnitude_v,
+                a=reference_magnitude_a,
             ),
         )
         """Reference magnitude."""

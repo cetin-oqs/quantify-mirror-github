@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Module containing helper functions related to waveforms."""
 
 from __future__ import annotations
@@ -393,8 +393,8 @@ def apply_mixer_skewness_corrections(
     """
 
     def skew_real(_waveform: np.ndarray, alpha: float, phi: float) -> np.ndarray:
-        original_amp = np.max(np.abs(_waveform.real))
-        intermediate_wf = _waveform.real + _waveform.imag * np.tan(phi)
+        original_amp = np.max(np.abs(np.real(_waveform)))
+        intermediate_wf = np.real(_waveform) + np.imag(_waveform) * np.tan(phi)
         new_amp = np.max(np.abs(intermediate_wf))
         intermediate_wf = (
             intermediate_wf / new_amp
@@ -404,8 +404,8 @@ def apply_mixer_skewness_corrections(
         return intermediate_wf * original_amp * np.sqrt(alpha)
 
     def skew_imag(_waveform: np.ndarray, alpha: float, phi: float) -> np.ndarray:
-        original_amp = np.max(np.abs(_waveform.imag))
-        intermediate_wf = _waveform.imag / np.cos(phi)
+        original_amp = np.max(np.abs(np.imag(_waveform)))
+        intermediate_wf = np.imag(_waveform) / np.cos(phi)
         new_amp = np.max(np.abs(intermediate_wf))
         intermediate_wf = (
             intermediate_wf / new_amp
@@ -480,21 +480,21 @@ def normalize_waveform_data(data: np.ndarray) -> tuple[np.ndarray, float, float]
         The original amplitude of the imaginary part.
 
     """
-    amp_real_index = np.argmax(np.abs(data.real))
-    amp_imag_index = np.argmax(np.abs(data.imag))
+    amp_real_index = np.argmax(np.abs(np.real(data)))
+    amp_imag_index = np.argmax(np.abs(np.imag(data)))
 
-    amp_real = data.real[amp_real_index]
-    amp_imag = data.imag[amp_imag_index]
+    amp_real = np.real(data)[amp_real_index]
+    amp_imag = np.imag(data)[amp_imag_index]
 
     norm_data_re = (
-        data.real / amp_real
+        np.real(data) / amp_real
         if not math.isclose(amp_real, 0.0)
-        else np.zeros(data.real.shape)
+        else np.zeros(np.real(data).shape)
     )
     if math.isclose(amp_imag, 0.0):
         rescaled_data = norm_data_re
     else:
-        norm_data_im = data.imag / amp_imag
+        norm_data_im = np.imag(data) / amp_imag
         rescaled_data = norm_data_re + 1.0j * norm_data_im
     return rescaled_data, amp_real, amp_imag
 

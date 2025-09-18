@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
-from quantify.operations.operation import Operation
+from quantify.operations.operation import Operation, _generate_acq_indices_for_gate
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
+    from collections.abc import Hashable, Iterable
 
     from quantify.enums import BinMode
 
@@ -665,12 +665,21 @@ class Measure(Operation):
         The device elements you want to measure.
     acq_channel
         Only for special use cases.
-        By default (if None): the acquisition channel specified in the device element is
-        used. If set, this acquisition channel is used for this measurement.
+        By default (if None): the acquisition channel specified in the device
+        element is used. If set, this acquisition channel is used for this
+        measurement.
+    coords
+        Coords for the acquisition.
+        These coordinates for the measured value for this operation
+        appear in the retrieved acquisition data.
+        For example ``coords={"amp": 0.1}`` has the effect, that the measured
+        value for this acquisition will be associated with ``amp==0.1``.
+        By default ``None``, no coords are added.
+        Not implemented for zhinst backend.
     acq_index
         Index of the register where the measurement is stored.  If None specified,
-        this defaults to writing the result of all device elements to acq_index 0. By
-        default None.
+        this defaults to writing the result of all device elements to acq_index 0.
+        By default None.
     acq_protocol : "SSBIntegrationComplex" | "Trace" | "TriggerCount" | \
             "NumericalSeparatedWeightedIntegration" | \
             "NumericalWeightedIntegration" | None, optional
@@ -690,11 +699,12 @@ class Measure(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         *qubits: str,
         acq_channel: Hashable | None = None,
-        acq_index: list[int] | int | None = None,
+        coords: dict | None = None,
+        acq_index: tuple[int, ...] | tuple[None, ...] | int | None = None,
         # These are the currently supported acquisition protocols.
         acq_protocol: (
             Literal[
@@ -703,6 +713,7 @@ class Measure(Operation):
                 "TimetagTrace",
                 "Trace",
                 "TriggerCount",
+                "ThresholdedTriggerCount",
                 "NumericalSeparatedWeightedIntegration",
                 "NumericalWeightedIntegration",
                 "ThresholdedAcquisition",
@@ -713,25 +724,15 @@ class Measure(Operation):
         feedback_trigger_label: str | None = None,
         **device_overrides,
     ) -> None:
+        """Initialize a measurement operation."""
         device_elements = qubits
-        # this if else statement a workaround to support multiplexed measurements (#262)
+        acq_index: int | None | Iterable[int] | Iterable[None] = (
+            _generate_acq_indices_for_gate(
+                device_elements=device_elements, acq_index=acq_index
+            )
+        )
 
-        # this snippet has some automatic behaviour that is error prone.
-        # see #262
-        if len(qubits) == 1:
-            if acq_index is None:
-                acq_index = 0
-        elif isinstance(acq_index, int):
-            acq_index = [
-                acq_index,
-            ] * len(qubits)
-        elif acq_index is None:
-            # defaults to writing the result of all qubits to acq_index 0.
-            # note that this will result in averaging data together if multiple
-            # measurements are present in the same schedule (#262)
-            acq_index = list(0 for i in range(len(qubits)))
-
-        plot_func = "quantify.schedules._visualization.circuit_diagram.meter"
+        plot_func = "quantify_scheduler.schedules._visualization.circuit_diagram.meter"
         super().__init__(f"Measure {', '.join(device_elements)}")
         self.data.update(
             {
@@ -742,6 +743,7 @@ class Measure(Operation):
                     "tex": r"$\langle0|$",
                     "device_elements": list(device_elements),
                     "acq_channel_override": acq_channel,
+                    "coords": coords,
                     "acq_index": acq_index,
                     "acq_protocol": acq_protocol,
                     "bin_mode": bin_mode,
@@ -753,10 +755,12 @@ class Measure(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the operation."""
         gate_info = self.data["gate_info"]
         device_elements = map(lambda x: f"'{x}'", gate_info["device_elements"])
         acq_channel = gate_info["acq_channel_override"]
+        coords = gate_info["coords"]
         acq_index = gate_info["acq_index"]
         acq_protocol = gate_info["acq_protocol"]
         bin_mode = gate_info["bin_mode"]
@@ -764,9 +768,10 @@ class Measure(Operation):
         return (
             f"{self.__class__.__name__}({','.join(device_elements)}, "
             f"acq_channel={acq_channel}, "
+            f"coords={coords}, "
             f"acq_index={acq_index}, "
             f'acq_protocol="{acq_protocol}", '
-            f"bin_mode={str(bin_mode)}, "
+            f"bin_mode={bin_mode!s}, "
             f"feedback_trigger_label={feedback_trigger_label})"
         )
 

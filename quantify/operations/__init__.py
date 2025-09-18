@@ -52,12 +52,13 @@ from quantify.operations.pulse_compensation_library import (
 )
 from quantify.operations.pulse_factories import (
     composite_square_pulse,
+    non_implemented_pulse,
     nv_spec_pulse_mw,
     phase_shift,
     rxy_drag_pulse,
     rxy_gauss_pulse,
-    rxy_hermite_pulse,
     rxy_pulse,
+    spin_init_pulse,
 )
 from quantify.operations.pulse_library import (
     ChirpPulse,
@@ -109,7 +110,6 @@ __all__ = [
     "phase_shift",
     "rxy_drag_pulse",
     "rxy_gauss_pulse",
-    "rxy_hermite_pulse",
     "ChirpPulse",
     "DRAGPulse",
     "GaussPulse",
@@ -135,6 +135,8 @@ __all__ = [
     "LoopOperation",
     "PulseCompensation",
     "composite_square_pulse",
+    "non_implemented_pulse",
     "nv_spec_pulse_mw",
     "rxy_pulse",
+    "spin_init_pulse",
 ]

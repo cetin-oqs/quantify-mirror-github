@@ -23,6 +23,7 @@ from qcodes.parameters import Parameter
 
 from quantify.helpers.diagnostics_report import _generate_diagnostics_report
 from quantify.measurement.control import MeasurementControl
+from quantify.schedules.schedule import CompiledSchedule
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     import numpy as np
 
     from quantify.device_under_test.quantum_device import QuantumDevice
-    from quantify.schedules.schedule import CompiledSchedule, Schedule
+    from quantify.schedules.schedule import Schedule
 
 logger = logging.getLogger(__name__)
 
@@ -174,10 +175,14 @@ class ScheduleGettable:
 
         # made into a private variable for debugging and future caching functionality
         self._backend = compilation_config.backend(name=compilation_config.name)
-        self._compiled_schedule = self._backend.compile(
+        compiled_result = self._backend.compile(
             schedule=schedule, config=compilation_config
         )
-        return self._compiled_schedule
+        if isinstance(compiled_result, CompiledSchedule):
+            self._compiled_schedule = compiled_result
+            return self._compiled_schedule
+        else:
+            raise TypeError(f"Expected CompiledSchedule, got {type(compiled_result)}")
 
     def initialize(self) -> None:
         """

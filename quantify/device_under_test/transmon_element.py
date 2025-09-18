@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """The module contains definitions related to transmon elements."""
 
 from __future__ import annotations
@@ -407,16 +407,18 @@ class DispersiveMeasurement(InstrumentChannel):
             vals=ro_acq_weight_type_validator,
         )
 
-        self.add_submodule(
-            name="reference_magnitude",
-            submodule=ReferenceMagnitude(
-                parent=self,
+        # Avoid duplicate submodule registration if already added earlier
+        if "reference_magnitude" not in self.submodules:
+            self.add_submodule(
                 name="reference_magnitude",
-                dbm=reference_magnitude_dbm,
-                v=reference_magnitude_v,
-                a=reference_magnitude_a,
-            ),
-        )
+                submodule=ReferenceMagnitude(
+                    parent=self,
+                    name="reference_magnitude",
+                    dbm=reference_magnitude_dbm,
+                    v=reference_magnitude_v,
+                    a=reference_magnitude_a,
+                ),
+            )
 
         self.acq_rotation = ManualParameter(
             "acq_rotation",

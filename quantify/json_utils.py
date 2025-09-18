@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Module containing quantify JSON utilities."""
 
 from __future__ import annotations
@@ -309,6 +309,10 @@ class SchedulerJSONDecoder(json.JSONDecoder):
             return import_python_object_from_string(deserialization_type)
         except (AttributeError, ModuleNotFoundError, ValueError):
             pass
+
+        raise UnknownDeserializationTypeError(
+            f"Cannot find type '{deserialization_type}'"
+        )
 
 
 class SchedulerJSONEncoder(json.JSONEncoder):

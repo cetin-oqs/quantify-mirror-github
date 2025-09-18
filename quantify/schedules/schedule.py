@@ -8,6 +8,7 @@ import dataclasses
 import json
 from abc import ABC
 from collections import UserDict
+from collections.abc import Hashable
 from copy import copy
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Literal
@@ -28,8 +29,6 @@ from quantify.operations.operation import Operation
 from quantify.resources import Resource
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     import plotly.graph_objects as go
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
@@ -302,7 +301,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         # NB imported here to avoid circular import
 
         if plot_backend == "mpl":
-            import quantify.schedules._visualization.circuit_diagram as cd
+            import quantify.schedules._visualization.circuit_diagram as cd  # noqa: PLC0415
 
             return cd.circuit_diagram_matplotlib(schedule=self, figsize=figsize, ax=ax)
 
@@ -434,7 +433,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """  # noqa: E501
         # NB imported here to avoid circular import
 
-        from quantify.schedules._visualization.pulse_diagram import (
+        from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
             sample_schedule,
         )
 
@@ -451,7 +450,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         if plot_backend == "mpl":
             # NB imported here to avoid circular import
 
-            from quantify.schedules._visualization.pulse_diagram import (
+            from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
                 pulse_diagram_matplotlib,
             )
 
@@ -463,7 +462,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         if plot_backend == "plotly":
             # NB imported here to avoid circular import
 
-            from quantify.schedules._visualization.pulse_diagram import (
+            from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
                 pulse_diagram_plotly,
             )
 
@@ -682,6 +681,23 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         Will return None if get_schedule_duration() has not been called before.
         """
         return self.get("duration", None)
+
+    def get_used_port_clocks(self) -> set[tuple[str, str]]:
+        """
+        Extract which port-clock combinations are used in this schedule.
+
+        Returns
+        -------
+        set[tuple[str, str]]
+            Set of (port, clock) tuples used by operations in this schedule.
+
+        """
+        port_clocks = set()
+
+        for operation in self.operations.values():
+            port_clocks.update(operation.get_used_port_clocks())
+
+        return port_clocks
 
     def __getstate__(self) -> dict[str, Any]:  # noqa: D105
         data = copy(self.data)
@@ -1115,6 +1131,44 @@ class CompiledSchedule(ScheduleBase):
 
 
 @dataclasses.dataclass
+class TimingConstraint:
+    """Datastructure to store the information on a Timing Constraint."""
+
+    ref_schedulable: str
+    """The schedulable against which `ref_pt` and `rel_time` are defined."""
+    ref_pt: Literal["start", "center", "end"]
+    """The point on `ref_schedulable` against which `rel_time` is defined."""
+    ref_pt_new: Literal["start", "center", "end"]
+    """The point on the to be added schedulable against which `rel_time` is defined."""
+    rel_time: float
+    """The time between `ref_pt` and `ref_pt_new`."""
+
+    @property
+    def data(self) -> dict:
+        """Representation of this TimingConstraint as a dictionary."""
+        return dataclasses.asdict(self)
+
+    def __getitem__(self, key: str) -> str | Literal["start", "center", "end"]:
+        """Get the value of a key."""
+        return self.data[key]
+
+    def __hash__(self) -> int:
+        """Return the hash of this TimingConstraint."""
+        return make_hash(self.data)
+
+    def __getstate__(self) -> dict[str, Any]:
+        """Return the state of this TimingConstraint."""
+        return {
+            "deserialization_type": export_python_object_to_path_string(self.__class__),
+            "data": self.data,
+        }
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of this TimingConstraint."""
+        self.__init__(**state["data"])
+
+
+@dataclasses.dataclass
 class AcquisitionChannelMetadata:
     """A description of the acquisition channel and it's indices."""
 
@@ -1172,3 +1226,29 @@ class AcquisitionMetadata:
             self.acq_channels_metadata[int(numeric_key)] = AcquisitionChannelMetadata(
                 acq_channel_metadata["acq_channel"], acq_channel_metadata["acq_indices"]
             )
+
+
+@dataclasses.dataclass
+class AcquisitionChannelData:
+    """Datastructure to store metadata for the given acquisition channel."""
+
+    acq_index_dim_name: str
+    """Acquisition index dimension name."""
+    protocol: str
+    """Acquisition protocol."""
+    bin_mode: enums.BinMode
+    """Bin mode."""
+    coords: dict | list[dict]
+    """
+    Coords for each acquisition.
+
+    For binned types this is a list of coords for each acquisition index,
+    and for trace and trigger count types, this is only one value.
+    """
+
+
+AcquisitionChannelsData = dict[Hashable, AcquisitionChannelData]
+"""
+Dictionary mapping each acq_channel to their corresponding
+hardware independent acquisition channel data.
+"""

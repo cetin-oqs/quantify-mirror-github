@@ -1,9 +1,10 @@
 # Repository: https://gitlab.com/quantify-os/quantify-scheduler
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Compilation backend for quantum-circuit to quantum-device layer."""
 
 from __future__ import annotations
 
+import inspect
 import warnings
 from copy import deepcopy
 from itertools import permutations
@@ -778,6 +779,14 @@ def _get_device_repr_from_cfg(
             factory_kwargs[key] = value
 
     assert factory_func is not None
+    # Filter out unexpected kwargs to be resilient to optional gate_info entries
+    try:
+        sig = inspect.signature(factory_func)
+        accepted = set(sig.parameters.keys())
+        factory_kwargs = {k: v for k, v in factory_kwargs.items() if k in accepted}
+    except Exception:
+        # If introspection fails, proceed without filtering
+        pass
     return factory_func(**factory_kwargs)
 
 
@@ -814,6 +823,13 @@ def _get_device_repr_from_cfg_multiplexed(
             factory_kwargs[key] = value
 
     assert factory_func is not None
+    # Filter out unexpected kwargs to be resilient to optional gate_info entries
+    try:
+        sig = inspect.signature(factory_func)
+        accepted = set(sig.parameters.keys())
+        factory_kwargs = {k: v for k, v in factory_kwargs.items() if k in accepted}
+    except Exception:
+        pass
     return factory_func(**factory_kwargs)
 
 
