@@ -26,7 +26,6 @@ from quantify.schedules.schedule import (
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Iterable
-    from typing import Any
 
     from quantify.operations.operation import Operation
 

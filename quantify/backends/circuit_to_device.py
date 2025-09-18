@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import inspect
+import logging
 import warnings
 from copy import deepcopy
 from itertools import permutations
@@ -784,9 +785,15 @@ def _get_device_repr_from_cfg(
         sig = inspect.signature(factory_func)
         accepted = set(sig.parameters.keys())
         factory_kwargs = {k: v for k, v in factory_kwargs.items() if k in accepted}
-    except Exception:
-        # If introspection fails, proceed without filtering
-        pass
+    except (ValueError, TypeError):
+        # If introspection fails, proceed without filtering.
+        # This can happen for e.g. built-in functions.
+        logging.info(
+            "Could not determine the signature of '%s'. "
+            "Proceeding without filtering keyword arguments. "
+            "This is not necessarily an error.",
+            factory_func,
+        )
     return factory_func(**factory_kwargs)
 
 
@@ -828,8 +835,15 @@ def _get_device_repr_from_cfg_multiplexed(
         sig = inspect.signature(factory_func)
         accepted = set(sig.parameters.keys())
         factory_kwargs = {k: v for k, v in factory_kwargs.items() if k in accepted}
-    except Exception:
-        pass
+    except (ValueError, TypeError):
+        # If introspection fails, proceed without filtering.
+        # This can happen for e.g. built-in functions.
+        logging.info(
+            "Could not determine the signature of '%s'. "
+            "Proceeding without filtering keyword arguments. "
+            "This is not necessarily an error.",
+            factory_func,
+        )
     return factory_func(**factory_kwargs)
 
 

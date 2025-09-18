@@ -255,7 +255,6 @@ class RxyGaussian(InstrumentChannel):
                 a=reference_magnitude_a,
             ),
         )
-        """Reference magnitude."""
 
 
 class DispersiveMeasurementSpin(DispersiveMeasurement):

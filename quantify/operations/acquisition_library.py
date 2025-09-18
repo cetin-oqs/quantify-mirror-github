@@ -46,8 +46,6 @@ class Acquisition(Operation):
 class AcquisitionOperation(Acquisition):
     """Deprecated alias."""
 
-    pass
-
 
 class Trace(Acquisition):
     """

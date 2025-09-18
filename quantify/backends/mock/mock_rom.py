@@ -227,7 +227,6 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
 
     def get_hardware_log(self, compiled_schedule: CompiledSchedule) -> None:
         """Return the hardware log."""
-        pass
 
 
 def hardware_compile(  # noqa: PLR0915
