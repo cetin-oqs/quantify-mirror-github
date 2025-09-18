@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENSE file on the main branch
+# Licensed according to the LICENCE file on the main branch
 """Contains example device config for transmons."""
 
 example_transmon_cfg = {
@@ -22,8 +22,7 @@ example_transmon_cfg = {
                 "factory_kwargs": {"duration": 0.0002},
             },
             "Rxy": {
-                "factory_func": "quantify.operations."
-                + "pulse_factories.rxy_drag_pulse",
+                "factory_func": "quantify.operations." + "pulse_factories.rxy_drag_pulse",
                 "gate_info_factory_kwargs": ["theta", "phi"],
                 "factory_kwargs": {
                     "amp180": 0.32,
@@ -48,6 +47,7 @@ example_transmon_cfg = {
                 + "measurement_factories.dispersive_measurement_transmon",
                 "gate_info_factory_kwargs": [
                     "acq_channel_override",
+                    "coords",
                     "acq_index",
                     "bin_mode",
                     "acq_protocol",
@@ -73,8 +73,7 @@ example_transmon_cfg = {
                 "factory_kwargs": {"duration": 0.0002},
             },
             "Rxy": {
-                "factory_func": "quantify.operations."
-                + "pulse_factories.rxy_drag_pulse",
+                "factory_func": "quantify.operations." + "pulse_factories.rxy_drag_pulse",
                 "gate_info_factory_kwargs": ["theta", "phi"],
                 "factory_kwargs": {
                     "amp180": 0.4,
@@ -94,6 +93,7 @@ example_transmon_cfg = {
                 + "measurement_factories.dispersive_measurement_transmon",
                 "gate_info_factory_kwargs": [
                     "acq_channel_override",
+                    "coords",
                     "acq_index",
                     "bin_mode",
                     "acq_protocol",
