@@ -303,7 +303,7 @@ def _set_pulse_and_acquisition_clock(
                 operation=operation.operations[inner_op_key],
                 verified_clocks=verified_clocks,
             )
-    elif isinstance(operation, (ControlFlowOperation, PulseCompensation)):
+    elif isinstance(operation, ControlFlowOperation | PulseCompensation):
         operation.body = _set_pulse_and_acquisition_clock(
             schedule=schedule,
             operation=operation.body,
@@ -787,7 +787,7 @@ def _get_device_repr_from_cfg_multiplexed(
             # acquisition protocols for device element during multiplexed readout), they
             # are assumed to NOT be a list or tuple. If this spoils the correct
             # behaviour of your program in future: sorry :(
-            if isinstance(gate_info, (tuple, list)):
+            if isinstance(gate_info, tuple | list):
                 factory_kwargs[key] = gate_info[mux_idx]
             else:
                 factory_kwargs[key] = gate_info

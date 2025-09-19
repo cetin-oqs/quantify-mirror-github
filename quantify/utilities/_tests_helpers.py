@@ -5,10 +5,9 @@
 import os
 import pathlib
 import shutil
-from typing import Union
 
 
-def get_test_data_dir() -> Union[pathlib.PosixPath, pathlib.WindowsPath]:
+def get_test_data_dir() -> pathlib.PosixPath | pathlib.WindowsPath:
     """
     Returns the path to the `test_data` directory inside the repository.
 

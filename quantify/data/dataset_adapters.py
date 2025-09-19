@@ -8,9 +8,12 @@ from __future__ import annotations
 import json
 from abc import abstractmethod
 from copy import deepcopy
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any
 
 import xarray as xr
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class DatasetAdapterBase:

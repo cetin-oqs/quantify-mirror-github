@@ -302,7 +302,9 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         # NB imported here to avoid circular import
 
         if plot_backend == "mpl":
-            import quantify.schedules._visualization.circuit_diagram as cd
+            from quantify.schedules._visualization import (  # noqa: PLC0415
+                circuit_diagram as cd,
+            )
 
             return cd.circuit_diagram_matplotlib(schedule=self, figsize=figsize, ax=ax)
 
@@ -434,7 +436,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """  # noqa: E501
         # NB imported here to avoid circular import
 
-        from quantify.schedules._visualization.pulse_diagram import (
+        from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
             sample_schedule,
         )
 
@@ -451,7 +453,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         if plot_backend == "mpl":
             # NB imported here to avoid circular import
 
-            from quantify.schedules._visualization.pulse_diagram import (
+            from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
                 pulse_diagram_matplotlib,
             )
 
@@ -463,7 +465,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         if plot_backend == "plotly":
             # NB imported here to avoid circular import
 
-            from quantify.schedules._visualization.pulse_diagram import (
+            from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
                 pulse_diagram_plotly,
             )
 
@@ -900,7 +902,7 @@ class Schedule(ScheduleBase):
         operation: Operation | Schedule,
         label: str,
     ) -> None:
-        if not isinstance(operation, (Operation, Schedule)):
+        if not isinstance(operation, Operation | Schedule):
             raise ValueError(
                 f"Attempting to add operation to schedule. "
                 f"The provided object '{operation=}' is not"

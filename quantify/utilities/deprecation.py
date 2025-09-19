@@ -6,7 +6,8 @@ import functools
 import inspect
 import os
 import warnings
-from typing import Callable, ParamSpec, TypeVar
+from collections.abc import Callable
+from typing import ParamSpec, TypeVar
 
 P = ParamSpec("P")
 R = TypeVar("R")

@@ -13,7 +13,7 @@ import warnings
 from datetime import datetime, timezone
 from enum import Enum
 from types import ModuleType
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any
 
 import fastjsonschema
 import numpy as np
@@ -24,6 +24,9 @@ from quantify import enums
 from quantify.data.handling import get_datadir
 from quantify.helpers import inspect as inspect_helpers
 from quantify.helpers.importers import import_python_object_from_string
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 current_python_version = sys.version_info
 
@@ -306,21 +309,14 @@ class SchedulerJSONEncoder(json.JSONEncoder):
         """
         if isinstance(
             o,
-            (  # type: ignore  (type checker cannot deal with numpy types)
-                complex,
-                np.int32,
-                np.complex128,
-                np.int64,
-                enums.StrEnum,
-                Enum,
-            ),
+            (complex, np.int32, np.complex128, np.int64, enums.StrEnum, Enum),  # type: ignore
         ):
             return {
                 "deserialization_type": type(o).__name__,
                 "mode": "__init__",
                 "data": str(o),
             }
-        if isinstance(o, (np.ndarray,)):
+        if isinstance(o, np.ndarray):
             return {
                 "deserialization_type": type(o).__name__,
                 "mode": "__init__",

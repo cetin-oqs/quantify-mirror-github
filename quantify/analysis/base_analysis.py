@@ -938,7 +938,7 @@ def flatten_lmfit_modelresult(model):  # noqa: ANN001, ANN201
     a custom fit function.
 
     """
-    assert isinstance(model, (lmfit.model.ModelResult, lmfit.minimizer.MinimizerResult))
+    assert isinstance(model, lmfit.model.ModelResult | lmfit.minimizer.MinimizerResult)
     dic = {}
     dic["success"] = model.success  # type: ignore
     dic["message"] = model.message  # type: ignore
