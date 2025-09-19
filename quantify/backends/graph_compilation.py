@@ -5,7 +5,8 @@
 from __future__ import annotations  # noqa: I001
 
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any, Callable, Literal
+from typing import TYPE_CHECKING, Any, Literal
+from collections.abc import Callable
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -610,4 +611,5 @@ class SerialCompilationConfig(CompilationConfig):
 
 
 # See <https://docs.pydantic.dev/2.10/errors/usage_errors/#class-not-fully-defined>.
+
 SerialCompilationConfig.model_rebuild()

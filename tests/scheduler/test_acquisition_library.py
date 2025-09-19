@@ -306,12 +306,13 @@ def test_deserialize(operation: Operation):
 
     # Assert
     if isinstance(
-        operation, (NumericalSeparatedWeightedIntegration, NumericalWeightedIntegration)
+        operation,
+        NumericalSeparatedWeightedIntegration | NumericalWeightedIntegration,
     ):
         waveforms = operation.data["acquisition_info"][0]["waveforms"]
         for i, waveform in enumerate(waveforms):
-            assert isinstance(waveform["t_samples"], (np.generic, np.ndarray))
-            assert isinstance(waveform["samples"], (np.generic, np.ndarray))
+            assert isinstance(waveform["t_samples"], np.generic | np.ndarray)
+            assert isinstance(waveform["samples"], np.generic | np.ndarray)
             np.testing.assert_array_almost_equal(
                 obj.data["acquisition_info"][0]["waveforms"][i]["t_samples"],
                 waveform["t_samples"],

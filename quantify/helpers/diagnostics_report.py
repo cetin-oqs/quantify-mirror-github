@@ -20,8 +20,14 @@ import numpy as np
 from packaging.requirements import Requirement
 from qcodes.utils.json_utils import NumpyJSONEncoder
 
-from quantify._version import __version__ as __core_version__
-from quantify._version import __version__ as __scheduler_version__
+try:
+    from importlib.metadata import version
+
+    __core_version__ = version("quantify")
+    __scheduler_version__ = version("quantify")
+except Exception:
+    __core_version__ = "unknown"
+    __scheduler_version__ = "unknown"
 from quantify.data.handling import get_datadir, snapshot
 
 if TYPE_CHECKING:

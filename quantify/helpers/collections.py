@@ -28,7 +28,7 @@ def make_hash(obj: Any) -> int:  # noqa: ANN401
 
     """
     new_hash = xxhash.xxh64()
-    if isinstance(obj, (set, tuple, list)):
+    if isinstance(obj, set | tuple | list):
         return hash(tuple(make_hash(e) for e in obj))
 
     if isinstance(obj, np.ndarray):
