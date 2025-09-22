@@ -16,7 +16,6 @@
 
 - Improved documentation UI/UX: removed duplicate search bar, aligned logo with navbar, unified OQS-doc icon link, added theme switching, renamed "Examples and how-to guides" to "Examples", and migrated from `RELEASE_NOTES` to `CHANGELOG.md` ([!58](https://gitlab.com/quantify-os/quantify/-/merge_requests/58) by [@Kristian Gogora](https://gitlab.com/kikigogo9-OQS)).
 
-
 ## Release v0.0.5 (2025-09-02)
 
 ### 🐛 Bug Fixes and Closed Issues
