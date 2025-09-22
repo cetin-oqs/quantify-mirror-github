@@ -356,7 +356,9 @@ class SchedulerJSONEncoder(json.JSONEncoder):
                 return {"deserialization_type": o.__name__, "mode": "type"}
             elif hasattr(o, "__json_getstate__"):
                 # Handle JSON serialization separately from YAML.
-                return o.__json_getstate__()  # pyright: ignore[reportAttributeAccessIssue]
+                return (
+                    o.__json_getstate__()
+                )  # pyright: ignore[reportAttributeAccessIssue]
             elif hasattr(o, "__getstate__") and not isinstance(o, type):
                 # We only call __getstate__ on instances, not on class objects.
                 # Pyright does not support verifying this properly.
@@ -476,7 +478,9 @@ class JSONSerializable:
         if path is None:
             path = get_datadir()
 
-        name = getattr(self, "name")  # noqa: B009 This is to shut up the linter about self.name
+        name = getattr(
+            self, "name"
+        )  # noqa: B009 This is to shut up the linter about self.name
 
         if add_timestamp:
             timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")

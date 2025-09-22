@@ -120,9 +120,7 @@ class TestGateLevelOperation:
             "unitary" in operation.data["gate_info"]
             and operation.data["gate_info"]["unitary"] is not None
         ):
-            assert isinstance(
-                obj.data["gate_info"]["unitary"], (np.generic, np.ndarray)
-            )
+            assert isinstance(obj.data["gate_info"]["unitary"], np.generic | np.ndarray)
             np.testing.assert_array_almost_equal(
                 obj.data["gate_info"]["unitary"],
                 operation.data["gate_info"]["unitary"],

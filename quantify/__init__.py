@@ -41,7 +41,14 @@ experiments.
 """
 
 from quantify import structure, waveforms
-from quantify._version import __version__
+
+# Version handling - use importlib.metadata (setuptools_scm recommended approach)
+try:
+    from importlib.metadata import version
+
+    __version__ = version("quantify")
+except Exception:
+    __version__ = "unknown"
 from quantify.backends import SerialCompiler
 from quantify.device_under_test import (
     BasicTransmonElement,

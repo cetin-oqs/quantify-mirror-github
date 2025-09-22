@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=66.1", "wheel"]
+requires = ["setuptools>=66.1", "setuptools_scm[toml]>=8", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -15,11 +15,14 @@ maintainers = [
     {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
     {name = "Gabriel Chatelain", email = "gabriel@orangeqs.com"},
 ]
+requires-python = ">=3.10"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Natural Language :: English",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering",
 ]
@@ -132,6 +135,8 @@ quantify = ["py.typed", "**/schemas/*.json"]
 [tool.setuptools.dynamic]
 readme = { file = ["README.md"], content-type = "text/markdown" }
 
+[tool.setuptools_scm]
+
 [tool.ruff]
 line-length = 88
 lint.select = [
@@ -155,9 +160,7 @@ lint.select = [
     "PLW",
 ]
 extend-exclude = [
-    "setup.py",
     "quantify/_version.py",
-    "quantify/_static_version.py",
 ]
 
 # ignore these rules for all files:
@@ -176,6 +179,12 @@ lint.ignore = [
             "A003",
             # Magic value used in comparison, consider replacing `...` with a constant variable
             "PLR2004",
+            # Use `X | Y` in `isinstance` call instead of `(X, Y)` - conflicts with pyright
+            "UP038",
+            # Module level import not at top of file - needed for pydantic model_rebuild
+            "E402",
+            # Move standard library import into type-checking block - conflicts with pydantic
+            "TC003",
             # First line of docstring should be in imperative mood
             "D401",
             # 1 blank line required between summary line and description

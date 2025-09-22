@@ -33,7 +33,7 @@ def make_hash(obj: set | tuple | list | np.ndarray | dict | Hashable) -> int:
 
     """
     new_hash = xxhash.xxh64()
-    if isinstance(obj, (set, tuple, list)):
+    if isinstance(obj, set | tuple | list):
         return hash(tuple(make_hash(e) for e in obj))
 
     if isinstance(obj, np.ndarray):

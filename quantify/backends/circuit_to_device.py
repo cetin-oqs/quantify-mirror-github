@@ -322,7 +322,7 @@ def _set_pulse_and_acquisition_clock(
                 operation=operation.operations[inner_op_key],
                 verified_clocks=verified_clocks,
             )
-    elif isinstance(operation, (ControlFlowOperation, PulseCompensation)):
+    elif isinstance(operation, ControlFlowOperation | PulseCompensation):
         operation.body = _set_pulse_and_acquisition_clock(
             schedule=schedule,
             operation=operation.body,

@@ -119,3 +119,8 @@ tmp_disasm.q1asm
 
 # Ruff
 .ruff_cache/
+
+public/
+
+# Generated version file by setuptools_scm
+quantify/_version.py

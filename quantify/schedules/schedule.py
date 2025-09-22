@@ -434,6 +434,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         # NB imported here to avoid circular import
 
         from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
+        from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
             sample_schedule,
         )
 
@@ -916,7 +917,7 @@ class Schedule(ScheduleBase):
         operation: Operation | Schedule,
         label: str,
     ) -> None:
-        if not isinstance(operation, (Operation, Schedule)):
+        if not isinstance(operation, Operation | Schedule):
             raise ValueError(
                 f"Attempting to add operation to schedule. "
                 f"The provided object '{operation=}' is not"
