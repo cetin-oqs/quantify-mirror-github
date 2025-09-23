@@ -120,8 +120,8 @@ def build_layout(
     rows = _create_rows(configs, sources, tuid_data)
 
     header = Div(text='<h3>Select Experiment</h3>')
-    #table = table_builder.create_table(sources, on_select, tuid_data, meta_data)
-    top_row = Column(header, sizing_mode="stretch_both")
+    table = table_builder.create_table(sources, on_select, tuid_data, meta_data)
+    top_row = Column(header, table, sizing_mode="stretch_both")
     return Column(top_row, *rows)
 
 def create_sources(graph_configs: list[list[dict]], tuid: str = "") -> dict[str, ColumnDataSource]:

@@ -35,13 +35,15 @@ def create_table(
         table_source = ColumnDataSource(data={"tuid": [], "start_date": [], "end_date": []})
         sources["table_source"] = table_source
 
-    selected_tuid = tuid_data.selected_tuid.get(tuid_data.session_id,
-        tuid_data.selected_tuid.get(-1, "")
-    )
-    selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid]
-    table_source.selected.indices = selected_indices
+    if tuid_data.active_tuid:
+        selected_tuid = tuid_data.active_tuid
+    else:
+        selected_tuid = tuid_data.selected_tuid.get(
+            tuid_data.session_id,
+            tuid_data.selected_tuid.get(-1, "")
+        )
 
-    disable_checkbox = False
+
     start_dates = []
     end_dates = []
     tuids = []
@@ -53,20 +55,29 @@ def create_table(
                 end_dates.append(meta.get("end_date", ""))
                 break
 
+
+
     table_source.data = {
         "tuid": list(tuids),
         "start_date": start_dates,
         "end_date": end_dates,
     }
 
+    selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid]
+    table_source.selected.indices = selected_indices
+
     def on_table_select(attr: str, old: Any, new: Any):
-        if old == new:
+        if old == new or tuid_data.active_tuid != "":
             return
         selected_indices = table_source.selected.indices
+
         if table_source.selected.indices == []:
             selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid_data.active_tuid == tuid]
-            table_source.selected.indices = selected_indices
-        selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices])
+        else:
+            selected_indices = [i for i in table_source.selected.indices if i not in old]
+        table_source.selected.indices = selected_indices
+
+        selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices if i not in old])
 
         on_select(selected_tuids)
 

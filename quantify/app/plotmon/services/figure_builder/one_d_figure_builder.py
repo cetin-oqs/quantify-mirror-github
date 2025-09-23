@@ -2,10 +2,10 @@
 One-dimensional figure builder for Plotmon: provides configuration and rendering of 1D experiment plots using Bokeh.
 """
 from typing import Union
-from dataclasses import dataclass
 
 from bokeh.models import ColumnDataSource, HoverTool, Range, Legend
 from bokeh.plotting import figure as Figure
+from pydantic import BaseModel
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
@@ -13,8 +13,7 @@ from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
 from quantify.app.plotmon.utils.colors import Colors
 from quantify.app.plotmon.services.plotmon_service import TuidData
 
-@dataclass
-class OneDFigureConfig:
+class OneDFigureConfig(BaseModel):
     """
     Configuration parameters for a 1D figure.
     """
@@ -120,37 +119,9 @@ class OneDFigureBuilder(BaseFigureBuilder):
             )
             p.add_tools(hover)
 
-
-
-        # p.legend.click_policy = "hide"
-        # p.legend.title = cfg.legend_title
-        # p.legend.location = cfg.legend_location
-        # p.legend.click_policy = cfg.legend_click_policy
         return p
 
     @staticmethod
     def _extract_config(config: dict) -> OneDFigureConfig:
         """Extract and group config values with defaults using dataclass."""
-        return OneDFigureConfig(
-            x_label=config.get("x_label", OneDFigureConfig.x_label),
-            y_label=config.get("y_label", OneDFigureConfig.y_label),
-            x_units=config.get("x_units", OneDFigureConfig.x_units),
-            y_units=config.get("y_units", OneDFigureConfig.y_units),
-            title=config.get("title", OneDFigureConfig.title),
-            width=config.get("width", OneDFigureConfig.width),
-            height=config.get("height", OneDFigureConfig.height),
-            plot_name=config.get("plot_name", OneDFigureConfig.plot_name),
-            inactive_alpha=config.get("inactive_alpha", OneDFigureConfig.inactive_alpha),
-            active_alpha=config.get("active_alpha", OneDFigureConfig.active_alpha),
-            color=config.get("color", OneDFigureConfig.color),
-            selection_color=config.get("selection_color", OneDFigureConfig.selection_color),
-            nonselection_color=config.get("nonselection_color", OneDFigureConfig.nonselection_color),
-            nonselection_alpha=config.get("nonselection_alpha", OneDFigureConfig.nonselection_alpha),
-            hover_color=config.get("hover_color", OneDFigureConfig.hover_color),
-            hover_alpha=config.get("hover_alpha", OneDFigureConfig.hover_alpha),
-            x_key=config.get("x_key", OneDFigureConfig.x_key),
-            y_key=config.get("y_key", OneDFigureConfig.y_key),
-            legend_title=config.get("legend_title", OneDFigureConfig.legend_title),
-            legend_location=config.get("legend_location", OneDFigureConfig.legend_location),
-            legend_click_policy=config.get("legend_click_policy", OneDFigureConfig.legend_click_policy),
-        )
+        return OneDFigureConfig(**config)

@@ -21,6 +21,7 @@ from quantify.app.plotmon.services import data_processor, graph_builder
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import PlotType
 from quantify.app.plotmon.services.plotmon_service import PlotmonConfig, PlotmonServices, TuidData
 from quantify.app.plotmon.services.session_manager import SessionManager
+from quantify.app.plotmon.utils.commands import CommandType, ExperimentState
 
 
 class PlotmonApp(Handler):
@@ -158,6 +159,7 @@ class PlotmonApp(Handler):
         """
         self._tuid_data.selected_tuid[-1] = tuid
         session_ids = self.session_manager.get_all_session_ids()
+        self._tuid_data.active_tuid = ""
         # Display the ended experiment as selected in all sessions
         for session_id in session_ids:
             self._tuid_data.selected_tuid[session_id] = tuid
@@ -288,9 +290,10 @@ class PlotmonApp(Handler):
         session_id = self.session_manager.get_current_session_id(doc)
         if set(self._tuid_data.selected_tuid.get(session_id, "")) == selected_tuids:
             return  # No change in selection
-        self._tuid_data.selected_tuid[session_id] = next(iter(selected_tuids - set(self._tuid_data.selected_tuid.get(session_id, ""))), "")
-        if self._tuid_data.selected_tuid[session_id] == "":
-            self._tuid_data.selected_tuid[session_id] = self._tuid_data.selected_tuid.get(-1, "")
+        for tuid in selected_tuids:
+            if tuid != self._tuid_data.selected_tuid[session_id]:
+                self._tuid_data.selected_tuid[session_id] = tuid
+                break
 
         sources = self.session_manager.get_sources(session_id)
         layout = self.session_manager.get_layout(doc)
@@ -321,13 +324,13 @@ class PlotmonApp(Handler):
 
         raise ValueError(f"Plot name '{plot_name}' not found in configurations.")
 
-    def _get_current_timestamp(self) -> str:
+    def get_current_timestamp(self) -> str:
         """
         Get the current timestamp in ISO format.
         """
         return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")
 
-    def add_event_next_tick(self, event:str, data: Any):
+    def add_event_next_tick(self, event: CommandType, data: Any):
         """
         Add an event to be processed in the next tick of the Bokeh event loop.
         """
@@ -336,15 +339,15 @@ class PlotmonApp(Handler):
                 lambda e=event, d=data: self._process_event(e, d)
             )
 
-    def _process_event(self, event:str, data: Any):
+    def _process_event(self, event: CommandType, data: Any):
         """
         Process an event. Currently supports 'start_experiment' and 'end_experiment'.
         """
-        timestamp = self._get_current_timestamp()
+        timestamp = self.get_current_timestamp()
         logging.info("Processing event %s at %s", event, timestamp)
-        if event == "start_experiment":
+        if event == CommandType.START:
             self.start_experiment(data, timestamp)
-        elif event == "stop_experiment":
+        elif event == CommandType.STOP:
             self.end_experiment(data, timestamp)
         else:
             logging.warning("Unknown event %s received.", event)
@@ -353,13 +356,29 @@ class PlotmonApp(Handler):
         """
         Retrieve tuids from cache and ensure that they have base sources created.
         """
-        experiments: dict[str, str] = self.services.cache.get(f"{self.config.data_source_name}_experiments") or {}
-        for tuid, status in experiments.items():
+        experiment_state: dict[str, Tuple[str, ExperimentState]] = self.services.cache.get(f"{self.config.data_source_name}_experiments") or {}
+        for now, (tuid, status) in experiment_state.items():
+            
+            created = True
             if tuid in self._tuid_data.tuids:
-                continue
+                created = False
             self._tuid_data.tuids.add(tuid)
-            if status == "started":
+            if status == ExperimentState.STARTED:
                 self._tuid_data.active_tuid = tuid
-            tuid_sources = graph_builder.create_sources(self.config.graph_configs, tuid)
-            self.session_manager.update_sources(tuid_sources)
+                cache_key = f"{self.config.data_source_name}_{tuid}_meta"
+                meta = self.services.cache.get(cache_key) or {}
+                meta["start_date"] = meta.get("start_date", now)
+                self.services.cache.set(cache_key, meta)
+
+            if status == ExperimentState.FINISHED:
+                cache_key = f"{self.config.data_source_name}_{tuid}_meta"
+                meta = self.services.cache.get(cache_key) or {}
+                meta["end_date"] = meta.get("end_date", now)
+                self.services.cache.set(cache_key, meta)
+                if self._tuid_data.active_tuid == tuid:
+                    self._tuid_data.active_tuid = ""
+
+            if created:
+                tuid_sources = graph_builder.create_sources(self.config.graph_configs, tuid)
+                self.session_manager.update_sources(tuid_sources)
             logging.info("New TUID detected, that hasnt been initialized from cache: %s", tuid)
