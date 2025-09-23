@@ -23,8 +23,8 @@ class OneDFigureConfig:
     x_units: str = "units"
     y_units: str = "units"
     title: str = "1D Plot"
-    width: int = 750
-    height: int = 600
+    width: int = 300
+    height: int = 300
     plot_name: str = "generic_plot"
     inactive_alpha: float = 0.3
     active_alpha: float = 1.0
@@ -50,7 +50,8 @@ class OneDFigureBuilder(BaseFigureBuilder):
         config: dict,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
-        ranges: dict[str, Range]
+        ranges: dict[str, Range],
+        figure: Figure|None = None,
     ) -> Figure:
         """
         Build a 1D figure for experiments, highlighting active and selected TUIDs.
@@ -67,8 +68,9 @@ class OneDFigureBuilder(BaseFigureBuilder):
             y_range=ranges["y_range"],
             output_backend="webgl",
         )
-
-        selected_tuids = tuid_data.selected_tuids.get(tuid_data.session_id, set())
+        
+        
+        selected_tuid = tuid_data.selected_tuid.get(tuid_data.session_id, "")
         for tuid in tuid_data.tuids:
             source_name = f"{tuid}_{cfg.plot_name}"
             source = sources.get(source_name)
@@ -76,7 +78,7 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 raise ValueError(f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}")
 
             alpha = cfg.inactive_alpha
-            if tuid in tuid_data.active_tuids or tuid in selected_tuids:
+            if (not selected_tuid and tuid == tuid_data.active_tuid) or (tuid == selected_tuid):
                 alpha = cfg.active_alpha
 
             glyph = p.line(
@@ -117,20 +119,8 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 tooltips=[("TUID", "@tuid")],
             )
             p.add_tools(hover)
-        legend_items = []
-        if hasattr(p.legend, "items"):
-            try:
-                legend_items = p.legend.items
-            except AttributeError:
-                legend_items = []
-        legend = Legend(
-            items=legend_items,
-            location=cfg.legend_location,
-            title=cfg.legend_title,
-            click_policy=cfg.legend_click_policy
 
-        )
-        p.add_layout(legend)
+
 
         # p.legend.click_policy = "hide"
         # p.legend.title = cfg.legend_title

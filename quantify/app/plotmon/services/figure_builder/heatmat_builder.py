@@ -1,7 +1,9 @@
 from typing import Tuple
+import logging
 
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range, CustomJS
 from bokeh.plotting import figure as Figure
+import numpy as np
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
@@ -19,16 +21,17 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         config: dict,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
-        ranges: dict[str, Range]
+        ranges: dict[str, Range],
+        figure: Figure|None = None
     ) -> Figure:
         """
         Build a 2D heatmap figure for finished experiments.
         Returns a Bokeh Figure object.
-        """
+        """        
         source_tuid = self._select_source_tuid(tuid_data)
         cfg = self._extract_config(config)
         source = self._get_source(source_tuid, cfg["plot_name"], sources, cfg)
-
+        
         fig = Figure(
             title=cfg["title"] + (f" - TUID: {source_tuid}" if source_tuid else ""),
             x_axis_label=f"{cfg['x_label']} ({cfg['x_units']})",
@@ -37,8 +40,6 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             height=cfg["height"],
             output_backend="webgl",
         )
-
-
 
         color_mapper = LinearColorMapper(palette=cfg["palette"])
         image_renderer = fig.image(
@@ -70,6 +71,8 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             ],
         )
         fig.add_tools(hover)
+        figure.destroy() if figure else None
+        
         return fig
 
     @staticmethod
@@ -77,14 +80,15 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         tuid_data: TuidData
     ) -> str | None:
         """Select the TUID to use for the heatmap source."""
-        selected_tuids = tuid_data.selected_tuids.get(tuid_data.session_id, set())
-        if not selected_tuids:
-            finished_tuids = tuid_data.tuids - tuid_data.active_tuids
-            if len(finished_tuids) == 1:
-                return next(iter(finished_tuids))
-            return None
-        if len(selected_tuids) == 1:
-            return next(iter(selected_tuids))
+        selected_tuid = tuid_data.selected_tuid.get(
+            tuid_data.session_id,
+            tuid_data.selected_tuid.get(-1, "")
+        )
+        
+        if selected_tuid != "":
+            return selected_tuid
+        if tuid_data.active_tuid != "":
+            return tuid_data.active_tuid
         return None
 
     @staticmethod
@@ -121,19 +125,23 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             source_name = f"{source_tuid}_{plot_name}"
             source = sources.get(source_name)
             if source is None:
-                raise ValueError(
-                    f"ColumnDataSource for '{source_name}' not found in sources. "
-                    f"Available sources: {list(sources.keys())}"
+                logging.warning(
+                    "ColumnDataSource for '%s' not found in sources. "
+                    "Available sources: %s",
+                    source_name,
+                    list(sources.keys())
                 )
+                source = sources[plot_name] # Empty source
+
             return source
-        # Return empty source if no TUID selected
+        placeholder_image = np.full((1, 1), np.nan)  # 1x1 array of NaN
         return ColumnDataSource(
             data={
-                cfg["image_key"]: [],
-                cfg["x_key"]: [],
-                cfg["y_key"]: [],
-                cfg["dw_key"]: [],
-                cfg["dh_key"]: [],
-                "tuid": [],
+                cfg["image_key"]: [placeholder_image],
+                cfg["x_key"]: [0],
+                cfg["y_key"]: [0],
+                cfg["dw_key"]: [1],
+                cfg["dh_key"]: [1],
+                "tuid": [""],
             }
         )

@@ -39,7 +39,7 @@ class BaseFigureBuilder(ABC):
     """
 
     @abstractmethod
-    def build_figure(self, config: dict, sources: dict[str, ColumnDataSource], tuid_data: TuidData, ranges: dict[str, Range]) -> Figure:
+    def build_figure(self, config: dict, sources: dict[str, ColumnDataSource], tuid_data: TuidData, ranges: dict[str, Range], figure: Figure|None) -> Figure:
         """
         Build a figure based on the provided configuration and plot data from the sources.
 

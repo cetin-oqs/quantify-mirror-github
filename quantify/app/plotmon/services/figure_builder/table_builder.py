@@ -1,0 +1,84 @@
+from typing import Any, Callable
+
+from bokeh.models import ColumnDataSource, DataTable, TableColumn
+
+from quantify.app.plotmon.services.plotmon_service import TuidData
+
+
+def create_table(
+    sources: dict[str, ColumnDataSource],
+    on_select: Callable,
+    tuid_data: TuidData,
+    meta_data: dict[str, dict]
+    ) -> DataTable:
+    """
+    Create a table figure based on the provided sources. 
+    The table lists all TUIDs from the sources. 
+    It comes with a checkbex, which on click highlights all graphs with the selected TUID.
+
+    Parameters
+    ----------
+    sources : dict[str, ColumnDataSource]
+        Dictionary of data sources to be used in the table.
+    on_select : Callable
+        Callback function to be called when a TUID is selected.
+    
+
+    Returns
+    -------
+    Figure
+        A Bokeh Figure object representing the table.
+
+    """
+    table_source = sources.get("table_source")
+    if table_source is None:
+        table_source = ColumnDataSource(data={"tuid": [], "start_date": [], "end_date": []})
+        sources["table_source"] = table_source
+
+    selected_tuid = tuid_data.selected_tuid.get(tuid_data.session_id,
+        tuid_data.selected_tuid.get(-1, "")
+    )
+    selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid]
+    table_source.selected.indices = selected_indices
+
+    disable_checkbox = False
+    start_dates = []
+    end_dates = []
+    tuids = []
+    for tuid in tuid_data.tuids:
+        for key, meta in meta_data.items():
+            if tuid in key:
+                tuids.append(tuid)
+                start_dates.append(meta.get("start_date", ""))
+                end_dates.append(meta.get("end_date", ""))
+                break
+
+    table_source.data = {
+        "tuid": list(tuids),
+        "start_date": start_dates,
+        "end_date": end_dates,
+    }
+
+    def on_table_select(attr: str, old: Any, new: Any):
+        if old == new:
+            return
+        selected_indices = table_source.selected.indices
+        if table_source.selected.indices == []:
+            selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid_data.active_tuid == tuid]
+            table_source.selected.indices = selected_indices
+        selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices])
+
+        on_select(selected_tuids)
+
+    table_source.selected.on_change("indices", on_table_select)
+
+    return DataTable(
+        source=table_source,
+        height=100,
+        columns=[
+            TableColumn(field="tuid", title="Previous Experiments"),
+            TableColumn(field="start_date", title="Start Date"),
+            TableColumn(field="end_date", title="End Date"),
+        ],
+        selectable="checkbox",
+    )
