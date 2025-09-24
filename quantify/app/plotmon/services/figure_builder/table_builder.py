@@ -9,7 +9,8 @@ def create_table(
     sources: dict[str, ColumnDataSource],
     on_select: Callable,
     tuid_data: TuidData,
-    meta_data: dict[str, dict]
+    meta_data: dict[str, dict],
+    figure: DataTable|None = None,
     ) -> DataTable:
     """
     Create a table figure based on the provided sources. 
@@ -35,15 +36,6 @@ def create_table(
         table_source = ColumnDataSource(data={"tuid": [], "start_date": [], "end_date": []})
         sources["table_source"] = table_source
 
-    if tuid_data.active_tuid:
-        selected_tuid = tuid_data.active_tuid
-    else:
-        selected_tuid = tuid_data.selected_tuid.get(
-            tuid_data.session_id,
-            tuid_data.selected_tuid.get(-1, "")
-        )
-
-
     start_dates = []
     end_dates = []
     tuids = []
@@ -55,41 +47,64 @@ def create_table(
                 end_dates.append(meta.get("end_date", ""))
                 break
 
+    # Sort by start_date (descending: latest first)
+    combined = sorted(
+        zip(tuids, start_dates, end_dates),
+        key=lambda x: x[1] if x[1] else "",
+        reverse=False
+    )
+    tuids, start_dates, end_dates = map(list, zip(*combined)) if combined else ([], [], [])
 
-
-    table_source.data = {
+    data = {
         "tuid": list(tuids),
         "start_date": start_dates,
         "end_date": end_dates,
     }
 
-    selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid]
-    table_source.selected.indices = selected_indices
+    if table_source.data != data:
+        table_source.update(data = data)
 
-    def on_table_select(attr: str, old: Any, new: Any):
-        if old == new or tuid_data.active_tuid != "":
+    def on_table_select(attr: str, old: Any, new: Any) -> None:
+        if tuid_data.active_tuid != "":
             return
-        selected_indices = table_source.selected.indices
+        selected_indices = new
 
-        if table_source.selected.indices == []:
+        if new == []:
+            # If nothing is selected, revert to active TUID
             selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid_data.active_tuid == tuid]
-        else:
-            selected_indices = [i for i in table_source.selected.indices if i not in old]
-        table_source.selected.indices = selected_indices
-
-        selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices if i not in old])
+            if selected_indices == []:
+                selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid_data.selected_tuid[-1] == tuid]
+            table_source.selected.indices = selected_indices
+            return
+        elif len(new) > 1:
+            # Select the new one this will trigger on_table_select again
+            selected_indices = [i for i in new if i not in old]
+            table_source.selected.indices = selected_indices
+            return
+            
+        
+        selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices])
 
         on_select(selected_tuids)
 
-    table_source.selected.on_change("indices", on_table_select)
+    if figure is None:
+        selected_tuid = tuid_data.active_tuid or tuid_data.selected_tuid.get(-1, "") 
+        table_source.selected.indices = [ i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid
+        ]
+        table_source.selected.on_change("indices", on_table_select)
 
-    return DataTable(
-        source=table_source,
-        height=100,
-        columns=[
-            TableColumn(field="tuid", title="Previous Experiments"),
-            TableColumn(field="start_date", title="Start Date"),
-            TableColumn(field="end_date", title="End Date"),
-        ],
-        selectable="checkbox",
-    )
+        return DataTable(
+            source=table_source,
+            height=100,
+            columns=[
+                TableColumn(field="tuid", title="Previous Experiments"),
+                TableColumn(field="start_date", title="Start Date"),
+                TableColumn(field="end_date", title="End Date"),
+            ],
+            selectable="checkbox",
+        )
+    else:
+        if tuid_data.active_tuid != "":
+            selected_tuid = tuid_data.active_tuid
+            table_source.selected.indices = [ i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid]
+        return figure

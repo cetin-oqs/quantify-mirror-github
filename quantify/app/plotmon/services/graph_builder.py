@@ -2,6 +2,7 @@
 graph_builder module: Provides utilities for building Bokeh graph layouts for Plotmon applications.
 """
 from typing import Callable
+import logging
 
 from bokeh.models import Column, ColumnDataSource, Row, Div, DataRange1d
 from bokeh.plotting import figure as Figure
@@ -18,19 +19,27 @@ def _create_rows(
     configs: list[list[dict]], 
     sources: dict[str, ColumnDataSource], 
     tuid_data: TuidData,
+    current_rows: list|None = None,
 ) -> list[Row]:
     shared_ranges = _create_shared_ranges(configs)
     rows: list[Row] = []
-    for row_config in configs:
+    if current_rows is None:
+        current_rows = [None]*len(configs)
+    for row_config, row in zip(configs, current_rows):
         figures = []
-        for config in row_config:
+        if row is None:
+            row_elements = [None]*len(row_config)
+        else:
+            row_elements = row.children
+        for config, fig in zip(row_config, row_elements):
             ranges = {
                 "x_range": shared_ranges[config.get("x_key", "x")],
                 "y_range": shared_ranges[config.get("y_key", "y")],
             }
-            fig = _build_figure(config, sources, tuid_data, ranges)
+            fig = _build_figure(config, sources, tuid_data, ranges, fig)
             figures.append(fig)
-        rows.append(Row(*figures))
+            logging.warning(f"Built figure: {fig.id}")
+        rows.append(Row(*figures, sizing_mode="stretch_both"))
     return rows
 
 def _create_shared_ranges(configs: list[list[dict]]) -> dict[str, DataRange1d]:
@@ -117,12 +126,15 @@ def build_layout(
         A Bokeh Column layout containing all the figures.
 
     """
-    rows = _create_rows(configs, sources, tuid_data)
+    rows = _create_rows(configs, sources, tuid_data, current_layout.children[1:] if current_layout else None)
 
     header = Div(text='<h3>Select Experiment</h3>')
-    table = table_builder.create_table(sources, on_select, tuid_data, meta_data)
-    top_row = Column(header, table, sizing_mode="stretch_both")
-    return Column(top_row, *rows)
+    table = table_builder.create_table(sources, on_select, tuid_data, meta_data, current_layout.children[0].children[1] if current_layout else None)
+    top_col = Column(header, table, sizing_mode="stretch_both")
+    if current_layout:
+        current_layout.children = [top_col, *rows]
+        return current_layout
+    return Column(top_col, *rows, sizing_mode="stretch_both")
 
 def create_sources(graph_configs: list[list[dict]], tuid: str = "") -> dict[str, ColumnDataSource]:
     """

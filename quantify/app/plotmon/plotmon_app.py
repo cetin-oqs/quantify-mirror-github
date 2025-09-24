@@ -62,6 +62,7 @@ class PlotmonApp(Handler):
         self._tuid_data.selected_tuid[self.session_manager.get_current_session_id(doc)] = self._tuid_data.selected_tuid.get(-1, "")
         # Set up the document with layout and callbacks using the sources for this session.
         self.initialize_sources_from_cache(sources)
+        logging.warning("Document modified for session %s", self.session_manager.get_current_session_id(doc))
         self.serve(doc, sources, layout)
 
     def enqueue_data(self, plot_name: str, tuid:str, data: dict[str, list]):
@@ -97,8 +98,8 @@ class PlotmonApp(Handler):
             doc.title = self.config.title
             logging.warning("Document root replaced")
         else:
-            layout.children = new_layout.children
-            self.session_manager.set_layout(doc, layout)
+            #layout.children = new_layout.children
+            #self.session_manager.set_layout(doc, layout)
             logging.warning("Document layout updated")
 
 
@@ -150,7 +151,7 @@ class PlotmonApp(Handler):
             **meta,
             "start_date": timestamp,
         })
-
+        logging.warning("New experiment started with TUID: %s", tuid)
         self._re_render()
 
     def end_experiment(self, tuid: str, timestamp: str) -> None:
@@ -169,6 +170,7 @@ class PlotmonApp(Handler):
         meta = self.services.cache.get(cache_key) or {}
         meta["end_date"] = timestamp
         self.services.cache.set(cache_key, meta)
+        logging.warning("Experiment ended with TUID: %s", tuid)
         self._re_render()
 
 
@@ -180,8 +182,8 @@ class PlotmonApp(Handler):
             layout = self.session_manager.get_layout(doc)
             if layout is None:
                 continue
+            logging.warning("Re-rendering layout for session %s", identifier)
             doc.add_next_tick_callback(lambda d=doc, s=sources, l=layout: self.serve(d, s, l))
-            time.sleep(0.1)  # Slight delay to allow UI to update
 
 
     def _update_plots(
@@ -299,6 +301,7 @@ class PlotmonApp(Handler):
         layout = self.session_manager.get_layout(doc)
         if layout is None:
             return
+        logging.warning("TUID selection changed to %s in session %s", self._tuid_data.selected_tuid[session_id], session_id)
         doc.add_next_tick_callback(lambda d=doc, s=sources, l=layout: self.serve(d, s, l))
 
     def _get_plot_type(self, plot_name: str) -> Tuple[PlotType, dict]:
@@ -338,6 +341,7 @@ class PlotmonApp(Handler):
             doc.add_next_tick_callback(
                 lambda e=event, d=data: self._process_event(e, d)
             )
+            return
 
     def _process_event(self, event: CommandType, data: Any):
         """
@@ -365,11 +369,12 @@ class PlotmonApp(Handler):
             self._tuid_data.tuids.add(tuid)
             if status == ExperimentState.STARTED:
                 self._tuid_data.active_tuid = tuid
+                self._tuid_data.selected_tuid[-1] = tuid
                 cache_key = f"{self.config.data_source_name}_{tuid}_meta"
                 meta = self.services.cache.get(cache_key) or {}
                 meta["start_date"] = meta.get("start_date", now)
                 self.services.cache.set(cache_key, meta)
-
+                
             if status == ExperimentState.FINISHED:
                 cache_key = f"{self.config.data_source_name}_{tuid}_meta"
                 meta = self.services.cache.get(cache_key) or {}

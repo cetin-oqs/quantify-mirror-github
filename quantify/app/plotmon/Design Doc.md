@@ -26,6 +26,11 @@ Main components:
 - [ ] Graphbuilder from json
 - [x] Data should be saved in local storage (in-memory, persistent) -> (dict, redis, pickle)
    - [x] On new session set current state from storage
+- [ ] Graph layout can be changed to accomodate different experiments
+   - [ ] Remove existing tuids
+   - [ ] Change graph layout
+   - [ ] Store last layout in the cache
+- [ ] Move previous data structures to pydantic
 #### What kind of plots do we want to support?
    - [x] `2d`
       - [x] Plot experimental data with line

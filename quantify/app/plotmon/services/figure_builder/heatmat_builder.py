@@ -54,15 +54,28 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         cfg = self._extract_config(config)  # returns HeatmapConfig instance
         source_tuid = self._select_source_tuid(tuid_data)
         source = self._get_source(source_tuid, cfg, sources)
+        if figure is None:
+            fig = Figure(
+                title=cfg.title + (f" - TUID: {source_tuid}" if source_tuid else ""),
+                x_axis_label=f"{cfg.x_label} ({cfg.x_units})",
+                y_axis_label=f"{cfg.y_label} ({cfg.y_units})",
+                min_width=cfg.width,
+                min_height=cfg.height,
+                output_backend="webgl",
+                background_fill_color="#ffffff",
+                border_fill_color="#ffffff",
+                outline_line_color="#e1e5e9",
+                sizing_mode="stretch_width",
+                match_aspect=True,
+            )
+        else:
+            fig = figure
+            fig.title.text = cfg.title + (f" - TUID: {source_tuid}" if source_tuid else "")
+            fig.xaxis.axis_label = f"{cfg.x_label} ({cfg.x_units})"
+            fig.yaxis.axis_label = f"{cfg.y_label} ({cfg.y_units})"
+            fig.renderers[0].data_source = source
+            return fig
 
-        fig = Figure(
-            title=cfg.title + (f" - TUID: {source_tuid}" if source_tuid else ""),
-            x_axis_label=f"{cfg.x_label} ({cfg.x_units})",
-            y_axis_label=f"{cfg.y_label} ({cfg.y_units})",
-            width=cfg.width,
-            height=cfg.height,
-            output_backend="webgl",
-        )
 
         color_mapper = LinearColorMapper(palette=cfg.palette)
         image_renderer = fig.image(
@@ -93,8 +106,6 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             ],
         )
         fig.add_tools(hover)
-        figure.destroy() if figure else None
-
         return fig
 
     @staticmethod
