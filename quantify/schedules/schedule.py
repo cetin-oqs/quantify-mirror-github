@@ -434,7 +434,6 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         # NB imported here to avoid circular import
 
         from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
-        from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
             sample_schedule,
         )
 
