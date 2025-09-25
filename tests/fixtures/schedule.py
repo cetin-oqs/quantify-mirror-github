@@ -1,11 +1,11 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
-# Licensed according to the LICENSE file on the main branch
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENCE file on the main branch
 """Pytest fixtures for quantify-scheduler."""
 
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
@@ -20,25 +20,24 @@ from quantify.backends.graph_compilation import SerialCompilationConfig
 from quantify.compilation import _determine_absolute_timing
 from quantify.operations.gate_library import CZ, X90, Measure, Reset, X
 from quantify.schedules.schedule import ScheduleBase
-
-# from quantify.schemas.examples import utils
-# from quantify.schemas.examples.device_example_cfgs import (
-#     example_transmon_cfg,
-# )
+from quantify.schemas.examples import utils
+from quantify.schemas.examples.device_example_cfgs import (
+    example_transmon_cfg,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
 
     from quantify.operations.operation import Operation
 
 
-# @pytest.fixture
-# def device_cfg_transmon_example() -> Generator[DeviceCompilationConfig, None, None]:
-#     """
-#     Circuit to device level compilation for the circuit_to_device
-#     compilation backend.
-#     """
-#     yield DeviceCompilationConfig.model_validate(example_transmon_cfg)
+@pytest.fixture
+def device_cfg_transmon_example() -> Generator[DeviceCompilationConfig, None, None]:
+    """
+    Circuit to device level compilation for the circuit_to_device
+    compilation backend.
+    """
+    yield DeviceCompilationConfig.model_validate(example_transmon_cfg)
 
 
 @pytest.fixture
@@ -121,9 +120,9 @@ def make_schedule_with_measurement() -> Callable[[str], Schedule]:
 
     def _make_schedule_with_measurement(qubit: str):
         schedule = Schedule(f"Schedule with measurement {qubit}")
-        schedule.add(Reset(qubit))
+        schedule.add(Reset(qubit), label="reset")
         schedule.add(X90(qubit))
-        schedule.add(Measure(qubit))
+        schedule.add(Measure(qubit), label="measure")
         return schedule
 
     return _make_schedule_with_measurement
@@ -162,13 +161,13 @@ def compiled_two_qubit_t1_schedule(mock_setup_basic_transmon_with_standard_param
         schedule.add(X(q1), label=f"pi {i} {q1}", ref_pt="start")
 
         schedule.add(
-            Measure(q0, acq_index=i),
+            Measure(q0, coords={"index": i}),
             ref_pt="start",
             rel_time=tau,
             label=f"Measurement {q0}{i}",
         )
         schedule.add(
-            Measure(q1, acq_index=i),
+            Measure(q1, oords={"index": i}),
             ref_pt="start",
             rel_time=tau,
             label=f"Measurement {q1}{i}",
