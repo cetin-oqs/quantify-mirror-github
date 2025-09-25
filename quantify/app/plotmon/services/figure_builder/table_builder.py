@@ -1,4 +1,9 @@
-from typing import Any, Callable
+"""
+Module for building table figures in Plotmon.
+Provides functionality to create and update tables listing TUIDs,
+with selection capabilities to highlight related graphs.
+"""
+from typing import Callable
 
 from bokeh.models import ColumnDataSource, DataTable, TableColumn
 
@@ -15,7 +20,8 @@ def create_table(
     """
     Create a table figure based on the provided sources.
     The table lists all TUIDs from the sources.
-    It comes with a checkbex, which on click highlights all graphs with the selected TUID.
+    It comes with a checkbox,
+    which on click highlights all graphs with the selected TUID.
 
     Parameters
     ----------
@@ -23,6 +29,12 @@ def create_table(
         Dictionary of data sources to be used in the table.
     on_select : Callable
         Callback function to be called when a TUID is selected.
+    tuid_data : TuidData
+        TUID related data for the application.
+    meta_data : dict[str, dict]
+        Metadata for the experiments.
+    figure : DataTable | None
+        Existing figure to update, or None to create a new one.
 
 
     Returns
@@ -68,7 +80,7 @@ def create_table(
     if table_source.data != data:
         table_source.update(data=data)
 
-    def on_table_select(attr: str, old: Any, new: Any) -> None:
+    def on_table_select(_: str, old: list[int], new: list[int]) -> None:
         if tuid_data.active_tuid != "":
             return
         selected_indices = new
