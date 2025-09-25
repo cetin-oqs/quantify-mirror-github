@@ -1,9 +1,12 @@
-"""One-dimensional figure builder for Plotmon: provides configuration and rendering of 1D experiment plots using Bokeh."""
+"""
+One-dimensional figure builder for Plotmon: provides configuration and
+rendering of 1D experiment plots using Bokeh.
+"""
 
 from typing import Union
 
 from bokeh.models import ColumnDataSource, HoverTool, Range
-from bokeh.plotting import figure as Figure
+from bokeh.plotting import figure
 from pydantic import BaseModel
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
@@ -48,15 +51,15 @@ class OneDFigureBuilder(BaseFigureBuilder):
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
         ranges: dict[str, Range],
-        figure: Figure | None = None,
-    ) -> Figure:
+        fig: figure | None = None,
+    ) -> figure:
         """
         Build a 1D figure for experiments, highlighting active and selected TUIDs.
-        Returns a Bokeh Figure object.
+        Returns a Bokeh figure object.
         """
         cfg = self._extract_config(config)
-        if figure is None:
-            p = Figure(
+        if fig is None:
+            p = figure(
                 title=cfg.title,
                 x_axis_label=f"{cfg.x_label} ({cfg.x_units})",
                 y_axis_label=f"{cfg.y_label} ({cfg.y_units})",
@@ -71,7 +74,7 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 outline_line_color="#e1e5e9",
             )
         else:
-            p = figure
+            p = fig
             # Remove all renderers (lines, scatters, etc.)
             p.renderers = []
             # Optionally, remove tools if you want to reset them:
@@ -89,7 +92,8 @@ class OneDFigureBuilder(BaseFigureBuilder):
             source = sources.get(source_name)
             if source is None:
                 raise ValueError(
-                    f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}"
+                    f"""Data source '{source_name}' not found in provided sources.
+                    Available: {list(sources.keys())}"""
                 )
             xs.append(list(source.data[cfg.x_key]))
             ys.append(list(source.data[cfg.y_key]))
@@ -118,7 +122,8 @@ class OneDFigureBuilder(BaseFigureBuilder):
             source = sources.get(source_name)
             if source is None:
                 raise ValueError(
-                    f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}"
+                    f"""Data source '{source_name}' not found in provided sources.
+                    Available: {list(sources.keys())}"""
                 )
             p.line(
                 x=cfg.x_key,

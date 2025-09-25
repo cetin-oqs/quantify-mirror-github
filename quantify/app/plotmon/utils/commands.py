@@ -1,3 +1,4 @@
+"""Utility command enumerations for plot monitoring."""
 from enum import Enum
 
 

@@ -1,4 +1,7 @@
-"""plotmon_app module: Bokeh application handler for Plotmon, managing documents and data sources."""
+"""
+plotmon_app module: Bokeh application handler for Plotmon,
+managing documents and data sources.
+"""
 
 import datetime
 import logging
@@ -37,6 +40,17 @@ class PlotmonApp(Handler):
         config: PlotmonConfig,
         services: PlotmonServices,
     ) -> None:
+        """
+        Initialize the Plotmon application handler.
+
+        Parameters
+        ----------
+        config : PlotmonConfig
+            Configuration for the Plotmon application.
+        services : PlotmonServices
+            Services for data caching and retrieval.
+
+        """
         super().__init__()
         self.config = config
         self.services = services
@@ -49,7 +63,9 @@ class PlotmonApp(Handler):
             self.session_manager.add_base_source(name, source)
 
     def modify_document(self, doc: Document) -> None:
-        """Modify the given Bokeh document to set up the application layout and callbacks.
+        """
+        Modify the given Bokeh document to
+        set up the application layout and callbacks.
 
         Parameters
         ----------
@@ -62,7 +78,8 @@ class PlotmonApp(Handler):
         self._tuid_data.selected_tuid[
             self.session_manager.get_current_session_id(doc)
         ] = self._tuid_data.selected_tuid.get(-1, "")
-        # Set up the document with layout and callbacks using the sources for this session.
+        # Set up the document with layout and
+        # callbacks using the sources for this session.
         self.initialize_sources_from_cache(sources)
         logging.warning(
             "Document modified for session %s",
@@ -71,7 +88,19 @@ class PlotmonApp(Handler):
         self.serve(doc, sources, layout)
 
     def enqueue_data(self, plot_name: str, tuid: str, data: dict[str, list]) -> None:
-        """Enqueue new data for a specific plot to be processed in the Bokeh event loop."""
+        """
+        Enqueue new data for a specific plot to be processed in the Bokeh event loop.
+
+        Parameters
+        ----------
+        plot_name : str
+            The name of the plot to update.
+        tuid : str
+            The TUID associated with the plot.
+        data : dict[str, list]
+            The new data to append to the plot.
+
+        """
         self.data_queue.put((plot_name, tuid, data))
 
     def serve(
@@ -85,6 +114,8 @@ class PlotmonApp(Handler):
             The Bokeh document to modify.
         sources : dict[str, ColumnDataSource]
             The data sources to be used in the document.
+        layout : Column | None
+            The existing layout to update, or None to create a new one.
 
         """
         self._tuid_data.session_id = self.session_manager.get_current_session_id(doc)
@@ -106,11 +137,12 @@ class PlotmonApp(Handler):
             doc.title = self.config.title
             logging.warning("Document root replaced")
         else:
-            # layout.children = new_layout.children
-            # self.session_manager.set_layout(doc, layout)
             logging.warning("Document layout updated")
 
-    def initialize_sources_from_cache(self, sources: dict[str, ColumnDataSource]) -> None:
+    def initialize_sources_from_cache(
+            self,
+            sources: dict[str, ColumnDataSource]
+        ) -> None:
         """Initialize data sources from cached data if available."""
         for plot_name in self._get_plot_names():
             for tuid in self._tuid_data.tuids:
@@ -142,7 +174,17 @@ class PlotmonApp(Handler):
                 )
 
     def start_experiment(self, tuid: str, timestamp: str) -> None:
-        """Start tracking a new experiment by its TUID and create associated data sources."""
+        """
+        Start tracking a new experiment by its TUID and create associated data sources.
+
+        Parameters
+        ----------
+        tuid : str
+            The TUID of the experiment to start.
+        timestamp : str
+            The timestamp when the experiment started.
+
+        """
         self._tuid_data.tuids.add(tuid)
         self._tuid_data.active_tuid = tuid
         self._tuid_data.selected_tuid = {}
@@ -206,11 +248,14 @@ class PlotmonApp(Handler):
             The name of the plot to update.
         data : dict[str, list]
             The new data to append to the plot.
-        id : int | ID
-            The identifier for the document/session.
+        identifier : int | ID
+            The session identifier for which to update the plot.
+        tuid : str
+            The TUID associated with the plot.
 
         """
-        # get the plot source by name and append the new data, then save the data to cache
+        # get the plot source by name and append the new data,
+        # then save the data to cache
         source, config = self._get_source(
             self.session_manager.get_sources(identifier), plot_name, tuid
         )
@@ -225,7 +270,8 @@ class PlotmonApp(Handler):
 
         data = data_processor.process(plot_type, data, config)
 
-        # Use Bokeh's stream method to efficiently append new data to the plot's data source.
+        # Use Bokeh's stream method to efficiently
+        # append new data to the plot's data source.
         # Validate data agains the source columns, they must have the same keys
         xkey = config.get("x_key", "x")
         if not source:
@@ -246,6 +292,15 @@ class PlotmonApp(Handler):
             # source.data = data
 
     async def on_session_destroyed(self, session_context: SessionContext) -> None:
+        """
+        Callback when a session is destroyed. Cleans up associated resources.
+
+        Parameters
+        ----------
+        session_context : SessionContext
+            The session context that was destroyed.
+
+        """
         # Delete doc and sources associated with the destroyed session
         session_id = session_context.id if session_context else None
         self.session_manager.delete_session(session_id)
@@ -271,11 +326,14 @@ class PlotmonApp(Handler):
             The dictionary of available data sources.
         plot_name : str
             The name of the plot to look up.
+        tuid : str
+            The TUID associated with the plot.
 
         Returns
         -------
         Tuple[ColumnDataSource | None, str | None]
-            A tuple containing the data source and its name, or (None, None) if not found.
+            A tuple containing the data source and its name,
+            or (None, None) if not found.
 
         """
         source_name = self._make_source_name(tuid, plot_name)
@@ -344,7 +402,7 @@ class PlotmonApp(Handler):
             "%Y-%m-%d_%H-%M-%S_%Z"
         )
 
-    def add_event_next_tick(self, event: CommandType, data: Any) -> None:
+    def add_event_next_tick(self, event: CommandType, data: str) -> None:
         """Add an event to be processed in the next tick of the Bokeh event loop."""
         for _, doc in self.session_manager.all_sessions():
             doc.add_next_tick_callback(
@@ -352,8 +410,18 @@ class PlotmonApp(Handler):
             )
             return
 
-    def _process_event(self, event: CommandType, data: Any) -> None:
-        """Process an event. Currently supports 'start_experiment' and 'end_experiment'."""
+    def _process_event(self, event: CommandType, data: str) -> None:
+        """
+        Process an event. Currently supports 'start_experiment' and 'end_experiment'.
+
+        Parameters
+        ----------
+        event : CommandType
+            The type of event to process.
+        data : Any
+            The data associated with the event.
+
+        """
         timestamp = self.get_current_timestamp()
         logging.info("Processing event %s at %s", event, timestamp)
         if event == CommandType.START:

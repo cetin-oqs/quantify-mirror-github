@@ -1,3 +1,4 @@
+"""Abstract base class for caching mechanisms in Plotmon."""
 from abc import ABC
 from typing import NoReturn
 
@@ -53,7 +54,8 @@ class BaseCache(ABC):
         Returns
         -------
         dict[str, dict]
-            A dictionary of all cached data, with keys as cache ids and values as the cached data.
+            A dictionary of all cached data, with keys as cache ids and
+            values as the cached data.
 
         """
         raise NotImplementedError

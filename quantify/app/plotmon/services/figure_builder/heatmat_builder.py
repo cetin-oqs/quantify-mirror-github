@@ -1,8 +1,12 @@
+"""
+2D Heatmap figure builder for Plotmon: provides configuration and
+rendering of 2D heatmaps using Bokeh.
+"""
 import logging
 
 import numpy as np
 from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range
-from bokeh.plotting import figure as Figure
+from bokeh.plotting import figure
 from pydantic import BaseModel
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
@@ -43,18 +47,18 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         config: dict,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
-        ranges: dict[str, Range],
-        figure: Figure | None = None,
-    ) -> Figure:
+        _: dict[str, Range],
+        fig: figure | None = None,
+    ) -> figure:
         """
         Build a 2D heatmap figure for finished experiments.
-        Returns a Bokeh Figure object.
+        Returns a Bokeh figure object.
         """
         cfg = self._extract_config(config)  # returns HeatmapConfig instance
         source_tuid = self._select_source_tuid(tuid_data)
         source = self._get_source(source_tuid, cfg, sources)
-        if figure is None:
-            fig = Figure(
+        if fig is None:
+            fig = figure(
                 title=cfg.title + (f" - TUID: {source_tuid}" if source_tuid else ""),
                 x_axis_label=f"{cfg.x_label} ({cfg.x_units})",
                 y_axis_label=f"{cfg.y_label} ({cfg.y_units})",
@@ -68,7 +72,6 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                 match_aspect=True,
             )
         else:
-            fig = figure
             fig.title.text = cfg.title + (
                 f" - TUID: {source_tuid}" if source_tuid else ""
             )

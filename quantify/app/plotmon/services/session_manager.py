@@ -1,10 +1,12 @@
 """
-SessionManager module for managing Bokeh documents and their associated data sources per session.
+SessionManager module for managing Bokeh documents and
+their associated data sources per session.
 Ensures thread-safe, isolated data for each Bokeh session in Plotmon applications.
 """
 
 import copy
 import logging
+from collections.abc import ItemsView
 
 from bokeh.core.types import ID
 from bokeh.document import Document
@@ -15,6 +17,10 @@ class SessionManager:
     """Manages documents and their sources per session."""
 
     def __init__(self) -> None:
+        """
+        Initializes the SessionManager with empty dictionaries for documents,
+        sources, base sources, and layouts.
+        """
         self._docs: dict[int | ID, Document] = {}
         self._sources: dict[int | ID, dict[str, ColumnDataSource]] = {}
         self._base_sources = {}
@@ -52,7 +58,7 @@ class SessionManager:
             self._layouts[session_id],
         )
 
-    def all_sessions(self):
+    def all_sessions(self) -> ItemsView[int | ID, Document]:
         """Get all managed sessions."""
         return self._docs.items()
 
@@ -80,7 +86,16 @@ class SessionManager:
         self._base_sources[name] = source
 
     def update_sources(self, new_sources: dict[str, ColumnDataSource]) -> None:
-        """Add new sources to base sources, then for each existing session, add a copy of the new sources."""
+        """
+        Add new sources to base sources, then for each existing session,
+        add a copy of the new sources.
+
+        Parameters
+        ----------
+        new_sources : dict[str, ColumnDataSource]
+            New sources to be added to the base sources and copied to existing sessions.
+
+        """
         for name, source in new_sources.items():
             if name not in self._base_sources:
                 self._base_sources[name] = source

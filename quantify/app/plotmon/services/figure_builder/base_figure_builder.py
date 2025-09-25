@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from enum import Enum
 
 from bokeh.models import ColumnDataSource, Range
-from bokeh.plotting import figure as Figure
+from bokeh.plotting import figure
 
 from quantify.app.plotmon.services.plotmon_service import TuidData
 
@@ -40,10 +40,11 @@ class BaseFigureBuilder(ABC):
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
         ranges: dict[str, Range],
-        figure: Figure | None,
-    ) -> Figure:
+        fig: figure | None,
+    ) -> figure:
         """
-        Build a figure based on the provided configuration and plot data from the sources.
+        Build a figure based on the provided configuration and
+        plot data from the sources.
 
         Parameters
         ----------
@@ -51,8 +52,12 @@ class BaseFigureBuilder(ABC):
             Configuration dictionary for the figure.
         sources : dict[str, ColumnDataSource]
             Dictionary of data sources to be used in the figure.
-        tuids : list[str]
-            List of experiments to be plotted.
+        tuid_data : TuidData
+            TUID related data for the application.
+        ranges : dict[str, Range]
+            Shared x and y ranges for the figure.
+        fig : figure | None
+            Existing figure to update, or None to create a new one.
 
         Returns
         -------

@@ -1,3 +1,4 @@
+"""Heatmap data processor for Plotmon: processes heatmap data for visualization."""
 from collections.abc import Sequence
 from typing import Any
 
@@ -34,6 +35,23 @@ class HeatmapKeys(BaseModel):
 def process_heatmap_data(
     data: dict[str, Sequence[Any]], config: dict
 ) -> dict[str, Sequence[Any]]:
+    """
+    Process heatmap data based on its structure and configuration.
+    Handles uniform grids, uniform settables, and interpolated heatmaps.
+
+    Parameters
+    ----------
+    data : dict[str, Sequence[Any]]
+        Input data containing heatmap information.
+    config : dict
+        Configuration dictionary with keys for data extraction.
+
+    Returns
+    -------
+    dict[str, Sequence[Any]]
+        Processed heatmap data ready for visualization.
+
+    """
     keys = HeatmapKeys(
         image_key=config.get("image_key", "image"),
         x_key=config.get("x_key", "x"),
@@ -59,9 +77,13 @@ def process_heatmap_data(
         return _process_uniform_grid_heatmap(x, y, z, xlen, ylen, keys)
     if uniform_settables:
         return _process_uniform_settables_heatmap(x, y, z, keys)
-    if len(x) > 0 and len(y) > 0 and len(z) > 0:
-        if not (np.all(x == x[0]) or np.all(y == y[0]) or len(x) < 8 or len(y) < 8):
-            return _process_interpolated_heatmap(x, y, z, keys)
+
+    has_data = len(x) > 0 and len(y) > 0 and len(z) > 0
+    is_uniform = np.all(x == x[0]) or np.all(y == y[0])
+    is_small = len(x) < 8 or len(y) < 8
+    if has_data and not (is_uniform or is_small):
+        return _process_interpolated_heatmap(x, y, z, keys)
+
     return data
 
 

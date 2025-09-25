@@ -1,11 +1,14 @@
-"""graph_builder module: Provides utilities for building Bokeh graph layouts for Plotmon applications."""
+"""
+graph_builder module: Provides utilities for building Bokeh graph layouts for
+Plotmon applications.
+"""
 
 import logging
 from typing import Callable
 
 import numpy as np
 from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
-from bokeh.plotting import figure as Figure
+from bokeh.plotting import figure
 
 from quantify.app.plotmon.services.figure_builder import table_builder
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import PlotType
@@ -33,9 +36,9 @@ def _create_rows(
                 "x_range": shared_ranges[config.get("x_key", "x")],
                 "y_range": shared_ranges[config.get("y_key", "y")],
             }
-            fig = _build_figure(config, sources, tuid_data, ranges, fig)
-            figures.append(fig)
-            logging.warning(f"Built figure: {fig.id}")
+            f = _build_figure(config, sources, tuid_data, ranges, fig)
+            figures.append(f)
+            logging.warning("Built figure: %s", f.id)
         rows.append(Row(*figures, sizing_mode="stretch_both"))
     return rows
 
@@ -80,8 +83,8 @@ def _build_figure(
     sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
     ranges: dict[str, DataRange1d],
-    figure: Figure | None = None,
-) -> Figure:
+    figure: figure | None = None,
+) -> figure:
     """
     Build a new figure based on the given configuration and data sources.
 
@@ -91,6 +94,12 @@ def _build_figure(
         Configuration dictionary for the figure.
     sources : dict[str, ColumnDataSource]
         Dictionary of data sources to be used in the figure.
+    tuid_data : TuidData
+        TUID related data for the application.
+    ranges : dict[str, DataRange1d]
+        Shared x and y ranges for the figure.
+    figure : figure | None
+        Existing figure to update, or None to create a new one.
 
     Returns
     -------
@@ -120,6 +129,14 @@ def build_layout(
         List of configuration dictionaries for each figure.
     sources : dict[str, ColumnDataSource]
         Dictionary of data sources to be used in the figures.
+    tuid_data : TuidData
+        TUID related data for the application.
+    meta_data : dict[str, dict]
+        Metadata for the experiments.
+    on_select : Callable
+        Callback function to be called when a TUID is selected.
+    current_layout : Column | None
+        Existing layout to update, or None to create a new one.
 
     Returns
     -------
