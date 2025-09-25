@@ -1,43 +1,15 @@
 """
 One-dimensional figure builder for Plotmon: provides configuration and rendering of 1D experiment plots using Bokeh.
 """
-from typing import Union
-
-from bokeh.models import ColumnDataSource, HoverTool, Range, Legend
+from bokeh.models import ColumnDataSource, HoverTool, Range
 from bokeh.plotting import figure as Figure
-from pydantic import BaseModel
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.utils.colors import Colors
-from quantify.app.plotmon.services.plotmon_service import TuidData
-
-class OneDFigureConfig(BaseModel):
-    """
-    Configuration parameters for a 1D figure.
-    """
-    x_label: str = "X-axis"
-    y_label: str = "Y-axis"
-    x_units: str = "units"
-    y_units: str = "units"
-    title: str = "1D Plot"
-    width: int = 300
-    height: int = 300
-    plot_name: str = "generic_plot"
-    inactive_alpha: float = 0.3
-    active_alpha: float = 1.0
-    color: str = Colors.BLUE.value
-    selection_color: str = Colors.BLUE.value
-    nonselection_color: str = Colors.ORANGE.value
-    nonselection_alpha: float = 0.08
-    hover_color: str = Colors.ORANGE.value
-    hover_alpha: float = 1.0
-    x_key: str = "x"
-    y_key: str = "y"
-    legend_title: str = "Experiments"
-    legend_location: Union[tuple[float, float], str] = "top_right"
-    legend_click_policy: str = "hide"
+from quantify.app.plotmon.utils.tuid_data import TuidData
+from quantify.app.plotmon.utils.figures import OneDFigureConfig
+from quantify.app.plotmon.utils.communication import ParamInfo
 
 
 class OneDFigureBuilder(BaseFigureBuilder):
@@ -46,7 +18,7 @@ class OneDFigureBuilder(BaseFigureBuilder):
     """
     def build_figure(
         self,
-        config: dict,
+        config: ParamInfo,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
         ranges: dict[str, Range],
@@ -56,14 +28,16 @@ class OneDFigureBuilder(BaseFigureBuilder):
         Build a 1D figure for experiments, highlighting active and selected TUIDs.
         Returns a Bokeh Figure object.
         """
-        cfg = self._extract_config(config)
+        if not isinstance(config, OneDFigureConfig):
+            raise ValueError("Config must be an instance of OneDFigureConfig, istead was type %s", type(config))
+
         if figure is None:
             p = Figure(
-                title=cfg.title,
-                x_axis_label=f"{cfg.x_label} ({cfg.x_units})",
-                y_axis_label=f"{cfg.y_label} ({cfg.y_units})",
-                min_width=cfg.width,
-                min_height=cfg.height,
+                title=config.title,
+                x_axis_label=f"{config.x_label} ({config.x_units})",
+                y_axis_label=f"{config.y_label} ({config.y_units})",
+                min_width=config.width,
+                min_height=config.height,
                 x_range=ranges["x_range"],
                 y_range=ranges["y_range"],
                 output_backend="webgl",
@@ -76,87 +50,111 @@ class OneDFigureBuilder(BaseFigureBuilder):
             p = figure
             # Remove all renderers (lines, scatters, etc.)
             p.renderers = []
-            # Optionally, remove tools if you want to reset them:
-            p.tools = []
+
         
         
         selected_tuid = tuid_data.selected_tuid.get(tuid_data.session_id, tuid_data.selected_tuid.get(-1, ""))
         active_tuid = tuid_data.active_tuid
-
+        renderers = []
         # Prepare data for multi_line
         xs, ys, tuid_labels = [], [], []
+        scatter_x, scatter_y, scatter_tuid = [], [], []
         for tuid in tuid_data.tuids:
-            source_name = f"{tuid}_{cfg.plot_name}"
+            source_name = f"{tuid}_{config.plot_name}"
             source = sources.get(source_name)
             if source is None:
                 raise ValueError(f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}")
-            xs.append(list(source.data[cfg.x_key]))
-            ys.append(list(source.data[cfg.y_key]))
+
+            x_vals = list(source.data[config.x_key])
+            y_vals = list(source.data[config.y_key])
+            xs.append(x_vals)
+            ys.append(y_vals)
             tuid_labels.append(tuid)
+
+            scatter_x.extend(x_vals)
+            scatter_y.extend(y_vals)
+            scatter_tuid.extend([tuid] * len(x_vals))
+
 
         # Multi-line for all tuids (inactive alpha)
         multi_source = ColumnDataSource(data=dict(xs=xs, ys=ys, tuid=tuid_labels))
+        scatter_source = ColumnDataSource(data=dict(x=scatter_x, y=scatter_y, tuid=scatter_tuid))
         glyph = p.multi_line(
             xs="xs",
             ys="ys",
             source=multi_source,
             line_width=2,
-            alpha=cfg.inactive_alpha,
-            color=cfg.color,
-            legend_label="All TUIDs",
-            nonselection_alpha=cfg.nonselection_alpha,
-            nonselection_color=cfg.nonselection_color,
-            hover_alpha=cfg.hover_alpha,
-            hover_color=cfg.hover_color,
+            alpha=config.inactive_alpha,
+            color=config.color,
+            nonselection_alpha=config.nonselection_alpha,
+            nonselection_color=config.nonselection_color,
+            hover_alpha=config.hover_alpha,
+            hover_color=config.hover_color,
+            selection_color=config.selection_color,
         )
+
+        scatter_glyph = p.scatter(
+            x="x",
+            y="y",
+            source=scatter_source,
+            marker="circle",
+            color=config.selection_color,
+            size=8,
+            fill_alpha=config.inactive_alpha,
+            line_alpha=config.inactive_alpha,
+            selection_alpha=1.0,
+            selection_color=config.selection_color,
+            nonselection_alpha=config.nonselection_alpha,
+            nonselection_color=config.nonselection_color,
+            hover_alpha=config.hover_alpha,
+            hover_color=config.hover_color,
+        )
+        renderers.append(glyph)
+        renderers.append(scatter_glyph)
 
         # Highlighted line for selected/active tuid
         highlight_tuid = active_tuid if active_tuid else selected_tuid
         if highlight_tuid:
-            source_name = f"{highlight_tuid}_{cfg.plot_name}"
+            source_name = f"{highlight_tuid}_{config.plot_name}"
             source = sources.get(source_name)
             if source is None:
                 raise ValueError(f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}")
-            p.line(
-                x=cfg.x_key,
-                y=cfg.y_key,
+            main_glyph = p.line(
+                x=config.x_key,
+                y=config.y_key,
                 source=source,
                 legend_label=highlight_tuid,
                 line_width=2,
-                alpha=cfg.active_alpha,
-                color=cfg.selection_color,
-                selection_color=cfg.selection_color,
-                nonselection_color=cfg.nonselection_color,
-                nonselection_alpha=cfg.nonselection_alpha,
-                hover_color=cfg.hover_color,
-                hover_alpha=cfg.hover_alpha,
+                alpha=config.active_alpha,
+                color=config.selection_color,
+                selection_color=config.selection_color,
+                nonselection_color=config.nonselection_color,
+                nonselection_alpha=config.nonselection_alpha,
+                hover_color=config.hover_color,
+                hover_alpha=config.hover_alpha,
             )
+            renderers.append(main_glyph)
             p.scatter(
-                x=cfg.x_key,
-                y=cfg.y_key,
+                x=config.x_key,
+                y=config.y_key,
                 source=source,
                 marker="circle",
-                color=cfg.selection_color,
+                color=config.selection_color,
                 size=8,
-                fill_alpha=cfg.active_alpha,
-                line_alpha=cfg.active_alpha,
+                fill_alpha=config.active_alpha,
+                line_alpha=config.active_alpha,
                 selection_alpha=1.0,
-                selection_color=cfg.selection_color,
-                nonselection_alpha=cfg.nonselection_alpha,
-                nonselection_color=cfg.nonselection_color,
-                hover_alpha=cfg.hover_alpha,
-                hover_color=cfg.hover_color,
+                selection_color=config.selection_color,
+                nonselection_alpha=config.nonselection_alpha,
+                nonselection_color=config.nonselection_color,
+                hover_alpha=config.hover_alpha,
+                hover_color=config.hover_color,
             )
 
         hover = HoverTool(
-            renderers=[glyph],
+            renderers=renderers,
             tooltips=[("TUID", "@tuid")],
         )
         p.add_tools(hover)
 
         return p
-
-    @staticmethod
-    def _extract_config(config: dict) -> OneDFigureConfig:
-        """Extract and group config values with defaults using dataclass."""
-        return OneDFigureConfig(**config)

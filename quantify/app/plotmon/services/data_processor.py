@@ -9,9 +9,9 @@ from collections.abc import Sequence
 from typing import Any
 import logging
 
-from quantify.app.plotmon.services.graph_builder import PlotType
+from quantify.app.plotmon.utils.figures import PlotType, HeatmapConfig
 from quantify.app.plotmon.services.data_processors.heatmap_processor import process_heatmap_data
-
+from quantify.app.plotmon.utils.communication import ParamInfo
 
 def process(plot_type: PlotType, data: dict[str, Sequence[Any]], config: dict) -> dict[str, Sequence[Any]]:
     """
@@ -20,13 +20,16 @@ def process(plot_type: PlotType, data: dict[str, Sequence[Any]], config: dict) -
     """
     if plot_type == PlotType.HEATMAP:
         return process_heatmap_data(data, config)
-    # Add more plot types as needed
+    if plot_type == PlotType.ONE_D:
+        for k, v in data.items():
+            if not isinstance(v, list):
+                data[k] = [v]
     return data
 
 def extract_data(
         old_data: dict[int, dict[str, Sequence[Any]]],
         plot_type: PlotType,
-        config: dict
+        config: ParamInfo
     ) -> dict[str, Sequence[Any]]:
     """
     Extract and combine data from old and new data dictionaries.
@@ -50,8 +53,8 @@ def extract_data(
             if plot_type == PlotType.ONE_D:
                 data.setdefault(k, []).append(v)
                 continue
-            if plot_type == PlotType.HEATMAP:
-                if k == config.get("image_key", "z"):
+            if plot_type == PlotType.HEATMAP and isinstance(config, HeatmapConfig):
+                if k == config.image_key:
                     # For heatmap images, we want to keep them as a list of 2D arrays
                     data.setdefault(k, []).extend(v)
                 else:

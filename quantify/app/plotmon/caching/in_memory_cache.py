@@ -29,3 +29,9 @@ class InMemoryCache(BaseCache):
                 for key, value in self._cache.items()
                 if key.startswith(prefix) and key.endswith(suffix)
             }
+    def clear(self) -> None:
+        """
+        Clear all data from the cache.
+        """
+        with self._cache_lock:
+            self._cache.clear()

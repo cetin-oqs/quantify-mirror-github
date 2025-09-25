@@ -3,7 +3,7 @@ from typing import Any, Sequence
 from pydantic import BaseModel
 import numpy as np
 
-from quantify.app.plotmon.services.graph_builder import PlotType
+from quantify.app.plotmon.utils.figures import HeatmapConfig
 from quantify.visualization.plot_interpolation import interpolate_heatmap
 
 class HeatmapKeys(BaseModel):
@@ -26,14 +26,14 @@ class HeatmapKeys(BaseModel):
     tuid_key: str = "tuid"
     tuid: Sequence[Any] = ""
 
-def process_heatmap_data(data: dict[str, Sequence[Any]], config: dict) -> dict[str, Sequence[Any]]:
+def process_heatmap_data(data: dict[str, Sequence[Any]], config: HeatmapConfig) -> dict[str, Sequence[Any]]:
     keys = HeatmapKeys(
-        image_key=config.get("image_key", "image"),
-        x_key=config.get("x_key", "x"),
-        y_key=config.get("y_key", "y"),
-        dw_key=config.get("dw_key", "dw"),
-        dh_key=config.get("dh_key", "dh"),
-        tuid_key=config.get("tuid_key", "tuid"),
+        image_key=config.image_key,
+        x_key=config.x_key,
+        y_key=config.y_key,
+        dw_key=config.dw_key,
+        dh_key=config.dh_key,
+        tuid_key="tuid",
         tuid=data.get("tuid", "")
     )
 

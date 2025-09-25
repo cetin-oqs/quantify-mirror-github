@@ -8,16 +8,18 @@ from bokeh.models import Column, ColumnDataSource, Row, Div, DataRange1d
 from bokeh.plotting import figure as Figure
 import numpy as np
 
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import PlotType
+from quantify.app.plotmon.utils.figures import PlotType
 from quantify.app.plotmon.services.figure_builder.figure_builder_factory import (
     FigureBuilderFactory,
 )
-from quantify.app.plotmon.services.plotmon_service import TuidData
+from quantify.app.plotmon.utils.tuid_data import TuidData
 from quantify.app.plotmon.services.figure_builder import table_builder
+from quantify.app.plotmon.utils.communication import ParamInfo
+from quantify.app.plotmon.utils.figures import HeatmapConfig
 
 def _create_rows(
-    configs: list[list[dict]], 
-    sources: dict[str, ColumnDataSource], 
+    configs: list[list[ParamInfo]],
+    sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
     current_rows: list|None = None,
 ) -> list[Row]:
@@ -33,8 +35,8 @@ def _create_rows(
             row_elements = row.children
         for config, fig in zip(row_config, row_elements):
             ranges = {
-                "x_range": shared_ranges[config.get("x_key", "x")],
-                "y_range": shared_ranges[config.get("y_key", "y")],
+                "x_range": shared_ranges[config.x_key],
+                "y_range": shared_ranges[config.y_key],
             }
             fig = _build_figure(config, sources, tuid_data, ranges, fig)
             figures.append(fig)
@@ -42,7 +44,7 @@ def _create_rows(
         rows.append(Row(*figures, sizing_mode="stretch_both"))
     return rows
 
-def _create_shared_ranges(configs: list[list[dict]]) -> dict[str, DataRange1d]:
+def _create_shared_ranges(configs: list[list[ParamInfo]]) -> dict[str, DataRange1d]:
     """
     Create shared x and y ranges for plots that share the same axes.
     Parameters
@@ -58,8 +60,8 @@ def _create_shared_ranges(configs: list[list[dict]]) -> dict[str, DataRange1d]:
     axis_groups = {}
     for row_config in configs:
         for config in row_config:
-            x_key: str = config.get("x_key", "x")
-            y_key: str = config.get("y_key", "y")
+            x_key: str = config.x_key
+            y_key: str = config.y_key
             if x_key not in axis_groups:
                 axis_groups[x_key] = DataRange1d()
             if y_key not in axis_groups:
@@ -76,9 +78,9 @@ def _make_source_name(tuid: str, plot_name: str) -> str:
     return f"{tuid}_{plot_name}"
 
 def _build_figure(
-    config: dict, 
+    config: ParamInfo,
     sources: dict[str, ColumnDataSource],
-    tuid_data: TuidData, 
+    tuid_data: TuidData,
     ranges: dict[str, DataRange1d],
     figure: Figure|None = None,
 ) -> Figure:
@@ -98,12 +100,12 @@ def _build_figure(
         A Bokeh Column layout containing the figure.
 
     """
-    plot_type = PlotType(config.get("plot_type", PlotType.ONE_D))
+    plot_type = PlotType(config.plot_type)
     figure_builder = FigureBuilderFactory.get_builder(plot_type)
     return figure_builder.build_figure(config, sources, tuid_data, ranges, figure)
 
 def build_layout(
-    configs: list[list[dict]], 
+    configs: list[list[ParamInfo]], 
     sources: dict[str, ColumnDataSource], 
     tuid_data: TuidData,
     meta_data: dict[str, dict],
@@ -136,7 +138,7 @@ def build_layout(
         return current_layout
     return Column(top_col, *rows, sizing_mode="stretch_both")
 
-def create_sources(graph_configs: list[list[dict]], tuid: str = "") -> dict[str, ColumnDataSource]:
+def create_sources(graph_configs: list[list[ParamInfo]], tuid: str = "") -> dict[str, ColumnDataSource]:
     """
     Create data sources based on the provided graph configurations and TUID.
 
@@ -156,21 +158,21 @@ def create_sources(graph_configs: list[list[dict]], tuid: str = "") -> dict[str,
     sources = {}
     for row_config in graph_configs:
         for config in row_config:
-            plot_type = config.get("plot_type", None)
+            plot_type = config.plot_type
             if  plot_type == PlotType.ONE_D.value:
-                source_name = _make_source_name(tuid, config.get("plot_name", "generic_plot"))
-                sources[source_name] = ColumnDataSource(data={config.get("x_key", "x"): [],
-                                                                config.get("y_key", "y"): [],
+                source_name = _make_source_name(tuid, config.plot_name)
+                sources[source_name] = ColumnDataSource(data={config.x_key: [],
+                                                                config.y_key: [],
                                                                 "tuid": [],})
-            elif plot_type == PlotType.HEATMAP.value:
-                source_name = _make_source_name(tuid, config.get("plot_name", "generic_heatmap"))
+            elif plot_type == PlotType.HEATMAP.value and isinstance(config, HeatmapConfig):
+                source_name = _make_source_name(tuid, config.plot_name)
                 placeholder_image = np.full((1, 1), np.nan)  # 1x1 array of NaN
                 sources[source_name] = ColumnDataSource(data={
-                    config.get("image_key", "image"): [placeholder_image],
-                    config.get("x_key", "x"): [0],
-                    config.get("y_key", "y"): [0],
-                    config.get("dw_key", "dw"): [1],
-                    config.get("dh_key", "dh"): [1],
+                    config.image_key: [placeholder_image],
+                    config.x_key: [0],
+                    config.y_key: [0],
+                    config.dw_key: [1],
+                    config.dh_key: [1],
                     "tuid": [""],
                 })
             else:
