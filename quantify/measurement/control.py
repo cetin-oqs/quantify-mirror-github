@@ -310,7 +310,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         if acq_protocol == "Timetag":
             return [vals.real.astype(np.float64)]
         if acq_protocol == "ThresholdedAcquisition":
-            # Not type-casted. The type will be determined by quantify-scheduler as it
+            # Not type-casted. The type will be determined by quantify as it
             # depends on the bin mode.
             return [vals.real]
         if acq_protocol in (

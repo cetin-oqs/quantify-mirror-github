@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 
 """Spin qubit specific operations for use with the quantify."""
 
@@ -26,7 +26,9 @@ class SpinInit(Operation):
 
     def __init__(self, qC: str, qT: str, **device_overrides) -> None:
         device_element_control, device_element_target = qC, qT
-        super().__init__(name=f"SpinInit ({device_element_control}, {device_element_target})")
+        super().__init__(
+            name=f"SpinInit ({device_element_control}, {device_element_target})"
+        )
         self.data.update(
             {
                 "name": self.name,
@@ -44,5 +46,7 @@ class SpinInit(Operation):
         self.update()
 
     def __str__(self) -> str:
-        device_elements = map(lambda x: f"'{x}'", self.data["gate_info"]["device_elements"])
+        device_elements = map(
+            lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
+        )
         return f"{self.__class__.__name__}({','.join(device_elements)})"

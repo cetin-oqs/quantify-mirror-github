@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 
 """NV-center-specific operations for use with the quantify."""
 
@@ -49,7 +49,9 @@ class ChargeReset(Operation):
         self.update()
 
     def __str__(self) -> str:
-        device_elements = map(lambda x: f"'{x}'", self.data["gate_info"]["device_elements"])
+        device_elements = map(
+            lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
+        )
         return f"{self.__class__.__name__}({','.join(device_elements)})"
 
 
@@ -107,8 +109,10 @@ class CRCount(Operation):
         bin_mode: BinMode | None = None,
     ) -> None:
         device_elements = qubits
-        gen_acq_index: int | None | Iterable[int] | Iterable[None] = _generate_acq_indices_for_gate(
-            device_elements=device_elements, acq_index=acq_index
+        gen_acq_index: int | None | Iterable[int] | Iterable[None] = (
+            _generate_acq_indices_for_gate(
+                device_elements=device_elements, acq_index=acq_index
+            )
         )
 
         plot_func = "quantify.schedules._visualization.circuit_diagram.acq_meter_text"

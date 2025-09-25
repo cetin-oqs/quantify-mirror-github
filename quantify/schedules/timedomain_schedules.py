@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """
 Module containing schedules for common time domain experiments such as a Rabi and
 T1 measurement.
@@ -213,7 +213,9 @@ def ramsey_sched(
         # the phase of the second pi/2 phase progresses to propagate
         recovery_phase = np.rad2deg(2 * np.pi * artificial_detuning * tau)
         schedule.add(
-            Rxy(theta=90, phi=recovery_phase, qubit=device_element), ref_pt="start", rel_time=tau
+            Rxy(theta=90, phi=recovery_phase, qubit=device_element),
+            ref_pt="start",
+            rel_time=tau,
         )
         schedule.add(Measure(device_element), label=f"Measurement {i}")
     return schedule
@@ -316,7 +318,9 @@ def cpmg_sched(
     """
     device_element = qubit
     if variant not in ["X", "Y", "XY"]:
-        raise ValueError(f"Unknown variant '{variant}'. Variant must be one of ('X', 'Y', 'XY').")
+        raise ValueError(
+            f"Unknown variant '{variant}'. Variant must be one of ('X', 'Y', 'XY')."
+        )
 
     # ensure times is an iterable when passing floats.
     times = np.asarray(times)
@@ -494,7 +498,9 @@ def readout_calibration_sched(
 
     """
     device_element = qubit
-    schedule = Schedule(f"Readout calibration {device_element}, {prepared_states}", repetitions)
+    schedule = Schedule(
+        f"Readout calibration {device_element}, {prepared_states}", repetitions
+    )
 
     for i, prep_state in enumerate(prepared_states):
         schedule.add(Reset(device_element), label=f"Reset {i}")

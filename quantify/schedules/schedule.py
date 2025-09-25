@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Module containing the core concepts of the scheduler."""
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
     Interface to be used for :class:`~.Schedule`.
 
     The :class:`~.ScheduleBase` is a data structure that is at
-    the core of the Quantify-scheduler and describes when what operations are applied
+    the core of the Quantify and describes when what operations are applied
     where.
 
     The :class:`~.ScheduleBase` is a collection of
@@ -214,7 +214,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         Create a circuit diagram visualization of the schedule using the specified plotting backend.
 
         The circuit diagram visualization depicts the schedule at the quantum circuit
-        layer. Because quantify-scheduler uses a hybrid gate-pulse paradigm, operations
+        layer. Because quantify uses a hybrid gate-pulse paradigm, operations
         for which no information is specified at the gate level are visualized using an
         icon (e.g., a stylized wavy pulse) depending on the information specified at
         the quantum device layer.

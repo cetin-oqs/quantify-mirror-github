@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Module containing the InstrumentCoordinator interface."""
 
 from __future__ import annotations
@@ -80,7 +80,8 @@ class InstrumentCoordinatorComponentBase(Instrument):
             "force_set_parameters",
             initial_value=False,
             docstring=(
-                "A switch to force the setting of a parameter, " + "bypassing the lazy_set utility."
+                "A switch to force the setting of a parameter, "
+                + "bypassing the lazy_set utility."
             ),
             vals=validators.Bool(),
             instrument=self,
@@ -125,7 +126,9 @@ class InstrumentCoordinatorComponentBase(Instrument):
         """Stops the InstrumentCoordinator Component."""
 
     @abstractmethod
-    def prepare(self, program: Any) -> None:  # noqa: ANN401 (complicated subclass overrides)
+    def prepare(
+        self, program: Any
+    ) -> None:  # noqa: ANN401 (complicated subclass overrides)
         """Initializes the InstrumentCoordinator Component with parameters."""
 
     @abstractmethod

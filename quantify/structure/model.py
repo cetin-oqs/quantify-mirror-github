@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Root models for data structures used within the package."""
 
 from collections.abc import Callable
@@ -54,7 +54,9 @@ class DataStructure(BaseModel):
         )
 
     @classmethod
-    def from_yaml(cls, constructor: ry.Constructor, node: ry.MappingNode) -> "DataStructure":
+    def from_yaml(
+        cls, constructor: ry.Constructor, node: ry.MappingNode
+    ) -> "DataStructure":
         """YAML loading logic."""
         if isinstance(constructor, ry.RoundTripConstructor):
             data = ry.CommentedMap()

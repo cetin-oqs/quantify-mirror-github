@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Compiler for the quantify."""
 
 from __future__ import annotations
@@ -54,7 +54,9 @@ def _merge_sum_and_end(
     all_ports: set[Port] = pulses_sum_end_1.keys() | pulses_sum_end_2.keys()
     for port in all_ports:
         if (port in pulses_sum_end_1) and (port in pulses_sum_end_2):
-            merged_pulses_sum_end[port] = pulses_sum_end_1[port].merge(pulses_sum_end_2[port])
+            merged_pulses_sum_end[port] = pulses_sum_end_1[port].merge(
+                pulses_sum_end_2[port]
+            )
         elif port in pulses_sum_end_1:
             merged_pulses_sum_end[port] = pulses_sum_end_1[port]
         elif port in pulses_sum_end_2:
@@ -101,15 +103,23 @@ def _determine_sum_and_end_of_all_pulses(
         for schedulable in operation.schedulables.values():
             abs_time = schedulable["abs_time"]
             inner_operation = operation.operations[schedulable["operation_id"]]
-            new_pulses_sum_end: dict[Port, SumEnd] = _determine_sum_and_end_of_all_pulses(
-                inner_operation, sampling_rate, time_offset + abs_time, ports, is_conditional
+            new_pulses_sum_end: dict[Port, SumEnd] = (
+                _determine_sum_and_end_of_all_pulses(
+                    inner_operation,
+                    sampling_rate,
+                    time_offset + abs_time,
+                    ports,
+                    is_conditional,
+                )
             )
             pulses_sum_end = _merge_sum_and_end(pulses_sum_end, new_pulses_sum_end)
         return pulses_sum_end
     elif isinstance(operation, ControlFlowOperation):
         if isinstance(operation, LoopOperation):
-            body_pulses_sum_end: dict[Port, SumEnd] = _determine_sum_and_end_of_all_pulses(
-                operation.body, sampling_rate, time_offset, ports, is_conditional
+            body_pulses_sum_end: dict[Port, SumEnd] = (
+                _determine_sum_and_end_of_all_pulses(
+                    operation.body, sampling_rate, time_offset, ports, is_conditional
+                )
             )
             repetitions = operation.data["control_flow_info"]["repetitions"]
             assert repetitions != 0
@@ -122,8 +132,14 @@ def _determine_sum_and_end_of_all_pulses(
             return looped_pulses_sum_end
 
         elif isinstance(operation, ConditionalOperation):
-            body_pulses_sum_end: dict[Port, SumEnd] = _determine_sum_and_end_of_all_pulses(
-                operation.body, sampling_rate, time_offset, ports, is_conditional=True
+            body_pulses_sum_end: dict[Port, SumEnd] = (
+                _determine_sum_and_end_of_all_pulses(
+                    operation.body,
+                    sampling_rate,
+                    time_offset,
+                    ports,
+                    is_conditional=True,
+                )
             )
             return body_pulses_sum_end
 

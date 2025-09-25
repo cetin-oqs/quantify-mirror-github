@@ -146,7 +146,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
     The Quantify Scheduler JSONDecoder.
 
     The SchedulerJSONDecoder is used to convert a string with JSON content into
-    instances of classes in quantify-scheduler.
+    instances of classes in quantify.
 
     For a few types, :data:`~.DEFAULT_TYPES` contains the mapping from type name to the
     python object. This dictionary can be expanded with classes from modules specified

@@ -13,11 +13,6 @@ from quantify.compilation import (
     _validate_schedulable_references,
 )
 from quantify.enums import BinMode, SchedulingStrategy
-from quantify.operations.acquisition_library import (
-    SSBIntegrationComplex,
-    Trace,
-    TriggerCount,
-)
 from quantify.operations.composite_factories import hadamard_as_y90z
 from quantify.operations.control_flow_library import (
     LoopOperation,

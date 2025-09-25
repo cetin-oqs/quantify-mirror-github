@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """Module containing quantify YAML utilities."""
 
@@ -130,7 +130,9 @@ class YAMLSerializable(metaclass=YAMLSerializableMeta):
         if path is None:
             path = get_datadir()
 
-        name = getattr(self, "name")  # noqa: B009 This is to shut up the linter about self.name
+        name = getattr(
+            self, "name"
+        )  # noqa: B009 This is to shut up the linter about self.name
 
         if add_timestamp:
             timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")

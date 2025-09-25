@@ -1,5 +1,5 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
-# Licensed according to the LICENCE file on the main branch
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Unit tests acquisition protocols for use with the quantify."""
 
 import json
@@ -209,7 +209,7 @@ def test_trigger_count_invalid_index_distribution_mode():
 def test_trigger_count_average_mode_warning():
     with pytest.warns(
         FutureWarning,
-        match="0.24.0",
+        match="quantify",
     ):
         _ = TriggerCount(
             port="q0:res",

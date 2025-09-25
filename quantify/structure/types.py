@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """
 Types that support validation in Pydantic.
 
@@ -91,7 +91,9 @@ class NDArray(np.ndarray):
 
         """
         return (
-            np.frombuffer(base64.b64decode(serialized["data"]), dtype=serialized["dtype"])
+            np.frombuffer(
+                base64.b64decode(serialized["data"]), dtype=serialized["dtype"]
+            )
             .reshape(serialized["shape"])
             .view(cls)
         )
@@ -121,7 +123,8 @@ class Graph(nx.Graph):
         return core_schema.no_info_plain_validator_function(
             cls.validate,
             serialization=core_schema.plain_serializer_function_ser_schema(
-                lambda g: nx.node_link_data(g, **NODE_LINK_DATA_KWARGS), when_used="always"
+                lambda g: nx.node_link_data(g, **NODE_LINK_DATA_KWARGS),
+                when_used="always",
             ),
         )
 

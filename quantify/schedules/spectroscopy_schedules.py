@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Module containing schedules for common spectroscopy experiments."""
 
 from __future__ import annotations
@@ -596,7 +596,10 @@ def nv_dark_esr_sched_nco(
             label=f"set_freq ({spec_clock} {spec_freq:e} Hz)",
         )
         sched.add(Reset(device_element), label=f"Reset {idx}")
-        sched.add(SpectroscopyOperation(device_element), label=f"Spectroscopy ({spec_freq:e} Hz)")
+        sched.add(
+            SpectroscopyOperation(device_element),
+            label=f"Spectroscopy ({spec_freq:e} Hz)",
+        )
         sched.add(Measure(device_element), label=f"Measure {idx}")
         sched.add(CRCount(device_element), label=f"CRCount post {idx}")
 

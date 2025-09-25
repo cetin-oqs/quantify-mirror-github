@@ -1,5 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
-# Licensed according to the LICENCE file on the main branch
+# Licensed according to the LICENSE file on the main branch
 """Contains various examples of trace schedules."""
 
 from __future__ import annotations
@@ -198,7 +198,9 @@ def two_tone_trace_schedule(
 
     """
     schedule = Schedule("Two-tone Trace acquisition", repetitions)
-    schedule.add_resource(ClockResource(name=qubit_pulse_clock, freq=qubit_pulse_frequency))
+    schedule.add_resource(
+        ClockResource(name=qubit_pulse_clock, freq=qubit_pulse_frequency)
+    )
     schedule.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
     schedule.add(
@@ -241,4 +243,3 @@ def two_tone_trace_schedule(
     )
 
     return schedule
-

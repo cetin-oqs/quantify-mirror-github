@@ -42,11 +42,6 @@ class Acquisition(Operation):
     """
 
 
-@deprecated("1.0", Acquisition)
-class AcquisitionOperation(Acquisition):
-    """Deprecated alias."""
-
-
 class Trace(Acquisition):
     """
     The Trace acquisition protocol measures a signal s(t).
@@ -635,9 +630,9 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
             t0=t0,
         )
         self.data["name"] = self.__class__.__name__
-        self.data["acquisition_info"][0]["protocol"] = (
-            "NumericalSeparatedWeightedIntegration"
-        )
+        self.data["acquisition_info"][0][
+            "protocol"
+        ] = "NumericalSeparatedWeightedIntegration"
         self._update()
 
     def __str__(self) -> str:
@@ -863,7 +858,7 @@ class WeightedThresholdedAcquisition(NumericalWeightedIntegration):
         if acq_rotation is not None:
             warnings.warn(
                 "Using the `acq_rotation` argument in `WeightedThresholdedAcquisition` "
-                "is deprecated and will be removed in quantify-scheduler >= 0.25.0. "
+                "is deprecated and will be removed in quantify."
                 "The integration protocol now inherently provides the necessary "
                 "effective rotation of 360-45 degrees.",
                 FutureWarning,
@@ -885,9 +880,9 @@ class WeightedThresholdedAcquisition(NumericalWeightedIntegration):
             t0=t0,
         )
         self.data["acquisition_info"][0]["protocol"] = "WeightedThresholdedAcquisition"
-        self.data["acquisition_info"][0]["feedback_trigger_label"] = (
-            feedback_trigger_label
-        )
+        self.data["acquisition_info"][0][
+            "feedback_trigger_label"
+        ] = feedback_trigger_label
         self.data["acquisition_info"][0]["acq_threshold"] = acq_threshold
         self.data["acquisition_info"][0]["acq_rotation"] = 360 - 45
         self.data["acquisition_info"][0]["acq_return_type"] = (
@@ -981,7 +976,7 @@ class TriggerCount(Acquisition):
                 (
                     f"{bin_mode} is deprecated for the TriggerCount "
                     "acquisition protocol"
-                    " and will be removed in quantify-scheduler>=0.24.0. "
+                    " and will be removed in quantify. "
                     f"Use {BinMode.DISTRIBUTION} instead, which has the same effect."
                 ),
                 FutureWarning,

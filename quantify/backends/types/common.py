@@ -1,4 +1,4 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
+# Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """Common python dataclasses for multiple backends."""
 
@@ -593,13 +593,13 @@ class HardwareCompilationConfig(DataStructure):
                             f"Invalid node. Instrument '{instrument_name}'"
                             f" not found in hardware description."
                         )
-                    self.connectivity.graph.nodes[node]["instrument_name"] = (
-                        instrument_name
-                    )
+                    self.connectivity.graph.nodes[node][
+                        "instrument_name"
+                    ] = instrument_name
                 elif ":" in node:
-                    self.connectivity.graph.nodes[node]["instrument_name"] = (
-                        "QuantumDevice"
-                    )
+                    self.connectivity.graph.nodes[node][
+                        "instrument_name"
+                    ] = "QuantumDevice"
                 else:
                     raise ValueError(
                         "Invalid node format. "

@@ -752,7 +752,7 @@ class BasicElectronicNVElement(DeviceElement):
 
     def generate_device_config(self) -> DeviceCompilationConfig:
         """
-        Generate a valid device config for the quantify-scheduler.
+        Generate a valid device config for the quantify.
 
         This makes use of the
         :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
