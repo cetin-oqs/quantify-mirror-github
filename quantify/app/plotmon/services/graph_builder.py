@@ -1,36 +1,33 @@
-"""
-graph_builder module: Provides utilities for building Bokeh graph layouts for Plotmon applications.
-"""
-from typing import Callable
+"""graph_builder module: Provides utilities for building Bokeh graph layouts for Plotmon applications."""
+
 import logging
+from typing import Callable
 
-from bokeh.models import Column, ColumnDataSource, Row, Div, DataRange1d
-from bokeh.plotting import figure as Figure
 import numpy as np
+from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
+from bokeh.plotting import figure as Figure
 
+from quantify.app.plotmon.services.figure_builder import table_builder
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import PlotType
 from quantify.app.plotmon.services.figure_builder.figure_builder_factory import (
     FigureBuilderFactory,
 )
 from quantify.app.plotmon.services.plotmon_service import TuidData
-from quantify.app.plotmon.services.figure_builder import table_builder
+
 
 def _create_rows(
-    configs: list[list[dict]], 
-    sources: dict[str, ColumnDataSource], 
+    configs: list[list[dict]],
+    sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
-    current_rows: list|None = None,
+    current_rows: list | None = None,
 ) -> list[Row]:
     shared_ranges = _create_shared_ranges(configs)
     rows: list[Row] = []
     if current_rows is None:
-        current_rows = [None]*len(configs)
+        current_rows = [None] * len(configs)
     for row_config, row in zip(configs, current_rows):
         figures = []
-        if row is None:
-            row_elements = [None]*len(row_config)
-        else:
-            row_elements = row.children
+        row_elements = [None] * len(row_config) if row is None else row.children
         for config, fig in zip(row_config, row_elements):
             ranges = {
                 "x_range": shared_ranges[config.get("x_key", "x")],
@@ -42,19 +39,22 @@ def _create_rows(
         rows.append(Row(*figures, sizing_mode="stretch_both"))
     return rows
 
+
 def _create_shared_ranges(configs: list[list[dict]]) -> dict[str, DataRange1d]:
     """
     Create shared x and y ranges for plots that share the same axes.
+
     Parameters
     ----------
     configs : list[list[dict]]
         List of configuration dictionaries for each figure.
+
     Returns
     -------
     dict[tuple[str, str], dict[str, Any]]
         A dictionary mapping (x_key, y_key) tuples to shared range dictionaries.
-    """
 
+    """
     axis_groups = {}
     for row_config in configs:
         for config in row_config:
@@ -67,20 +67,20 @@ def _create_shared_ranges(configs: list[list[dict]]) -> dict[str, DataRange1d]:
 
     return axis_groups
 
+
 def _make_source_name(tuid: str, plot_name: str) -> str:
-    """
-    Helper to construct a source name for a given TUID and plot name.
-    """
-    if tuid=="":
+    """Helper to construct a source name for a given TUID and plot name."""
+    if tuid == "":
         return plot_name
     return f"{tuid}_{plot_name}"
 
+
 def _build_figure(
-    config: dict, 
+    config: dict,
     sources: dict[str, ColumnDataSource],
-    tuid_data: TuidData, 
+    tuid_data: TuidData,
     ranges: dict[str, DataRange1d],
-    figure: Figure|None = None,
+    figure: Figure | None = None,
 ) -> Figure:
     """
     Build a new figure based on the given configuration and data sources.
@@ -102,13 +102,14 @@ def _build_figure(
     figure_builder = FigureBuilderFactory.get_builder(plot_type)
     return figure_builder.build_figure(config, sources, tuid_data, ranges, figure)
 
+
 def build_layout(
-    configs: list[list[dict]], 
-    sources: dict[str, ColumnDataSource], 
+    configs: list[list[dict]],
+    sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
     meta_data: dict[str, dict],
     on_select: Callable,
-    current_layout: Column|None = None,
+    current_layout: Column | None = None,
 ) -> Column:
     """
     Build a Bokeh layout from the given configurations and data sources.
@@ -126,17 +127,31 @@ def build_layout(
         A Bokeh Column layout containing all the figures.
 
     """
-    rows = _create_rows(configs, sources, tuid_data, current_layout.children[1:] if current_layout else None)
+    rows = _create_rows(
+        configs,
+        sources,
+        tuid_data,
+        current_layout.children[1:] if current_layout else None,
+    )
 
-    header = Div(text='<h3>Select Experiment</h3>')
-    table = table_builder.create_table(sources, on_select, tuid_data, meta_data, current_layout.children[0].children[1] if current_layout else None)
+    header = Div(text="<h3>Select Experiment</h3>")
+    table = table_builder.create_table(
+        sources,
+        on_select,
+        tuid_data,
+        meta_data,
+        current_layout.children[0].children[1] if current_layout else None,
+    )
     top_col = Column(header, table, sizing_mode="stretch_both")
     if current_layout:
         current_layout.children = [top_col, *rows]
         return current_layout
     return Column(top_col, *rows, sizing_mode="stretch_both")
 
-def create_sources(graph_configs: list[list[dict]], tuid: str = "") -> dict[str, ColumnDataSource]:
+
+def create_sources(
+    graph_configs: list[list[dict]], tuid: str = ""
+) -> dict[str, ColumnDataSource]:
     """
     Create data sources based on the provided graph configurations and TUID.
 
@@ -157,24 +172,38 @@ def create_sources(graph_configs: list[list[dict]], tuid: str = "") -> dict[str,
     for row_config in graph_configs:
         for config in row_config:
             plot_type = config.get("plot_type", None)
-            if  plot_type == PlotType.ONE_D.value:
-                source_name = _make_source_name(tuid, config.get("plot_name", "generic_plot"))
-                sources[source_name] = ColumnDataSource(data={config.get("x_key", "x"): [],
-                                                                config.get("y_key", "y"): [],
-                                                                "tuid": [],})
+            if plot_type == PlotType.ONE_D.value:
+                source_name = _make_source_name(
+                    tuid, config.get("plot_name", "generic_plot")
+                )
+                sources[source_name] = ColumnDataSource(
+                    data={
+                        config.get("x_key", "x"): [],
+                        config.get("y_key", "y"): [],
+                        "tuid": [],
+                    }
+                )
             elif plot_type == PlotType.HEATMAP.value:
-                source_name = _make_source_name(tuid, config.get("plot_name", "generic_heatmap"))
+                source_name = _make_source_name(
+                    tuid, config.get("plot_name", "generic_heatmap")
+                )
                 placeholder_image = np.full((1, 1), np.nan)  # 1x1 array of NaN
-                sources[source_name] = ColumnDataSource(data={
-                    config.get("image_key", "image"): [placeholder_image],
-                    config.get("x_key", "x"): [0],
-                    config.get("y_key", "y"): [0],
-                    config.get("dw_key", "dw"): [1],
-                    config.get("dh_key", "dh"): [1],
-                    "tuid": [""],
-                })
+                sources[source_name] = ColumnDataSource(
+                    data={
+                        config.get("image_key", "image"): [placeholder_image],
+                        config.get("x_key", "x"): [0],
+                        config.get("y_key", "y"): [0],
+                        config.get("dw_key", "dw"): [1],
+                        config.get("dh_key", "dh"): [1],
+                        "tuid": [""],
+                    }
+                )
             else:
-                raise ValueError("Config must contain either '1d', '2d' or '1d_multiline' key.")
+                raise ValueError(
+                    "Config must contain either '1d', '2d' or '1d_multiline' key."
+                )
 
-    sources["table_source"] = ColumnDataSource(data={"tuid": [], "start_date": [], "end_date": []})
+    sources["table_source"] = ColumnDataSource(
+        data={"tuid": [], "start_date": [], "end_date": []}
+    )
     return sources

@@ -1,14 +1,16 @@
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
-from pydantic import BaseModel
 import numpy as np
+from pydantic import BaseModel
 
-from quantify.app.plotmon.services.graph_builder import PlotType
 from quantify.visualization.plot_interpolation import interpolate_heatmap
+
 
 class HeatmapKeys(BaseModel):
     """
     A container class for constant keys used in heatmap data processing.
+
     Attributes:
         image_key (str): Key for the heatmap image data.
         x_key (str): Key for the x-axis values.
@@ -17,7 +19,9 @@ class HeatmapKeys(BaseModel):
         dh_key (str): Key for the height delta.
         tuid_key (str): Key for the unique identifier.
         tuid (str): Value for the unique identifier (default is an empty string).
+
     """
+
     image_key: str = "image"
     x_key: str = "x"
     y_key: str = "y"
@@ -26,7 +30,10 @@ class HeatmapKeys(BaseModel):
     tuid_key: str = "tuid"
     tuid: Sequence[Any] = ""
 
-def process_heatmap_data(data: dict[str, Sequence[Any]], config: dict) -> dict[str, Sequence[Any]]:
+
+def process_heatmap_data(
+    data: dict[str, Sequence[Any]], config: dict
+) -> dict[str, Sequence[Any]]:
     keys = HeatmapKeys(
         image_key=config.get("image_key", "image"),
         x_key=config.get("x_key", "x"),
@@ -34,12 +41,12 @@ def process_heatmap_data(data: dict[str, Sequence[Any]], config: dict) -> dict[s
         dw_key=config.get("dw_key", "dw"),
         dh_key=config.get("dh_key", "dh"),
         tuid_key=config.get("tuid_key", "tuid"),
-        tuid=data.get("tuid", "")
+        tuid=data.get("tuid", ""),
     )
 
     def extract_array(key: str) -> np.ndarray:
         return np.array(data.get(key, [np.nan]))
- 
+
     x = extract_array(keys.x_key)
     y = extract_array(keys.y_key)
     z = extract_array(keys.image_key)
@@ -57,11 +64,9 @@ def process_heatmap_data(data: dict[str, Sequence[Any]], config: dict) -> dict[s
             return _process_interpolated_heatmap(x, y, z, keys)
     return data
 
+
 def _build_result(
-    image: np.ndarray,
-    x: np.ndarray,
-    y: np.ndarray,
-    keys: HeatmapKeys
+    image: np.ndarray, x: np.ndarray, y: np.ndarray, keys: HeatmapKeys
 ) -> dict[str, Sequence[Any]]:
     return {
         keys.image_key: [image],
@@ -69,28 +74,28 @@ def _build_result(
         keys.y_key: [np.min(y)],
         keys.dw_key: [np.max(x) - np.min(x)],
         keys.dh_key: [np.max(y) - np.min(y)],
-        keys.tuid_key: [keys.tuid if isinstance(keys.tuid, str) else keys.tuid[0] if keys.tuid else ""]
+        keys.tuid_key: [
+            keys.tuid
+            if isinstance(keys.tuid, str)
+            else keys.tuid[0]
+            if keys.tuid
+            else ""
+        ],
     }
 
+
 def _process_uniform_grid_heatmap(
-    x: np.ndarray,
-    y: np.ndarray,
-    z: np.ndarray,
-    xlen: int,
-    ylen: int,
-    keys: HeatmapKeys
+    x: np.ndarray, y: np.ndarray, z: np.ndarray, xlen: int, ylen: int, keys: HeatmapKeys
 ) -> dict[str, Sequence[Any]]:
     length = xlen * ylen
     z_vals = np.full((length,), np.nan)
-    z_vals[:len(z)] = z
+    z_vals[: len(z)] = z
     z_matrix = np.reshape(z_vals, (xlen, ylen), order="F").T
     return _build_result(z_matrix, x, y, keys)
 
+
 def _process_uniform_settables_heatmap(
-    x: np.ndarray,
-    y: np.ndarray,
-    z: np.ndarray,
-    keys: HeatmapKeys
+    x: np.ndarray, y: np.ndarray, z: np.ndarray, keys: HeatmapKeys
 ) -> dict[str, Sequence[Any]]:
     shape = (len(x), len(y))
     z_matrix = np.full(shape, np.nan)
@@ -98,13 +103,9 @@ def _process_uniform_settables_heatmap(
     z_matrix = np.reshape(z_matrix, shape, order="F").T
     return _build_result(z_matrix, x, y, keys)
 
+
 def _process_interpolated_heatmap(
-    x: np.ndarray,
-    y: np.ndarray,
-    z: np.ndarray,
-    keys: HeatmapKeys
+    x: np.ndarray, y: np.ndarray, z: np.ndarray, keys: HeatmapKeys
 ) -> dict[str, Sequence[Any]]:
-    x_grid, y_grid, z_grid = interpolate_heatmap(
-        x=x, y=y, z=z, interp_method="linear"
-    )
+    x_grid, y_grid, z_grid = interpolate_heatmap(x=x, y=y, z=z, interp_method="linear")
     return _build_result(z_grid, x_grid, y_grid, keys)

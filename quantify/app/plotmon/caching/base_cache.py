@@ -1,4 +1,5 @@
 from abc import ABC
+from typing import NoReturn
 
 
 class BaseCache(ABC):
@@ -7,7 +8,7 @@ class BaseCache(ABC):
     Future implementations could use in memory and redis based caching.
     """
 
-    def set(self, cache_id: str, data: dict):
+    def set(self, cache_id: str, data: dict) -> NoReturn:
         """
         Store data in the cache with the given id.
 

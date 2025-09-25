@@ -3,7 +3,7 @@ from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     PlotType,
 )
 from quantify.app.plotmon.services.figure_builder.heatmat_builder import (
-    HeatmapFigureBuilder
+    HeatmapFigureBuilder,
 )
 from quantify.app.plotmon.services.figure_builder.one_d_figure_builder import (
     OneDFigureBuilder,
@@ -11,14 +11,13 @@ from quantify.app.plotmon.services.figure_builder.one_d_figure_builder import (
 
 
 class FigureBuilderFactory:
-    """
-    Factory class to get the appropriate figure builder based on plot type."""
+    """Factory class to get the appropriate figure builder based on plot type."""
 
     _builders = {
         PlotType.ONE_D: OneDFigureBuilder(),
         PlotType.HEATMAP: HeatmapFigureBuilder(),
-        #PlotType.ONE_D_MULTILINE: OneDMultilineFigureBuilder(),
-        #PlotType.TWO_D: TwoDFigureBuilder(),
+        # PlotType.ONE_D_MULTILINE: OneDMultilineFigureBuilder(),
+        # PlotType.TWO_D: TwoDFigureBuilder(),
     }
 
     @classmethod
@@ -30,7 +29,7 @@ class FigureBuilderFactory:
         ----------
         plot_type : PlotType
             The type of plot for which the figure builder is requested.
-        
+
         Returns
         -------
             BaseFigureBuilder

@@ -10,11 +10,11 @@ def create_table(
     on_select: Callable,
     tuid_data: TuidData,
     meta_data: dict[str, dict],
-    figure: DataTable|None = None,
-    ) -> DataTable:
+    figure: DataTable | None = None,
+) -> DataTable:
     """
-    Create a table figure based on the provided sources. 
-    The table lists all TUIDs from the sources. 
+    Create a table figure based on the provided sources.
+    The table lists all TUIDs from the sources.
     It comes with a checkbex, which on click highlights all graphs with the selected TUID.
 
     Parameters
@@ -23,7 +23,7 @@ def create_table(
         Dictionary of data sources to be used in the table.
     on_select : Callable
         Callback function to be called when a TUID is selected.
-    
+
 
     Returns
     -------
@@ -33,7 +33,9 @@ def create_table(
     """
     table_source = sources.get("table_source")
     if table_source is None:
-        table_source = ColumnDataSource(data={"tuid": [], "start_date": [], "end_date": []})
+        table_source = ColumnDataSource(
+            data={"tuid": [], "start_date": [], "end_date": []}
+        )
         sources["table_source"] = table_source
 
     start_dates = []
@@ -51,9 +53,11 @@ def create_table(
     combined = sorted(
         zip(tuids, start_dates, end_dates),
         key=lambda x: x[1] if x[1] else "",
-        reverse=False
+        reverse=False,
     )
-    tuids, start_dates, end_dates = map(list, zip(*combined)) if combined else ([], [], [])
+    tuids, start_dates, end_dates = (
+        map(list, zip(*combined)) if combined else ([], [], [])
+    )
 
     data = {
         "tuid": list(tuids),
@@ -62,7 +66,7 @@ def create_table(
     }
 
     if table_source.data != data:
-        table_source.update(data = data)
+        table_source.update(data=data)
 
     def on_table_select(attr: str, old: Any, new: Any) -> None:
         if tuid_data.active_tuid != "":
@@ -71,9 +75,17 @@ def create_table(
 
         if new == []:
             # If nothing is selected, revert to active TUID
-            selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid_data.active_tuid == tuid]
+            selected_indices = [
+                i
+                for i, tuid in enumerate(table_source.data["tuid"])
+                if tuid_data.active_tuid == tuid
+            ]
             if selected_indices == []:
-                selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid_data.selected_tuid[-1] == tuid]
+                selected_indices = [
+                    i
+                    for i, tuid in enumerate(table_source.data["tuid"])
+                    if tuid_data.selected_tuid[-1] == tuid
+                ]
             table_source.selected.indices = selected_indices
             return
         elif len(new) > 1:
@@ -81,15 +93,17 @@ def create_table(
             selected_indices = [i for i in new if i not in old]
             table_source.selected.indices = selected_indices
             return
-            
-        
+
         selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices])
 
         on_select(selected_tuids)
 
     if figure is None:
-        selected_tuid = tuid_data.active_tuid or tuid_data.selected_tuid.get(-1, "") 
-        table_source.selected.indices = [ i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid
+        selected_tuid = tuid_data.active_tuid or tuid_data.selected_tuid.get(-1, "")
+        table_source.selected.indices = [
+            i
+            for i, tuid in enumerate(table_source.data["tuid"])
+            if tuid == selected_tuid
         ]
         table_source.selected.on_change("indices", on_table_select)
 
@@ -106,5 +120,9 @@ def create_table(
     else:
         if tuid_data.active_tuid != "":
             selected_tuid = tuid_data.active_tuid
-            table_source.selected.indices = [ i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid]
+            table_source.selected.indices = [
+                i
+                for i, tuid in enumerate(table_source.data["tuid"])
+                if tuid == selected_tuid
+            ]
         return figure

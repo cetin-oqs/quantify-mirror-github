@@ -1,9 +1,8 @@
-from typing import Tuple
 import logging
 
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range, CustomJS
-from bokeh.plotting import figure as Figure
 import numpy as np
+from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range
+from bokeh.plotting import figure as Figure
 from pydantic import BaseModel
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
@@ -13,9 +12,8 @@ from quantify.app.plotmon.services.plotmon_service import TuidData
 
 
 class HeatmapConfig(BaseModel):
-    """
-    Configuration parameters for a 2D heatmap figure.
-    """
+    """Configuration parameters for a 2D heatmap figure."""
+
     image_key: str = "image"
     x_key: str = "x"
     y_key: str = "y"
@@ -33,6 +31,7 @@ class HeatmapConfig(BaseModel):
     height: int = 600
     palette: str = "Viridis256"
 
+
 class HeatmapFigureBuilder(BaseFigureBuilder):
     """
     Builds a 2D heatmap figure using Bokeh for finished experiments.
@@ -45,7 +44,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
         ranges: dict[str, Range],
-        figure: Figure|None = None
+        figure: Figure | None = None,
     ) -> Figure:
         """
         Build a 2D heatmap figure for finished experiments.
@@ -70,12 +69,13 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             )
         else:
             fig = figure
-            fig.title.text = cfg.title + (f" - TUID: {source_tuid}" if source_tuid else "")
+            fig.title.text = cfg.title + (
+                f" - TUID: {source_tuid}" if source_tuid else ""
+            )
             fig.xaxis.axis_label = f"{cfg.x_label} ({cfg.x_units})"
             fig.yaxis.axis_label = f"{cfg.y_label} ({cfg.y_units})"
             fig.renderers[0].data_source = source
             return fig
-
 
         color_mapper = LinearColorMapper(palette=cfg.palette)
         image_renderer = fig.image(
@@ -109,13 +109,10 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         return fig
 
     @staticmethod
-    def _select_source_tuid(
-        tuid_data: TuidData
-    ) -> str | None:
+    def _select_source_tuid(tuid_data: TuidData) -> str | None:
         """Select the TUID to use for the heatmap source."""
         selected_tuid = tuid_data.selected_tuid.get(
-            tuid_data.session_id,
-            tuid_data.selected_tuid.get(-1, "")
+            tuid_data.session_id, tuid_data.selected_tuid.get(-1, "")
         )
 
         if selected_tuid != "":
@@ -144,7 +141,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                     "ColumnDataSource for '%s' not found in sources. "
                     "Available sources: %s",
                     source_name,
-                    list(sources.keys())
+                    list(sources.keys()),
                 )
                 source = sources.get(cfg.plot_name)  # fallback to base source
 

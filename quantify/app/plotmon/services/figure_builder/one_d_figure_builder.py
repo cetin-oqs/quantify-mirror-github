@@ -1,22 +1,21 @@
-"""
-One-dimensional figure builder for Plotmon: provides configuration and rendering of 1D experiment plots using Bokeh.
-"""
+"""One-dimensional figure builder for Plotmon: provides configuration and rendering of 1D experiment plots using Bokeh."""
+
 from typing import Union
 
-from bokeh.models import ColumnDataSource, HoverTool, Range, Legend
+from bokeh.models import ColumnDataSource, HoverTool, Range
 from bokeh.plotting import figure as Figure
 from pydantic import BaseModel
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.utils.colors import Colors
 from quantify.app.plotmon.services.plotmon_service import TuidData
+from quantify.app.plotmon.utils.colors import Colors
+
 
 class OneDFigureConfig(BaseModel):
-    """
-    Configuration parameters for a 1D figure.
-    """
+    """Configuration parameters for a 1D figure."""
+
     x_label: str = "X-axis"
     y_label: str = "Y-axis"
     x_units: str = "units"
@@ -41,16 +40,15 @@ class OneDFigureConfig(BaseModel):
 
 
 class OneDFigureBuilder(BaseFigureBuilder):
-    """
-    Builds a 1D figure using Bokeh, highlighting active and selected TUIDs.
-    """
+    """Builds a 1D figure using Bokeh, highlighting active and selected TUIDs."""
+
     def build_figure(
         self,
         config: dict,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
         ranges: dict[str, Range],
-        figure: Figure|None = None,
+        figure: Figure | None = None,
     ) -> Figure:
         """
         Build a 1D figure for experiments, highlighting active and selected TUIDs.
@@ -78,9 +76,10 @@ class OneDFigureBuilder(BaseFigureBuilder):
             p.renderers = []
             # Optionally, remove tools if you want to reset them:
             p.tools = []
-        
-        
-        selected_tuid = tuid_data.selected_tuid.get(tuid_data.session_id, tuid_data.selected_tuid.get(-1, ""))
+
+        selected_tuid = tuid_data.selected_tuid.get(
+            tuid_data.session_id, tuid_data.selected_tuid.get(-1, "")
+        )
         active_tuid = tuid_data.active_tuid
 
         # Prepare data for multi_line
@@ -89,7 +88,9 @@ class OneDFigureBuilder(BaseFigureBuilder):
             source_name = f"{tuid}_{cfg.plot_name}"
             source = sources.get(source_name)
             if source is None:
-                raise ValueError(f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}")
+                raise ValueError(
+                    f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}"
+                )
             xs.append(list(source.data[cfg.x_key]))
             ys.append(list(source.data[cfg.y_key]))
             tuid_labels.append(tuid)
@@ -116,7 +117,9 @@ class OneDFigureBuilder(BaseFigureBuilder):
             source_name = f"{highlight_tuid}_{cfg.plot_name}"
             source = sources.get(source_name)
             if source is None:
-                raise ValueError(f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}")
+                raise ValueError(
+                    f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}"
+                )
             p.line(
                 x=cfg.x_key,
                 y=cfg.y_key,
