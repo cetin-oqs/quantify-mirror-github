@@ -59,6 +59,7 @@ dependencies = [
     "pyqtgraph",
     "qcodes >=0.37.0",           # 0.37.0 replaces deprecated pyqtgraph functionality
     "qcodes-loop",
+    "quantify_scheduler",
     "rich[jupyter]",
     "scikit-learn",
     "scipy >=1.5.0, !=1.6.0",
@@ -179,7 +180,7 @@ lint.ignore = [
             # Magic value used in comparison, consider replacing `...` with a constant variable
             "PLR2004",
             # Use `X | Y` in `isinstance` call instead of `(X, Y)` - conflicts with pyright
-            "UP038",
+            #"UP038",
             # Module level import not at top of file - needed for pydantic model_rebuild
             "E402",
             # Move standard library import into type-checking block - conflicts with pydantic
@@ -213,18 +214,40 @@ known-first-party = ["quantify", "quantify_core", "quantify_scheduler"]
 
 [tool.pyright]
 pythonVersion = "3.12"
+
+include = ["quantify/"]
+
 exclude = [
-    "build",
-    "conftest.py",
-    "docs",
-    "quantify/__init__.py",
-    "quantify/_static_version.py",
-    "quantify/_version.py",
-    "quantify/measurement/control.py",
-    "quantify/operations/pulse_library.py",
-    "quantify/visualization/mpl_plotting.py",
-    "quantify/visualization/SI_utilities.py",
-    "tests",
+  "build/**",
+  "conftest.py",
+  "docs/**",
+  "quantify/__init__.py",
+  "quantify/_static_version.py",
+  "quantify/_version.py",
+  "quantify/backends/graph_compilation.py",
+  "quantify/backends/types/common.py",
+  "quantify/measurement/control.py",
+  "quantify/operations/acquisition_library.py",
+  "quantify/operations/gate_library.py",
+  "quantify/operations/measurement_factories.py",
+  "quantify/operations/pulse_factories.py",
+  "quantify/operations/pulse_library.py",
+  "quantify/schedules/schedule.py",
+  "quantify/schedules/timedomain_schedules.py",
+  "quantify/schedules/trace_schedules.py",
+  "quantify/schedules/verification.py",
+  "quantify/schedules/_visualization/circuit_diagram.py",
+  "quantify/schedules/_visualization/pulse_diagram.py",
+  "quantify/schedules/_visualization/pulse_scheme.py",
+  "quantify/visualization/mpl_plotting.py",
+  "quantify/visualization/SI_utilities.py",
+  "tests/**",
+]
+
+ignore = [
+  "tests/**",
+  "docs/**",
+  "**/site-packages/quantify_scheduler/**",
 ]
 
 [tool.pytest]

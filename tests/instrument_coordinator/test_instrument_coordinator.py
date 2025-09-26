@@ -1,5 +1,5 @@
-# Repository: https://gitlab.com/quantify-os/quantify-scheduler
-# Licensed according to the LICENCE file on the main branch
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 
 
 from __future__ import annotations
@@ -212,18 +212,18 @@ def test_prepare(
     )
 
     # Act
-    instructions = {"dev0": {"foo": 0}, "dev1": {"foo": 1}}
-    compiled_sched = CompiledSchedule.initialize_from_instructions(
-        name="Test schedule", compiled_instructions=instructions
-    )
+    test_sched = Schedule(name="test_schedule")
+    args = {"dev0": {"foo": 0}, "dev1": {"foo": 1}}
+    test_sched["compiled_instructions"] = args
+    compiled_sched = CompiledSchedule(test_sched)
 
     instrument_coordinator.prepare(compiled_sched)
 
     # Assert
     assert get_component_spy.call_args_list == [call("ic_dev0"), call("ic_dev1")]
 
-    component1.prepare.assert_called_with(instructions["dev0"])
-    component2.prepare.assert_called_with(instructions["dev1"])
+    component1.prepare.assert_called_with(args["dev0"])
+    component2.prepare.assert_called_with(args["dev1"])
 
 
 def test_start(instrument_coordinator, dummy_components):

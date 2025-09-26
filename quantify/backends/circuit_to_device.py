@@ -4,8 +4,9 @@
 
 from __future__ import annotations
 
+import inspect
+import logging
 import warnings
-from collections.abc import Sequence
 from copy import deepcopy
 from itertools import permutations
 from typing import TYPE_CHECKING, overload
@@ -24,6 +25,7 @@ from quantify.operations.pulse_compensation_library import (
 )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedulable, Schedule, ScheduleBase
+from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -40,8 +42,8 @@ def compile_circuit_to_device_with_config_validation(
 
     Before calling this function, the schedule can contain abstract operations (gates or
     measurements). This function adds pulse and acquisition information with respect to
-    ``config`` as they are expected to arrive to device (latency or distortion
-    corrections are not taken into account).
+    ``config`` as they are expected to arrive at the device. Latency or distortion
+    corrections are not taken into account.
 
     From a point of view of :ref:`sec-compilation`, this function converts a schedule
     defined on a quantum-circuit layer to a schedule defined on a quantum-device layer.
@@ -59,8 +61,9 @@ def compile_circuit_to_device_with_config_validation(
     Returns
     -------
     :
-        The modified ``schedule`` with pulse information added to all gates, or the
-        unmodified schedule if circuit to device compilation is not necessary.
+        The modified ``schedule`` with pulse information added to all gates,
+        or the unmodified schedule if circuit to device compilation is not
+        necessary.
 
     """
     device_cfg = DeviceCompilationConfig.model_validate(
@@ -110,10 +113,18 @@ def _compile_circuit_to_device(  # noqa: PLR0911
             device_overrides=device_overrides,
         )
         return operation
+
     elif isinstance(operation, PulseCompensation):
         return _compile_circuit_to_device_pulse_compensation(
             operation, device_cfg, device_overrides
         )
+
+    elif isinstance(
+        operation, InlineQ1ASM
+    ):  # TODO (SE-649), don't depend on qblox specific operation
+        # Inline assembly Operations are already compiled, by definition.
+        return operation
+
     elif not (operation.valid_pulse or operation.valid_acquisition):
         # If operation is a valid pulse or acquisition it will not attempt to
         # add pulse/acquisition info in the lines below (if operation.valid_gate
@@ -132,8 +143,8 @@ def _compile_circuit_to_device(  # noqa: PLR0911
                 device_overrides=device_overrides,
             )
 
-        # it is a two device element operation if the operation not in the
-        # device element config
+        # It is a two-device-element operation if the operation is not present
+        # in the configuration for the device element.
         elif (
             len(device_elements) == 2
             and operation_type not in device_cfg.elements[device_elements[0]]
@@ -145,10 +156,10 @@ def _compile_circuit_to_device(  # noqa: PLR0911
                 device_cfg=device_cfg,
                 device_overrides=device_overrides,
             )
-        # we only support 2 device element operations and single device element
-        # operations. some single device element operations (reset, measure) can
-        # be expressed as acting on multiple device elements simultaneously.
-        # That is covered through this for-loop.
+        # we only support single and two-device-element operations.
+        # certain single-device-element operations (e.g., reset, measure)
+        # may act on multiple device elements at once; this is handled
+        # by the logic in this for-loop.
         else:
             return _compile_multiplexed(
                 operation=operation,
@@ -248,6 +259,15 @@ def _extract_clock_freqs(
         _extract_clock_freqs(operation=operation.body, all_clock_freqs=all_clock_freqs)
 
 
+def _extract_clocks_used(operation: Operation) -> set[str]:
+    if isinstance(operation, InlineQ1ASM):
+        clocks_used = {operation.clock}
+    else:
+        operation_info = operation["pulse_info"] + operation["acquisition_info"]
+        clocks_used = set([info["clock"] for info in operation_info])
+    return clocks_used
+
+
 # It is important that if the operation is a Schedule type, we always return a Schedule.
 # Otherwise, we can return an Operation or a Schedule.
 @overload
@@ -292,8 +312,7 @@ def _set_pulse_and_acquisition_clock(
 
     """
     if isinstance(operation, ScheduleBase):
-        # verify that required clocks are present; print warning if they are
-        # inconsistent
+        # check required clocks are present; warn if inconsistent
         verified_clocks = []
         for inner_op_key in operation.operations:
             # Only if we have a valid device-level operation, we can assign clocks
@@ -312,9 +331,8 @@ def _set_pulse_and_acquisition_clock(
         )
     else:
         _assert_operation_valid_device_level(operation)
+        clocks_used = _extract_clocks_used(operation)
 
-        operation_info = operation["pulse_info"] + operation["acquisition_info"]
-        clocks_used = set([info["clock"] for info in operation_info])
         for clock in clocks_used:
             if clock in verified_clocks:
                 continue
@@ -453,6 +471,7 @@ def _assert_operation_valid_device_level(operation: Operation) -> None:
         operation.valid_pulse
         or operation.valid_acquisition
         or operation.has_voltage_offset
+        or isinstance(operation, InlineQ1ASM)
     ):
         raise RuntimeError(
             f"Operation '{operation}' is a gate-level operation and must be "
@@ -518,7 +537,7 @@ def _compile_multiplexed(
             operation_has_device_representation = True
 
     if len(inner_subschedules) != 0:
-        inner_schedule: Schedule = Schedule(f"Inner schedule for {str(operation)}")
+        inner_schedule: Schedule = Schedule(f"Inner schedule for {operation!s}")
         # All operations in the inner schedule
         # should happen at the same time;
         # this reference time is the start time
@@ -683,18 +702,18 @@ def _compile_circuit_to_device_pulse_compensation(
             ) is not None:
                 if pulse_compensation_element.factory_func is not None:
                     raise ValueError(
-                        f"'factory_func' in the device configuration for pulse "
-                        f"compensation for device element '{device_element}' "
-                        f"is not 'None'. Only 'None' is allowed for 'factory_func' "
-                        f"for pulse compensation."
+                        "'factory_func' in the device configuration for pulse "
+                        f"compensation for device element '{device_element}' is "
+                        "not 'None'. Only 'None' is allowed for 'factory_func' "
+                        "for pulse compensation."
                     )
                 current_time_grid = pulse_compensation_element.factory_kwargs[
                     "time_grid"
                 ]
                 if (time_grid != current_time_grid) and (time_grid is not None):
                     raise ValueError(
-                        f"'time_grid' must be the same for every device element "
-                        f"for pulse compensation. 'time_grid' for "
+                        "'time_grid' must be the same for every device element "
+                        "for pulse compensation. 'time_grid' for "
                         f"device element '{device_element}' is '{current_time_grid}', "
                         f"for others it is '{time_grid}'."
                     )
@@ -707,10 +726,9 @@ def _compile_circuit_to_device_pulse_compensation(
                     sampling_rate is not None
                 ):
                     raise ValueError(
-                        f"'sampling_rate' must be the same for "
-                        f"every device element for pulse compensation. "
-                        f"'sampling_rate' for device element '{device_element}' is "
-                        f"'{current_sampling_rate}', for others "
+                        "'sampling_rate' must be the same for every device element "
+                        "for pulse compensation. 'sampling_rate' for device element "
+                        f"'{device_element}' is '{current_sampling_rate}', for others "
                         f"it is '{sampling_rate}'."
                     )
                 sampling_rate = current_sampling_rate
@@ -762,6 +780,20 @@ def _get_device_repr_from_cfg(
             factory_kwargs[key] = value
 
     assert factory_func is not None
+    # Filter out unexpected kwargs to be resilient to optional gate_info entries
+    try:
+        sig = inspect.signature(factory_func)
+        accepted = set(sig.parameters.keys())
+        factory_kwargs = {k: v for k, v in factory_kwargs.items() if k in accepted}
+    except (ValueError, TypeError):
+        # If introspection fails, proceed without filtering.
+        # This can happen for e.g. built-in functions.
+        logging.info(
+            "Could not determine the signature of '%s'. "
+            "Proceeding without filtering keyword arguments. "
+            "This is not necessarily an error.",
+            factory_func,
+        )
     return factory_func(**factory_kwargs)
 
 
@@ -780,14 +812,14 @@ def _get_device_repr_from_cfg_multiplexed(
     if operation_cfg.gate_info_factory_kwargs is not None:
         for key in operation_cfg.gate_info_factory_kwargs:
             gate_info = operation.data["gate_info"][key]
-            # Hack alert: not all parameters in multiplexed operation are
-            # necessary passed for each element separately. We assume that if they do
-            # (say, acquisition index and channel for measurement), they are passed as
-            # a list or tuple. If they don't (say, it is hard to imagine different
-            # acquisition protocols for device element during multiplexed readout), they
-            # are assumed to NOT be a list or tuple. If this spoils the correct
-            # behaviour of your program in future: sorry :(
-            if isinstance(gate_info, tuple | list):
+            # Hack alert: not all parameters in a multiplexed operation are necessarily
+            # passed for each element separately. We assume that if they are (e.g.,
+            # acquisition index and channel for measurement), they are passed as a list
+            # or tuple. If they are not (e.g., it is hard to imagine different
+            # acquisition protocols for each device element during multiplexed readout),
+            # they are assumed to NOT be a list or tuple. If this spoils the correct
+            # behaviour of your program in the future: sorry :(
+            if isinstance(gate_info, (tuple, list)):
                 factory_kwargs[key] = gate_info[mux_idx]
             else:
                 factory_kwargs[key] = gate_info
@@ -798,6 +830,20 @@ def _get_device_repr_from_cfg_multiplexed(
             factory_kwargs[key] = value
 
     assert factory_func is not None
+    # Filter out unexpected kwargs to be resilient to optional gate_info entries
+    try:
+        sig = inspect.signature(factory_func)
+        accepted = set(sig.parameters.keys())
+        factory_kwargs = {k: v for k, v in factory_kwargs.items() if k in accepted}
+    except (ValueError, TypeError):
+        # If introspection fails, proceed without filtering.
+        # This can happen for e.g. built-in functions.
+        logging.info(
+            "Could not determine the signature of '%s'. "
+            "Proceeding without filtering keyword arguments. "
+            "This is not necessarily an error.",
+            factory_func,
+        )
     return factory_func(**factory_kwargs)
 
 
@@ -805,14 +851,14 @@ class ConfigKeyError(KeyError):
     """Custom exception for when a key is missing in a configuration file."""
 
     def __init__(self, kind: str, missing: str, allowed: list[str]) -> None:
-        """Initialize a ConfigKeyError."""
+        """Initialize the exception."""
         self.value = (
             f'{kind} "{missing}" is not present in the configuration file;'
             + f" {kind} must be one of the following: {allowed}"
         )
 
     def __str__(self) -> str:
-        """Stringify a ConfigKeyError."""
+        """Return the error message."""
         return repr(self.value)
 
 
@@ -820,7 +866,7 @@ class MultipleKeysError(KeyError):
     """Custom exception for when symmetric keys are found in a configuration file."""
 
     def __init__(self, operation: str, matches: list[str]) -> None:
-        """Initialize a MultipleKeysError."""
+        """Initialize the exception."""
         self.value = (
             f"Symmetric Operation {operation} matches the following edges {matches}"
             f" in the QuantumDevice. You can only specify a single edge for a symmetric"
@@ -828,5 +874,5 @@ class MultipleKeysError(KeyError):
         )
 
     def __str__(self) -> str:
-        """Stringify a MultipleKeysError."""
+        """Return the error message."""
         return repr(self.value)

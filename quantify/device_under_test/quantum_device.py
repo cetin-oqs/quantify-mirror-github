@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import json
-import os
-from datetime import datetime, timezone
 from typing import Any
 
 from qcodes.instrument.base import Instrument
@@ -17,16 +15,24 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     SerialCompilationConfig,
 )
-from quantify.data.handling import get_datadir
+from quantify.backends.types.common import (
+    HardwareCompilationConfig,
+)
 from quantify.device_under_test.device_element import DeviceElement
 from quantify.device_under_test.edge import Edge
+from quantify.device_under_test.hardware_config import HardwareConfig
 from quantify.helpers.importers import (
     export_python_object_to_path_string,
+    import_python_object_from_string,
 )
-from quantify.json_utils import SchedulerJSONDecoder, SchedulerJSONEncoder
+from quantify.json_utils import (
+    JSONSerializable,
+    SchedulerJSONDecoder,
+)
+from quantify.yaml_utils import YAMLSerializable
 
 
-class QuantumDevice(Instrument):
+class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
     """
     The QuantumDevice directly represents the device under test (DUT).
 
@@ -43,7 +49,8 @@ class QuantumDevice(Instrument):
     function.
     """
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str) -> None:
+        """Initialize QuantumDevice."""
         super().__init__(name=name)
 
         self.elements = ManualParameter(
@@ -98,42 +105,52 @@ class QuantumDevice(Instrument):
                 "If `False`, the compilation modifies the schedule, thereby "
                 "making the original schedule unusable for further usage; this "
                 "improves compilation time. Warning: if `False`, the returned schedule "
-                "references objects from the original schedule, please refrain from"
-                "modifying the original schedule after compilation in this case!"
+                "references objects from the original schedule, please refrain "
+                "from modifying the original schedule after compilation in this case!"
             ),
             vals=validators.Bool(),
             instrument=self,
         )
 
+        self.hardware_config: HardwareConfig = HardwareConfig(instrument=self)
+        """
+        The input dictionary used to generate a valid HardwareCompilationConfig using
+        :meth:`~.generate_hardware_compilation_config`.
+        This configures the compilation from the quantum-device layer
+        to the control-hardware layer.
+
+        Useful methods to write and reload the configuration from a json file are
+        :meth:`~.HardwareConfig.load_from_json_file` and
+        :meth:`~.HardwareConfig.write_to_json_file`.
+        """
+
         self.scheduling_strategy = ManualParameter(
             "scheduling_strategy",
-            docstring=("Scheduling strategy used to calculate absolute timing."),
+            docstring="Scheduling strategy used to calculate absolute timing.",
             vals=validators.Enum("asap", "alap"),
             initial_value="asap",
         )
 
+        # Store refs to prevent them from being garbage collected.
         self._instrument_references = {}
 
-    def __getstate__(self) -> dict[str, Any]:  # type: ignore
+    def __json_getstate__(self) -> dict[str, Any]:  # type: ignore
         """
-        Serializes :class:`~QuantumDevice` into a dict containing serialized :class:`~DeviceElement`
-        and :class:`~Edge` objects plus ``cfg_sched_repetitions``.
-        """  # noqa: E501
+        Serializes :class:`~QuantumDevice` into a dict containing serialized
+        :class:`~DeviceElement` and :class:`~Edge` objects plus `cfg_sched_repetitions`.
+        """
         data: dict[str, Any] = {"name": self.name}
 
         data["elements"] = {
-            element_name: json.dumps(
-                self.get_element(element_name), cls=SchedulerJSONEncoder
-            )
+            element_name: self.get_element(element_name).to_dict()
             for element_name in self.elements()
         }
 
         data["edges"] = {
-            edge_name: json.dumps(self.get_edge(edge_name), cls=SchedulerJSONEncoder)
-            for edge_name in self.edges()
+            edge_name: self.get_edge(edge_name).to_dict() for edge_name in self.edges()
         }
 
-        data["cfg_sched_repetitions"] = str(self.cfg_sched_repetitions())
+        data["cfg_sched_repetitions"] = int(self.cfg_sched_repetitions())
 
         state = {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
@@ -142,30 +159,76 @@ class QuantumDevice(Instrument):
 
         return state
 
-    def __setstate__(self, state: dict[str, Any]) -> None:
+    def __getstate__(self) -> dict[str, Any]:  # type: ignore[override]
+        """Get the state of :class:`~QuantumDevice` (used for YAML serialization)."""
+        data: dict[str, Any] = {"name": self.name}
+
+        data["elements"] = {
+            element_name: self.get_element(element_name)
+            for element_name in self.elements()
+        }
+
+        data["edges"] = {
+            edge_name: self.get_edge(edge_name) for edge_name in self.edges()
+        }
+
+        data["cfg_sched_repetitions"] = int(self.cfg_sched_repetitions())
+
+        return data
+
+    def __json_setstate__(self, state: dict[str, Any]) -> None:
         """
-        Deserializes a dict of serialized :class:`~DeviceElement` and :class:`~Edge` objects
-        into a `QuantumDevice`.
-        """  # noqa: E501
+        Deserializes a dict of serialized :class:`~DeviceElement` and
+        :class:`~Edge` objects into a `QuantumDevice`.
+        """
         self.__init__(state["data"]["name"])
 
         for element_name, serialized_element in state["data"]["elements"].items():
-            self._instrument_references[element_name] = json.loads(
-                serialized_element, cls=SchedulerJSONDecoder
-            )
+            if isinstance(serialized_element, DeviceElement):
+                self._instrument_references[element_name] = serialized_element
+            elif isinstance(serialized_element, dict):
+                self._instrument_references[element_name] = DeviceElement.from_dict(
+                    serialized_element
+                )
+            else:
+                self._instrument_references[element_name] = json.loads(
+                    serialized_element, cls=SchedulerJSONDecoder
+                )
             self.add_element(self._instrument_references[element_name])
 
         for edge_name, serialized_edge in state["data"]["edges"].items():
-            self._instrument_references[edge_name] = json.loads(
-                serialized_edge, cls=SchedulerJSONDecoder
-            )
+            if isinstance(serialized_edge, Edge):
+                self._instrument_references[edge_name] = serialized_edge
+            elif isinstance(serialized_edge, dict):
+                self._instrument_references[edge_name] = Edge.from_dict(serialized_edge)
+            else:
+                self._instrument_references[edge_name] = json.loads(
+                    serialized_edge, cls=SchedulerJSONDecoder
+                )
             self.add_edge(self._instrument_references[edge_name])
 
         self.cfg_sched_repetitions(int(state["data"]["cfg_sched_repetitions"]))
 
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of :class:`~QuantumDevice` (used for YAML deserialization)."""
+        self.__init__(state["name"])
+
+        super().__setstate__(state)  # Must be done after the qcodes instance has a name
+
+        for element_name, serialized_element in state["elements"].items():
+            self._instrument_references[element_name] = serialized_element
+            self.add_element(self._instrument_references[element_name])
+
+        for edge_name, serialized_edge in state["edges"].items():
+            self._instrument_references[edge_name] = serialized_edge
+            self.add_edge(self._instrument_references[edge_name])
+
+        self.cfg_sched_repetitions(int(state["cfg_sched_repetitions"]))
+
     def to_json(self) -> str:
         """
         Convert the :class:`~QuantumDevice` data structure to a JSON string.
+        Overrides the base mixin method to perform additional checks.
 
         Returns
         -------
@@ -173,6 +236,7 @@ class QuantumDevice(Instrument):
             The json string containing the serialized `QuantumDevice`.
 
         """
+        # Check whether there are closed instruments that prevent serialization.
         device_instruments = []
         if hasattr(self, "elements"):
             device_instruments += self.elements()
@@ -193,92 +257,42 @@ class QuantumDevice(Instrument):
         if closed_instruments:
             raise RuntimeError(
                 f"Cannot serialize '{self.name}'. Instruments '{closed_instruments}' "
-                f"have been closed and their information cannot be retrieved any "
-                f"longer. If you do not wish to include these in the "
-                f"serialization, please remove using `QuantumDevice.remove_element` or "
-                f"`QuantumDevice.remove_edge`."
+                "have been closed and their information cannot be retrieved any longer."
+                " If you do not wish to include these in the serialization, please "
+                "remove using `QuantumDevice.remove_element` or "
+                "`QuantumDevice.remove_edge`."
             )
 
-        return json.dumps(self, cls=SchedulerJSONEncoder)
-
-    def to_json_file(self, path: str | None = None, add_timestamp: bool = True) -> str:
-        """
-        Convert the `QuantumDevice` data structure to a JSON string and store it in a file.
-
-        Parameters
-        ----------
-        path
-            The path to the directory where the file is created.
-
-        add_timestamp
-            Specify whether or not to append timestamp to the filename.
-            Default is True.
-
-        Returns
-        -------
-        :
-            The name of the file containing the serialized `QuantumDevice`.
-
-        """  # noqa: E501
-        if path is None:
-            path = get_datadir()
-
-        if add_timestamp:
-            timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")
-            filename = os.path.join(path, f"{self.name}_{timestamp}.json")
-        else:
-            filename = os.path.join(path, f"{self.name}.json")
-
-        with open(filename, "w") as file:
-            file.write(self.to_json())
-
-        return filename
-
-    @classmethod
-    def from_json(cls, data: str) -> QuantumDevice:
-        """
-        Convert the JSON data to a `QuantumDevice`.
-
-        Parameters
-        ----------
-        data
-            The JSON data in str format.
-
-        Returns
-        -------
-        :
-            The deserialized :class:`~QuantumDevice` object.
-
-        """
-        return json.loads(data, cls=SchedulerJSONDecoder)
-
-    @classmethod
-    def from_json_file(cls, filename: str) -> QuantumDevice:
-        """
-        Read JSON data from a file and convert it to a `QuantumDevice`.
-
-        Parameters
-        ----------
-        filename
-            The name of the file containing the serialized `QuantumDevice`.
-
-        Returns
-        -------
-        :
-            The deserialized :class:`~QuantumDevice` object.
-
-        """
-        with open(filename) as file:
-            deserialized_device = cls.from_json(file.read())
-        return deserialized_device
+        # Let the JSON mixin handle serialization.
+        return super().to_json()
 
     def generate_compilation_config(self) -> SerialCompilationConfig:
-        """Generate a config for use with a :class:`~.graph_compilation.QuantifyCompiler`."""  # noqa: E501
+        """Generate a config for use with a
+        :class:`~.graph_compilation.QuantifyCompiler`.
+        """
         return SerialCompilationConfig(
             name="QuantumDevice-generated SerialCompilationConfig",
             keep_original_schedule=self.keep_original_schedule(),
             device_compilation_config=self.generate_device_config(),
+            hardware_compilation_config=self.generate_hardware_compilation_config(),
         )
+
+    def generate_hardware_config(self) -> dict[str, Any]:
+        """
+        Generate a valid hardware configuration describing the quantum device.
+
+        Returns
+        -------
+            The hardware configuration file used for compiling from the quantum-device
+            layer to a hardware backend.
+
+        .. warning:
+
+            The config currently has to be specified by the user using the
+            :code:`hardware_config` parameter.
+
+        """
+        return self.hardware_config()
 
     def generate_device_config(self) -> DeviceCompilationConfig:
         """
@@ -304,7 +318,9 @@ class QuantumDevice(Instrument):
             edge_cfg = edge.generate_edge_config()
             edges_cfg.update(edge_cfg)
 
-        device_config = DeviceCompilationConfig(
+        # Ignore pyright because of a bug
+        # (the error is in the DeviceCompilationConfig class)
+        device_config = DeviceCompilationConfig(  # type: ignore
             elements=elements_cfg,
             clocks=clocks,
             edges=edges_cfg,
@@ -312,6 +328,39 @@ class QuantumDevice(Instrument):
         )
 
         return device_config
+
+    def generate_hardware_compilation_config(self) -> HardwareCompilationConfig | None:
+        """
+        Generate a hardware compilation config.
+
+        The compilation config is used to compile from the quantum-device to the
+        control-hardware layer.
+        """
+        hardware_config = self.hardware_config()
+        if hardware_config is None:
+            return None
+        elif isinstance(hardware_config, HardwareCompilationConfig):
+            # Hardware config is already a valid HardwareCompilationConfig DataStructure
+            return hardware_config
+        else:
+            # Parse a (backend-specific) HardwareCompilationConfig
+            if "backend" in hardware_config:
+                raise ValueError(
+                    f"`{HardwareCompilationConfig.__name__}` no longer takes a"
+                    " 'backend' field; instead, specify the 'config_type', which should"
+                    " contain a string reference to the backend-specific datastructure"
+                    " that should be parsed."
+                )
+            hardware_compilation_config_model = hardware_config["config_type"]
+            if isinstance(hardware_compilation_config_model, str):
+                hardware_compilation_config_model = import_python_object_from_string(
+                    hardware_compilation_config_model
+                )
+            hardware_compilation_config = (
+                hardware_compilation_config_model.model_validate(hardware_config)
+            )
+
+        return hardware_compilation_config
 
     def get_element(self, name: str) -> DeviceElement:
         """
@@ -362,7 +411,7 @@ class QuantumDevice(Instrument):
             raise ValueError(f"'{element.name}' has already been added.")
 
         if not isinstance(element, DeviceElement):
-            raise TypeError(f"{repr(element)} is not a DeviceElement.")
+            raise TypeError(f"{element!r} is not a DeviceElement.")
 
         self.elements().append(element.name)  # list gets updated in place
         self._instrument_references[element.name] = element
@@ -375,11 +424,12 @@ class QuantumDevice(Instrument):
         ----------
         name
             The element name.
+            Has to follow the convention ``"{element_0}_{element_1}"``.
 
         """
         self.elements().remove(name)  # list gets updated in place
 
-    def get_edge(self, name: str) -> Instrument:
+    def get_edge(self, name: str) -> Edge:
         """
         Returns an edge by name.
 
@@ -387,6 +437,7 @@ class QuantumDevice(Instrument):
         ----------
         name
             The edge name.
+            Has to follow the convention ``"{element_0}_{element_1}"``.
 
         Returns
         -------
@@ -400,7 +451,7 @@ class QuantumDevice(Instrument):
 
         """
         if name in self.edges():
-            return self.find_instrument(name)
+            return self.find_instrument(name)  # type: ignore
         raise KeyError(f"'{name}' is not an edge of {self.name}.")
 
     def add_edge(self, edge: Edge) -> None:
@@ -410,15 +461,14 @@ class QuantumDevice(Instrument):
         Parameters
         ----------
         edge
-            The edge name connecting the elements. Has to follow the convention
-            'element_0'-'element_1'
+            The edge to add.
 
         """
         if edge.name in self.edges():
             raise ValueError(f"'{edge.name}' has already been added.")
 
         if not isinstance(edge, Edge):
-            raise TypeError(f"{repr(edge)} is not an Edge.")
+            raise TypeError(f"{edge!r} is not an Edge.")
 
         self.edges().append(edge.name)
         self._instrument_references[edge.name] = edge
@@ -430,7 +480,8 @@ class QuantumDevice(Instrument):
         Parameters
         ----------
         edge_name
-            The edge name.
+            The edge name connecting the elements.
+            Has to follow the convention ``"{element_0}_{element_1}"``.
 
         """
         self.edges().remove(edge_name)  # list gets updated in place

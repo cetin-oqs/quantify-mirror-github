@@ -24,6 +24,10 @@
                     "description": "Defines what class of operations this gate refers to (e.g. Rxy, CZ etc.).",
                     "type": "string"
                 },
+                "qubits": {
+                    "description": "Deprecated. A list of strings indicating the qubits the gate acts on. Valid qubits are strings that appear in the device_config.json file.",
+                    "type": "array"
+                },
                 "device_elements": {
                     "description": "A list of strings indicating the device_elements the gate acts on. Valid device_elements are strings that appear in the device_config.json file.",
                     "type": "array"
@@ -138,7 +142,8 @@
                     "acq_index": {
                         "description": "The acquisition index where to store the result of the acquisition protocol.",
                         "type": [
-                            "number"
+                            "number",
+                            "null"
                         ]
                     },
                     "acq_return_type": {

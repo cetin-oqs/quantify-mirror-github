@@ -1,33 +1,31 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-"""Unit tests acquisition protocols for use with quantify."""
+"""Unit tests acquisition protocols for use with the quantify."""
 
 import json
-from itertools import combinations
+from copy import deepcopy
 from unittest import TestCase
 
 import numpy as np
 import pytest
 
-from quantify.enums import BinMode
-from quantify.helpers.schedule import (
-    extract_acquisition_metadata_from_schedule,
-)
+from quantify.enums import BinMode, TriggerCondition
 from quantify.json_utils import SchedulerJSONDecoder, SchedulerJSONEncoder
 from quantify.operations.acquisition_library import (
     NumericalSeparatedWeightedIntegration,
     NumericalWeightedIntegration,
     SSBIntegrationComplex,
     ThresholdedAcquisition,
+    ThresholdedTriggerCount,
     Timetag,
     TimetagTrace,
     Trace,
     TriggerCount,
+    WeightedThresholdedAcquisition,
 )
 from quantify.operations.gate_library import X90
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import DRAGPulse
-from quantify.schedules.schedule import Schedule
 
 ALL_ACQUISITION_PROTOCOLS = [
     Trace(
@@ -62,6 +60,12 @@ ALL_ACQUISITION_PROTOCOLS = [
         clock="q0.ro",
         duration=100e-9,
     ),
+    WeightedThresholdedAcquisition(
+        weights_a=np.zeros(3, dtype=complex),
+        weights_b=np.ones(3, dtype=complex),
+        port="q0:res",
+        clock="q0.ro",
+    ),
     Timetag(
         port="q0:res",
         clock="q0.ro",
@@ -72,42 +76,17 @@ ALL_ACQUISITION_PROTOCOLS = [
         clock="q0.ro",
         duration=100e-9,
     ),
+    ThresholdedTriggerCount(
+        port="q0:res",
+        clock="q0.ro",
+        duration=100e-9,
+        threshold=10,
+        feedback_trigger_condition=TriggerCondition.GREATER_THAN_EQUAL_TO,
+        feedback_trigger_label="q0",
+    ),
 ]
 
 ALL_BIN_MODES = [bin_mode for bin_mode in BinMode]  # type: ignore
-
-
-@pytest.mark.parametrize(
-    "operation_a, operation_b", combinations(ALL_ACQUISITION_PROTOCOLS, 2)
-)
-def test_conflicting_acquisitions_raises(operation_a, operation_b):
-    sched = Schedule("")
-    sched.add(operation_a)
-    sched.add(operation_b)
-    with pytest.raises(
-        RuntimeError, match="All acquisitions in a Schedule must be of the same kind"
-    ):
-        extract_acquisition_metadata_from_schedule(sched)
-
-
-@pytest.mark.parametrize("bin_mode_a, bin_mode_b", combinations(ALL_BIN_MODES, 2))
-def test_conflicting_bin_modes_raises(bin_mode_a, bin_mode_b):
-    sched = Schedule("")
-    sched.add(
-        SSBIntegrationComplex(
-            port="q0:res", clock="q0.ro", duration=100e-9, bin_mode=bin_mode_a
-        )
-    )
-    sched.add(
-        SSBIntegrationComplex(
-            port="q0:res", clock="q0.ro", duration=100e-9, bin_mode=bin_mode_b
-        )
-    )
-
-    with pytest.raises(
-        RuntimeError, match="All acquisitions in a Schedule must be of the same kind"
-    ):
-        extract_acquisition_metadata_from_schedule(sched)
 
 
 def test_ssb_integration_complex():
@@ -117,6 +96,7 @@ def test_ssb_integration_complex():
         clock="q0.01",
         acq_channel=-1337,
         acq_index=1234,
+        coords={"index": 5678},
         bin_mode=BinMode.APPEND,
         phase=0,
         t0=20e-9,
@@ -133,6 +113,7 @@ def test_valid_acquisition():
         clock="q0.01",
         acq_channel=-1337,
         acq_index=1234,
+        coords={"index": 5678},
         bin_mode=BinMode.APPEND,
         phase=0,
         t0=20e-9,
@@ -174,6 +155,7 @@ def test_trace():
         clock="q0.ro",
         acq_channel=4815162342,
         acq_index=4815162342,
+        coords={"index": 5678},
         bin_mode=BinMode.AVERAGE,
         t0=12e-9,
     )
@@ -188,7 +170,8 @@ def test_trigger_count():
         clock="q0.ro",
         duration=0.001,
         acq_channel=4815162342,
-        acq_index=0,
+        acq_index=None,
+        coords={"index": 5678},
         bin_mode=BinMode.DISTRIBUTION,
         t0=12e-9,
     )
@@ -196,29 +179,44 @@ def test_trigger_count():
     assert trigger_count.data["acquisition_info"][0]["port"] == "q0:res"
     assert trigger_count.data["acquisition_info"][0]["clock"] == "q0.ro"
     assert trigger_count.data["acquisition_info"][0]["duration"] == 0.001
-    assert trigger_count.data["acquisition_info"][0]["acq_index"] == 0
+    assert trigger_count.data["acquisition_info"][0]["acq_index"] is None
     assert trigger_count.data["acquisition_info"][0]["acq_channel"] == 4815162342
     assert trigger_count.data["acquisition_info"][0]["bin_mode"] == BinMode.DISTRIBUTION
     assert trigger_count.data["acquisition_info"][0]["t0"] == 12e-9
 
 
 def test_trigger_count_invalid_index_distribution_mode():
-    with pytest.raises(NotImplementedError) as error:
+    with pytest.warns(
+        FutureWarning,
+        match="Using integer acq_index is not going to be supported "
+        "for distribution bin mode for "
+        "the trigger count protocol. Use acq_index=None.",
+    ):
         _ = TriggerCount(
             port="q0:res",
             clock="q0.ro",
             duration=0.001,
             acq_channel=0,
             acq_index=1,
+            coords={"index": 5678},
             bin_mode=BinMode.DISTRIBUTION,
             t0=12e-9,
         )
 
-    assert (
-        error.value.args[0]
-        == "Using nonzero acq_index is not yet implemented for AVERAGE bin mode for "
-        "the trigger count protocol"
-    )
+
+def test_trigger_count_average_mode_warning():
+    with pytest.warns(
+        FutureWarning,
+        match="quantify",
+    ):
+        _ = TriggerCount(
+            port="q0:res",
+            clock="q0.ro",
+            duration=0.001,
+            acq_channel=0,
+            bin_mode=BinMode.AVERAGE,
+            t0=12e-9,
+        )
 
 
 def test_weighted_acquisition():
@@ -230,6 +228,7 @@ def test_weighted_acquisition():
         interpolation="linear",
         acq_channel=1,
         acq_index=2,
+        coords={"index": 1234},
         bin_mode=BinMode.APPEND,
         t0=16e-9,
     )
@@ -259,6 +258,7 @@ def test_weighted_acquisition():
         interpolation="linear",
         acq_channel=1,
         acq_index=2,
+        coords={"index": 1234},
         bin_mode=BinMode.APPEND,
         t0=16e-9,
     )
@@ -273,6 +273,38 @@ def test_weighted_acquisition():
         "bin_mode": BinMode.APPEND,
         "protocol": "NumericalWeightedIntegration",
         "acq_return_type": complex,
+    }
+    for k, v in expected.items():
+        assert weighted.data["acquisition_info"][0][k] == v
+    wf_a, wf_b = weighted.data["acquisition_info"][0]["waveforms"]
+    assert list(wf_a["t_samples"]) == [0.0e00, 1.0e-09, 2.0e-09, 3.0e-09]
+    assert list(wf_b["t_samples"]) == [0.0e00, 1.0e-09, 2.0e-09, 3.0e-09]
+
+    weighted = WeightedThresholdedAcquisition(
+        port="q0:res",
+        clock="q0.ro",
+        weights_a=[0.25, 0.5, 0.25, 0.25],
+        weights_b=[0.25, 0.5, 0.5, 0.25],
+        interpolation="linear",
+        acq_channel=1,
+        acq_index=2,
+        coords={"index": 1234},
+        bin_mode=BinMode.APPEND,
+        t0=16e-9,
+        acq_threshold=0.546,
+    )
+    expected = {
+        "t0": 1.6e-08,
+        "clock": "q0.ro",
+        "port": "q0:res",
+        "duration": pytest.approx(4e-9),
+        "phase": 0,
+        "acq_channel": 1,
+        "acq_index": 2,
+        "bin_mode": BinMode.APPEND,
+        "protocol": "WeightedThresholdedAcquisition",
+        "acq_return_type": np.int32,
+        "acq_threshold": 0.546,
     }
     for k, v in expected.items():
         assert weighted.data["acquisition_info"][0][k] == v
@@ -296,6 +328,15 @@ def test__str__(operation: Operation):
     assert isinstance(eval(str(operation)), type(operation))
 
 
+def test_str_does_not_modify():
+    ttc = ThresholdedTriggerCount(
+        port="port:port", clock="clock.clock", duration=10e-6, threshold=10
+    )
+    data_before = deepcopy(ttc.data)
+    _ = str(ttc)
+    assert ttc.data == data_before
+
+
 @pytest.mark.parametrize("operation", ALL_ACQUISITION_PROTOCOLS)
 def test_deserialize(operation: Operation):
     # Arrange
@@ -306,13 +347,12 @@ def test_deserialize(operation: Operation):
 
     # Assert
     if isinstance(
-        operation,
-        NumericalSeparatedWeightedIntegration | NumericalWeightedIntegration,
+        operation, (NumericalSeparatedWeightedIntegration, NumericalWeightedIntegration)
     ):
         waveforms = operation.data["acquisition_info"][0]["waveforms"]
         for i, waveform in enumerate(waveforms):
-            assert isinstance(waveform["t_samples"], np.generic | np.ndarray)
-            assert isinstance(waveform["samples"], np.generic | np.ndarray)
+            assert isinstance(waveform["t_samples"], (np.generic, np.ndarray))
+            assert isinstance(waveform["samples"], (np.generic, np.ndarray))
             np.testing.assert_array_almost_equal(
                 obj.data["acquisition_info"][0]["waveforms"][i]["t_samples"],
                 waveform["t_samples"],
