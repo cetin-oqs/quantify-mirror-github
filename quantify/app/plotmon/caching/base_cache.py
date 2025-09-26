@@ -1,4 +1,8 @@
+"""Abstract base class for caching mechanisms in Plotmon."""
+
 from abc import ABC
+
+from pydantic import BaseModel
 
 
 class BaseCache(ABC):
@@ -7,7 +11,7 @@ class BaseCache(ABC):
     Future implementations could use in memory and redis based caching.
     """
 
-    def set(self, cache_id: str, data: dict):
+    def set(self, cache_id: str, data: dict | BaseModel) -> None:
         """
         Store data in the cache with the given id.
 
@@ -52,13 +56,12 @@ class BaseCache(ABC):
         Returns
         -------
         dict[str, dict]
-            A dictionary of all cached data, with keys as cache ids and values as the cached data.
+            A dictionary of all cached data, with keys as cache ids and
+            values as the cached data.
 
         """
         raise NotImplementedError
 
     def clear(self) -> None:
-        """
-        Clear all data from the cache.
-        """
+        """Clear all data from the cache."""
         raise NotImplementedError

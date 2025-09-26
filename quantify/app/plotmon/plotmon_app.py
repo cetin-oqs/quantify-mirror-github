@@ -1,28 +1,29 @@
 """
-plotmon_app module: Bokeh application handler for Plotmon, managing documents and data sources.
+plotmon_app module: Bokeh application handler for Plotmon,
+managing documents and data sources.
 """
 
-
+import datetime
 import logging
 import queue
-import datetime
 from collections.abc import Sequence
 from functools import partial
-from typing import Any, Tuple, Callable
+from typing import Any, Callable
 
+import numpy as np
 from bokeh.application.application import SessionContext
 from bokeh.application.handlers.handler import Handler
 from bokeh.core.types import ID
 from bokeh.document import Document
-from bokeh.models import Column, ColumnDataSource, CustomJS
+from bokeh.models import Column, ColumnDataSource, CustomJS, DataDict, DataDictLike
 
+from quantify.app.plotmon.caching.base_cache import BaseCache
 from quantify.app.plotmon.services import data_processor, graph_builder
-from quantify.app.plotmon.utils.figures import PlotType
-from quantify.app.plotmon.utils.tuid_data import TuidData
 from quantify.app.plotmon.services.session_manager import SessionManager
 from quantify.app.plotmon.utils.commands import CommandType, ExperimentState
-from quantify.app.plotmon.caching.base_cache import BaseCache
-from quantify.app.plotmon.utils.communication import PlotmonConfig, ParamInfo
+from quantify.app.plotmon.utils.communication import ParamInfo, PlotmonConfig
+from quantify.app.plotmon.utils.figures import PlotType
+from quantify.app.plotmon.utils.tuid_data import TuidData
 
 
 class PlotmonApp(Handler):
@@ -31,13 +32,24 @@ class PlotmonApp(Handler):
     Manages multiple documents and their data sources, ensuring thread-safe updates.
     """
 
-    UPDATE_RATE_MS: int = 1000//60
+    UPDATE_RATE_MS: int = 1000 // 60
 
     def __init__(
         self,
         cache: BaseCache,
         data_source_name: str = "default_source",
-    ):
+    ) -> None:
+        """
+        Initialize the PlotmonApp with a cache and data source name.
+
+        Parameters.
+        ----------
+        cache : BaseCache
+            The cache instance to use for storing experiment data.
+        data_source_name : str
+            The name of the data source (default is "default_source").
+
+        """
         super().__init__()
         self.config = None
         self.cache = cache
@@ -50,10 +62,11 @@ class PlotmonApp(Handler):
             base_sources = graph_builder.create_sources(self.config.graph_configs)
             for name, source in base_sources.items():
                 self.session_manager.add_base_source(name, source)
-            
 
     def modify_document(self, doc: Document) -> None:
-        """Modify the given Bokeh document to set up the application layout and callbacks.
+        """
+        Modify the given Bokeh document to
+        set up the application layout and callbacks.
 
         Parameters
         ----------
@@ -61,28 +74,49 @@ class PlotmonApp(Handler):
             The Bokeh document to modify.
 
         """
-
-
         doc, sources, layout = self.session_manager.get_doc_and_sources(doc)
-    
+
         if self.config is None:
             self.config = self.cache.get(f"{self.data_source_name}_config")
             if self.config is None:
-                logging.warning("No configuration found for data source '%s'. Exiting document modification.", self.data_source_name)
+                logging.warning(
+                    "No configuration found for data source '%s'."
+                    " Exiting document modification.",
+                    self.data_source_name,
+                )
                 return
         self._check_for_base_sources()
-        self._tuid_data.selected_tuid[self.session_manager.get_current_session_id(doc)] = self._tuid_data.selected_tuid.get(-1, "")
-        # Set up the document with layout and callbacks using the sources for this session.
+        self._tuid_data.selected_tuid[
+            self.session_manager.get_current_session_id(doc)
+        ] = self._tuid_data.selected_tuid.get(-1, "")
+        # Set up the document with layout and
+        # callbacks using the sources for this session.
         self.initialize_sources_from_cache(sources)
-        logging.warning("Document modified for session %s", self.session_manager.get_current_session_id(doc))
+        logging.warning(
+            "Document modified for session %s",
+            self.session_manager.get_current_session_id(doc),
+        )
         self.serve(doc, sources, layout)
 
-    def enqueue_data(self, plot_name: str, tuid:str, data: dict[str, list]):
-        """Enqueue new data for a specific plot to be processed in the Bokeh event loop."""
+    def enqueue_data(self, plot_name: str, tuid: str, data: dict[str, list]) -> None:
+        """
+        Enqueue new data for a specific plot to be processed in the Bokeh event loop.
+
+        Parameters
+        ----------
+        plot_name : str
+            The name of the plot to update.
+        tuid : str
+            The TUID associated with the plot.
+        data : dict[str, list]
+            The new data to append to the plot.
+
+        """
         self.data_queue.put((plot_name, tuid, data))
 
-    def serve(self, doc: Document, sources: dict[str, ColumnDataSource], layout: None|Column
-              ) -> None:
+    def serve(
+        self, doc: Document, sources: dict[str, ColumnDataSource], layout: None | Column
+    ) -> None:
         """Set up the Bokeh document with the application layout and periodic callbacks.
 
         Parameters
@@ -91,6 +125,8 @@ class PlotmonApp(Handler):
             The Bokeh document to modify.
         sources : dict[str, ColumnDataSource]
             The data sources to be used in the document.
+        layout : Column | None
+            The existing layout to update, or None to create a new one.
 
         """
         self._tuid_data.session_id = self.session_manager.get_current_session_id(doc)
@@ -110,24 +146,19 @@ class PlotmonApp(Handler):
             doc.title = self.config.title
             logging.warning("Document root replaced")
         else:
-            #layout.children = new_layout.children
-            #self.session_manager.set_layout(doc, layout)
             logging.warning("Document layout updated")
 
     def _reset_state(self) -> None:
-        """
-        Reset the internal state of the handler, clearing TUIDs and data sources.
-        """
+        """Reset the internal state of the handler, clearing TUIDs and data sources."""
         self._tuid_data = TuidData(tuids=set(), active_tuid="", selected_tuid={-1: ""})
         self.cache.clear()
         self.session_manager.clear()
         logging.warning("PlotmonApp state has been reset.")
 
-
-    def initialize_sources_from_cache(self, sources: dict[str, ColumnDataSource]):
-        """
-        Initialize data sources from cached data if available.
-        """
+    def initialize_sources_from_cache(
+        self, sources: dict[str, ColumnDataSource]
+    ) -> None:
+        """Initialize data sources from cached data if available."""
         for plot_name in self._get_plot_names():
             for tuid in self._tuid_data.tuids:
                 cache_key = self._make_cache_key(plot_name, tuid)
@@ -139,7 +170,6 @@ class PlotmonApp(Handler):
                     data = data_processor.extract_data(cached_data, plot_type, config)
                     data = data_processor.process(plot_type, data, config)
                     source.data = data
-
 
     def check_for_update(self) -> None:
         """
@@ -153,15 +183,28 @@ class PlotmonApp(Handler):
             for identifier, doc in self.session_manager.all_sessions():
                 self._safe_callback(
                     doc,
-                    lambda pn=plot_name, d=data, i=identifier, t=tuid: self._update_plots(pn, d, i, t)
+                    lambda pn=plot_name,
+                    d=data,
+                    i=identifier,
+                    t=tuid: self._update_plots(pn, d, i, t),
                 )
-        
+
     def start_experiment(self, tuid: str, timestamp: str) -> None:
         """
         Start tracking a new experiment by its TUID and create associated data sources.
+
+        Parameters
+        ----------
+        tuid : str
+            The TUID of the experiment to start.
+        timestamp : str
+            The timestamp when the experiment started.
+
         """
         if not self.config:
-            logging.warning("No graph configurations available. Cannot start experiment.")
+            logging.warning(
+                "No graph configurations available. Cannot start experiment."
+            )
             return
 
         self._tuid_data.tuids.add(tuid)
@@ -172,17 +215,18 @@ class PlotmonApp(Handler):
 
         cache_key = f"{self.data_source_name}_{tuid}_meta"
         meta = self.cache.get(cache_key) or {}
-        self.cache.set(cache_key, {
-            **meta,
-            "start_date": timestamp,
-        })
+        self.cache.set(
+            cache_key,
+            {
+                **meta,
+                "start_date": timestamp,
+            },
+        )
         logging.warning("New experiment started with TUID: %s", tuid)
         self._re_render()
 
     def end_experiment(self, tuid: str, timestamp: str) -> None:
-        """
-        Mark an experiment as finished by removing it from the active TUIDs set.
-        """
+        """Mark an experiment as finished by removing it from the active TUIDs set."""
         self._tuid_data.selected_tuid[-1] = tuid
         session_ids = self.session_manager.get_all_session_ids()
         self._tuid_data.active_tuid = ""
@@ -200,10 +244,7 @@ class PlotmonApp(Handler):
     #### PRIVATE METHODS ####
 
     def _change_graph_config(self, config: PlotmonConfig) -> None:
-        """
-        Change the graph configuration and reset internal state.
-        """
-        
+        """Change the graph configuration and reset internal state."""
         self._reset_state()
         self.config = config
         self._create_base_sources()
@@ -211,7 +252,6 @@ class PlotmonApp(Handler):
         for _, doc in self.session_manager.all_sessions():
             doc.clear()
             self.modify_document(doc)
-
 
     def _re_render(self) -> None:
         for identifier, doc in self.session_manager.all_sessions():
@@ -221,14 +261,16 @@ class PlotmonApp(Handler):
                 continue
             logging.warning("Re-rendering layout for session %s", identifier)
             self._safe_callback(
-                doc,
-                lambda d=doc, s=sources, l=layout: self.serve(d, s, l)
+                doc, lambda d=doc, s=sources, l=layout: self.serve(d, s, l)
             )
 
-
     def _update_plots(
-        self, plot_name: str, data: dict[str, Sequence[Any]], identifier: int | ID, tuid: str
-    ):
+        self,
+        plot_name: str,
+        data: dict[str, Sequence[Any]],
+        identifier: int | ID,
+        tuid: str,
+    ) -> None:
         """
         Update the plots with new data and save the updated data to cache.
 
@@ -238,51 +280,73 @@ class PlotmonApp(Handler):
             The name of the plot to update.
         data : dict[str, list]
             The new data to append to the plot.
-        id : int | ID
-            The identifier for the document/session.
+        identifier : int | ID
+            The session identifier for which to update the plot.
+        tuid : str
+            The TUID associated with the plot.
 
         """
-        # get the plot source by name and append the new data, then save the data to cache
-        source, config = self._get_source(
+        # get the plot source by name and append the new data,
+        # then save the data to cache
+        source, _ = self._get_source(
             self.session_manager.get_sources(identifier), plot_name, tuid
         )
-        
 
         plot_type, config = self._get_plot_type(plot_name)
         if plot_type == PlotType.HEATMAP:
             # For heatmaps we get cache data and then process it
-            cache_data = self.cache.get(self._make_cache_key(plot_name, tuid)) or {}
+            cache_data = (
+                self.services.cache.get(self._make_cache_key(plot_name, tuid)) or {}
+            )
             data = data_processor.extract_data(cache_data, plot_type, config)
 
-        data = data_processor.process(plot_type, data, config)
+        processed_data = data_processor.process(plot_type, data, config)
 
-        # Use Bokeh's stream method to efficiently append new data to the plot's data source.
+        # Use Bokeh's stream method to efficiently
+        # append new data to the plot's data source.
         # Validate data agains the source columns, they must have the same keys
         xkey = config.x_key
         if not source:
-            logging.warning("Data source for plot %s and TUID %s not found.", plot_name, tuid)
+            logging.warning(
+                "Data source for plot %s and TUID %s not found.", plot_name, tuid
+            )
             return
 
-        if not set(data.keys()).issubset(set(source.data.keys())):
+        source_data: DataDictLike = source.data
+        if not isinstance(source_data, dict):
+            logging.warning("Data for plot %s is not a valid DataDict.", plot_name)
+            return
+        if not set(processed_data.keys()).issubset(set(source_data.keys())):
             logging.warning("Data for plot %s missing x_key %s", plot_name, xkey)
             return
 
-        #if source data already contains data for the xkey ignore update
-        if not data[xkey][0] in source.data[xkey] and plot_type == PlotType.ONE_D:
-            source.stream(data, rollover=None)
+        # if source data already contains data for the xkey ignore update
+        if (
+            processed_data[xkey][0] not in source.data[xkey]
+            and plot_type == PlotType.ONE_D
+        ):
+            stream_data: DataDict = {k: np.array(v) for k, v in processed_data.items()}
+            source.stream(new_data=stream_data, rollover=None)
         elif plot_type == PlotType.HEATMAP:
-            source.update(data = data)
-            #source.data = data
-
+            source.update(data=processed_data)
+            # source.data = data
 
     async def on_session_destroyed(self, session_context: SessionContext) -> None:
+        """
+        Callback when a session is destroyed. Cleans up associated resources.
+
+        Parameters
+        ----------
+        session_context : SessionContext
+            The session context that was destroyed.
+
+        """
         # Delete doc and sources associated with the destroyed session
         session_id = session_context.id if session_context else None
         self.session_manager.delete_session(session_id)
 
     def _get_plot_names(self) -> list[str]:
-        """
-        Retrieve all plot names from the graph configurations."""
+        """Retrieve all plot names from the graph configurations."""
         return [
             config.plot_name
             for row_config in self.config.graph_configs
@@ -291,7 +355,7 @@ class PlotmonApp(Handler):
 
     def _get_source(
         self, sources: dict[str, ColumnDataSource], plot_name: str, tuid: str
-    ) -> Tuple[ColumnDataSource | None, str | None]:
+    ) -> tuple[ColumnDataSource | None, str | None]:
         """
         Retrieve the data source and its name associated with a given plot name.
 
@@ -301,29 +365,28 @@ class PlotmonApp(Handler):
             The dictionary of available data sources.
         plot_name : str
             The name of the plot to look up.
+        tuid : str
+            The TUID associated with the plot.
 
         Returns
         -------
         Tuple[ColumnDataSource | None, str | None]
-            A tuple containing the data source and its name, or (None, None) if not found.
+            A tuple containing the data source and its name,
+            or (None, None) if not found.
 
         """
         source_name = self._make_source_name(tuid, plot_name)
         return sources.get(source_name), source_name
 
     def _make_cache_key(self, plot_name: str, tuid: str) -> str:
-        """
-        Helper to construct a cache key for a given plot name.
-        """
+        """Helper to construct a cache key for a given plot name."""
         return f"{self.data_source_name}_{tuid}_{plot_name}"
 
     def _make_source_name(self, tuid: str, plot_name: str) -> str:
-        """
-        Helper to construct a source name for a given TUID and plot name.
-        """
+        """Helper to construct a source name for a given TUID and plot name."""
         return f"{tuid}_{plot_name}"
 
-    def _on_select(self, selected_tuids: set[str], doc: Document):
+    def _on_select(self, selected_tuids: set[str], doc: Document) -> None:
         """
         Callback for when TUIDs are selected in the DataTable.
         Only updates the plot for the current session/document.
@@ -340,13 +403,14 @@ class PlotmonApp(Handler):
         layout = self.session_manager.get_layout(doc)
         if layout is None:
             return
-        logging.warning("TUID selection changed to %s in session %s", self._tuid_data.selected_tuid[session_id], session_id)
-        self._safe_callback(
-            doc,
-            lambda d=doc, s=sources, l=layout: self.serve(d, s, l)
+        logging.warning(
+            "TUID selection changed to %s in session %s",
+            self._tuid_data.selected_tuid[session_id],
+            session_id,
         )
+        self._safe_callback(doc, lambda d=doc, s=sources, l=layout: self.serve(d, s, l))
 
-    def _get_plot_type(self, plot_name: str) -> Tuple[PlotType, ParamInfo]:
+    def _get_plot_type(self, plot_name: str) -> tuple[PlotType, ParamInfo]:
         """
         Retrieve the plot type for a given plot name from the graph configurations.
 
@@ -370,25 +434,28 @@ class PlotmonApp(Handler):
         raise ValueError(f"Plot name '{plot_name}' not found in configurations.")
 
     def get_current_timestamp(self) -> str:
-        """
-        Get the current timestamp in ISO format.
-        """
-        return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")
+        """Get the current timestamp in ISO format."""
+        return datetime.datetime.now(datetime.timezone.utc).strftime(
+            "%Y-%m-%d_%H-%M-%S_%Z"
+        )
 
-    def add_event_next_tick(self, event: CommandType, data: Any):
-        """
-        Add an event to be processed in the next tick of the Bokeh event loop.
-        """
+    def add_event_next_tick(self, event: CommandType, data: str) -> None:
+        """Add an event to be processed in the next tick of the Bokeh event loop."""
         for _, doc in self.session_manager.all_sessions():
-            self._safe_callback(
-                doc,
-                lambda e=event, d=data: self._process_event(e, d)
-            )
+            self._safe_callback(doc, lambda e=event, d=data: self._process_event(e, d))
             return
 
-    def _process_event(self, event: CommandType, data: Any):
+    def _process_event(self, event: CommandType, data: str) -> None:
         """
         Process an event. Currently supports 'start_experiment' and 'end_experiment'.
+
+        Parameters
+        ----------
+        event : CommandType
+            The type of event to process.
+        data : Any
+            The data associated with the event.
+
         """
         timestamp = self.get_current_timestamp()
         logging.info("Processing event %s at %s", event, timestamp)
@@ -400,17 +467,20 @@ class PlotmonApp(Handler):
             if isinstance(data, PlotmonConfig):
                 self._change_graph_config(data)
             else:
-                logging.warning("Invalid type for GRAPH_CONFIG %s given PlotmonConfig type expected", type(data))
+                logging.warning(
+                    "Invalid type for GRAPH_CONFIG %s"
+                    " given PlotmonConfig type expected",
+                    type(data),
+                )
         else:
             logging.warning("Unknown event %s received.", event)
 
     def _check_for_base_sources(self) -> None:
-        """
-        Retrieve tuids from cache and ensure that they have base sources created.
-        """
-        experiment_state: dict[str, Tuple[str, ExperimentState]] = self.cache.get(f"{self.data_source_name}_experiments") or {}
+        """Retrieve tuids from cache and ensure that they have base sources created."""
+        experiment_state: dict[str, tuple[str, ExperimentState]] = (
+            self.cache.get(f"{self.data_source_name}_experiments") or {}
+        )
         for now, (tuid, status) in experiment_state.items():
-            
             created = True
             if tuid in self._tuid_data.tuids:
                 created = False
@@ -422,7 +492,7 @@ class PlotmonApp(Handler):
                 meta = self.cache.get(cache_key) or {}
                 meta["start_date"] = meta.get("start_date", now)
                 self.cache.set(cache_key, meta)
-                
+
             if status == ExperimentState.FINISHED:
                 cache_key = f"{self.data_source_name}_{tuid}_meta"
                 meta = self.cache.get(cache_key) or {}
@@ -432,25 +502,29 @@ class PlotmonApp(Handler):
                     self._tuid_data.active_tuid = ""
 
             if created:
-                tuid_sources = graph_builder.create_sources(self.config.graph_configs, tuid)
+                tuid_sources = graph_builder.create_sources(
+                    self.config.graph_configs, tuid
+                )
                 self.session_manager.update_sources(tuid_sources)
-            logging.info("New TUID detected, that hasnt been initialized from cache: %s", tuid)
+            logging.info(
+                "New TUID detected, that hasnt been initialized from cache: %s", tuid
+            )
 
-    def _create_base_sources(self):
-        """
-        Create base data sources for all TUIDs and plot configurations.
-        """
+    def _create_base_sources(self) -> None:
+        """Create base data sources for all TUIDs and plot configurations."""
         if not self.config:
-            logging.warning("No graph configurations available. Cannot create base sources.")
+            logging.warning(
+                "No graph configurations available. Cannot create base sources."
+            )
             return
         base_sources = graph_builder.create_sources(self.config.graph_configs)
         for name, source in base_sources.items():
             self.session_manager.add_base_source(name, source)
-    
-    def _safe_callback(self, doc: Document, fn: Callable):
+
+    def _safe_callback(self, doc: Document, fn: Callable) -> None:
         """
         Decorator to catch exceptions in Bokeh callbacks and refresh the page.
-        
+
         Parameters
         ----------
         doc : Document
@@ -463,6 +537,4 @@ class PlotmonApp(Handler):
             doc.add_next_tick_callback(fn)
         except Exception as e:
             logging.error("Exception in callback: %s", e)
-            doc.add_root(
-                CustomJS(code="window.location.reload();")
-            )
+            doc.add_root(CustomJS(code="window.location.reload();"))

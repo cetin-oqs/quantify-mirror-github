@@ -1,6 +1,12 @@
-from typing import Any, Callable
+"""
+Module for building table figures in Plotmon.
+Provides functionality to create and update tables listing TUIDs,
+with selection capabilities to highlight related graphs.
+"""
 
-from bokeh.models import ColumnDataSource, DataTable, TableColumn
+from typing import Callable
+
+from bokeh.models import ColumnDataSource, DataDict, DataTable, TableColumn
 
 from quantify.app.plotmon.utils.tuid_data import TuidData
 
@@ -10,12 +16,13 @@ def create_table(
     on_select: Callable,
     tuid_data: TuidData,
     meta_data: dict[str, dict],
-    figure: DataTable|None = None,
-    ) -> DataTable:
+    figure: DataTable | None = None,
+) -> DataTable:
     """
-    Create a table figure based on the provided sources. 
-    The table lists all TUIDs from the sources. 
-    It comes with a checkbex, which on click highlights all graphs with the selected TUID.
+    Create a table figure based on the provided sources.
+    The table lists all TUIDs from the sources.
+    It comes with a checkbox,
+    which on click highlights all graphs with the selected TUID.
 
     Parameters
     ----------
@@ -23,7 +30,13 @@ def create_table(
         Dictionary of data sources to be used in the table.
     on_select : Callable
         Callback function to be called when a TUID is selected.
-    
+    tuid_data : TuidData
+        TUID related data for the application.
+    meta_data : dict[str, dict]
+        Metadata for the experiments.
+    figure : DataTable | None
+        Existing figure to update, or None to create a new one.
+
 
     Returns
     -------
@@ -33,7 +46,9 @@ def create_table(
     """
     table_source = sources.get("table_source")
     if table_source is None:
-        table_source = ColumnDataSource(data={"tuid": [], "start_date": [], "end_date": []})
+        table_source = ColumnDataSource(
+            data={"tuid": [], "start_date": [], "end_date": []}
+        )
         sources["table_source"] = table_source
 
     start_dates = []
@@ -51,28 +66,39 @@ def create_table(
     combined = sorted(
         zip(tuids, start_dates, end_dates),
         key=lambda x: x[1] if x[1] else "",
-        reverse=False
+        reverse=False,
     )
-    tuids, start_dates, end_dates = map(list, zip(*combined)) if combined else ([], [], [])
+    tuids, start_dates, end_dates = (
+        map(list, zip(*combined)) if combined else ([], [], [])
+    )
 
-    data = {
+    data: DataDict = {
         "tuid": list(tuids),
         "start_date": start_dates,
         "end_date": end_dates,
     }
 
-    table_source.data = data
+    if isinstance(table_source.data, dict) and table_source.data != data:
+        table_source.update(data=data)
 
-    def on_table_select(attr: str, old: Any, new: Any) -> None:
+    def on_table_select(_: str, old: list[int], new: list[int]) -> None:
         if tuid_data.active_tuid != "":
             return
         selected_indices = new
 
         if new == []:
             # If nothing is selected, revert to active TUID
-            selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid_data.active_tuid == tuid]
+            selected_indices = [
+                i
+                for i, tuid in enumerate(table_source.data["tuid"])
+                if tuid_data.active_tuid == tuid
+            ]
             if selected_indices == []:
-                selected_indices = [i for i, tuid in enumerate(table_source.data["tuid"]) if tuid_data.selected_tuid[-1] == tuid]
+                selected_indices = [
+                    i
+                    for i, tuid in enumerate(table_source.data["tuid"])
+                    if tuid_data.selected_tuid[-1] == tuid
+                ]
             table_source.selected.indices = selected_indices
             return
         if len(new) > 1:
@@ -80,15 +106,17 @@ def create_table(
             selected_indices = [i for i in new if i not in old]
             table_source.selected.indices = selected_indices
             return
-            
-        
+
         selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices])
 
         on_select(selected_tuids)
 
     if figure is None:
-        selected_tuid = tuid_data.active_tuid or tuid_data.selected_tuid.get(-1, "") 
-        table_source.selected.indices = [ i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid
+        selected_tuid = tuid_data.active_tuid or tuid_data.selected_tuid.get(-1, "")
+        table_source.selected.indices = [
+            i
+            for i, tuid in enumerate(table_source.data["tuid"])
+            if tuid == selected_tuid
         ]
         table_source.selected.on_change("indices", on_table_select)
 
@@ -105,5 +133,9 @@ def create_table(
 
     if tuid_data.active_tuid != "":
         selected_tuid = tuid_data.active_tuid
-        table_source.selected.indices = [ i for i, tuid in enumerate(table_source.data["tuid"]) if tuid == selected_tuid]
+        table_source.selected.indices = [
+            i
+            for i, tuid in enumerate(table_source.data["tuid"])
+            if tuid == selected_tuid
+        ]
     return figure

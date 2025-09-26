@@ -1,9 +1,11 @@
+"""Utility command enumerations for plot monitoring."""
+
 from enum import Enum
 
+
 class CommandType(Enum):
-    """
-    Enumeration of command types for plot monitoring.
-    """
+    """Enumeration of command types for plot monitoring."""
+
     START = "start_experiment"
     STOP = "stop_experiment"
     GRAPH_CONFIG = "graph_config"
@@ -24,10 +26,10 @@ class CommandType(Enum):
             case _:
                 raise ValueError(f"Unknown command type: {label}")
 
+
 class ExperimentState(Enum):
-    """
-    Enumeration of experiment states.
-    """
+    """Enumeration of experiment states."""
+
     STARTED = "started"
     FINISHED = "finished"
 
@@ -41,4 +43,3 @@ class ExperimentState(Enum):
                 return ExperimentState.FINISHED
             case _:
                 raise ValueError(f"Unknown experiment state: {label}")
-

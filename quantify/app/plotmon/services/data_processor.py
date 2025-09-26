@@ -5,15 +5,23 @@ in the quantify plotting monitor service.
 Provides functions to reshape, interpolate, and prepare data for visualization,
 including support for uniform grids, uniform settables, and interpolation.
 """
+
+import logging
 from collections.abc import Sequence
 from typing import Any
-import logging
 
-from quantify.app.plotmon.utils.figures import PlotType, HeatmapConfig
-from quantify.app.plotmon.services.data_processors.heatmap_processor import process_heatmap_data
+from bokeh.models import DataDict
+
+from quantify.app.plotmon.services.data_processors.heatmap_processor import (
+    process_heatmap_data,
+)
 from quantify.app.plotmon.utils.communication import ParamInfo
+from quantify.app.plotmon.utils.figures import HeatmapConfig, PlotType
 
-def process(plot_type: PlotType, data: dict[str, Sequence[Any]], config: dict) -> dict[str, Sequence[Any]]:
+
+def process(
+    plot_type: PlotType, data: dict[str, Sequence[Any]], config: dict
+) -> DataDict:
     """
     Process incoming data based on plot type and configuration.
     Currently, only heatmap requires special processing.
@@ -26,11 +34,12 @@ def process(plot_type: PlotType, data: dict[str, Sequence[Any]], config: dict) -
                 data[k] = [v]
     return data
 
+
 def extract_data(
-        old_data: dict[int, dict[str, Sequence[Any]]],
-        plot_type: PlotType,
-        config: ParamInfo
-    ) -> dict[str, Sequence[Any]]:
+    old_data: dict[int, dict[str, Sequence[Any]]],
+    plot_type: PlotType,
+    config: ParamInfo,
+) -> dict[str, Sequence[Any]]:
     """
     Extract and combine data from old and new data dictionaries.
     This is particularly useful for heatmaps where we want to accumulate data over time.
@@ -45,7 +54,9 @@ def extract_data(
             # Log a warning if indices are not sequential
             logging.warning(
                 "Non-sequential indices in cached data for %s: %s followed by %s",
-                old_data, prev_index, index
+                old_data,
+                prev_index,
+                index,
             )
 
         prev_index = index

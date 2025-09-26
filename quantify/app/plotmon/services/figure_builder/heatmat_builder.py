@@ -1,15 +1,29 @@
+"""
+2D Heatmap figure builder for Plotmon: provides configuration and
+rendering of 2D heatmaps using Bokeh.
+"""
+
 import logging
 
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range
-from bokeh.plotting import figure as Figure
 import numpy as np
+from bokeh.models import (
+    ColorBar,
+    ColumnDataSource,
+    DataRange1d,
+    GlyphRenderer,
+    HoverTool,
+    LinearColorMapper,
+    Title,
+)
+from bokeh.plotting import figure
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.utils.tuid_data import TuidData
-from quantify.app.plotmon.utils.figures import HeatmapConfig
 from quantify.app.plotmon.utils.communication import ParamInfo
+from quantify.app.plotmon.utils.figures import HeatmapConfig
+from quantify.app.plotmon.utils.tuid_data import TuidData
+
 
 class HeatmapFigureBuilder(BaseFigureBuilder):
     """
@@ -22,20 +36,24 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         config: ParamInfo,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
-        ranges: dict[str, Range],
-        figure: Figure|None = None
-    ) -> Figure:
+        ranges: dict[str, DataRange1d],
+        fig: figure | None = None,
+    ) -> figure:
         """
         Build a 2D heatmap figure for finished experiments.
-        Returns a Bokeh Figure object.
+        Returns a Bokeh figure object.
         """
         if not isinstance(config, HeatmapConfig):
-            raise ValueError("Config must be an instance of HeatmapConfig, istead was type %s", type(config))
+            raise ValueError(
+                "Config must be an instance of HeatmapConfig, istead was type %s",
+                type(config),
+            )
 
         source_tuid = self._select_source_tuid(tuid_data)
         source = self._get_source(source_tuid, config, sources)
-        if figure is None:
-            fig = Figure(
+        ranges.clear()
+        if fig is None:
+            fig = figure(
                 title=config.title + (f" - TUID: {source_tuid}" if source_tuid else ""),
                 x_axis_label=f"{config.x_label} ({config.x_units})",
                 y_axis_label=f"{config.y_label} ({config.y_units})",
@@ -49,13 +67,20 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                 match_aspect=True,
             )
         else:
-            fig = figure
-            fig.title.text = config.title + (f" - TUID: {source_tuid}" if source_tuid else "")
+            if fig.title is not None:
+                if isinstance(fig.title, Title):
+                    fig.title.text = config.title + (
+                        f" - TUID: {source_tuid}" if source_tuid else ""
+                    )
+                else:
+                    fig.title = config.title + (
+                        f" - TUID: {source_tuid}" if source_tuid else ""
+                    )
             fig.xaxis.axis_label = f"{config.x_label} ({config.x_units})"
             fig.yaxis.axis_label = f"{config.y_label} ({config.y_units})"
-            fig.renderers[0].data_source = source
+            if isinstance(fig.renderers[0], GlyphRenderer):
+                fig.renderers[0].data_source = source
             return fig
-
 
         color_mapper = LinearColorMapper(palette=config.palette)
         image_renderer = fig.image(
@@ -89,13 +114,10 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         return fig
 
     @staticmethod
-    def _select_source_tuid(
-        tuid_data: TuidData
-    ) -> str | None:
+    def _select_source_tuid(tuid_data: TuidData) -> str | None:
         """Select the TUID to use for the heatmap source."""
         selected_tuid = tuid_data.selected_tuid.get(
-            tuid_data.session_id,
-            tuid_data.selected_tuid.get(-1, "")
+            tuid_data.session_id, tuid_data.selected_tuid.get(-1, "")
         )
 
         if selected_tuid != "":
@@ -119,7 +141,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                     "ColumnDataSource for '%s' not found in sources. "
                     "Available sources: %s",
                     source_name,
-                    list(sources.keys())
+                    list(sources.keys()),
                 )
                 source = sources.get(config.plot_name)  # fallback to base source
 

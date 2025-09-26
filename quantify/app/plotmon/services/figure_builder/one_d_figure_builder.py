@@ -1,38 +1,42 @@
 """
-One-dimensional figure builder for Plotmon: provides configuration and rendering of 1D experiment plots using Bokeh.
+One-dimensional figure builder for Plotmon: provides configuration and
+rendering of 1D experiment plots using Bokeh.
 """
-from bokeh.models import ColumnDataSource, HoverTool, Range
-from bokeh.plotting import figure as Figure
+
+from bokeh.models import ColumnDataSource, DataRange1d, HoverTool
+from bokeh.plotting import figure
 
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.utils.tuid_data import TuidData
-from quantify.app.plotmon.utils.figures import OneDFigureConfig
 from quantify.app.plotmon.utils.communication import ParamInfo
+from quantify.app.plotmon.utils.figures import OneDFigureConfig
+from quantify.app.plotmon.utils.tuid_data import TuidData
 
 
 class OneDFigureBuilder(BaseFigureBuilder):
-    """
-    Builds a 1D figure using Bokeh, highlighting active and selected TUIDs.
-    """
+    """Builds a 1D figure using Bokeh, highlighting active and selected TUIDs."""
+
     def build_figure(
         self,
         config: ParamInfo,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
-        ranges: dict[str, Range],
-        figure: Figure|None = None,
-    ) -> Figure:
+        ranges: dict[str, DataRange1d],
+        fig: figure | None = None,
+    ) -> figure:
         """
         Build a 1D figure for experiments, highlighting active and selected TUIDs.
-        Returns a Bokeh Figure object.
+        Returns a Bokeh figure object.
         """
         if not isinstance(config, OneDFigureConfig):
-            raise ValueError("Config must be an instance of OneDFigureConfig, istead was type %s", type(config))
+            raise ValueError(
+                f"Config must be an instance of OneDFigureConfig, "
+                f"istead was type {type(config)}"
+            )
 
-        if figure is None:
-            p = Figure(
+        if fig is None:
+            p = figure(
                 title=config.title,
                 x_axis_label=f"{config.x_label} ({config.x_units})",
                 y_axis_label=f"{config.y_label} ({config.y_units})",
@@ -47,13 +51,13 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 outline_line_color="#e1e5e9",
             )
         else:
-            p = figure
+            p = fig
             # Remove all renderers (lines, scatters, etc.)
             p.renderers = []
 
-        
-        
-        selected_tuid = tuid_data.selected_tuid.get(tuid_data.session_id, tuid_data.selected_tuid.get(-1, ""))
+        selected_tuid = tuid_data.selected_tuid.get(
+            tuid_data.session_id, tuid_data.selected_tuid.get(-1, "")
+        )
         active_tuid = tuid_data.active_tuid
         renderers = []
         # Prepare data for multi_line
@@ -63,7 +67,10 @@ class OneDFigureBuilder(BaseFigureBuilder):
             source_name = f"{tuid}_{config.plot_name}"
             source = sources.get(source_name)
             if source is None:
-                raise ValueError(f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}")
+                raise ValueError(
+                    f"Data source '{source_name}' not found in provided sources. "
+                    f"Available: {list(sources.keys())}"
+                )
 
             x_vals = list(source.data[config.x_key])
             y_vals = list(source.data[config.y_key])
@@ -75,10 +82,11 @@ class OneDFigureBuilder(BaseFigureBuilder):
             scatter_y.extend(y_vals)
             scatter_tuid.extend([tuid] * len(x_vals))
 
-
         # Multi-line for all tuids (inactive alpha)
         multi_source = ColumnDataSource(data=dict(xs=xs, ys=ys, tuid=tuid_labels))
-        scatter_source = ColumnDataSource(data=dict(x=scatter_x, y=scatter_y, tuid=scatter_tuid))
+        scatter_source = ColumnDataSource(
+            data=dict(x=scatter_x, y=scatter_y, tuid=scatter_tuid)
+        )
         glyph = p.multi_line(
             xs="xs",
             ys="ys",
@@ -118,7 +126,10 @@ class OneDFigureBuilder(BaseFigureBuilder):
             source_name = f"{highlight_tuid}_{config.plot_name}"
             source = sources.get(source_name)
             if source is None:
-                raise ValueError(f"Data source '{source_name}' not found in provided sources. Available: {list(sources.keys())}")
+                raise ValueError(
+                    f"Data source '{source_name}' not found in provided sources. "
+                    f"Available: {list(sources.keys())}"
+                )
             main_glyph = p.line(
                 x=config.x_key,
                 y=config.y_key,
