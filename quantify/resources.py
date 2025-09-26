@@ -22,6 +22,15 @@ class Resource(UserDict):
     """
 
     def __init__(self, name: str) -> None:
+        """
+        Initialize a Resource.
+
+        Parameters
+        ----------
+        name : str
+            The resource name
+
+        """
         super().__init__()
         self.data["name"] = name
 
@@ -64,20 +73,23 @@ class Resource(UserDict):
         return f"{self.__class__.__name__}(name='{self.name}')"
 
     def __getstate__(self) -> dict[str, object]:
+        """Return the state of the Resource."""
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
     def __setstate__(self, state: dict[str, dict]) -> None:
+        """Set the state of the Resource."""
         self.data = state["data"]
 
     def __hash__(self) -> int:
+        """Return a hash based on the contents of the Resource."""
         return make_hash(self.data)
 
     @property
     def hash(self) -> str:
-        """A hash based on the contents of the Operation."""
+        """A hash based on the contents of the Resource."""
         return str(hash(self))
 
 
@@ -87,11 +99,11 @@ class ClockResource(Resource):
 
     Parameters
     ----------
-    name :
+    name : str
         the name of this clock
-    freq :
+    freq : float
         the frequency of the clock in Hz
-    phase :
+    phase : float
         the starting phase of the clock in deg
 
     """
@@ -102,6 +114,19 @@ class ClockResource(Resource):
         freq: float,
         phase: float = 0,
     ) -> None:
+        """
+        Initialize a ClockResource.
+
+        Parameters
+        ----------
+        name : str
+            the name of this clock
+        freq : float
+            the frequency of the clock in Hz
+        phase : float
+            the starting phase of the clock in deg
+
+        """
         super().__init__(name)
 
         self.data = {
@@ -112,6 +137,13 @@ class ClockResource(Resource):
         }
 
     def __str__(self) -> str:
+        """
+        Returns a concise string representation which can be evaluated into a new
+        instance using :code:`eval(str(operation))` only when the data dictionary has
+        not been modified.
+
+        This representation is guaranteed to be unique.
+        """
         freq = self.data["freq"]
         phase = self.data["phase"]
         return f"{super().__str__()[:-1]}, freq={freq}, phase={phase})"
@@ -125,7 +157,7 @@ class BasebandClockResource(Resource):
 
     Parameters
     ----------
-    name :
+    name : str
         the name of this clock
 
     """
@@ -133,6 +165,15 @@ class BasebandClockResource(Resource):
     IDENTITY = "cl0.baseband"
 
     def __init__(self, name: str) -> None:
+        """
+        Initialize a BasebandClockResource.
+
+        Parameters
+        ----------
+        name : str
+            the name of this clock
+
+        """
         super().__init__(name)
 
         self.data = {
@@ -151,7 +192,7 @@ class DigitalClockResource(Resource):
 
     Parameters
     ----------
-    name :
+    name : str
         the name of this clock
 
     """
@@ -159,6 +200,15 @@ class DigitalClockResource(Resource):
     IDENTITY = "digital"
 
     def __init__(self, name: str) -> None:
+        """
+        Initialize a DigitalClockResource.
+
+        Parameters
+        ----------
+        name : str
+            the name of this clock
+
+        """
         super().__init__(name)
 
         self.data = {

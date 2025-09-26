@@ -1,8 +1,8 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """
-Module containing schedules for common time domain experiments such as a Rabi and
-T1 measurement.
+Module containing schedules for common time domain experiments such as a Rabi
+and T1 measurement.
 """
 
 from __future__ import annotations
@@ -14,7 +14,14 @@ import numpy as np
 from quantify.enums import BinMode
 from quantify.operations.acquisition_library import SSBIntegrationComplex
 from quantify.operations.control_flow_library import LoopOperation
-from quantify.operations.gate_library import X90, Measure, Reset, Rxy, X, Y
+from quantify.operations.gate_library import (
+    X90,
+    Measure,
+    Reset,
+    Rxy,
+    X,
+    Y,
+)
 from quantify.operations.pulse_library import (
     DRAGPulse,
     IdlePulse,
@@ -54,12 +61,12 @@ def rabi_sched(
         the device element name on which to perform a Rabi experiment.
     port
         location on the chip where the Rabi pulse should be applied.
-        if set to :code:`None`, will use the naming convention :code:`"<device element name>:mw"` to
-        infer the port.
+        if set to :code:`None`, will use the naming convention
+        :code:`"<device element name>:mw"` to infer the port.
     clock
         name of the location in frequency space where to apply the Rabi pulse.
-        if set to :code:`None`, will use the naming convention :code:`"<device_element>.01"` to
-        infer the clock.
+        if set to :code:`None`, will use the naming convention
+        :code:`"<device_element>.01"` to infer the clock.
     repetitions
         The amount of times the Schedule will be repeated.
 
@@ -116,21 +123,23 @@ def t1_sched(
     repetitions: int = 1,
 ) -> Schedule:
     """
-    Generate a schedule for performing a :math:`T_1` experiment to measure the qubit
-    relaxation time.
+    Generate a schedule for performing a :math:`T_1` experiment to measure the
+    qubit relaxation time.
 
     Schedule sequence
         .. centered:: Reset -- pi -- Idle(tau) -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
-    model of decoherence and the :math:`T_1` experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation
+    of the Bloch-Redfield model of decoherence and the :math:`T_1` experiment.
 
     Parameters
     ----------
     times
-        an array of wait times tau between the start of pi-pulse and the measurement.
+        an array of wait times tau between the start of pi-pulse and the
+        measurement.
     qubit
-        the name of the device element e.g., :code:`"q0"` to perform the T1 experiment on.
+        the name of the device element e.g., :code:`"q0"` to perform the T1
+        experiment on.
     repetitions
         The amount of times the Schedule will be repeated.
 
@@ -171,22 +180,24 @@ def ramsey_sched(
     Schedule sequence
         .. centered:: Reset -- pi/2 -- Idle(tau) -- pi/2 -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
-    model of decoherence and the Ramsey experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation
+    of the Bloch-Redfield model of decoherence and the Ramsey experiment.
 
     Parameters
     ----------
     times
-        an array of wait times tau between the start of the first pi/2 pulse and
-        the start of the second pi/2 pulse.
+        an array of wait times tau between the start of the first pi/2 pulse
+        and the start of the second pi/2 pulse.
     artificial_detuning
-        frequency in Hz of the software emulated, or ``artificial`` qubit detuning, which is
-        implemented by changing the phase of the second pi/2 (recovery) pulse. The
-        artificial detuning changes the observed frequency of the Ramsey oscillation,
-        which can be useful to distinguish a slow oscillation due to a small physical
-        detuning from the decay of the dephasing noise.
+        frequency in Hz of the software emulated, or ``artificial`` qubit
+        detuning, which is implemented by changing the phase of the second
+        pi/2 (recovery) pulse. The artificial detuning changes the observed
+        frequency of the Ramsey oscillation, which can be useful to distinguish
+        a slow oscillation due to a small physical detuning from the decay of
+        the dephasing noise.
     qubit
-        the name of the device element e.g., :code:`"q0"` to perform the Ramsey experiment on.
+        the name of the device element e.g., :code:`"q0"` to perform the Ramsey
+        experiment on.
     repetitions
         The amount of times the Schedule will be repeated.
 
@@ -231,10 +242,11 @@ def echo_sched(
     echo-dephasing time :math:`T_2^{E}`.
 
     Schedule sequence
-        .. centered:: Reset -- pi/2 -- Idle(tau/2) -- pi -- Idle(tau/2) -- pi/2 -- Measure
+        .. centered:: Reset -- pi/2 -- Idle(tau/2) -- pi -- Idle(tau/2) --
+        pi/2 -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation of the Bloch-Redfield
-    model of decoherence and the echo experiment.
+    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation
+    of the Bloch-Redfield model of decoherence and the echo experiment.
 
     Parameters
     ----------
@@ -277,11 +289,12 @@ def cpmg_sched(
     repetitions: int = 1,
 ) -> Schedule:
     """
-    Generate a schedule for performing a CPMG (n gates) experiment to measure the qubit
-    dephasing time :math:`T_2^{CPMG}` with dynamical decoupling.
+    Generate a schedule for performing a CPMG (n gates) experiment to measure
+    the qubit dephasing time :math:`T_2^{CPMG}` with dynamical decoupling.
 
     Schedule sequence
-        .. centered:: Reset -- pi/2 -- [Idle(tau/(2n)) -- pi -- Idle(tau/2n)]*n -- pi/2 -- Measure
+        .. centered:: Reset -- pi/2 -- [Idle(tau/(2n)) -- pi -- Idle(tau/2n)]*n
+        -- pi/2 -- Measure
         .. Idle time includes the pi pulse duration!
 
 
@@ -289,23 +302,26 @@ def cpmg_sched(
     ----------
     n_gates
         Number of CPMG Gates.
-        Note that `n_gates=1` corresponds to an Echo experiment (:func:`~.echo_sched`).
+        Note that `n_gates=1` corresponds to an Echo experiment
+        (:func:`~.echo_sched`).
     qubit
-        The name of the device element, e.g., "q0", to perform the echo experiment on.
+        The name of the device element, e.g., "q0", to perform the echo
+        experiment on.
     times
         An array of wait times between the pi/2 pulses. The wait times are
         subdivided into multiple IdlePulse(time/(2n)) operations. Be aware that
         time/(2n) must be an integer multiple of your hardware backend grid
         time.
     variant
-        CPMG using either pi_x ("X"), pi_y ("Y")
-        or interleaved pi_x/pi_y ("XY") gates, default is "X".
+        CPMG using either pi_x ("X"), pi_y ("Y") or interleaved pi_x/pi_y
+        ("XY") gates, default is "X".
     artificial_detuning:
-        The frequency in Hz of the software emulated, or ``artificial`` qubit detuning, which is
-        implemented by changing the phase of the second pi/2 (recovery) pulse. The
-        artificial detuning changes the observed frequency of the Ramsey oscillation,
-        which can be useful to distinguish a slow oscillation due to a small physical
-        detuning from the decay of the dephasing noise.
+        The frequency in Hz of the software emulated, or ``artificial`` qubit
+        detuning, which is implemented by changing the phase of the second
+        pi/2 (recovery) pulse. The artificial detuning changes the observed
+        frequency of the Ramsey oscillation, which can be useful to distinguish
+        a slow oscillation due to a small physical detuning from the decay of
+        the dephasing noise.
 
     repetitions
         The amount of times the Schedule will be repeated, default is 1.
@@ -365,8 +381,9 @@ def cpmg_sched(
             LoopOperation(body=inner, repetitions=n_reps),
             label=f"loop {i}",
             ref_pt="start",
-            # 4ns has to be added to not include the first X90 in the inner_loop,
-            # otherwise inner schedule and X90 would begin at the same time.
+            # 4ns has to be added to not include the first X90 in the
+            # inner_loop, otherwise inner schedule and X90 would begin at the
+            # same time.
             rel_time=4e-9,
         )
         recovery_phase = np.rad2deg(2 * np.pi * artificial_detuning * tau)
@@ -387,16 +404,18 @@ def allxy_sched(
     Schedule sequence
         .. centered:: Reset -- Rxy[0] -- Rxy[1] -- Measure
 
-    for a specific set of combinations of x90, x180, y90, y180 and idle rotations.
+    for a specific set of combinations of x90, x180, y90, y180 and idle
+    rotations.
 
-    See section 5.2.3 of :cite:t:`reed_entanglement_2013` for an explanation of
-    the AllXY experiment and it's applications in diagnosing errors in single-qubit
-    control pulses.
+    See section 5.2.3 of :cite:t:`reed_entanglement_2013` for an explanation
+    of the AllXY experiment and it's applications in diagnosing errors in
+    single-qubit control pulses.
 
     Parameters
     ----------
     qubit
-        the name of the device element e.g., :code:`"q0"` to perform the experiment on.
+        the name of the device element e.g., :code:`"q0"` to perform the
+        experiment on.
     element_select_idx
         the index of the particular element of the AllXY experiment to execute.
     repetitions
@@ -443,7 +462,8 @@ def allxy_sched(
         # check index valid
         if elt_idx > len(allxy_combinations) or elt_idx < 0:
             raise ValueError(
-                f"Invalid index selected: {elt_idx}. Index must be in range 0 to 21 inclusive."
+                f"Invalid index selected: {elt_idx}. Index must be in range "
+                "0 to 21 inclusive."
             )
 
         (th0, phi0), (th1, phi1) = allxy_combinations[elt_idx]
@@ -464,23 +484,25 @@ def readout_calibration_sched(
     ] = "SSBIntegrationComplex",
 ) -> Schedule:
     r"""
-    A schedule for readout calibration. Prepares a state and immediately performs
-    a measurement.
+    A schedule for readout calibration. Prepares a state and immediately
+    performs a measurement.
 
     Parameters
     ----------
     qubit
-        the name of the device element e.g., :code:`"q0"` to perform the experiment on.
+        the name of the device element e.g., :code:`"q0"` to perform the
+        experiment on.
     prepared_states
-        the states to prepare the qubit in before measuring as in integer corresponding
-        to the ground (0), first-excited (1) or second-excited (2) state.
+        the states to prepare the qubit in before measuring as in integer
+        corresponding to the ground (0), first-excited (1) or second-excited (2)
+        state.
     repetitions
-        The number of shots to acquire, sets the number of times the schedule will
-        be repeated.
+        The number of shots to acquire, sets the number of times the schedule
+        will be repeated.
     acq_protocol
         The acquisition protocol used for the readout calibration. By default
-        "SSBIntegrationComplex", but "ThresholdedAcquisition" can be
-        used for verifying thresholded acquisition parameters with this function (see
+        "SSBIntegrationComplex", but "ThresholdedAcquisition" can be used for
+        verifying thresholded acquisition parameters with this function (see
         :doc:`/tutorials/Conditional Reset`).
 
 
@@ -499,7 +521,8 @@ def readout_calibration_sched(
     """
     device_element = qubit
     schedule = Schedule(
-        f"Readout calibration {device_element}, {prepared_states}", repetitions
+        f"Readout calibration {device_element}, {prepared_states}",
+        repetitions,
     )
 
     for i, prep_state in enumerate(prepared_states):
@@ -510,20 +533,25 @@ def readout_calibration_sched(
             schedule.add(Rxy(qubit=device_element, theta=180, phi=0))
         elif prep_state == 2:
             raise NotImplementedError(
-                "Preparing the qubit in the second excited (2) state is not supported yet."
+                "Preparing the qubit in the second excited (2) state is not "
+                "supported yet."
             )
         else:
             raise ValueError(f"Prepared state ({prep_state}) must be either 0, 1 or 2.")
         schedule.add(
-            Measure(device_element, bin_mode=BinMode.APPEND, acq_protocol=acq_protocol),
+            Measure(
+                device_element,
+                bin_mode=BinMode.APPEND,
+                acq_protocol=acq_protocol,
+            ),
             label=f"Measurement {i}",
         )
     return schedule
 
 
 def rabi_pulse_sched(
-    mw_G_amp: float,
-    mw_D_amp: float,
+    mw_g_amp: float,
+    mw_d_amp: float,
     mw_frequency: float,
     mw_clock: str,
     mw_port: str,
@@ -545,15 +573,15 @@ def rabi_pulse_sched(
 
     .. note::
 
-        This function allows specifying a Rabi experiment directly using the pulse-level
-        abstraction. For most applications we recommend using :func:`rabi_sched`
-        instead.
+        This function allows specifying a Rabi experiment directly using the
+        pulse-level abstraction. For most applications we recommend using
+        :func:`rabi_sched` instead.
 
     Parameters
     ----------
-    mw_G_amp
+    mw_g_amp
         amplitude of the gaussian component of a DRAG pulse.
-    mw_D_amp
+    mw_d_amp
         amplitude of the derivative-of-gaussian component of a DRAG pulse.
     mw_frequency
         frequency of the DRAG pulse.
@@ -568,17 +596,18 @@ def rabi_pulse_sched(
     ro_pulse_duration
         duration of the readout pulse in seconds.
     ro_pulse_delay
-        time between the end of the spectroscopy pulse and the start of the readout
-        pulse.
+        time between the end of the spectroscopy pulse and the start of the
+        readout pulse.
     ro_pulse_port
         location on the device where the readout pulse should be applied.
     ro_pulse_clock
         reference clock used to track the readout frequency.
     ro_pulse_frequency
-        frequency of the spectroscopy pulse and of the data acquisition in Hertz.
+        frequency of the spectroscopy pulse and of the data acquisition in
+        Hertz.
     ro_acquisition_delay
-        start of the data acquisition with respect to the start of the readout pulse
-        in seconds.
+        start of the data acquisition with respect to the start of the readout
+        pulse in seconds.
     ro_integration_time
         integration time of the data acquisition in seconds.
     init_duration :
@@ -595,8 +624,8 @@ def rabi_pulse_sched(
     schedule.add(
         DRAGPulse(
             duration=mw_pulse_duration,
-            G_amp=mw_G_amp,
-            D_amp=mw_D_amp,
+            G_amp=mw_g_amp,
+            D_amp=mw_d_amp,
             port=mw_port,
             clock=mw_clock,
             phase=0,

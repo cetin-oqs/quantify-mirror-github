@@ -4,7 +4,6 @@
 
 import json
 from copy import deepcopy
-from itertools import combinations
 from unittest import TestCase
 
 import numpy as np
@@ -27,7 +26,6 @@ from quantify.operations.acquisition_library import (
 from quantify.operations.gate_library import X90
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import DRAGPulse
-from quantify.schedules.schedule import Schedule
 
 ALL_ACQUISITION_PROTOCOLS = [
     Trace(

@@ -72,10 +72,10 @@ def _determine_sum_and_end_of_all_pulses(
     is_conditional: bool,
 ) -> dict[Port, SumEnd]:
     """
-    Calculates the sum (or integral) of the amplitudes of all pulses in the operation,
+    Calculates the sum (or integral) of amplitudes of all pulses in the operation,
     and the end time of the last pulse in the operation.
-    The function assumes there is no operation which need to be pulse compensated inside.
-    The function also assumes that the absolute timings are already calculated in the schedule.
+    The function assumes no operation needs to be pulse compensated inside,
+    and that absolute timings have already been calculated in the schedule.
 
     Parameters
     ----------
@@ -88,7 +88,8 @@ def _determine_sum_and_end_of_all_pulses(
     ports
         Set of ports for which we need to calculate the pulse compensations.
     is_conditional
-        Boolean variable to identify if a conditional operation is encountered during recursion.
+        Boolean variable to identify if a conditional operation
+        is encountered during recursion.
 
     Returns
     -------
@@ -145,18 +146,18 @@ def _determine_sum_and_end_of_all_pulses(
 
         else:
             raise ValueError(
-                f"Error calculating compensation pulse amplitude for '{operation}'. "
-                f"This control flow operation type is not allowed "
-                f"in a pulse compensation structure. "
+                "Error calculating compensation pulse amplitude "
+                f"for '{operation}'. This control flow operation type is not allowed "
+                "in a pulse compensation structure. "
             )
 
     elif operation.has_voltage_offset and any(
         port in ports for (port, _) in operation.get_used_port_clocks()
     ):
         raise ValueError(
-            f"Error calculating compensation pulse amplitude for '{operation}'. "
-            f"Voltage offset operation type is not allowed "
-            f"in a pulse compensation structure. "
+            "Error calculating compensation pulse amplitude "
+            f"for '{operation}'. Voltage offset operation type is not allowed "
+            "in a pulse compensation structure. "
         )
     elif operation.valid_pulse:
         pulses_sum_end: dict[Port, SumEnd] = {}
@@ -166,8 +167,9 @@ def _determine_sum_and_end_of_all_pulses(
             if port in ports and pulse_info["clock"] == BasebandClockResource.IDENTITY:
                 if is_conditional:
                     raise ValueError(
-                        f"Error calculating compensation pulse amplitude for '{operation}'. "
-                        f"Operation is not allowed within a conditional operation. "
+                        "Error calculating compensation pulse amplitude "
+                        f"for '{operation}'. Operation is not allowed "
+                        "within a conditional operation. "
                     )
                 new_pulse_sum_end: dict[Port, SumEnd] = {
                     port: SumEnd(
@@ -199,14 +201,14 @@ def _determine_compensation_pulse(
     """
     Calculates the timing and the amplitude of a compensation pulse for each port.
     The `duration` and `amp` are calculated, with the requirements, that
-    if a compensation square pulse is inserted in the schedule at `start` with duration `duration`,
-    and amplitude `amp`, then
+    if a compensation square pulse is inserted in the schedule
+    at `start` with duration `duration`, and amplitude `amp`, then
     * the integral of all pulses in the operation would equal to 0,
     * the duration of the compensation pulse is divisible by `time_grid`,
     * the compensation pulse is the last pulse in the operation, and
     * the compensation pulse starts just after the previous pulse.
-    The function assumes there is no operation which needs to be pulse compensated inside.
-    The clock is assumed to be the baseband clock.
+    The function assumes there is no operation which needs
+    to be pulse compensated inside. The clock is assumed to be the baseband clock.
 
     Parameters
     ----------
@@ -268,7 +270,8 @@ def process_compensation_pulses(
     config: CompilationConfig | None = None,
 ) -> Schedule | Operation:
     """
-    Replaces ``PulseCompensation`` with a subschedule with an additional compensation pulse.
+    Replaces ``PulseCompensation`` with a subschedule with
+    an additional compensation pulse.
 
     Parameters
     ----------
@@ -291,7 +294,8 @@ def process_compensation_pulses(
         for inner_op_key in operation.operations:
             # Here, we modify the subschedule, and every time the same
             # subschedule is reused in other parts of the whole schedule,
-            # will also be modified. We assume those are compiled the same way every time.
+            # will also be modified. We assume those are
+            # compiled the same way every time.
             operation.operations[inner_op_key] = process_compensation_pulses(
                 operation.operations[inner_op_key],
                 config,

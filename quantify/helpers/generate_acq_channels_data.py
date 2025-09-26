@@ -7,7 +7,7 @@ from __future__ import annotations
 import warnings
 from functools import reduce
 from operator import mul
-from typing import TYPE_CHECKING, Any, Union
+from typing import TYPE_CHECKING, Any
 
 from quantify.enums import BinMode
 from quantify.helpers.schedule import (
@@ -29,9 +29,9 @@ if TYPE_CHECKING:
 
     from quantify.operations.operation import Operation
 
-SchedulableLabel = Union[str, None]
+SchedulableLabel = str | None
 FullSchedulableLabel = tuple[SchedulableLabel, ...]
-AcquisitionIndices = Union[int, list[int]]
+AcquisitionIndices = int | list[int]
 SchedulableLabelToAcquisitionIndex = dict[
     tuple[FullSchedulableLabel, int], AcquisitionIndices
 ]

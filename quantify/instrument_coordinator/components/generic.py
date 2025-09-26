@@ -57,6 +57,15 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
     def __init__(
         self, instrument_reference: str | InstrumentBase = DEFAULT_NAME
     ) -> None:
+        """
+        Initialize the GenericInstrumentCoordinatorComponent.
+
+        Parameters
+        ----------
+        instrument_reference
+            The instrument to be associated with this component.
+
+        """
         if isinstance(instrument_reference, InstrumentBase):
             instrument = instrument_reference
         else:

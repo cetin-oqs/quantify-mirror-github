@@ -14,9 +14,9 @@ class SpinInit(Operation):
 
     Parameters
     ----------
-    qC
+    qc
         The control device element.
-    qT
+    qt
         The target device element
     device_overrides
         Device level parameters that override device configuration values
@@ -24,8 +24,9 @@ class SpinInit(Operation):
 
     """
 
-    def __init__(self, qC: str, qT: str, **device_overrides) -> None:
-        device_element_control, device_element_target = qC, qT
+    def __init__(self, qc: str, qt: str, **device_overrides) -> None:
+        """Initialize a spin qubit system."""
+        device_element_control, device_element_target = qc, qt
         super().__init__(
             name=f"SpinInit ({device_element_control}, {device_element_target})"
         )
@@ -46,6 +47,7 @@ class SpinInit(Operation):
         self.update()
 
     def __str__(self) -> str:
+        """String representation of the operation."""
         device_elements = map(
             lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
         )

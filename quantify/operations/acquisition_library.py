@@ -20,7 +20,6 @@ from quantify.enums import (
 )
 from quantify.operations.operation import Operation
 from quantify.resources import DigitalClockResource
-from quantify.utilities.deprecation import deprecated
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -630,9 +629,9 @@ class NumericalSeparatedWeightedIntegration(WeightedIntegratedSeparated):
             t0=t0,
         )
         self.data["name"] = self.__class__.__name__
-        self.data["acquisition_info"][0][
-            "protocol"
-        ] = "NumericalSeparatedWeightedIntegration"
+        self.data["acquisition_info"][0]["protocol"] = (
+            "NumericalSeparatedWeightedIntegration"
+        )
         self._update()
 
     def __str__(self) -> str:
@@ -880,9 +879,9 @@ class WeightedThresholdedAcquisition(NumericalWeightedIntegration):
             t0=t0,
         )
         self.data["acquisition_info"][0]["protocol"] = "WeightedThresholdedAcquisition"
-        self.data["acquisition_info"][0][
-            "feedback_trigger_label"
-        ] = feedback_trigger_label
+        self.data["acquisition_info"][0]["feedback_trigger_label"] = (
+            feedback_trigger_label
+        )
         self.data["acquisition_info"][0]["acq_threshold"] = acq_threshold
         self.data["acquisition_info"][0]["acq_rotation"] = 360 - 45
         self.data["acquisition_info"][0]["acq_return_type"] = (

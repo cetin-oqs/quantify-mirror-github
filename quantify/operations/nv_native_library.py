@@ -31,6 +31,7 @@ class ChargeReset(Operation):
     """
 
     def __init__(self, *qubits: str) -> None:
+        """Initialize a charge reset operation."""
         device_elements = qubits
         super().__init__(name=f"ChargeReset {', '.join(device_elements)}")
         self.data.update(
@@ -49,6 +50,7 @@ class ChargeReset(Operation):
         self.update()
 
     def __str__(self) -> str:
+        """String representation of the operation."""
         device_elements = map(
             lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
         )
@@ -59,38 +61,36 @@ class CRCount(Operation):
     r"""
     Operate ionization and spin pump lasers for charge and resonance counting.
 
-    Gate level description for an optical CR count measurement.
+    Gate-level description of an optical CR-count measurement.
 
-    The measurement is compiled according to the type of acquisition specified
-    in the device configuration.
+    The measurement is compiled according to the type of acquisition specified in the
+    device configuration.
 
     Parameters
     ----------
     qubits
-        The qubits you want to measure
+        The qubits you want to measure.
     acq_channel
-        Only for special use cases.
-        By default (if None): the acquisition channel specified in the device element is used.
-        If set, this acquisition channel is used for this measurement.
+        Only for special use cases. By default (if ``None``), the acquisition channel
+        specified in the device element is used. If set, this channel is used for this
+        measurement.
     coords
-        Coords for the acquisition.
-        These coordinates for the measured value for this operation
-        appear in the retrieved acquisition data.
-        For example ``coords={"amp": 0.1}`` has the effect, that the measured
-        value for this acquisition will be associated with ``amp==0.1``.
-        By default ``None``, no coords are added.
-        Not implemented for zhinst backend.
+        Coordinates for the acquisition. These coordinates for the measured value for
+        this operation appear in the retrieved acquisition data. For example,
+        ``coords={"amp": 0.1}`` associates the measured value with ``amp == 0.1``.
+        By default ``None``, no coords are added. Not implemented for the zhinst
+        backend.
     acq_index
-        Index of the register where the measurement is stored.
-        If None specified, it will default to a list of zeros of len(qubits)
+        Index of the register where the measurement is stored. If ``None`` is
+        specified, it defaults to a list of zeros of ``len(qubits)``.
     acq_protocol
-        Acquisition protocol (currently ``"TriggerCount"`` and ``"Trace"``)
-        are supported. If ``None`` is specified, the default protocol is chosen
-        based on the device and backend configuration.
+        Acquisition protocol. Currently ``"TriggerCount"`` and ``"Trace"`` are
+        supported. If ``None`` is specified, the default protocol is chosen based on
+        the device and backend configuration.
     bin_mode
-        The binning mode that is to be used. If not None, it will overwrite
-        the binning mode used for Measurements in the quantum-circuit to
-        quantum-device compilation step.
+        The binning mode to be used. If not ``None``, it overwrites the binning mode
+        used for Measurements in the quantum-circuit to quantum-device compilation
+        step.
 
     """
 
@@ -108,6 +108,7 @@ class CRCount(Operation):
         ] = None,
         bin_mode: BinMode | None = None,
     ) -> None:
+        """Initialize a CRCount operation."""
         device_elements = qubits
         gen_acq_index: int | None | Iterable[int] | Iterable[None] = (
             _generate_acq_indices_for_gate(
@@ -137,6 +138,7 @@ class CRCount(Operation):
         self._update()
 
     def __str__(self) -> str:
+        """String representation of the operation."""
         gate_info = self.data["gate_info"]
         device_elements = map(lambda x: f"'{x}'", gate_info["device_elements"])
         acq_channel = gate_info["acq_channel_override"]

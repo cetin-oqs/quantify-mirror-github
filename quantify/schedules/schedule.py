@@ -174,6 +174,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         return self["resource_dict"]
 
     def __hash__(self) -> int:
+        """Return a hash based on the contents of the Schedule."""
         return make_hash(self.data)
 
     @property
@@ -257,7 +258,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
                 sched.add(Reset("q0", "q1"))
                 sched.add(X90("q0"))
                 sched.add(X90("q1"), ref_pt="start", rel_time=0)
-                sched.add(CZ(qC="q0", qT="q1"))
+                sched.add(CZ(qc="q0", qt="q1"))
                 sched.add(Rxy(theta=45, phi=0, qubit="q0") )
                 sched.add(Measure("q0"))
                 sched.add(Measure("q1"), ref_pt="start")
@@ -288,7 +289,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         # NB imported here to avoid circular import
 
         if plot_backend == "mpl":
-            import quantify.schedules._visualization.circuit_diagram as cd
+            import quantify.schedules._visualization.circuit_diagram as cd  # noqa: PLC0415
 
             return cd.circuit_diagram_matplotlib(schedule=self, figsize=figsize, ax=ax)
 
@@ -420,7 +421,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         """  # noqa: E501
         # NB imported here to avoid circular import
 
-        from quantify.schedules._visualization.pulse_diagram import (
+        from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
             sample_schedule,
         )
 
@@ -437,7 +438,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         if plot_backend == "mpl":
             # NB imported here to avoid circular import
 
-            from quantify.schedules._visualization.pulse_diagram import (
+            from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
                 pulse_diagram_matplotlib,
             )
 
@@ -449,7 +450,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         if plot_backend == "plotly":
             # NB imported here to avoid circular import
 
-            from quantify.schedules._visualization.pulse_diagram import (
+            from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
                 pulse_diagram_plotly,
             )
 
@@ -459,7 +460,8 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
                 **backend_kwargs,
             )
         raise ValueError(
-            f"plot_backend must be equal to either 'mpl' or 'plotly', value given: {plot_backend!r}"
+            "plot_backend must be equal to either 'mpl' or 'plotly', "
+            f"value given: {plot_backend!r}"
         )
 
     @classmethod
@@ -475,7 +477,8 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
                 if "abs_time" not in schedulable:
                     # when this exception is encountered
                     raise ValueError(
-                        "Absolute time has not been determined yet. Please compile your schedule."
+                        "Absolute time has not been determined yet. "
+                        "Please compile your schedule."
                     )
                 cls._generate_timing_table_list(
                     operation.operations[schedulable["operation_id"]],
@@ -663,6 +666,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         return self.get("duration", None)
 
     def __getstate__(self) -> dict[str, Any]:
+        """Return the state of the schedule."""
         data = copy(self.data)
         # For serialization, we need to keep the order
         # of keys in the serialized data too.
@@ -673,7 +677,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         }
 
     def __setstate__(self, state: dict[str, Any]) -> None:
-        # Logic to allow legacy (old serialized, saved) and current serialization.
+        """Set the state of the schedule."""
         data = (
             state["data"]
             if ("deserialization_type" in state) and ("data" in state)
@@ -724,6 +728,7 @@ class Schedule(ScheduleBase):
     def __init__(
         self, name: str = "schedule", repetitions: int = 1, data: dict | None = None
     ) -> None:
+        """Initialize a schedule."""
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
@@ -760,7 +765,8 @@ class Schedule(ScheduleBase):
         """Add a resource such as a channel or device element to the schedule."""
         if not isinstance(resource, Resource):
             raise ValueError(
-                f"Attempting to add resource to schedule. '{resource}' is not a Resource instance."
+                "Attempting to add resource to schedule. "
+                f"'{resource}' is not a Resource instance."
             )
         if resource.name in self["resource_dict"]:
             raise ValueError(f"Key {resource.name} is already present")
@@ -894,6 +900,7 @@ class Schedulable(JSONSchemaValMixin, UserDict):
     schema_filename = "schedulable.json"
 
     def __init__(self, name: str, operation_id: str) -> None:
+        """Initialize a schedulable."""
         super().__init__()
 
         self["name"] = name
@@ -957,6 +964,7 @@ class Schedulable(JSONSchemaValMixin, UserDict):
         self["timing_constraints"].append(timing_constr)
 
     def __hash__(self) -> int:
+        """Return the hash of the schedulable."""
         return make_hash(self.data)
 
     @property
@@ -965,15 +973,18 @@ class Schedulable(JSONSchemaValMixin, UserDict):
         return str(hash(self))
 
     def __str__(self) -> str:
+        """Return the name of the schedulable."""
         return str(self["name"])
 
     def __getstate__(self) -> dict[str, Any]:
+        """Return the state of the schedulable."""
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
     def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of the schedulable."""
         self.data = state["data"]
 
 
@@ -996,18 +1007,22 @@ class TimingConstraint:
         return dataclasses.asdict(self)
 
     def __getitem__(self, key: str) -> str | Literal["start", "center", "end"]:
+        """Return the value of the timing constraint."""
         return self.data[key]
 
     def __hash__(self) -> int:
+        """Return the hash of the timing constraint."""
         return make_hash(self.data)
 
     def __getstate__(self) -> dict[str, Any]:
+        """Return the state of the timing constraint."""
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
     def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of the timing constraint."""
         self.__init__(**state["data"])
 
 
@@ -1055,6 +1070,7 @@ class CompiledSchedule(ScheduleBase):
     schema_filename = "schedule.json"
 
     def __init__(self, schedule: Schedule) -> None:
+        """Initialize a compiled schedule."""
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
@@ -1133,7 +1149,8 @@ class CompiledSchedule(ScheduleBase):
     @property
     def hardware_waveform_dict(self) -> dict[str, np.ndarray]:
         """
-        Return a waveform dictionary representing all waveforms at the Control-hardware layer.
+        Return a waveform dictionary representing
+        all waveforms at the Control-hardware layer.
 
         Where the waveforms are represented as abstract waveforms in the Operations,
         this dictionary contains the numerical arrays that are uploaded to the hardware.
@@ -1144,6 +1161,7 @@ class CompiledSchedule(ScheduleBase):
         return self._hardware_waveform_dict
 
     def __getstate__(self) -> dict[str, Any]:
+        """Return the state of the compiled schedule."""
         # Create copy because we might change data,
         # but only a shallow copy to save performance.
         state = super().__getstate__()
@@ -1170,12 +1188,14 @@ class CompiledSchedule(ScheduleBase):
                 compiled_instructions[component_key] = copy(
                     compiled_instructions[component_key]
                 )
-                compiled_instructions[component_key][
-                    "acq_channels_data"
-                ] = serialized_acq_channels_data
+                compiled_instructions[component_key]["acq_channels_data"] = (
+                    serialized_acq_channels_data
+                )
         return state
 
     def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of the compiled schedule."""
+
         # We need custom serialization/deserialization here,
         # because JSON does not allow the keys of "acq_channels_data" to
         # be anything other than strings.

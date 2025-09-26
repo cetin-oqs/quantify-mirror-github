@@ -44,7 +44,8 @@ class InstrumentCoordinatorComponentBase(Instrument):
         """
         Keeps track of the instances of this class and the instrument.
 
-        NB This is done intentionally to prevent the instances from being garbage collected.
+        NB This is done intentionally to prevent the instances from being
+        garbage collected.
         """
         instance = super().__new__(cls)
         cls._no_gc_instances[f"ic_{instrument.name}"] = instance
@@ -66,6 +67,17 @@ class InstrumentCoordinatorComponentBase(Instrument):
         instrument: InstrumentBase,
         **kwargs: Any,  # noqa: ANN401 (complicated subclass overrides)
     ) -> None:
+        """
+        Initialize the InstrumentCoordinatorComponentBase.
+
+        Parameters
+        ----------
+        instrument
+            The instrument to be associated with this component.
+        **kwargs
+            Keyword arguments to be passed to the parent class.
+
+        """
         super().__init__(instrument_to_component_name(instrument.name), **kwargs)
 
         self.instrument_ref = parameter.InstrumentRefParameter(
@@ -126,9 +138,7 @@ class InstrumentCoordinatorComponentBase(Instrument):
         """Stops the InstrumentCoordinator Component."""
 
     @abstractmethod
-    def prepare(
-        self, program: Any
-    ) -> None:  # noqa: ANN401 (complicated subclass overrides)
+    def prepare(self, program: Any) -> None:  # noqa: ANN401 (complicated subclass overrides)
         """Initializes the InstrumentCoordinator Component with parameters."""
 
     @abstractmethod

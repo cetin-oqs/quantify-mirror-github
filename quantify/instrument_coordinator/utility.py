@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import numpy as np
 import xarray
@@ -13,8 +13,6 @@ from qcodes.parameters.parameter import Parameter
 from xarray import DataArray
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from collections.abc import Hashable
 
     from qcodes.instrument.base import InstrumentBase
@@ -159,7 +157,7 @@ def check_already_existing_acquisition(
         # The return values are two `DataArray`s with only coordinates
         # which are common in the inputs.
         common_0, common_1 = xarray.align(
-            new_dataset[acq_channel], current_dataset[acq_channel], join="inner"
+            _data_array, current_dataset[acq_channel], join="inner"
         )
 
         # We need to check if the values are `math.nan`, because if they are,
@@ -184,9 +182,10 @@ def check_already_existing_acquisition(
     if conflicting_indices_str:
         conflicting_indices_str = "\n".join(conflicting_indices_str)
         raise RuntimeError(
-            f"Attempting to gather acquisitions. "
-            f"Make sure an acq_channel, acq_index corresponds to not more than one acquisition.\n"
-            f"The following indices are defined multiple times.\n"
+            "Attempting to gather acquisitions. "
+            "Make sure an acq_channel, acq_index corresponds to not more than "
+            "one acquisition.\n"
+            "The following indices are defined multiple times.\n"
             f"{conflicting_indices_str}"
         )
 
@@ -206,8 +205,9 @@ def add_acquisition_coords_binned(
     and each dictionary is a coordinate. In the return data however,
     it should be a dict, for each coords key it should store a list of the values.
 
-    xarray requires the coordinates to specify on which xarray dimension they are applied to.
-    That's why the acq_index_dim_name is used here. Note: dimension and coords are different.
+    xarray requires the coordinates to specify on which xarray dimension
+    they are applied to. That's why the acq_index_dim_name is used here.
+    Note: dimension and coords are different.
     """
     data_array_coords = {}
     len_acq_indices = len(data_array[acq_index_dim_name].values)
@@ -242,8 +242,9 @@ def add_acquisition_coords_nonbinned(
     and each dictionary is a coordinate. In the return data however,
     it should be a dict, for each coords key it should store a list of the values.
 
-    xarray requires the coordinates to specify on which xarray dimension they are applied to.
-    That's why the acq_index_dim_name is used here. Note: dimension and coords are different.
+    xarray requires the coordinates to specify on which xarray dimension
+    they are applied to. That's why the acq_index_dim_name is used here.
+    Note: dimension and coords are different.
     """
     data_array_coords = {}
 

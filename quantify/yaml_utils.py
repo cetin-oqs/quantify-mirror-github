@@ -130,9 +130,7 @@ class YAMLSerializable(metaclass=YAMLSerializableMeta):
         if path is None:
             path = get_datadir()
 
-        name = getattr(
-            self, "name"
-        )  # noqa: B009 This is to shut up the linter about self.name
+        name = getattr(self, "name")  # noqa: B009 This is to shut up the linter about self.name
 
         if add_timestamp:
             timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")

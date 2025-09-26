@@ -28,9 +28,9 @@ if TYPE_CHECKING:
 
 # NOTE: NetworkX dropped support for Python 3.9 with version 3.3
 #  (see: https://networkx.org/documentation/stable/release/release_3.3.html#maintenance)
-#  The last version that supported Python 3.9 is 3.2.1, which however has a different function
-#  signature for `node_data_link()`. For this reason, we must pass different parameters to the
-#  serialization function depending on the package version.
+#  The last version that supported Python 3.9 is 3.2.1, which however has a different
+#  function signature for `node_data_link()`. For this reason, we must pass different
+#  parameters to the serialization function depending on the package version.
 if pkg_version("networkx") < "3.3":  # noqa: SIM108
     NODE_LINK_DATA_KWARGS = {"link": "links"}
 else:
@@ -54,6 +54,8 @@ class NDArray(np.ndarray):
         _source_type: Any,  # noqa: ANN401
         _handler: Callable[[Any], core_schema.CoreSchema],
     ) -> core_schema.CoreSchema:
+        """Get the Pydantic core schema for the array."""
+
         def to_dict(v: NDArray) -> dict[str, Any]:
             """Convert the array to JSON-compatible dictionary."""
             return {
@@ -120,6 +122,7 @@ class Graph(nx.Graph):
         _source_type: Any,  # noqa: ANN401
         _handler: Callable[[Any], core_schema.CoreSchema],
     ) -> core_schema.CoreSchema:
+        """Get the Pydantic core schema for the graph."""
         return core_schema.no_info_plain_validator_function(
             cls.validate,
             serialization=core_schema.plain_serializer_function_ser_schema(

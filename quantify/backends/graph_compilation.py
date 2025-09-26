@@ -10,8 +10,6 @@ from typing import (
     TYPE_CHECKING,
     Any,
 )
-from typing import TYPE_CHECKING, Any, Literal
-from collections.abc import Callable
 
 import matplotlib.pyplot as plt
 import networkx as nx

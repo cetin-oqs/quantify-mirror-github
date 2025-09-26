@@ -4,26 +4,13 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-import numpy as np
-
-from quantify.utilities import deprecated
-
-if TYPE_CHECKING:
-    from quantify.device_under_test.device_element import DeviceElement
-
-from quantify.enums import BinMode
 from quantify.operations.acquisition_library import (
-    SSBIntegrationComplex,
     Trace,
 )
-from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import Measure
 from quantify.operations.pulse_library import (
     IdlePulse,
     SquarePulse,
-    VoltageOffset,
 )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule

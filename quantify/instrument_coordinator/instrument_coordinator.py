@@ -46,9 +46,11 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
             from quantify.backends.graph_compilation import SerialCompiler
 
-            my_sched: Schedule = ...  # a Schedule describing the experiment to perform
+            my_sched: Schedule = ...
+            # a Schedule describing the experiment to perform
             quantum_device: QuantumDevice = ...  # the device under test
-            hardware_config: dict = ...  # a config file describing the connection to the hardware
+            hardware_config: dict = ...
+            # a config file describing the connection to the hardware
 
             quantum_device.hardware_config(hardware_config)
 
@@ -84,6 +86,18 @@ class InstrumentCoordinator(qcodes_base.Instrument):
     """
 
     def __init__(self, name: str, add_default_generic_icc: bool = True) -> None:
+        """
+        Initialize the InstrumentCoordinator.
+
+        Parameters
+        ----------
+        name
+            The name for the instrument coordinator instance.
+        add_default_generic_icc
+            If True, automatically adds a GenericInstrumentCoordinatorComponent to this
+            instrument coordinator with the default name.
+
+        """
         super().__init__(name)
         self.components = parameter.ManualParameter(
             "components",
@@ -313,7 +327,8 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
     def retrieve_acquisition(self) -> Dataset:
         """
-        Retrieves the latest acquisition results of the components with acquisition capabilities.
+        Retrieves the latest acquisition results of the components with
+        acquisition capabilities.
 
         Returns
         -------
@@ -324,9 +339,9 @@ class InstrumentCoordinator(qcodes_base.Instrument):
         """
         if self._compiled_schedule is None:
             raise ValueError(
-                "`InstrumentCoordinator` cannot retrieve acquisitions without a compiled "
-                "schedule. Please pass a compiled schedule to `.prepare` and "
-                "start the `InstrumentCoordinator`. e.g. \n"
+                "`InstrumentCoordinator` cannot retrieve acquisitions without a "
+                "compiled schedule. Please pass a compiled schedule to `.prepare` "
+                "and start the `InstrumentCoordinator`. e.g. \n"
                 " > ic.prepare(compiled_schedule)\n"
                 " > ic.start()\n"
                 " > ic.retrieve_acquisition()\n"
@@ -377,7 +392,8 @@ class InstrumentCoordinator(qcodes_base.Instrument):
         """
         if not self._compiled_schedule:
             raise RuntimeError(
-                "Compiled schedule not found. Please prepare the `InstrumentCoordinator`."
+                "Compiled schedule not found. Please prepare the "
+                "`InstrumentCoordinator`."
             )
 
         hardware_logs = {}

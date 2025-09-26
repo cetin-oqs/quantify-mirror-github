@@ -25,15 +25,14 @@ from quantify.operations.gate_library import (
     Measure,
     Reset,
     Rxy,
-    X,
 )
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import SquarePulse
 from quantify.resources import BasebandClockResource, ClockResource, Resource
 from quantify.schedules.schedule import Schedule, ScheduleBase
 
-from .fixtures.mock_setup import *
-from .fixtures.schedule import *
+from .fixtures.mock_setup import *  # noqa: F403
+from .fixtures.schedule import *  # noqa: F403
 
 
 def test_determine_absolute_timing_ideal_clock():
@@ -47,7 +46,7 @@ def test_determine_absolute_timing_ideal_clock():
 
     sched.add(Reset(q0, q1))
     sched.add(Rxy(90, 0, qubit=q0), label=ref_label_1)
-    sched.add(operation=CNOT(qC=q0, qT=q1))
+    sched.add(operation=CNOT(qc=q0, qt=q1))
     sched.add(Rxy(theta=90, phi=0, qubit=q0))
     sched.add(Measure(q0, q1), label="M0")
 
@@ -155,7 +154,7 @@ def test_missing_ref_op():
     sched = Schedule("test")
     q0, q1 = ("q0", "q1")
     ref_label_1 = "test_label"
-    sched.add(operation=CNOT(qC=q0, qT=q1), ref_op=ref_label_1)
+    sched.add(operation=CNOT(qc=q0, qt=q1), ref_op=ref_label_1)
     graph = _populate_references_graph(sched)
 
     with pytest.raises(ValueError):
@@ -170,7 +169,7 @@ def test_compile_transmon_program(mock_setup_basic_transmon_with_standard_params
 
     sched.add(Reset(q0, q2))
     sched.add(Rxy(90, 0, qubit=q0))
-    sched.add(operation=CZ(qC=q0, qT=q2))
+    sched.add(operation=CZ(qc=q0, qt=q2))
     sched.add(Rxy(theta=90, phi=0, qubit=q0))
     sched.add(Measure(q0, q2), label="M0")
 
@@ -240,7 +239,7 @@ def test_missing_edge(mock_setup_basic_transmon):
     quantum_device.remove_edge("q0_q2")
 
     q0, q2 = ("q0", "q2")
-    sched.add(operation=CZ(qC=q0, qT=q2))
+    sched.add(operation=CZ(qc=q0, qt=q2))
     with pytest.raises(
         ConfigKeyError,
         match='edge "q0_q2" is not present in the configuration file',
@@ -467,7 +466,7 @@ def test_determine_absolute_timing_subschedule():
     inner_sched.add(Reset(q0, q1), label="ref1_0")
     inner_sched.add(Rxy(90, 0, qubit=q0), label="ref1_1")
 
-    sched.add(operation=CNOT(qC=q0, qT=q1), label="ref0_0")
+    sched.add(operation=CNOT(qc=q0, qt=q1), label="ref0_0")
     sched.add(inner_sched, label="ref0_1")
     sched.add(Measure(q0), label="ref0_2")
 
@@ -521,11 +520,13 @@ def test_negative_absolute_timing_is_normalized():
     strict=True,
 )
 def test_negative_absolute_timing_is_normalized_with_subschedule():
-    """Test that absolute timing is properly normalized in schedules with subschedules.
+    """Test that absolute timing is properly normalized in schedules with
+    subschedules.
 
-    TODO: This test is currently marked as xfail because normalization of absolute timing
-    in subschedules is not yet supported. When implementing this feature, please remove the
-    xfail marker. See https://gitlab.com/quantify-os/quantify-scheduler/-/issues/489
+    TODO: This test is currently marked as xfail because normalization of
+    absolute timing in subschedules is not yet supported. When implementing
+    this feature, please remove the xfail marker. See
+    https://gitlab.com/quantify-os/quantify-scheduler/-/issues/489
     """
     schedule = Schedule("test")
     subschedule = Schedule("subschedule")
@@ -592,14 +593,15 @@ def test_multiple_timing_constraints_asap(
     cz_abs_time = [
         row["abs_time"]
         for i, row in timing_table.iterrows()
-        if row["operation"] == "CZ(qC='q0',qT='q2')"
+        if row["operation"] == "CZ(qc='q0',qt='q2')"
     ]
     x90_abs_time = [
         row["abs_time"]
         for i, row in timing_table.iterrows()
         if row["operation"] == "X90(qubit='q0')"
     ]
-    # Based on the timing constraints, the CZ operation should start 40ns after the X90 operation
-    assert cz_abs_time[0] - x90_abs_time[0] == pytest.approx(
-        40e-9
-    ), "CZ operation should start 40ns after the X90 operation"
+    # Based on the timing constraints, the CZ operation should start 40ns
+    # after the X90 operation
+    assert cz_abs_time[0] - x90_abs_time[0] == pytest.approx(40e-9), (
+        "CZ operation should start 40ns after the X90 operation"
+    )

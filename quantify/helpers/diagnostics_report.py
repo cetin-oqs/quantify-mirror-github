@@ -83,9 +83,7 @@ def _generate_diagnostics_report(  # noqa: PLR0915
     def _get_dependency_versions() -> list:
         dependencies = [
             dependency
-            for dependency in distribution(
-                "quantify"
-            ).requires  # pyright: ignore[reportOptionalIterable]
+            for dependency in distribution("quantify").requires  # pyright: ignore[reportOptionalIterable]
             if "extra" not in dependency
         ]
 
@@ -101,7 +99,8 @@ def _generate_diagnostics_report(  # noqa: PLR0915
             version = get_version(dependency)
             all_dependency_versions.append(f"{dependency}: {version}")
 
-        all_dependency_versions.append(f"quantify: {__quantify_version__}")
+        all_dependency_versions.append(f"quantify_core: {__core_version__}")
+        all_dependency_versions.append(f"quantify_scheduler: {__scheduler_version__}")
         all_dependency_versions.append(f"python: {sys.version.split(' ')[0]}")
 
         return sorted(all_dependency_versions)

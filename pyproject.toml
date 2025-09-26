@@ -180,7 +180,7 @@ lint.ignore = [
             # Magic value used in comparison, consider replacing `...` with a constant variable
             "PLR2004",
             # Use `X | Y` in `isinstance` call instead of `(X, Y)` - conflicts with pyright
-            "UP038",
+            #"UP038",
             # Module level import not at top of file - needed for pydantic model_rebuild
             "E402",
             # Move standard library import into type-checking block - conflicts with pydantic

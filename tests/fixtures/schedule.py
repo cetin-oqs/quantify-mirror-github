@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
@@ -20,7 +20,6 @@ from quantify.backends.graph_compilation import SerialCompilationConfig
 from quantify.compilation import _determine_absolute_timing
 from quantify.operations.gate_library import CZ, X90, Measure, Reset, X
 from quantify.schedules.schedule import ScheduleBase
-from quantify.schemas.examples import utils
 from quantify.schemas.examples.device_example_cfgs import (
     example_transmon_cfg,
 )
@@ -132,7 +131,7 @@ def make_schedule_with_measurement() -> Callable[[str], Schedule]:
 def two_qubit_gate_schedule():
     sched = Schedule("two_qubit_gate_schedule")
     sched.add(Reset("q2", "q3"))
-    sched.add(CZ(qC="q2", qT="q3"))
+    sched.add(CZ(qc="q2", qt="q3"))
     return sched
 
 

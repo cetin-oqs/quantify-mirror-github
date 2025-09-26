@@ -15,8 +15,11 @@ class SpectroscopyOperation(Operation):
 
     Parameters
     ----------
-    qubit
+    qubit : str
         The target device element.
+    device_overrides
+        Device level parameters that override device configuration values
+        when compiling from circuit to device level.
 
     """
 
@@ -25,6 +28,7 @@ class SpectroscopyOperation(Operation):
         qubit: str,
         **device_overrides,
     ) -> None:
+        """Initialize a spectroscopy operation."""
         device_element = qubit
         super().__init__(name=f"Spectroscopy operation {device_element}")
         self.data.update(
@@ -43,6 +47,7 @@ class SpectroscopyOperation(Operation):
         self._update()
 
     def __str__(self) -> str:
+        """String representation of the operation."""
         gate_info = self.data["gate_info"]
         device_element = gate_info["device_elements"][0]
         return f'{self.__class__.__name__}(qubit="{device_element}")'

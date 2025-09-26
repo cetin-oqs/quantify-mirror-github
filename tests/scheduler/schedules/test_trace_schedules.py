@@ -1,10 +1,8 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 
-import numpy as np
 
 from quantify import Schedule
-from quantify.operations.control_flow_library import LoopOperation
 from quantify.schedules import trace_schedules
 
 
