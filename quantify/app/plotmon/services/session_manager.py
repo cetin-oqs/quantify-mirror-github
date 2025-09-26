@@ -67,8 +67,9 @@ class SessionManager:
     ) -> dict[str, ColumnDataSource]:
         """Get sources for a specific session identifier."""
         if identifier is None:
-            return self._sources
-        return self._sources[identifier]
+            logging.warning("Identifier is None, cannot get sources.")
+            return {}
+        return self._sources.get(identifier, {})
 
     def delete_session(self, session_id: None | int | ID) -> None:
         """Delete the document and sources associated with the given session ID."""

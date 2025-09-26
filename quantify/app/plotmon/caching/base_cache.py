@@ -1,7 +1,8 @@
 """Abstract base class for caching mechanisms in Plotmon."""
 
 from abc import ABC
-from typing import NoReturn
+
+from pydantic import BaseModel
 
 
 class BaseCache(ABC):
@@ -10,7 +11,7 @@ class BaseCache(ABC):
     Future implementations could use in memory and redis based caching.
     """
 
-    def set(self, cache_id: str, data: dict) -> NoReturn:
+    def set(self, cache_id: str, data: dict | BaseModel) -> None:
         """
         Store data in the cache with the given id.
 

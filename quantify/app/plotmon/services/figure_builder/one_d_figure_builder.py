@@ -5,7 +5,7 @@ rendering of 1D experiment plots using Bokeh.
 
 from typing import Union
 
-from bokeh.models import ColumnDataSource, HoverTool, Range
+from bokeh.models import ColumnDataSource, DataRange1d, HoverTool
 from bokeh.plotting import figure
 from pydantic import BaseModel
 
@@ -50,7 +50,7 @@ class OneDFigureBuilder(BaseFigureBuilder):
         config: dict,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
-        ranges: dict[str, Range],
+        ranges: dict[str, DataRange1d],
         fig: figure | None = None,
     ) -> figure:
         """

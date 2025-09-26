@@ -10,11 +10,12 @@ from collections.abc import Sequence
 from functools import partial
 from typing import Any
 
+import numpy as np
 from bokeh.application.application import SessionContext
 from bokeh.application.handlers.handler import Handler
 from bokeh.core.types import ID
 from bokeh.document import Document
-from bokeh.models import Column, ColumnDataSource
+from bokeh.models import Column, ColumnDataSource, DataDict, DataDictLike
 
 from quantify.app.plotmon.services import data_processor, graph_builder
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import PlotType
@@ -255,7 +256,7 @@ class PlotmonApp(Handler):
         """
         # get the plot source by name and append the new data,
         # then save the data to cache
-        source, config = self._get_source(
+        source, _ = self._get_source(
             self.session_manager.get_sources(identifier), plot_name, tuid
         )
 
@@ -267,7 +268,7 @@ class PlotmonApp(Handler):
             )
             data = data_processor.extract_data(cache_data, plot_type, config)
 
-        data = data_processor.process(plot_type, data, config)
+        processed_data = data_processor.process(plot_type, data, config)
 
         # Use Bokeh's stream method to efficiently
         # append new data to the plot's data source.
@@ -279,15 +280,23 @@ class PlotmonApp(Handler):
             )
             return
 
-        if not set(data.keys()).issubset(set(source.data.keys())):
+        source_data: DataDictLike = source.data
+        if not isinstance(source_data, dict):
+            logging.warning("Data for plot %s is not a valid DataDict.", plot_name)
+            return
+        if not set(processed_data.keys()).issubset(set(source_data.keys())):
             logging.warning("Data for plot %s missing x_key %s", plot_name, xkey)
             return
 
         # if source data already contains data for the xkey ignore update
-        if data[xkey][0] not in source.data[xkey] and plot_type == PlotType.ONE_D:
-            source.stream(data, rollover=None)
+        if (
+            processed_data[xkey][0] not in source.data[xkey]
+            and plot_type == PlotType.ONE_D
+        ):
+            stream_data: DataDict = {k: np.array(v) for k, v in processed_data.items()}
+            source.stream(new_data=stream_data, rollover=None)
         elif plot_type == PlotType.HEATMAP:
-            source.update(data=data)
+            source.update(data=processed_data)
             # source.data = data
 
     async def on_session_destroyed(self, session_context: SessionContext) -> None:

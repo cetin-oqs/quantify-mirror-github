@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from enum import Enum
 
-from bokeh.models import ColumnDataSource, Range
+from bokeh.models import ColumnDataSource, DataRange1d
 from bokeh.plotting import figure
 
 from quantify.app.plotmon.services.plotmon_service import TuidData
@@ -39,7 +39,7 @@ class BaseFigureBuilder(ABC):
         config: dict,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
-        ranges: dict[str, Range],
+        ranges: dict[str, DataRange1d],
         fig: figure | None,
     ) -> figure:
         """

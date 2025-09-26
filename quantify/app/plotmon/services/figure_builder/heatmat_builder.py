@@ -6,7 +6,15 @@ rendering of 2D heatmaps using Bokeh.
 import logging
 
 import numpy as np
-from bokeh.models import ColorBar, ColumnDataSource, HoverTool, LinearColorMapper, Range
+from bokeh.models import (
+    ColorBar,
+    ColumnDataSource,
+    DataRange1d,
+    GlyphRenderer,
+    HoverTool,
+    LinearColorMapper,
+    Title,
+)
 from bokeh.plotting import figure
 from pydantic import BaseModel
 
@@ -48,7 +56,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         config: dict,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
-        _: dict[str, Range],
+        ranges: dict[str, DataRange1d],
         fig: figure | None = None,
     ) -> figure:
         """
@@ -58,6 +66,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         cfg = self._extract_config(config)  # returns HeatmapConfig instance
         source_tuid = self._select_source_tuid(tuid_data)
         source = self._get_source(source_tuid, cfg, sources)
+        ranges.clear()  # heatmaps do not share ranges
         if fig is None:
             fig = figure(
                 title=cfg.title + (f" - TUID: {source_tuid}" if source_tuid else ""),
@@ -73,12 +82,19 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                 match_aspect=True,
             )
         else:
-            fig.title.text = cfg.title + (
-                f" - TUID: {source_tuid}" if source_tuid else ""
-            )
+            if fig.title is not None:
+                if isinstance(fig.title, Title):
+                    fig.title.text = cfg.title + (
+                        f" - TUID: {source_tuid}" if source_tuid else ""
+                    )
+                else:
+                    fig.title = cfg.title + (
+                        f" - TUID: {source_tuid}" if source_tuid else ""
+                    )
             fig.xaxis.axis_label = f"{cfg.x_label} ({cfg.x_units})"
             fig.yaxis.axis_label = f"{cfg.y_label} ({cfg.y_units})"
-            fig.renderers[0].data_source = source
+            if isinstance(fig.renderers[0], GlyphRenderer):
+                fig.renderers[0].data_source = source
             return fig
 
         color_mapper = LinearColorMapper(palette=cfg.palette)

@@ -8,7 +8,7 @@ from typing import Callable
 
 import numpy as np
 from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
-from bokeh.plotting import figure
+from bokeh.plotting import column, figure
 
 from quantify.app.plotmon.services.figure_builder import table_builder
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import PlotType
@@ -83,7 +83,7 @@ def _build_figure(
     sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
     ranges: dict[str, DataRange1d],
-    figure: figure | None = None,
+    fig: figure | None = None,
 ) -> figure:
     """
     Build a new figure based on the given configuration and data sources.
@@ -98,7 +98,7 @@ def _build_figure(
         TUID related data for the application.
     ranges : dict[str, DataRange1d]
         Shared x and y ranges for the figure.
-    figure : figure | None
+    fig : figure | None
         Existing figure to update, or None to create a new one.
 
     Returns
@@ -109,7 +109,7 @@ def _build_figure(
     """
     plot_type = PlotType(config.get("plot_type", PlotType.ONE_D))
     figure_builder = FigureBuilderFactory.get_builder(plot_type)
-    return figure_builder.build_figure(config, sources, tuid_data, ranges, figure)
+    return figure_builder.build_figure(config, sources, tuid_data, ranges, fig)
 
 
 def build_layout(
@@ -152,18 +152,29 @@ def build_layout(
     )
 
     header = Div(text="<h3>Select Experiment</h3>")
+
+    prev_table = None
+    if (
+        current_layout
+        and len(current_layout.children) > 0
+        and isinstance(current_layout.children[0], Column)
+        and len(current_layout.children[0].children) > 1
+        and isinstance(current_layout.children[0].children[1], table_builder.DataTable)
+    ):
+        prev_table = current_layout.children[0].children[1]
+
     table = table_builder.create_table(
         sources,
         on_select,
         tuid_data,
         meta_data,
-        current_layout.children[0].children[1] if current_layout else None,
+        prev_table,
     )
-    top_col = Column(header, table, sizing_mode="stretch_both")
+    top_col = column(header, table, sizing_mode="stretch_both")
     if current_layout:
         current_layout.children = [top_col, *rows]
         return current_layout
-    return Column(top_col, *rows, sizing_mode="stretch_both")
+    return column(top_col, *rows, sizing_mode="stretch_both")
 
 
 def create_sources(
