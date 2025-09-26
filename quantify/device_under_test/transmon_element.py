@@ -553,7 +553,7 @@ class BasicTransmonElement(DeviceElement):
 
         .. jupyter-execute::
 
-            from quantify import BasicTransmonElement
+            from quantify.device_under_test.transmon_element import BasicTransmonElement
 
             device_element = BasicTransmonElement("q3")
 

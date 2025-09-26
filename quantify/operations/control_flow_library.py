@@ -144,7 +144,7 @@ class ConditionalOperation(ControlFlowOperation):
     .. jupyter-execute::
 
         # relevant imports
-        from quantify import Schedule
+        from quantify.schedules.schedule import Schedule
         from quantify.operations import ConditionalOperation, Measure, X
 
         # define conditional reset as a Schedule

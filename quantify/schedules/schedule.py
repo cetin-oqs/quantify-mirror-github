@@ -250,7 +250,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
 
             .. jupyter-execute::
 
-                from quantify import Schedule
+                from quantify.schedules.schedule import Schedule
                 from quantify.operations.gate_library import Reset, X90, CZ, Rxy, Measure
 
                 sched = Schedule(f"Bell experiment on q0-q1")
@@ -271,7 +271,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
 
             .. jupyter-execute::
 
-                from quantify import Schedule
+                from quantify.schedules.schedule import Schedule
                 from quantify.operations.gate_library import X90, Measure
 
                 sched = Schedule(f"overlapping gates")

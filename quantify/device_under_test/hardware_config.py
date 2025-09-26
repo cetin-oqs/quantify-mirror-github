@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from qcodes.instrument.parameter import ManualParameter
 
 if TYPE_CHECKING:
-    from quantify import QuantumDevice
+    from quantify.device_under_test.quantum_device import QuantumDevice
 
 
 class HardwareConfig(ManualParameter):

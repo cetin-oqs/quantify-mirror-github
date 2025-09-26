@@ -383,7 +383,7 @@ class ThresholdedAcquisition(Acquisition):
 
         .. jupyter-execute::
 
-            from quantify import Schedule
+            from quantify.schedules.schedule import Schedule
             from quantify.device_under_test.transmon_element import BasicTransmonElement
             from quantify.operations.acquisition_library import ThresholdedAcquisition
 

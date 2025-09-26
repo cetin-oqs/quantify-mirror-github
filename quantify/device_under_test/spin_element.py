@@ -320,7 +320,7 @@ class BasicSpinElement(DeviceElement):
 
         .. jupyter-execute::
 
-            from quantify import BasicSpinElement
+            from quantify.device_under_test.spin_element import BasicSpinElement
 
             device_element = BasicSpinElement("q1")
 
@@ -539,7 +539,7 @@ class ChargeSensor(DeviceElement):
 
         .. jupyter-execute::
 
-            from quantify import ChargeSensor
+            from quantify.device_under_test.spin_element import ChargeSensor
 
             sensor = ChargeSensor("s1")
 

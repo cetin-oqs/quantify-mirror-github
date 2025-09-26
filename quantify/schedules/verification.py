@@ -8,15 +8,17 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from quantify import Operation, Schedule
 from quantify.operations.acquisition_library import SSBIntegrationComplex
 from quantify.operations.pulse_library import IdlePulse, SquarePulse
 from quantify.resources import ClockResource
+from quantify.schedules.schedule import Schedule
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
 
     from numpy.typing import NDArray
+
+    from quantify.operations import Operation
 
 
 def acquisition_staircase_sched(

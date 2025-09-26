@@ -446,7 +446,7 @@ class JSONSerializable:
 
         .. code-block:: python
 
-            from quantify import QuantumDevice
+            from quantify.device_under_test.quantum_device import QuantumDevice
 
             single_qubit_device = QuantumDevice("single_qubit_device")
             ...
@@ -517,7 +517,7 @@ class JSONSerializable:
 
         .. code-block:: python
 
-            from quantify import QuantumDevice
+            from quantify.device_under_test.quantum_device import QuantumDevice
 
             single_qubit_device = QuantumDevice.from_json_file("/tmp/single_qubit_device_2024-11-14_13-36-59_UTC.json")
 
