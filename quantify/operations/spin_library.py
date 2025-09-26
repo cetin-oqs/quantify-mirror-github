@@ -35,7 +35,7 @@ class SpinInit(Operation):
                 "name": self.name,
                 "gate_info": {
                     "unitary": None,
-                    "plot_func": "quantify_scheduler.schedules._visualization."
+                    "plot_func": "quantify.schedules._visualization."
                     + "circuit_diagram.reset",
                     "tex": r"SpinInit",
                     "device_elements": [device_element_control, device_element_target],

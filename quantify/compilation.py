@@ -73,7 +73,7 @@ def _determine_absolute_timing(
         The schedule for which to determine timings.
     config
         Compilation config for
-        :class:`~quantify_scheduler.backends.graph_compilation.QuantifyCompiler`.
+        :class:`~quantify.backends.graph_compilation.QuantifyCompiler`.
     time_unit
         Whether to use physical units to determine the absolute time or ideal time.
         When :code:`time_unit == "physical"` the duration attribute is used.
@@ -424,7 +424,7 @@ def validate_config(config: dict, scheme_fn: str) -> bool:
     config
         The configuration to validate
     scheme_fn
-        The name of a json schema in the quantify_scheduler.schemas folder.
+        The name of a json schema in the quantify.schemas folder.
 
     Returns
     -------

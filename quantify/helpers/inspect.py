@@ -21,7 +21,7 @@ def get_classes(*modules: ModuleType) -> dict[str, type[Any]]:
 
     .. code-block::
 
-        from quantify_scheduler.helpers import inspect
+        from quantify.helpers import inspect
         from my_module import foo
 
         class_dict: dict[str, type] = inspect.get_classes(foo)

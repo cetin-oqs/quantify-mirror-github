@@ -198,7 +198,7 @@ def extract_acquisition_metadata_from_schedule(
     - All measurements in the schedule use the same acquisition protocol.
     - The used acquisition index channel combinations for each measurement are unique.
     - The used acquisition indices for each channel are the same.
-    - When :class:`~quantify_scheduler.enums.BinMode` is :code:`APPEND` The number of
+    - When :class:`~quantify.enums.BinMode` is :code:`APPEND` The number of
       data points per acquisition index assumed to be given by the
       schedule's repetition property. This implies no support for feedback (conditional
       measurements).
