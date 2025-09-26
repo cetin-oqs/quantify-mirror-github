@@ -1,4 +1,5 @@
 """Factory class to get the appropriate figure builder based on plot type."""
+
 from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
     PlotType,

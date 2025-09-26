@@ -140,9 +140,8 @@ class PlotmonApp(Handler):
             logging.warning("Document layout updated")
 
     def initialize_sources_from_cache(
-            self,
-            sources: dict[str, ColumnDataSource]
-        ) -> None:
+        self, sources: dict[str, ColumnDataSource]
+    ) -> None:
         """Initialize data sources from cached data if available."""
         for plot_name in self._get_plot_names():
             for tuid in self._tuid_data.tuids:

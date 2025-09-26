@@ -1,4 +1,5 @@
 """Heatmap data processor for Plotmon: processes heatmap data for visualization."""
+
 from collections.abc import Sequence
 from typing import Any
 

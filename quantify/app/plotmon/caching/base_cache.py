@@ -1,4 +1,5 @@
 """Abstract base class for caching mechanisms in Plotmon."""
+
 from abc import ABC
 from typing import NoReturn
 

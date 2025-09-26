@@ -23,14 +23,14 @@ Main components:
    - [x] Toggle higlighting after experiment was finished
 - [ ] Add warning on missing data, point seq x is missing (??? - nice yo have)
 - [ ] Base config for plot color scheme font, font size, layout (??? - nice to have)
-- [ ] Graphbuilder from json
 - [x] Data should be saved in local storage (in-memory, persistent) -> (dict, redis, pickle)
    - [x] On new session set current state from storage
 - [ ] Graph layout can be changed to accomodate different experiments
    - [ ] Remove existing tuids
-   - [ ] Change graph layout
-   - [ ] Store last layout in the cache
+   - [ ] Change graph (config) layout
+   - [ ] Reset cache
 - [ ] Move previous data structures to pydantic
+
 #### What kind of plots do we want to support?
    - [x] `2d`
       - [x] Plot experimental data with line
@@ -55,6 +55,14 @@ Main components:
       - [x] List stored experiments
       - [x] When clicking checkbox all graphs with given TUID will be highlighted
       - [x] On end experiment set the current experiment as selected
+
+### Valid commands to the server
+- [] Graph Layouts
+- [] Start Experiment (tuid)
+- [] Add Data (tuid)
+   - [] Given on the gettable/settable name update the correct plot
+   - [] Correct format for heatmap
+- [] Stop Experiment (tuid)
 
 #### What happens if Data Provider is started up first
 

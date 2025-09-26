@@ -1,4 +1,5 @@
 """in_memory_cache module: Thread-safe in-memory cache implementation for Plotmon."""
+
 import threading
 
 from pydantic import BaseModel
@@ -15,7 +16,7 @@ class InMemoryCache(BaseCache):
             self._cache = {}
             self._cache_lock = threading.Lock()
 
-    def set(self, cache_id: str, data: dict|BaseModel) -> None:
+    def set(self, cache_id: str, data: dict | BaseModel) -> None:
         """
         Set a cache entry by its ID.
 

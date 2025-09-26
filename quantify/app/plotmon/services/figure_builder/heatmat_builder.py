@@ -2,6 +2,7 @@
 2D Heatmap figure builder for Plotmon: provides configuration and
 rendering of 2D heatmaps using Bokeh.
 """
+
 import logging
 
 import numpy as np

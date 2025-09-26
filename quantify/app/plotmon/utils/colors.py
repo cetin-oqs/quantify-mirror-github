@@ -1,4 +1,5 @@
 """Utility module for color definitions used in plots."""
+
 from enum import Enum
 
 

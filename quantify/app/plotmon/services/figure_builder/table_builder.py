@@ -3,6 +3,7 @@ Module for building table figures in Plotmon.
 Provides functionality to create and update tables listing TUIDs,
 with selection capabilities to highlight related graphs.
 """
+
 from typing import Callable
 
 from bokeh.models import ColumnDataSource, DataTable, TableColumn
