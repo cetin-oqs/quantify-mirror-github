@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Hashable
+from dataclasses import dataclass, field
 from itertools import count
 from typing import TYPE_CHECKING, Any
 
@@ -13,15 +15,40 @@ from quantify.operations.control_flow_library import ControlFlowOperation
 from quantify.utilities import deprecated
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     from quantify.operations.operation import Operation
     from quantify.schedules.schedule import (
-        AcquisitionChannelMetadata,
-        AcquisitionMetadata,
         Schedule,
         ScheduleBase,
     )
+
+
+# Minimal metadata structures used by this helper to summarize acquisitions.
+@dataclass
+class AcquisitionChannelMetadata:
+    """Metadata for a single acquisition channel.
+
+    Stores the channel identifier and a list of acquisition indices used by that
+    channel. The element type of ``acq_indices`` depends on the acquisition protocol,
+    so we intentionally keep it general.
+    """
+
+    acq_channel: Hashable
+    acq_indices: list[Any] = field(default_factory=list)
+
+
+@dataclass
+class AcquisitionMetadata:
+    """Summary of the acquisitions present in a schedule.
+
+    This mirrors the structure expected by downstream analysis: a global protocol
+    and bin mode, per-channel metadata, the return type, and overall repetitions.
+    """
+
+    acq_protocol: str
+    bin_mode: BinMode
+    acq_channels_metadata: dict[int, AcquisitionChannelMetadata]
+    acq_return_type: Any
+    repetitions: int
 
 
 def get_pulse_uuid(
@@ -225,12 +252,6 @@ def _extract_acquisition_metadata_from_acquisition_protocols(
         How many times the acquisition was repeated.
 
     """
-    # Import locally to avoid circular import during module import time
-    from quantify.schedules.schedule import (  # noqa: PLC0415
-        AcquisitionChannelMetadata,
-        AcquisitionMetadata,
-    )
-
     acq_channels_metadata: dict[int, AcquisitionChannelMetadata] = {}
 
     # Generating hardware indices this way is intended as a temporary solution.

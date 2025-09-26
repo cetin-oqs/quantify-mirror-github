@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import numpy as np
 import xarray as xr
@@ -169,8 +169,9 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
         """Return whether the instrument coordinator component is running."""
         return True
 
-    def prepare(self, options: MockROMSettings) -> None:
+    def prepare(self, program: Any) -> None:  # noqa: ANN401
         """Upload the settings to the ROM."""
+        options = cast("MockROMSettings", program)
         self.rom.upload_waveforms(options.waveforms)
         self.rom.upload_instructions(options.instructions)
         self.rom.sampling_rate = options.sampling_rate

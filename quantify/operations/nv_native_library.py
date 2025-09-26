@@ -32,7 +32,7 @@ class ChargeReset(Operation):
 
     def __init__(self, *qubits: str) -> None:
         """Initialize a charge reset operation."""
-        device_elements = qubits
+        device_elements = list(qubits)
         super().__init__(name=f"ChargeReset {', '.join(device_elements)}")
         self.data.update(
             {
@@ -112,7 +112,7 @@ class CRCount(Operation):
         device_elements = qubits
         gen_acq_index: int | None | Iterable[int] | Iterable[None] = (
             _generate_acq_indices_for_gate(
-                device_elements=device_elements, acq_index=acq_index
+                device_elements=list(device_elements), acq_index=acq_index
             )
         )
 

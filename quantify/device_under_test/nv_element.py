@@ -560,7 +560,7 @@ class BasicElectronicNVElement(DeviceElement):
 
         .. jupyter-execute::
 
-            from quantify import BasicElectronicNVElement
+            from quantify.device_under_test import BasicElectronicNVElement
 
             device_element = BasicElectronicNVElement("q2")
 
