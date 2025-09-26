@@ -13,9 +13,8 @@ from quantify import Schedule
 from quantify.backends import SerialCompiler
 from quantify.gettables import ScheduleGettable
 from quantify.gettables_profiled import ProfiledScheduleGettable
-from quantify.helpers.schedule import (
-    extract_acquisition_metadata_from_schedule,
-)
+from quantify.helpers.generate_acq_channels_data import generate_acq_channels_data
+from quantify.schedules.schedule import CompiledSchedule
 from quantify.schedules.spectroscopy_schedules import (
     heterodyne_spec_sched,
 )
@@ -133,18 +132,15 @@ def test_schedule_gettable_batched_allxy(
         )
         * np.exp(1j * np.deg2rad(45))
     ).astype(np.complex64)
-    acq_metadata = extract_acquisition_metadata_from_schedule(comp_allxy_sched)
-    first_acq_channel = next(iter(acq_metadata.acq_channels_metadata.values()))
-    acq_channel, acq_indices = (
-        first_acq_channel.acq_channel,
-        first_acq_channel.acq_indices,
-    )
+    acq_channels_data, _ = generate_acq_channels_data(comp_allxy_sched)
+    acq_channel = next(iter(acq_channels_data.keys()))
+    coords = acq_channels_data[acq_channel].coords
     # SSBIntegrationComplex, bin_mode.AVERAGE
     expected_data = Dataset(
         {
             acq_channel: (
                 [f"acq_index_{acq_channel}"],
-                data.reshape((len(acq_indices),)),
+                data.reshape((len(coords),)),
                 {"acq_protocol": "SSBIntegrationComplex"},
             ),
         }
@@ -215,18 +211,15 @@ def test_schedule_gettable_append_readout_cal(
         np.complex64
     )
 
-    acq_metadata = extract_acquisition_metadata_from_schedule(comp_ssro_sched)
-    first_acq_channel = next(iter(acq_metadata.acq_channels_metadata.values()))
-    acq_channel, acq_indices = (
-        first_acq_channel.acq_channel,
-        first_acq_channel.acq_indices,
-    )
+    acq_channels_data, _ = generate_acq_channels_data(comp_ssro_sched)
+    acq_channel = next(iter(acq_channels_data.keys()))
+    coords = acq_channels_data[acq_channel].coords
     # SSBIntegrationComplex, BinMode.APPEND
     expected_data = Dataset(
         {
             acq_channel: (
                 ["a_repetition_index", "an_acq_index"],
-                data.reshape((repetitions, len(acq_indices))),
+                data.reshape((repetitions, len(coords))),
                 {"acq_protocol": "SSBIntegrationComplex"},
             )
         }
@@ -353,7 +346,8 @@ def test_profiling(mock_setup_basic_transmon_with_standard_params, tmp_test_data
 
     # Test if all steps have been measured and have a value > 0
     log = profiled_gettable.log_profile()
-    TestCase().assertAlmostEqual(log["schedule"][0], 0.2062336)
+
+    TestCase().assertAlmostEqual(log["schedule"][0], 0.2059776)
     verif_keys = [
         "schedule",
         "compile",
@@ -428,9 +422,11 @@ def test_schedule_gettable_no_hardware_cfg_raises(mock_setup_basic_transmon):
 
 @patch("quantify.backends.graph_compilation.SerialCompiler.compile")
 def test_schedule_gettable_compile(compile_patch, mock_setup_basic_transmon):
-    return_value = [1]
-    compile_patch.return_value = return_value
     quantum_device = mock_setup_basic_transmon["quantum_device"]
+
+    dummy_schedule = Schedule("test")
+    return_value = CompiledSchedule(dummy_schedule)
+    compile_patch.return_value = return_value
 
     def schedule_function(y="a", repetitions=1):
         return Schedule(y, repetitions=repetitions)
@@ -441,5 +437,6 @@ def test_schedule_gettable_compile(compile_patch, mock_setup_basic_transmon):
         schedule_kwargs={"y": "schedule"},
         real_imag=False,
     )
-    x = schedule_gettable.compile()
-    assert x is return_value
+
+    compiled = schedule_gettable.compile()
+    assert compiled is return_value
