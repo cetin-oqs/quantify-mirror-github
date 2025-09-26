@@ -592,16 +592,14 @@ class ChargeSensor(DeviceElement):
                     parent=self, name=sub_name, **submodule_data.get(sub_name, {})
                 ),
             )
-
-        """Submodule :class:`~.RxyGaussian`."""
         self.measure: DispersiveMeasurementSpin
         """Submodule :class:`~.DispersiveMeasurementSpin`."""
         self.pulse_compensation: PulseCompensationModule
         """Submodule :class:`~.PulseCompensationModule`."""
         self.ports: PortsChargeSensor
-        """Submodule :class:`~.PortsSpin`."""
+        """Submodule :class:`~.PortsChargeSensor`."""
         self.clock_freqs: ClocksFrequenciesSensor
-        """Submodule :class:`~.ClocksFrequenciesSpin`."""
+        """Submodule :class:`~.ClocksFrequenciesSensor`."""
 
     def _generate_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
         """
