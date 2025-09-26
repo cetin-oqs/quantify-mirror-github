@@ -1,81 +1,81 @@
 # Plotmon Server Design Doc
-
 This is a design docs for developing a the Plot monitor juice extension.
 
 Main components:
- - Plotmon Server
- - Data Provider
+- Plotmon Serverer
+- Data Provider
 
 ## 1. Plotmon Server
 
-#### Feature Set:
+#### Plotmon App Feature Set:
 
 - [ ] Serve plots on url: `{baseUrl}/{dataProviderName}`
-   - `baseUrl` - url the server is hosted on (ex. localhost)
-   - `dataProviderName` - source from which the data is coming
+  - `baseUrl` - url the server is hosted on (ex. localhost)
+  - `dataProviderName` - source from which the data is coming
 - [x] Multiple users looking at the same experiment, they see the same view (not from when they accessed the site)
 - [ ] Data Providersuld be able to set (on init) what graphs should look like
-   - [x] On hover provide tooltip about graph
+  - [x] On hover provide tooltip about graph
 - [x] Be able to display arbitrarily many graphs
-   - [x] Able to arrange plots in rows and columns
+  - [x] Able to arrange plots in rows and columns
 - [x] Continous update of each graphs (update one or more graphs at a time) of a specific experiment
 - [x] Display multiple experiments
-   - [x] Toggle higlighting after experiment was finished
+  - [x] Toggle higlighting after experiment was finished
 - [ ] Add warning on missing data, point seq x is missing (??? - nice yo have)
 - [ ] Base config for plot color scheme font, font size, layout (??? - nice to have)
 - [x] Data should be saved in local storage (in-memory, persistent) -> (dict, redis, pickle)
-   - [x] On new session set current state from storage
+  - [x] On new session set current state from storage
 - [ ] Graph layout can be changed to accomodate different experiments
-   - [ ] Remove existing tuids
-   - [ ] Change graph (config) layout
-   - [ ] Reset cache
+  - [ ] Remove existing tuids
+  - [ ] Change graph (config) layout
+  - [ ] Reset cache
 - [ ] Move previous data structures to pydantic
 
 #### What kind of plots do we want to support?
-   - [x] `2d`
-      - [x] Plot experimental data with line
-         - [x] Scatter same data
-      - [x] Able to plot multiple experiments on the same graph
-      - [x] On hover highlight experiment and show TUID
-      - [x] After finished experiment lower that experiment's figure alpha
-      - [x] Graphs with same x axis should be put under each other (orientation column)
-      - [x] Graphs with same y axis should be next to each other (orientation row)
-         - [x] if all 4 possibilities of x, y axis are displayed, plot them in a 2*2 grid
-         - [x] on zoom/drag if some of the figures share the same axis then perform the same transformation on them (ex., same x + zoom, x axis should be zoomed on both of them)
-   - [ ] `3d` - Not Planned
-   - [ ] `scatter` - Not Planned
-   - [x] `heatmap`
-      - [x] - Add heatmap creation
-      - [x] - Uniform Grid rendering option
-      - [x] - Diagonal Fill rendeirng option
-      - [x] - Interpolated Heatmap
-      - [x] - Hover tool
-      - [x] - Implement DataTable change TUID logic
-   - [x] `datatable`
-      - [x] List stored experiments
-      - [x] When clicking checkbox all graphs with given TUID will be highlighted
-      - [x] On end experiment set the current experiment as selected
+
+- [x] `2d`
+  - [x] Plot experimental data with line
+  - [x] Scatter same data
+  - [x] Able to plot multiple experiments on the same graph
+  - [x] On hover highlight experiment and show TUID
+  - [x] After finished experiment lower that experiment's figure alpha
+  - [x] Graphs with same x axis should be put under each other (orientation column)
+  - [x] Graphs with same y axis should be next to each other (orientation row)
+  - [x] if all 4 possibilities of x, y axis are displayed, plot them in a 2*2 grid
+  - [x] on zoom/drag if some of the figures share the same axis then perform the same transformation on them (ex., same x + zoom, x axis should be zoomed on both of them)
+- [ ] `3d` - Not Planned
+- [ ] `scatter` - Not Planned
+- [x] `heatmap`
+  - [x] - Add heatmap creation
+  - [x] - Uniform Grid rendering option
+  - [x] - Diagonal Fill rendeirng option
+  - [x] - Interpolated Heatmap
+  - [x] - Hover tool
+  - [x] - Implement DataTable change TUID logic
+- [x] `datatable`
+  - [x] List stored experiments
+  - [x] When clicking checkbox all graphs with given TUID will be highlighted
+  - [x] On end experiment set the current experiment as selected
 
 ### Valid commands to the server
+
 - [] Graph Layouts
 - [] Start Experiment (tuid)
 - [] Add Data (tuid)
-   - [] Given on the gettable/settable name update the correct plot
-   - [] Correct format for heatmap
+  - [] Given on the gettable/settable name update the correct plot
+  - [] Correct format for heatmap
 - [] Stop Experiment (tuid)
 
 #### What happens if Data Provider is started up first
 
 ## Data Provider (DP)
 
-#### Feature Set:
+#### Pltomon Server Feature Set:
 
 - [ ] Custom graphs settings in a config file
 - [ ] Should store up data until first connection is made ???
 - [ ] Publish `start` command to plotmon with graph configurations
 - [ ] Publish `update` command to send new graph data
 - [ ] Publish `finish` command to finish experiment
-
 
 ## Architecture Proposition
 
@@ -113,5 +113,4 @@ Example `update` command JSON message through ZeroMQ:
 }
 ```
 
-
-<img src="plotmon-architecture-0.svg" alt="Architecture"/>
+![Architecture](plotmon-architecture-0.svg)
