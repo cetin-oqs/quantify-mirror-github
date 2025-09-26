@@ -81,14 +81,14 @@ Main components:
 
 ### Architecture 1: Data Provider server and Plotmon server
 
-In this architecture, we run both components on a separate server with a ZeroMQ communication protocol in between them. The handshake starts by DP requesting connection to Plotmon. If connection fails, retry after X second Y amount of times. 
+In this architecture, we run both components on a separate server with a ZeroMQ communication protocol in between them. The handshake starts by DP requesting connection to Plotmon. If connection fails, retry after X second Y amount of times.
 
 After connection is estabilished DP sends graph configs to Plotmon, which in return displays these as empty figures, next if DP has already accumulated data it should also be sent over to Plotmon to update graphs.
 
 Now we switch to live updates using a publisher/subscriber model implemented trough ZeroMQ. DP can send `start`, `update` and `finish` command indicating the state of the experiment.
 
 Feeding the end-user with complete graphs will be achieved the following way:
-<!-- 1. DP stores its experimental data, on the first session to with Plotmon send all stored data as an update (Storage on DP side). 
+<!-- 1. DP stores its experimental data, on the first session to with Plotmon send all stored data as an update (Storage on DP side).
 Optional feature: On missing datapoint in Plotmon, a request can be made to retrieve missing datapoints in sequence. -->
 1. Data is persistet inside of Plotmon. On new end-user connection, already existing data is retrieved from the storage and displayed to the user, upon subscription to DP, follow command display events accordingly to end-user
 
