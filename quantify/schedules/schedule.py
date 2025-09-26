@@ -87,7 +87,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
 
     **JSON schema of a valid Schedule**
 
-    .. jsonschema:: https://gitlab.com/quantify-os/quantify-scheduler/-/raw/main/quantify/schemas/schedule.json
+    .. jsonschema:: schemas/schedule.json
 
     """
 
@@ -575,11 +575,11 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
                 quantum_device.add_element(q4)
 
                 device_config = quantum_device.generate_device_config()
-                hardware_config = utils.load_json_example_scheme(
-                    "qblox_hardware_config_transmon.json"
-                )
-                hardware_config["hardware_options"].pop("distortion_corrections")
-                quantum_device.hardware_config(hardware_config)
+                # hardware_config = utils.load_json_example_scheme(
+                #     "qblox_hardware_config_transmon.json"
+                # )
+                # hardware_config["hardware_options"].pop("distortion_corrections")
+                # quantum_device.hardware_config(hardware_config)
 
                 compiler = SerialCompiler("compiler")
                 compiler.quantum_device = quantum_device

@@ -51,7 +51,7 @@ class Operation(JSONSchemaValMixin, UserDict):
 
     **JSON schema of a valid Operation**
 
-    .. jsonschema:: https://gitlab.com/quantify-os/quantify-scheduler/-/raw/main/quantify/schemas/operation.json
+    .. jsonschema:: schemas/operation.json
 
 
     .. note::
