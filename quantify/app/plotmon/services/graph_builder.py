@@ -83,7 +83,6 @@ def _build_figure(
     config: ParamInfo,
     sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
-    tuid_data: TuidData,
     ranges: dict[str, DataRange1d],
     fig: figure | None = None,
 ) -> figure:

@@ -10,12 +10,11 @@ from collections.abc import Sequence
 from functools import partial
 from typing import Any, Callable
 
-import numpy as np
 from bokeh.application.application import SessionContext
 from bokeh.application.handlers.handler import Handler
 from bokeh.core.types import ID
 from bokeh.document import Document
-from bokeh.models import Column, ColumnDataSource, CustomJS, DataDict, DataDictLike
+from bokeh.models import Column, ColumnDataSource, CustomJS
 
 from quantify.app.plotmon.caching.base_cache import BaseCache
 from quantify.app.plotmon.services import data_processor, graph_builder
@@ -295,9 +294,7 @@ class PlotmonApp(Handler):
         plot_type, config = self._get_plot_type(plot_name)
         if plot_type == PlotType.HEATMAP:
             # For heatmaps we get cache data and then process it
-            cache_data = (
-                self.services.cache.get(self._make_cache_key(plot_name, tuid)) or {}
-            )
+            cache_data = self.cache.get(self._make_cache_key(plot_name, tuid)) or {}
             data = data_processor.extract_data(cache_data, plot_type, config)
 
         processed_data = data_processor.process(plot_type, data, config)
@@ -312,7 +309,7 @@ class PlotmonApp(Handler):
             )
             return
 
-        source_data: DataDictLike = source.data
+        source_data = source.data
         if not isinstance(source_data, dict):
             logging.warning("Data for plot %s is not a valid DataDict.", plot_name)
             return
@@ -325,8 +322,7 @@ class PlotmonApp(Handler):
             processed_data[xkey][0] not in source.data[xkey]
             and plot_type == PlotType.ONE_D
         ):
-            stream_data: DataDict = {k: np.array(v) for k, v in processed_data.items()}
-            source.stream(new_data=stream_data, rollover=None)
+            source.stream(new_data=processed_data, rollover=None)
         elif plot_type == PlotType.HEATMAP:
             source.update(data=processed_data)
             # source.data = data

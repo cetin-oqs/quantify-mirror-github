@@ -6,7 +6,7 @@ with selection capabilities to highlight related graphs.
 
 from typing import Callable
 
-from bokeh.models import ColumnDataSource, DataDict, DataTable, TableColumn
+from bokeh.models import ColumnDataSource, DataTable, TableColumn
 
 from quantify.app.plotmon.utils.tuid_data import TuidData
 
@@ -72,7 +72,7 @@ def create_table(
         map(list, zip(*combined)) if combined else ([], [], [])
     )
 
-    data: DataDict = {
+    data = {
         "tuid": list(tuids),
         "start_date": start_dates,
         "end_date": end_dates,
