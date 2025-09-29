@@ -110,3 +110,17 @@ This document describes all testing scenarios Plotmon is built for.
 5. Observe that table checkbox is checked
 
 #### Test 6.b: End experiment
+1. Start PS
+2. Open browser
+2. Send graph config with 1 linear graph
+3. Start Experiment
+4. End Experiment
+4. Observe table row, with tuid, start date and end date
+5. Observe that table checkbox is checked
+
+#### Test 6.c: Always active checkbox
+1. Start PS
+2. Open browser
+2. Send graph config with 1 linear graph
+3. Start Experiment
+4. Try unchecking exp
