@@ -35,13 +35,13 @@ def create_table(
     meta_data : dict[str, dict]
         Metadata for the experiments.
     figure : DataTable | None
-        Existing figure to update, or None to create a new one.
+        Existing DataTable to update, or None to create a new one.
 
 
     Returns
     -------
-    Figure
-        A Bokeh Figure object representing the table.
+    DataTable
+        A Bokeh DataTable object representing the table figure.
 
     """
     table_source = sources.get("table_source")
