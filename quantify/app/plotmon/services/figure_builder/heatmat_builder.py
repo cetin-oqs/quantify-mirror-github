@@ -47,8 +47,8 @@ class HeatmapConfig(BaseModel):
 
 class HeatmapFigureBuilder(BaseFigureBuilder):
     """
-    Builds a 2D heatmap figure using Bokeh for finished experiments.
-    Displays a heatmap for a selected or single finished experiment TUID.
+    Builds a 2D image placeholder, the given source is linked to the image data.
+    If no TUID is selected or active, a placeholder image with NaN values is shown.
     """
 
     def build_figure(

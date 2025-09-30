@@ -103,8 +103,7 @@ def create_table(
             return
         elif len(new) > 1:
             # Select the new one this will trigger on_table_select again
-            selected_indices = [i for i in new if i not in old]
-            table_source.selected.indices = selected_indices
+            table_source.selected.indices = [i for i in new if i not in old]
             return
 
         selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices])
