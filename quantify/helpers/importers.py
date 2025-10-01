@@ -6,7 +6,9 @@ import importlib
 from typing import Any
 
 
-def import_python_object_from_string(function_string: str) -> Any:  # noqa: ANN401
+def import_python_object_from_string(
+    function_string: str,
+) -> Any:  # noqa: ANN401 (can return Any object)
     """
     Import a python object from a string.
 
@@ -15,13 +17,19 @@ def import_python_object_from_string(function_string: str) -> Any:  # noqa: ANN4
 
     (Based on https://stackoverflow.com/questions/3061/calling-a-function-of-a-module-by-using-its-name-a-string)
     """
-    mod_name, func_name = function_string.rsplit(".", 1)
+    if "." not in function_string:
+        mod_name = "__main__"
+        func_name = function_string
+    else:
+        mod_name, func_name = function_string.rsplit(".", 1)
     mod = importlib.import_module(mod_name)
     func = getattr(mod, func_name)
     return func
 
 
-def export_python_object_to_path_string(obj: Any) -> str:  # noqa: ANN401
+def export_python_object_to_path_string(
+    obj: Any,  # noqa: ANN401 (object can't be a builtin type)
+) -> str:
     """
     Get the absolute path (dot-separated) to a python object.
 
@@ -41,5 +49,5 @@ def export_python_object_to_path_string(obj: Any) -> str:  # noqa: ANN401
     """
     module = obj.__module__
     name = obj.__name__
-    path = name if module == "__main__" else ".".join([module, name])
+    path = name if module == "__main__" else f"{module}.{name}"
     return path

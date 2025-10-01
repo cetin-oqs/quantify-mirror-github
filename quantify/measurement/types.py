@@ -2,7 +2,8 @@
 # Licensed according to the LICENSE file on the main branch
 """Module containing the core types for use with the MeasurementControl."""
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from jsonschema import Draft7Validator
 from jsonschema.validators import extend

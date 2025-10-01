@@ -11,15 +11,12 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
 
+from quantify import math as math_helpers
 from quantify import waveforms
 from quantify.helpers import schedule as schedule_helpers
 from quantify.helpers.importers import import_python_object_from_string
-from quantify.math import closest_number_ceil
 
 if TYPE_CHECKING:
-    from numpy.typing import NDArray
-
-    ComplexArray = NDArray[np.complexfloating]
     from quantify.schedules.schedule import Schedule
 
 
@@ -58,7 +55,7 @@ def get_waveform_size(waveform: np.ndarray, granularity: int) -> int:
     """
     size: int = len(waveform)
     if size % granularity != 0:
-        size = closest_number_ceil(size, granularity)
+        size = math_helpers.closest_number_ceil(size, granularity)
 
     return max(size, granularity)
 
@@ -76,10 +73,8 @@ def resize_waveforms(waveforms_dict: dict[int, np.ndarray], granularity: int) ->
 
     """
     # Modify the list while iterating to avoid copies
-    for pulse_id in waveforms_dict:  # noqa: PLC0206
-        waveforms_dict[pulse_id] = resize_waveform(
-            waveforms_dict[pulse_id], granularity
-        )
+    for pulse_id, waveform in waveforms_dict.items():
+        waveforms_dict[pulse_id] = resize_waveform(waveform, granularity)
 
 
 def resize_waveform(waveform: np.ndarray, granularity: int) -> np.ndarray:
@@ -107,7 +102,7 @@ def resize_waveform(waveform: np.ndarray, granularity: int) -> np.ndarray:
     if size % granularity == 0:
         return waveform
 
-    remainder = closest_number_ceil(size, granularity) - size
+    remainder = math_helpers.closest_number_ceil(size, granularity) - size
 
     # Append the waveform with the remainder zeros
     return np.concatenate([waveform, np.zeros(remainder)])
@@ -263,7 +258,7 @@ def exec_waveform_function(wf_func: str, t: np.ndarray, pulse_info: dict) -> np.
     """
     Return the result of the pulse's waveform function.
 
-    If the wf_func is defined outside quantify-scheduler then the
+    If the wf_func is defined outside quantify then the
     wf_func is dynamically loaded and executed using
     :func:`~quantify.helpers.waveforms.exec_custom_waveform_function`.
 
@@ -291,10 +286,15 @@ def exec_waveform_function(wf_func: str, t: np.ndarray, pulse_info: dict) -> np.
         elif fn_name == "ramp":
             if "offset" in pulse_info:
                 waveform = waveforms.ramp(
-                    t=t, amp=pulse_info["amp"], offset=pulse_info["offset"]
+                    t=t,
+                    amp=pulse_info["amp"],
+                    offset=pulse_info["offset"],
+                    duration=pulse_info["duration"],
                 )
             else:
-                waveform = waveforms.ramp(t=t, amp=pulse_info["amp"])
+                waveform = waveforms.ramp(
+                    t=t, amp=pulse_info["amp"], duration=pulse_info["duration"]
+                )
         elif fn_name == "soft_square":
             waveform = waveforms.soft_square(t=t, amp=pulse_info["amp"])
         elif fn_name == "drag":
@@ -392,9 +392,9 @@ def apply_mixer_skewness_corrections(
 
     """
 
-    def skew_real(_waveform: ComplexArray, alpha: float, phi: float) -> np.ndarray:
-        original_amp = np.max(np.abs(_waveform.real))
-        intermediate_wf = _waveform.real + _waveform.imag * np.tan(phi)
+    def skew_real(_waveform: np.ndarray, alpha: float, phi: float) -> np.ndarray:
+        original_amp = np.max(np.abs(np.real(_waveform)))
+        intermediate_wf = np.real(_waveform) + np.imag(_waveform) * np.tan(phi)
         new_amp = np.max(np.abs(intermediate_wf))
         intermediate_wf = (
             intermediate_wf / new_amp
@@ -403,9 +403,9 @@ def apply_mixer_skewness_corrections(
         )
         return intermediate_wf * original_amp * np.sqrt(alpha)
 
-    def skew_imag(_waveform: ComplexArray, alpha: float, phi: float) -> np.ndarray:
-        original_amp = np.max(np.abs(_waveform.imag))
-        intermediate_wf = _waveform.imag / np.cos(phi)
+    def skew_imag(_waveform: np.ndarray, alpha: float, phi: float) -> np.ndarray:
+        original_amp = np.max(np.abs(np.imag(_waveform)))
+        intermediate_wf = np.imag(_waveform) / np.cos(phi)
         new_amp = np.max(np.abs(intermediate_wf))
         intermediate_wf = (
             intermediate_wf / new_amp
@@ -456,7 +456,7 @@ def modulate_waveform(
     return envelope * modulation
 
 
-def normalize_waveform_data(data: ComplexArray) -> tuple[np.ndarray, float, float]:
+def normalize_waveform_data(data: np.ndarray) -> tuple[np.ndarray, float, float]:
     """
     Normalize waveform data, such that the value is +1.0 where the absolute value is
     maximal.
@@ -480,21 +480,21 @@ def normalize_waveform_data(data: ComplexArray) -> tuple[np.ndarray, float, floa
         The original amplitude of the imaginary part.
 
     """
-    amp_real_index = np.argmax(np.abs(data.real))
-    amp_imag_index = np.argmax(np.abs(data.imag))
+    amp_real_index = np.argmax(np.abs(np.real(data)))
+    amp_imag_index = np.argmax(np.abs(np.imag(data)))
 
-    amp_real = data.real[amp_real_index]
-    amp_imag = data.imag[amp_imag_index]
+    amp_real = np.real(data)[amp_real_index]
+    amp_imag = np.imag(data)[amp_imag_index]
 
     norm_data_re = (
-        data.real / amp_real
+        np.real(data) / amp_real
         if not math.isclose(amp_real, 0.0)
-        else np.zeros(data.real.shape)
+        else np.zeros(np.real(data).shape)
     )
     if math.isclose(amp_imag, 0.0):
         rescaled_data = norm_data_re
     else:
-        norm_data_im = data.imag / amp_imag
+        norm_data_im = np.imag(data) / amp_imag
         rescaled_data = norm_data_re + 1.0j * norm_data_im
     return rescaled_data, amp_real, amp_imag
 

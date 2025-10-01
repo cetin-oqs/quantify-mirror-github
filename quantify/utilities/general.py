@@ -9,12 +9,12 @@ import gzip
 import json
 import lzma
 import pathlib
-from collections.abc import Iterator, MutableMapping
-from typing import IO, Any, Callable, Literal, TypeVar, Union
+from collections.abc import Callable, Iterator, MutableMapping
+from typing import IO, Any, Literal, TypeVar
 
 from qcodes.utils.json_utils import NumpyJSONEncoder
 
-JSONType = Union[dict[str, Any], list[Any], str, int, float, bool, None]
+JSONType = dict[str, Any] | list[Any] | str | int | float | bool | None
 
 
 def delete_keys_from_dict(dictionary: MutableMapping, keys: set) -> dict:

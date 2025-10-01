@@ -3129,7 +3129,7 @@
                     "name": "ro_acq_weight_type"
                 },
                 "device_cfg_backend": {
-                    "value": "quantify_scheduler.compilation.add_pulse_information_transmon",
+                    "value": "quantify.compilation.add_pulse_information_transmon",
                     "ts": "2021-10-20 10:05:27",
                     "unit": "",
                     "label": "device_cfg_backend",
@@ -3338,7 +3338,7 @@
                     "name": "ro_acq_weight_type"
                 },
                 "device_cfg_backend": {
-                    "value": "quantify_scheduler.compilation.add_pulse_information_transmon",
+                    "value": "quantify.compilation.add_pulse_information_transmon",
                     "ts": "2021-10-20 10:05:27",
                     "unit": "",
                     "label": "device_cfg_backend",
@@ -3547,7 +3547,7 @@
                     "name": "ro_acq_weight_type"
                 },
                 "device_cfg_backend": {
-                    "value": "quantify_scheduler.compilation.add_pulse_information_transmon",
+                    "value": "quantify.compilation.add_pulse_information_transmon",
                     "ts": "2021-10-20 10:05:27",
                     "unit": "",
                     "label": "device_cfg_backend",
@@ -3756,7 +3756,7 @@
                     "name": "ro_acq_weight_type"
                 },
                 "device_cfg_backend": {
-                    "value": "quantify_scheduler.compilation.add_pulse_information_transmon",
+                    "value": "quantify.compilation.add_pulse_information_transmon",
                     "ts": "2021-10-20 10:05:27",
                     "unit": "",
                     "label": "device_cfg_backend",
@@ -3965,7 +3965,7 @@
                     "name": "ro_acq_weight_type"
                 },
                 "device_cfg_backend": {
-                    "value": "quantify_scheduler.compilation.add_pulse_information_transmon",
+                    "value": "quantify.compilation.add_pulse_information_transmon",
                     "ts": "2021-10-20 10:05:27",
                     "unit": "",
                     "label": "device_cfg_backend",
@@ -3999,7 +3999,7 @@
                     "name": "components"
                 },
                 "device_cfg_backend": {
-                    "value": "quantify_scheduler.compilation.add_pulse_information_transmon",
+                    "value": "quantify.compilation.add_pulse_information_transmon",
                     "ts": "2021-10-29 00:02:13",
                     "unit": "",
                     "label": "device_cfg_backend",
@@ -4316,7 +4316,7 @@
                     "name": "ro_acq_weight_type"
                 },
                 "device_cfg_backend": {
-                    "value": "quantify_scheduler.compilation.add_pulse_information_transmon",
+                    "value": "quantify.compilation.add_pulse_information_transmon",
                     "ts": "2021-10-25 11:00:07",
                     "unit": "",
                     "label": "device_cfg_backend",

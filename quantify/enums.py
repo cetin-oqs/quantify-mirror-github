@@ -1,17 +1,19 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-"""Enums for quantify-scheduler."""
+"""Enums for quantify."""
 
-try:
-    from enum import StrEnum, unique  # type: ignore
-except ImportError:
-    from enum import Enum, unique
+from enum import Enum, unique
 
-    class StrEnum(Enum):
-        """Enum that can be directly serialized to string."""
 
-        def __str__(self) -> str:  # noqa: D105
-            return self.value
+class StrEnum(str, Enum):
+    """Enum that can be directly serialized to string."""
+
+    def __str__(self) -> str:
+        """Return the string representation of the enum value.
+
+        Needed for compatibility with qcodes cache.
+        """
+        return str(self.value)
 
 
 @unique
@@ -42,6 +44,7 @@ class BinMode(StrEnum):  # type: ignore
     AVERAGE = "average"
     FIRST = "first"
     DISTRIBUTION = "distribution"
+    SUM = "sum"
     # N.B. in principle it is possible to specify other behaviours for
     # BinMode such as `SUM` or `OVERWRITE` but these are not
     # currently supported by any backend.
@@ -72,3 +75,30 @@ class TimeRef(StrEnum):  # type: ignore
     END = "end"
     FIRST = "first"
     TIMESTAMP = "timestamp"
+    PORT = "port"
+
+
+class TriggerCondition(StrEnum):  # type: ignore
+    """Comparison condition for the thresholded trigger count acquisition."""
+
+    LESS_THAN = "less_than"
+    GREATER_THAN_EQUAL_TO = "greater_than_equal_to"
+
+
+class DualThresholdedTriggerCountLabels(StrEnum):  # type: ignore
+    """
+    All suffixes for the feedback trigger labels that can be used by
+    DualThresholdedTriggerCount.
+    """
+
+    LOW = "low"
+    MID = "mid"
+    HIGH = "high"
+    INVALID = "invalid"
+
+
+class SchedulingStrategy(StrEnum):
+    """Default scheduling strategy to use when no timing constraints are defined."""
+
+    ASAP = "asap"
+    ALAP = "alap"

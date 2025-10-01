@@ -4,15 +4,16 @@
 
 import inspect
 import sys
+from collections.abc import Callable
 from types import FunctionType, ModuleType
-from typing import Any, Callable, Union
+from typing import Any
 
 from IPython.display import Code, DisplayHandle, display
 
 
 def get_members_of_module(
     module: ModuleType, predicate: Callable[[Any], bool]
-) -> list[tuple[str, Union[type, FunctionType]]]:
+) -> list[tuple[str, type | FunctionType]]:
     """
     Returns all members of a module that match the predicate function.
 

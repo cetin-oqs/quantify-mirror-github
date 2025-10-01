@@ -382,7 +382,7 @@ def _walk_schedule_only_operations(
     if isinstance(sched_or_op, ScheduleBase):
         for operation in sched_or_op.operations.values():
             yield from _walk_schedule_only_operations(operation)
-    elif isinstance(sched_or_op, (LoopOperation, ConditionalOperation)):
+    elif isinstance(sched_or_op, LoopOperation | ConditionalOperation):
         if isinstance(sched_or_op.body, ScheduleBase):
             yield from _walk_schedule_only_operations(sched_or_op.body)
         else:

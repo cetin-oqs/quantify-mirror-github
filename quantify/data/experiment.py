@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Union
+from typing import TYPE_CHECKING, Any
 
 from quantify.data.handling import (
     DATASET_NAME,
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 SNAPSHOT_FILENAME = "snapshot.json"
 METADATA_FILENAME = "metadata.json"
-JSONType = Union[dict[str, Any], list[Any], str, int, float, bool, None]
+JSONType = dict[str, Any] | list[Any] | str | int | float | bool | None
 
 
 class QuantifyExperiment:

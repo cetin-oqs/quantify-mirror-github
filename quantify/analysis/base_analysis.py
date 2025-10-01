@@ -27,6 +27,7 @@ from IPython.display import display
 from matplotlib.collections import QuadMesh
 from methodtools import lru_cache
 from qcodes.utils import NumpyJSONEncoder
+from typing_extensions import Self
 from uncertainties import ufloat
 
 from quantify.data.handling import (
@@ -414,7 +415,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         """
         return self._get_results_dir(analysis_dir=self.analysis_dir)
 
-    def run(self) -> BaseAnalysis:
+    def run(self) -> Self:
         """
         Execute analysis.
 
@@ -937,7 +938,7 @@ def flatten_lmfit_modelresult(model):  # noqa: ANN001, ANN201
     a custom fit function.
 
     """
-    assert isinstance(model, (lmfit.model.ModelResult, lmfit.minimizer.MinimizerResult))
+    assert isinstance(model, lmfit.model.ModelResult | lmfit.minimizer.MinimizerResult)
     dic = {}
     dic["success"] = model.success  # type: ignore
     dic["message"] = model.message  # type: ignore

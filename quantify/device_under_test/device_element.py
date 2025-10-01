@@ -4,28 +4,29 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from deepmerge import always_merger
+import ruamel.yaml as ry
 from qcodes.instrument.base import Instrument
 
-from quantify.backends.graph_compilation import OperationCompilationConfig
 from quantify.helpers.importers import export_python_object_to_path_string
-from quantify.json_utils import JSONSerializableMixin
+from quantify.json_utils import JSONSerializable
+from quantify.yaml_utils import YAMLSerializable
+
+if TYPE_CHECKING:
+    from quantify.backends.graph_compilation import DeviceCompilationConfig
 
 
-class DeviceElement(JSONSerializableMixin, Instrument):
+class DeviceElement(YAMLSerializable, JSONSerializable, Instrument):
     """
     Create a device element for managing parameters.
 
     The :class:`~DeviceElement` is responsible for compiling operations applied to that
-    specific device element from the quantum-circuit to the quantum-device
-    layer.
+    specific device element from the quantum-circuit to the quantum-device layer.
     """
 
-    _ELEMENT_TEMPLATE: dict[str, Any] = {}
-
-    def __init__(self, name: str, **kwargs) -> None:  # noqa: ANN003, D107
+    def __init__(self, name: str, **kwargs) -> None:
+        """Initialize the DeviceElement object."""
         if "-" in name or "_" in name:
             raise ValueError(
                 f"Invalid DeviceElement name '{name}'. Hyphens and "
@@ -33,7 +34,7 @@ class DeviceElement(JSONSerializableMixin, Instrument):
             )
         super().__init__(name, **kwargs)
 
-    def __getstate__(self) -> dict:  # type: ignore
+    def __json_getstate__(self) -> dict[str, Any]:  # type: ignore
         """
         Serialize :class:`~DeviceElement` and derived classes.
 
@@ -57,102 +58,31 @@ class DeviceElement(JSONSerializableMixin, Instrument):
         }
         return state
 
+    def __getstate__(self) -> dict[str, Any]:  # type: ignore[override]
+        """Get the state of :class:`~DeviceElement` (used for YAML serialization)."""
+        snapshot = self.snapshot()
+
+        element_data: dict[str, Any] = {"name": self.name}
+        for submodule_name, submodule_data in snapshot["submodules"].items():
+            element_data[submodule_name] = {
+                name: data["value"]
+                for name, data in submodule_data["parameters"].items()
+            }
+
+        return element_data
+
     @classmethod
-    def get_element_template(cls) -> dict[str, Any]:
-        """
-        Return the merged element template for this device element.
+    def from_yaml(cls, constructor: ry.Constructor, node: ry.MappingNode) -> Instrument:
+        """YAML loading logic."""
+        if isinstance(constructor, ry.RoundTripConstructor):
+            data = ry.CommentedMap()
+            constructor.construct_mapping(node, maptyp=data, deep=True)
+        else:
+            data = constructor.construct_mapping(node, deep=True)
+        # The name attribute needs to be passed explicitly
+        # and separately to this `Instrument`.
+        return cls(name=data.pop("name"), **data)
 
-        Subclasses should override or extend the `_ELEMENT_TEMPLATE` class attribute to
-        define or customize supported operations for the device element. This enables
-        flexible and composable device element definitions.
-
-        Example:
-            class MyElement(DeviceElement):
-                _ELEMENT_TEMPLATE = {
-                    "my_op": {"factory": ..., "kwargs": {...}},
-                }
-
-            class MyChildElement(MyElement):
-                _ELEMENT_TEMPLATE = {
-                    "my_op": {"factory": ..., "kwargs": {...}},  # override
-                    "other_op": {"factory": ..., "kwargs": {...}},  # add
-                }
-
-            # Merged template will contain both "my_op" (overridden) and "other_op".
-
-        """
-        result: dict[str, Any] = {}
-        for base in reversed(cls.__mro__):
-            tpl = getattr(base, "_ELEMENT_TEMPLATE", None)
-            if tpl:
-                result = always_merger.merge(result.copy(), tpl)
-        return result
-
-    @property
-    def pre_computed_calls(self) -> dict[str, Any]:
-        """
-        Return a dictionary of runtime values for this device element.
-
-        This property is intended as an extension point for subclasses. Subclasses
-        should override this property to provide runtime-computed values (such as
-        calibration results or device-specific parameters) that are needed for operation
-        compilation or configuration.
-
-        To extend or override values from a parent class, use the following pattern:
-
-            calls = super().pre_computed_calls.copy()
-            calls.update({
-                "my_param": self.compute_my_param(),
-                # ... add or override more keys ...
-            })
-            return calls
-
-        This ensures that all runtime values from parent and child classes are
-        available, and that child classes can override parent keys as needed.
-
-        Example:
-            class MyElement(DeviceElement):
-                @property
-                def pre_computed_calls(self):
-                    return {"foo": 1}
-
-            class MyChildElement(MyElement):
-                @property
-                def pre_computed_calls(self):
-                    calls = super().pre_computed_calls.copy()
-                    calls.update({"bar": 2, "foo": 42})  # add and override
-                    return calls
-
-            # MyChildElement().pre_computed_calls will contain both "foo" (overridden)
-            # and "bar".
-
-        """
-        return {}
-
-    def _generate_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
-        """
-        Generate part of the device configuration specific to this element.
-
-        This method is intended as a base implementation for subclasses. It uses the
-        element template and pre-computed calls to construct operation compilation
-        configurations for this device element. Subclasses may override this method to
-        customize how the configuration is generated for their specific needs,
-        but should generally call this base implementation to ensure standard behavior.
-
-        Returns:
-            dict[str, dict[str, OperationCompilationConfig]]: The device configuration
-                for this element.
-
-        """
-        qubit_ops: dict[str, OperationCompilationConfig] = {
-            op_name: OperationCompilationConfig(
-                factory_func=meta["factory"],
-                factory_kwargs={
-                    k: getter(self.pre_computed_calls) if callable(getter) else getter
-                    for k, getter in meta["kwargs"].items()
-                },
-                gate_info_factory_kwargs=meta.get("gate_keys"),
-            )
-            for op_name, meta in self.get_element_template().items()
-        }
-        return {self.name: qubit_ops}
+    def generate_device_config(self) -> DeviceCompilationConfig:
+        """Generate the device configuration."""
+        raise NotImplementedError

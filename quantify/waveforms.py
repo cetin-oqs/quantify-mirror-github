@@ -11,18 +11,15 @@ the flux sensitivity and interaction strengths and qubit frequencies.
 
 from __future__ import annotations
 
-from collections.abc import Sized
-from typing import TYPE_CHECKING
+import warnings
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
-from scipy import interpolate, signal
+from scipy import interpolate
+from scipy.signal import convolve, windows
 
 if TYPE_CHECKING:
-    from collections.abc import Sized
-
     from numpy.typing import NDArray
-
-    ComplexArray = NDArray[np.complexfloating]
 
 
 def square(t: np.ndarray | list[float], amp: float | complex) -> np.ndarray:
@@ -35,17 +32,29 @@ def square_imaginary(t: np.ndarray | list[float], amp: float | complex) -> np.nd
     return square(t, 1j * amp)
 
 
-def ramp(t: Sized, amp: float, offset: float = 0) -> np.ndarray:
+def ramp(
+    t: np.ndarray, amp: float, offset: float = 0, duration: float | None = None
+) -> np.ndarray:
     """Generate a ramp pulse."""
-    return np.linspace(offset, amp + offset, len(t), endpoint=False)
+    if duration is None:
+        warnings.warn(
+            "Defining the duration of a ramp pulse based on the given timings "
+            "is deprecated. Please provide the desired pulse duration to the "
+            "`duration` keyword. E.g. `ramp(..., duration=100e-9)`. "
+            "This will be enforced in future versions.",
+            FutureWarning,
+        )
+        return np.linspace(offset, amp + offset, len(t), endpoint=False)
+    return amp / duration * t + offset
 
 
 def staircase(
-    t: np.ndarray | list[float],
+    t: NDArray[np.float64],
     start_amp: float | complex,
     final_amp: float | complex,
     num_steps: int,
-) -> np.ndarray:
+    duration: float | None = None,
+) -> NDArray[np.float64] | NDArray[np.complex128]:
     """
     Ramps from zero to a finite value in discrete steps.
 
@@ -53,12 +62,16 @@ def staircase(
     ----------
     t
         Times at which to evaluate the function.
+        Times < 0 will output `start_amp`.
+        Times >= `duration` will output `final_amp`.
     start_amp
         Starting amplitude.
     final_amp
         Final amplitude to reach on the last step.
     num_steps
         Number of steps to reach final value.
+    duration
+        Duration of the pulse in seconds.
 
     Returns
     -------
@@ -66,23 +79,24 @@ def staircase(
         The real valued waveform.
 
     """
-    amp_step = (final_amp - start_amp) / (num_steps - 1)
-    t_arr_plateau_len = int(len(t) // num_steps)
-
-    waveform = np.array([])
-    for i in range(num_steps):
-        t_current_plateau = t[i * t_arr_plateau_len : (i + 1) * t_arr_plateau_len]
-        waveform = np.append(
-            waveform,
-            square(
-                t_current_plateau,
-                i * amp_step,
-            )
-            + start_amp,
+    if duration is None:
+        warnings.warn(
+            "Defining the plateau length of a staircase pulse based "
+            "on the given timings is deprecated. "
+            "Please provide the desired pulse duration to the "
+            "`duration` keyword. E.g. `staircase(..., duration=100e-9)`. "
+            "This will be enforced in future versions.",
+            FutureWarning,
         )
-    t_rem = t[num_steps * t_arr_plateau_len :]
-    waveform = np.append(waveform, square(t_rem, final_amp))
-    return waveform
+        duration = float(t[-1] - t[0])
+
+    amp_step = (final_amp - start_amp) / (num_steps - 1)
+    waveform = (np.floor(t * (num_steps / duration)) * amp_step + start_amp).astype(
+        np.result_type(t, start_amp, final_amp)
+    )
+    # Replace out of range values with start_amp or final_amp.
+    # In most cases that would only happen when `duration in t`
+    return np.minimum(np.maximum(waveform, start_amp), final_amp)
 
 
 def soft_square(t: NDArray | list[float], amp: float | complex) -> NDArray:
@@ -100,12 +114,18 @@ def soft_square(t: NDArray | list[float], amp: float | complex) -> NDArray:
     """
     data = square(t, amp)
     if len(t) > 1:
-        window = signal.windows.hann(int(len(t) / 2))  # type:ignore
-        data = signal.convolve(data, window, mode="same") / sum(window)
+        window = windows.hann(int(len(t) / 2))
+        data = convolve(data, window, mode="same") / sum(window)
     return data
 
 
-def chirp(t: np.ndarray, amp: float, start_freq: float, end_freq: float) -> np.ndarray:
+def chirp(
+    t: np.ndarray,
+    amp: float,
+    start_freq: float,
+    end_freq: float,
+    duration: float | None = None,
+) -> np.ndarray:
     r"""
     Produces a linear chirp signal.
 
@@ -129,6 +149,8 @@ def chirp(t: np.ndarray, amp: float, start_freq: float, end_freq: float) -> np.n
         Start frequency of the Chirp.
     end_freq
         End frequency of the Chirp.
+    duration
+        Duration of the pulse in seconds.
 
     Returns
     -------
@@ -136,7 +158,22 @@ def chirp(t: np.ndarray, amp: float, start_freq: float, end_freq: float) -> np.n
         The complex waveform.
 
     """
-    chirp_rate = (end_freq - start_freq) / (t[-1] - t[0])
+    if duration is None:
+        warnings.warn(
+            "Defining the duration of a chirp pulse based on the given timings "
+            "is deprecated. Please provide the desired pulse duration to the "
+            "`duration` keyword. For example: `chirp(..., duration=100e-9)`. "
+            "Previously, the duration was inferred from the first and last entries "
+            "of `t`, but this is unreliable. The values or shape of `t` should not "
+            "be assumed. In most cases, the last point of `t` corresponded to "
+            "`duration - 1/sampling_rate` instead of `duration`. This deprecation "
+            "will be enforced in future versions.",
+            FutureWarning,
+        )
+        # This was technically incorrect (hence the deprecation)
+        # as in most calls the actual duration was this + 1/sampling_rate
+        duration = float(t[-1] - t[0])
+    chirp_rate = (end_freq - start_freq) / duration
     return amp * np.exp(1.0j * 2 * np.pi * (chirp_rate * t / 2 + start_freq) * t)
 
 
@@ -148,7 +185,7 @@ def drag(
     nr_sigma: float,
     sigma: float | int | None = None,
     phase: float = 0,
-    subtract_offset: str = "average",
+    subtract_offset: Literal["average", "first", "last", "none"] = "average",
 ) -> np.ndarray:
     r"""
     Generates a DRAG pulse consisting of a Gaussian :math:`G` as the I- and a
@@ -183,8 +220,8 @@ def drag(
     nr_sigma
         After how many sigma the Gaussian is cut off.
     sigma
-        Width of the Gaussian envelope. If None, it is calculated with nr_sigma,
-        which is set to 4.
+        Width of the Gaussian envelope.
+        If None, it is calculated with nr_sigma, which is set to 4.
     phase
         Phase of the pulse in degrees.
     subtract_offset
@@ -342,7 +379,7 @@ def sudden_net_zero(
 
 def interpolated_complex_waveform(
     t: np.ndarray,
-    samples: ComplexArray,
+    samples: np.ndarray,
     t_samples: np.ndarray,
     interpolation: str = "linear",
     **kwargs,
@@ -372,26 +409,30 @@ def interpolated_complex_waveform(
         An array containing the interpolated values.
 
     """
+    if ("bounds_error" in kwargs) or ("fill_value" in kwargs):
+        raise ValueError(
+            "The 'bounds_error' and `fill_value` arguments are fixed to 'False' and "
+            "'\"extrapolate\", respectively, and cannot be changed'."
+        )
+
     samples = np.array(samples)
 
     # Allow extrapolation only when t starts less than one t_sample before the start
     # of t_samples, and when t ends less than one t_sample after the end of t_samples.
+    # This is necessary to fill in the last sample(s) when upsampling.
     delta_t_samples = t_samples[1] - t_samples[0]
     if t[0] < t_samples[0] - delta_t_samples or t[-1] > t_samples[-1] + delta_t_samples:
         raise ValueError(
-            "Interpolation out of bounds: 't' should start at or after the first "
-            "'t_sample' and end at or before the last 't_sample'"
+            "Interpolation out of bounds: 't' should start at or "
+            "after the first 't_sample' and end at or before the last 't_sample'"
         )
-
-    bounds_error = kwargs.pop("bounds_error", False)
-    fill_value = kwargs.pop("fill_value", "extrapolate")
 
     real_interpolator = interpolate.interp1d(
         t_samples,
-        samples.real,
+        np.real(samples),
         kind=interpolation,
-        bounds_error=bounds_error,
-        fill_value=fill_value,
+        bounds_error=False,
+        fill_value="extrapolate",  # type: ignore
         **kwargs,
     )
 
@@ -402,10 +443,10 @@ def interpolated_complex_waveform(
 
     imag_interpolator = interpolate.interp1d(
         t_samples,
-        samples.imag,
+        np.imag(samples),
         kind=interpolation,
-        bounds_error=bounds_error,
-        fill_value=fill_value,
+        bounds_error=False,
+        fill_value="extrapolate",  # type: ignore
         **kwargs,
     )
     return real_interpolator(t) + 1.0j * imag_interpolator(t)
@@ -491,15 +532,15 @@ def skewed_hermite(
 
     """
     # Hermite factors are taken from paper cited in docstring.
-    PI_HERMITE_FACTOR = 0.956
-    PI2_HERMITE_FACTOR = 0.667
+    pi_hermite_factor = 0.956
+    pi2_hermite_factor = 0.667
 
     # Determine parameters based on switches:
     #   - characteristic time of hermite polynomial
     #   - hermite factor
     #   - center position of pulse
     t_hermite = duration / duration_over_char_time
-    hermite_factor = PI2_HERMITE_FACTOR if pi2_pulse else PI_HERMITE_FACTOR
+    hermite_factor = pi2_hermite_factor if pi2_pulse else pi_hermite_factor
     if center is None:
         center = duration / 2.0
 
@@ -511,7 +552,7 @@ def skewed_hermite(
     h_t = (1 - hermite_factor * normalized_time**2) * np.exp(-(normalized_time**2))
 
     # I and Q components
-    I = amplitude * h_t
+    I = amplitude * h_t  # noqa: E741 ambiguous rules about ambiguousness
     Q = (
         amplitude
         * (skewness / np.pi)

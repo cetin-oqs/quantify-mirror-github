@@ -1,19 +1,27 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-"""Graph compilation backend of quantify-scheduler."""
+"""Graph compilation backend of quantify."""
 
-from __future__ import annotations  # noqa: I001
+from __future__ import annotations
 
+from collections.abc import Callable  # noqa: TC003
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any, Callable, Literal
+from typing import (
+    TYPE_CHECKING,
+    Any,
+)
 
 import matplotlib.pyplot as plt
 import networkx as nx
 from pydantic import Field, field_serializer, field_validator
 
+from quantify.backends.types.common import (
+    HardwareCompilationConfig,
+)
+from quantify.enums import SchedulingStrategy
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.operations.operation import (
-    Operation,  # noqa: TCH001 circular import if moved to TYPE_CHECKING
+    Operation,  # noqa: TC001, TC004 - required at runtime for Pydantic forward refs
 )
 from quantify.schedules.schedule import (
     CompiledSchedule,
@@ -25,7 +33,6 @@ from quantify.structure.model import (
     deserialize_class,
     deserialize_function,
 )
-from quantify.structure.types import Graph, NDArray  # noqa: F401 pydantic needs it
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -60,7 +67,7 @@ class SimpleNodeConfig(DataStructure):
     @classmethod
     def _import_compilation_func_if_str(
         cls,
-        fun: Callable[[Schedule, Any], Schedule],  # noqa: N805
+        fun: Callable[[Schedule, Any], Schedule],
     ) -> Callable[[Schedule, Any], Schedule]:
         if isinstance(fun, str):
             return deserialize_function(fun)
@@ -103,7 +110,7 @@ class OperationCompilationConfig(DataStructure):
     @classmethod
     def _import_factory_func_if_str(
         cls,
-        fun: str | Callable[..., Operation],  # noqa: N805
+        fun: str | Callable[..., Operation],
     ) -> Callable[..., Operation]:
         if isinstance(fun, str):
             return deserialize_function(fun)
@@ -172,12 +179,13 @@ class DeviceCompilationConfig(DataStructure):
     operations can be applied, and the operations that can be applied to them and how
     to compile these.
     """
-    scheduling_strategy: Literal["asap", "alap"] = "asap"
+    scheduling_strategy: SchedulingStrategy = SchedulingStrategy.ASAP
     """
     The scheduling strategy used when determining the absolute timing of each
     operation of the schedule.
     """
-    # Do not modify the type! Pydantic needs it!
+    # Ignore pyright because circular dependencies prevent us from instantiating
+    # SimpleNodeConfig directly.
     compilation_passes: list[SimpleNodeConfig] = Field(  # type: ignore
         default=[
             {
@@ -199,12 +207,16 @@ class DeviceCompilationConfig(DataStructure):
                 "name": "determine_absolute_timing",
                 "compilation_func": "quantify.compilation._determine_absolute_timing",
             },
+            {
+                "name": "normalize_absolute_timing",
+                "compilation_func": "quantify.compilation._normalize_absolute_timing",
+            },
         ],
         validate_default=True,
     )
     """
-    The list of compilation nodes arguments that should be called in succession to
-    compile a schedule to the quantum-device layer.
+    The list of compilation nodes that should be called in succession to compile a
+    schedule to the quantum-device layer.
     """
 
 
@@ -220,7 +232,8 @@ class CompilationConfig(DataStructure):
     """The name of the compiler."""
     version: str = "v0.6"
     """
-    The version of the ``CompilationConfig`` to facilitate backwards compatibility.
+    The version of the ``CompilationConfig`` to facilitate
+    backwards compatibility.
     """
     keep_original_schedule: bool = True
     """
@@ -233,12 +246,18 @@ class CompilationConfig(DataStructure):
     """
     backend: type[QuantifyCompiler]
     """
-    A reference string to the :class:`~QuantifyCompiler` class used in the compilation.
+    A reference string to the :class:`~QuantifyCompiler` class used in the
+    compilation.
     """
     device_compilation_config: DeviceCompilationConfig | None = None
     """
-    The :class:`~DeviceCompilationConfig` used in the compilation from the
-    quantum-circuit layer to the quantum-device layer.
+    The :class:`~DeviceCompilationConfig` used in compilation
+    from the quantum-circuit layer to the quantum-device layer.
+    """
+    hardware_compilation_config: HardwareCompilationConfig | None = None
+    """
+    The ``HardwareCompilationConfig`` used in the compilation from the quantum-device
+    layer to the control-hardware layer.
     """
     debug_mode: bool = False
     """
@@ -254,7 +273,7 @@ class CompilationConfig(DataStructure):
     @classmethod
     def _import_backend_if_str(
         cls,
-        class_: type[QuantifyCompiler] | str,  # noqa: N805
+        class_: type[QuantifyCompiler] | str,
     ) -> type[QuantifyCompiler]:
         if isinstance(class_, str):
             return deserialize_class(class_)
@@ -278,20 +297,43 @@ class CompilationNode:
 
     """
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str) -> None:
+        """Initialize the CompilationNode."""
         self.name = name
 
     # used as the key in a networkx graph so we like this to be a simple string.
-    def __repr__(self) -> str:  # noqa: D105
+    def __repr__(self) -> str:
+        """Return the name of the node."""
         return self.name
 
     # used as a label when visualizing using networkx
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return the name of the node."""
         return self.name
 
+    def _compilation_func(
+        self, schedule: Schedule | DataStructure, config: DataStructure | dict[str, Any]
+    ) -> Schedule | DataStructure | CompiledSchedule:
+        """
+        Private compilation method of this CompilationNode.
+
+        It should be completely stateless whenever inheriting from the CompilationNode,
+        this is the object that should be modified.
+        """
+        # note that for linear/serial compilation graphs, the input and output is always
+        # a Schedule class but for more advanced compilers, a graph might want to do
+        # several steps in parallel. For this reason the base class supports a more
+        # relaxed Union of types as the type hint.
+        # How this Datastructure is allowed to look like depends
+        # on https://gitlab.com/quantify-os/quantify-scheduler/-/issues/311
+
+        raise NotImplementedError
+
     def compile(
-        self, schedule: Schedule, config: CompilationConfig
-    ) -> CompiledSchedule:
+        self,
+        schedule: Schedule | DataStructure,
+        config: DataStructure | CompilationConfig | None = None,
+    ) -> Schedule | DataStructure | CompiledSchedule:
         """
         Execute a compilation pass.
 
@@ -304,7 +346,14 @@ class CompilationNode:
 
         # classes inheriting from this node should overwrite the _compilation_func and
         # not the public facing compile.
-        return self._compilation_func(schedule=schedule, config=config)  # type: ignore
+        if config is None:
+            raise ValueError("Config cannot be None for compilation")
+        result = self._compilation_func(schedule=schedule, config=config)
+        if not isinstance(result, (Schedule, DataStructure, CompiledSchedule)):
+            raise TypeError(
+                f"Compilation function returned unexpected type: {type(result)}"
+            )
+        return result
 
 
 class SimpleNode(CompilationNode):
@@ -329,13 +378,15 @@ class SimpleNode(CompilationNode):
     """
 
     def __init__(self, name: str, compilation_func: Callable) -> None:
-        """Initialize a CompilationNode."""
+        """Initialize the SimpleNode."""
         super().__init__(name=name)
         self.compilation_func = compilation_func
 
     def _compilation_func(
-        self, schedule: Schedule, config: CompilationConfig
-    ) -> CompiledSchedule:
+        self,
+        schedule: Schedule | DataStructure,
+        config: DataStructure | dict[str, Any] | None,
+    ) -> Schedule | DataStructure:
         # note that in contrast to the CompilationNode parent class, the compilation
         # function has a much stricter type hint as this is for use in a SerialCompiler
         # which constitutes a linear graph.
@@ -343,6 +394,8 @@ class SimpleNode(CompilationNode):
         # note, the type hint indicates both datastructures and dicts as valid configs.
         # In the future we should only support DataStructures for the compiler options
         # to have stricter typing and error handling. Dict is for legacy support.
+        if config is None:
+            raise ValueError("Config cannot be None for compilation")
         return self.compilation_func(schedule=schedule, config=config)
 
 
@@ -357,16 +410,17 @@ class QuantifyCompiler(CompilationNode):
     Parameters
     ----------
     name
-        name of the compiler instance
+        name of the compiler instance, by default "compiler"
     quantum_device
         quantum_device from which a :class:`~.CompilationConfig` will be generated
         if None is provided for the compile step
 
     """
 
-    def __init__(  # noqa: D107
-        self, name: str, quantum_device: QuantumDevice | None = None
+    def __init__(
+        self, name: str = "compiler", quantum_device: QuantumDevice | None = None
     ) -> None:
+        """Initialize the QuantifyCompiler."""
         super().__init__(name=name)
 
         # current implementations use networkx directed graph to store the task graph
@@ -382,9 +436,9 @@ class QuantifyCompiler(CompilationNode):
 
     def compile(
         self,
-        schedule: Schedule,
-        config: CompilationConfig | None = None,
-    ) -> CompiledSchedule:
+        schedule: Schedule | DataStructure,
+        config: DataStructure | CompilationConfig | None = None,
+    ) -> Schedule | DataStructure | CompiledSchedule:
         """
         Compile a :class:`~.Schedule` using the information provided in the config.
 
@@ -399,7 +453,7 @@ class QuantifyCompiler(CompilationNode):
 
         Returns
         -------
-        CompiledSchedule:
+        Schedule | DataStructure | CompiledSchedule:
             a compiled schedule containing the compiled instructions suitable
             for execution on a (hardware) backend.
 
@@ -414,11 +468,17 @@ class QuantifyCompiler(CompilationNode):
             if self.quantum_device is None:
                 raise RuntimeError("Either quantum_device or config must be specified")
             config = self.quantum_device.generate_compilation_config()
-        if config.keep_original_schedule:
+        if hasattr(config, "keep_original_schedule") and getattr(
+            config, "keep_original_schedule", False
+        ):
             schedule = deepcopy(schedule)
         # Reset schedule compiled instructions
-        schedule["compiled_instructions"] = {}
-        return self._compilation_func(schedule=schedule, config=config)  # type: ignore
+        if isinstance(schedule, dict):
+            schedule["compiled_instructions"] = {}
+        result = self._compilation_func(schedule=schedule, config=config)
+        if isinstance(result, CompiledSchedule):
+            return result
+        raise TypeError(f"Expected CompiledSchedule, got {type(result)}")
 
     @property
     def input_node(self) -> SimpleNode | None:
@@ -520,6 +580,10 @@ class SerialCompiler(QuantifyCompiler):
             compilation_passes.extend(
                 config.device_compilation_config.compilation_passes
             )
+        if config.hardware_compilation_config is not None:
+            compilation_passes.extend(
+                config.hardware_compilation_config.compilation_passes
+            )
 
         node = None
         last_added_node = None
@@ -538,8 +602,10 @@ class SerialCompiler(QuantifyCompiler):
         self._output_node = node
 
     def _compilation_func(
-        self, schedule: Schedule, config: CompilationConfig
-    ) -> CompiledSchedule:
+        self,
+        schedule: Schedule | DataStructure,
+        config: DataStructure | dict[str, Any],
+    ) -> Schedule | DataStructure | CompiledSchedule:
         """
         Compile a schedule using the backend and the information provided in the config.
 
@@ -553,28 +619,45 @@ class SerialCompiler(QuantifyCompiler):
             dictionary.
 
         """
-        self.construct_graph(config=config)
+        if not isinstance(config, (SerialCompilationConfig, dict)):
+            raise TypeError(
+                f"Expected SerialCompilationConfig or dict, got {type(config)}"
+            )
+        # Cast to CompilationConfig for construct_graph
+        if isinstance(config, dict):
+            # For dict configs, we need to handle them appropriately
+            self.construct_graph(config=config)  # type: ignore
+        else:
+            self.construct_graph(config=config)
         # if there is only 1 node there is no shortest_path defined
         if self.input_node == self.output_node:
             path = [self.input_node]
         else:
             try:
-                path = nx.shortest_path(  # type: ignore
-                    self._task_graph,  # type: ignore
-                    self.input_node,
-                    self.output_node,
+                if self._task_graph is None:
+                    raise CompilationError("Task graph not constructed")
+                path = nx.shortest_path(
+                    self._task_graph, self.input_node, self.output_node
                 )
-            except nx.exception.NetworkXNoPath as e:  # type: ignore
+            except nx.NetworkXNoPath as e:
                 raise CompilationError(
                     "No path between the input and output nodes"
                 ) from e
 
         # exclude the input and output from the path to use to compile
         for node in path:
-            schedule = node.compile(  # type: ignore
+            if node is None:
+                continue
+            result = node.compile(
                 schedule=schedule,
-                config=config,
+                config=config,  # type: ignore
             )
+            if isinstance(result, (Schedule, DataStructure)):
+                schedule = result
+            else:
+                raise TypeError(
+                    f"Node compilation returned unexpected type: {type(result)}"
+                )
 
         # mark the schedule as "Compiled" before returning at the final step.
         # in the future CompiledSchedule will likely become an attribute of a
@@ -582,7 +665,9 @@ class SerialCompiler(QuantifyCompiler):
         # also https://gitlab.com/quantify-os/quantify-scheduler/-/issues/311
         if isinstance(schedule, CompiledSchedule):
             return schedule
-        return CompiledSchedule(schedule)
+        if isinstance(schedule, Schedule):
+            return CompiledSchedule(schedule)
+        return schedule
 
 
 class SerialCompilationConfig(CompilationConfig):
@@ -592,7 +677,7 @@ class SerialCompilationConfig(CompilationConfig):
     Specifies compilation as a list of compilation passes.
     """
 
-    backend: type[QuantifyCompiler] = SerialCompiler
+    backend: type[QuantifyCompiler] = Field(default=SerialCompiler)
 
     @field_serializer("backend")
     def _serialize_backend_func(self, v: object) -> str:
@@ -602,7 +687,7 @@ class SerialCompilationConfig(CompilationConfig):
     @classmethod
     def _import_backend_if_str(
         cls,
-        class_: type[QuantifyCompiler] | str,  # noqa: N805
+        class_: type[QuantifyCompiler] | str,
     ) -> type[QuantifyCompiler]:
         if isinstance(class_, str):
             return deserialize_class(class_)
@@ -610,4 +695,8 @@ class SerialCompilationConfig(CompilationConfig):
 
 
 # See <https://docs.pydantic.dev/2.10/errors/usage_errors/#class-not-fully-defined>.
+
 SerialCompilationConfig.model_rebuild()
+HardwareCompilationConfig.model_rebuild()
+OperationCompilationConfig.model_rebuild()
+DeviceCompilationConfig.model_rebuild()

@@ -8,17 +8,21 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from quantify import Schedule
 from quantify.operations.acquisition_library import SSBIntegrationComplex
 from quantify.operations.pulse_library import IdlePulse, SquarePulse
 from quantify.resources import ClockResource
+from quantify.schedules.schedule import Schedule
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+
     from numpy.typing import NDArray
+
+    from quantify.operations import Operation
 
 
 def acquisition_staircase_sched(
-    readout_pulse_amps: NDArray[np.ScalarType],  # type: ignore
+    readout_pulse_amps: NDArray[np.ScalarType],
     readout_pulse_duration: float,
     readout_frequency: float,
     acquisition_delay: float,
@@ -26,7 +30,7 @@ def acquisition_staircase_sched(
     port: str,
     clock: str,
     init_duration: float = 1e-6,
-    acq_channel: int = 0,
+    acq_channel: Hashable = 0,
     repetitions: int = 1,
 ) -> Schedule:
     """
@@ -97,7 +101,6 @@ def acquisition_staircase_sched(
                 duration=integration_time,
                 port=port,
                 clock=clock,
-                acq_index=acq_index,
                 acq_channel=acq_channel,
             ),
             ref_op=pulse,
@@ -110,7 +113,7 @@ def acquisition_staircase_sched(
 
 
 def awg_staircase_sched(
-    pulse_amps: NDArray[np.ScalarType],  # type: ignore
+    pulse_amps: NDArray[np.ScalarType],
     pulse_duration: float,
     readout_frequency: float,
     acquisition_delay: float,
@@ -120,7 +123,7 @@ def awg_staircase_sched(
     mw_clock: str,
     ro_clock: str,
     init_duration: float = 1e-6,
-    acq_channel: int = 0,
+    acq_channel: Hashable = 0,
     repetitions: int = 1,
 ) -> Schedule:
     """
@@ -199,7 +202,6 @@ def awg_staircase_sched(
                 duration=integration_time,
                 port=ro_port,
                 clock=ro_clock,
-                acq_index=acq_index,
                 acq_channel=acq_channel,
             ),
             ref_op=pulse,
@@ -212,7 +214,7 @@ def awg_staircase_sched(
 
 
 def multiplexing_staircase_sched(
-    pulse_amps: NDArray[np.ScalarType],  # type: ignore
+    pulse_amps: NDArray[np.ScalarType],
     pulse_duration: float,
     acquisition_delay: float,
     integration_time: float,
@@ -265,15 +267,14 @@ def multiplexing_staircase_sched(
 
     """
 
-    def add_staircase_step(  # noqa: ANN202
-        sched,  # noqa: ANN001
-        ref_op,  # noqa: ANN001
-        amp,  # noqa: ANN001
-        clock,  # noqa: ANN001
-        acq_channel,  # noqa: ANN001
-        acq_index,  # noqa: ANN001
-        delay,  # noqa: ANN001
-    ):
+    def add_staircase_step(
+        sched: Schedule,
+        ref_op: Operation,
+        amp: float | complex,
+        clock: str,
+        acq_channel: Hashable,
+        delay: float,
+    ) -> Schedule:
         pulse = sched.add(
             SquarePulse(
                 duration=pulse_duration,
@@ -290,7 +291,6 @@ def multiplexing_staircase_sched(
                 duration=integration_time,
                 port=ro_port,
                 clock=clock,
-                acq_index=acq_index,
                 acq_channel=acq_channel,
             ),
             ref_op=pulse,
@@ -310,16 +310,13 @@ def multiplexing_staircase_sched(
     pulse_amps_reversed = np.flip(pulse_amps)
 
     ref_pulse = sched.add(IdlePulse(duration=init_duration))
-    for acq_index, (pulse_amp0, pulse_amp1) in enumerate(
-        zip(pulse_amps, pulse_amps_reversed)
-    ):
+    for pulse_amp0, pulse_amp1 in zip(pulse_amps, pulse_amps_reversed):
         add_staircase_step(
             sched,
             ref_pulse,
             pulse_amp0,
             ro_clock0,
             acq_channel=0,
-            acq_index=acq_index,
             delay=acquisition_delay,
         )
         ref_pulse = add_staircase_step(
@@ -328,7 +325,6 @@ def multiplexing_staircase_sched(
             pulse_amp1,
             ro_clock1,
             acq_channel=1,
-            acq_index=acq_index,
             delay=acquisition_delay,
         )
     sched.repetitions = repetitions
