@@ -10,17 +10,15 @@ import logging
 from collections.abc import Sequence
 from typing import Any
 
-from bokeh.models import DataDict
-
-from quantify.app.plotmon.services.data_processors.heatmap_processor import (
+from quantify.visualization.plotmon.services.data_processors.heatmap_processor import (
     process_heatmap_data,
 )
-from quantify.app.plotmon.services.graph_builder import PlotType
+from quantify.visualization.plotmon.services.graph_builder import PlotType
 
 
 def process(
     plot_type: PlotType, data: dict[str, Sequence[Any]], config: dict
-) -> DataDict:
+) -> dict[str, Sequence[Any]]:
     """
     Process incoming data based on plot type and configuration.
     Currently, only heatmap requires special processing.
@@ -28,7 +26,7 @@ def process(
     if plot_type == PlotType.HEATMAP:
         return process_heatmap_data(data, config)
     # Add more plot types as needed
-    return DataDict(data)
+    return data
 
 
 def extract_data(

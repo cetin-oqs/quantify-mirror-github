@@ -5,7 +5,6 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-from bokeh.models import DataDict
 from pydantic import BaseModel
 
 from quantify.visualization.plot_interpolation import interpolate_heatmap
@@ -35,7 +34,9 @@ class HeatmapKeys(BaseModel):
     tuid: Sequence[Any] = ""
 
 
-def process_heatmap_data(data: dict[str, Sequence[Any]], config: dict) -> DataDict:
+def process_heatmap_data(
+    data: dict[str, Sequence[Any]], config: dict
+) -> dict[str, Sequence[Any]]:
     """
     Process heatmap data based on its structure and configuration.
     Handles uniform grids, uniform settables, and interpolated heatmaps.
@@ -98,7 +99,7 @@ def process_heatmap_data(data: dict[str, Sequence[Any]], config: dict) -> DataDi
 
 def _build_result(
     image: np.ndarray, x: np.ndarray, y: np.ndarray, keys: HeatmapKeys
-) -> DataDict:
+) -> dict[str, Sequence[Any]]:
     return {
         keys.image_key: [image],
         keys.x_key: [np.min(x)],
@@ -117,7 +118,7 @@ def _build_result(
 
 def _process_uniform_grid_heatmap(
     x: np.ndarray, y: np.ndarray, z: np.ndarray, xlen: int, ylen: int, keys: HeatmapKeys
-) -> DataDict:
+) -> dict[str, Sequence[Any]]:
     length = xlen * ylen
     z_vals = np.full((length,), np.nan)
     z_vals[: len(z)] = z
@@ -127,7 +128,7 @@ def _process_uniform_grid_heatmap(
 
 def _process_uniform_settables_heatmap(
     x: np.ndarray, y: np.ndarray, z: np.ndarray, keys: HeatmapKeys
-) -> DataDict:
+) -> dict[str, Sequence[Any]]:
     shape = (len(x), len(y))
     z_matrix = np.full(shape, np.nan)
     np.fill_diagonal(z_matrix, z)
@@ -137,6 +138,6 @@ def _process_uniform_settables_heatmap(
 
 def _process_interpolated_heatmap(
     x: np.ndarray, y: np.ndarray, z: np.ndarray, keys: HeatmapKeys
-) -> DataDict:
+) -> dict[str, Sequence[Any]]:
     x_grid, y_grid, z_grid = interpolate_heatmap(x=x, y=y, z=z, interp_method="linear")
     return _build_result(z_grid, x_grid, y_grid, keys)

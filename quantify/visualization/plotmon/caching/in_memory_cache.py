@@ -2,9 +2,7 @@
 
 import threading
 
-from pydantic import BaseModel
-
-from quantify.app.plotmon.caching.base_cache import BaseCache
+from quantify.visualization.plotmon.caching.base_cache import BaseCache
 
 
 class InMemoryCache(BaseCache):
@@ -16,7 +14,7 @@ class InMemoryCache(BaseCache):
             self._cache = {}
             self._cache_lock = threading.Lock()
 
-    def set(self, cache_id: str, data: dict | BaseModel) -> None:
+    def set(self, cache_id: str, data: dict) -> None:
         """
         Set a cache entry by its ID.
 
@@ -24,7 +22,7 @@ class InMemoryCache(BaseCache):
         ----------
         cache_id : str
             The ID of the cache entry to set.
-        data : dict | BaseModel
+        data : Any
             The data to be cached.
 
         """
@@ -42,7 +40,7 @@ class InMemoryCache(BaseCache):
 
         Returns
         -------
-        dict | None
+        Any | None
             The cache entry if found, otherwise None.
 
         """
@@ -62,7 +60,7 @@ class InMemoryCache(BaseCache):
 
         Returns
         -------
-        dict[str, dict]
+        dict[str, Any]
             A dictionary of cache entries that match the criteria.
 
         """

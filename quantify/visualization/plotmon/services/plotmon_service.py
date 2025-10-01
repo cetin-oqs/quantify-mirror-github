@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from bokeh.core.types import ID
 
-from quantify.app.plotmon.caching.base_cache import BaseCache
+from quantify.visualization.plotmon.caching.base_cache import BaseCache
 
 
 @dataclass

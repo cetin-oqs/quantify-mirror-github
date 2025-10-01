@@ -9,11 +9,11 @@ from bokeh.models import ColumnDataSource, DataRange1d, HoverTool
 from bokeh.plotting import figure
 from pydantic import BaseModel
 
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
+from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.services.plotmon_service import TuidData
-from quantify.app.plotmon.utils.colors import Colors
+from quantify.visualization.plotmon.services.plotmon_service import TuidData
+from quantify.visualization.plotmon.utils.colors import Colors
 
 
 class OneDFigureConfig(BaseModel):

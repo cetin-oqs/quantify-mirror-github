@@ -8,7 +8,7 @@ from typing import Callable
 
 from bokeh.models import ColumnDataSource, DataTable, TableColumn
 
-from quantify.app.plotmon.services.plotmon_service import TuidData
+from quantify.visualization.plotmon.services.plotmon_service import TuidData
 
 
 def create_table(

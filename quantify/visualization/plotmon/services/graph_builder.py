@@ -10,12 +10,14 @@ import numpy as np
 from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
 from bokeh.plotting import column, figure
 
-from quantify.app.plotmon.services.figure_builder import table_builder
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import PlotType
-from quantify.app.plotmon.services.figure_builder.figure_builder_factory import (
+from quantify.visualization.plotmon.services.figure_builder import table_builder
+from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
+    PlotType,
+)
+from quantify.visualization.plotmon.services.figure_builder.figure_builder_factory import (  # noqa: E501
     FigureBuilderFactory,
 )
-from quantify.app.plotmon.services.plotmon_service import TuidData
+from quantify.visualization.plotmon.services.plotmon_service import TuidData
 
 
 def _create_rows(
@@ -227,9 +229,7 @@ def create_sources(
                     }
                 )
             else:
-                raise ValueError(
-                    "Config must contain either '1d', '2d' or '1d_multiline' key."
-                )
+                raise ValueError("Config must contain either '1d' or 'heatmap' key.")
 
     sources["table_source"] = ColumnDataSource(
         data={"tuid": [], "start_date": [], "end_date": []}

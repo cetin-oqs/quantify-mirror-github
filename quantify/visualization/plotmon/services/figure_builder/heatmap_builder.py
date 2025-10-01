@@ -18,10 +18,10 @@ from bokeh.models import (
 from bokeh.plotting import figure
 from pydantic import BaseModel
 
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
+from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.services.plotmon_service import TuidData
+from quantify.visualization.plotmon.services.plotmon_service import TuidData
 
 
 class HeatmapConfig(BaseModel):

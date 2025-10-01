@@ -6,7 +6,7 @@ from enum import Enum
 from bokeh.models import ColumnDataSource, DataRange1d
 from bokeh.plotting import figure
 
-from quantify.app.plotmon.services.plotmon_service import TuidData
+from quantify.visualization.plotmon.services.plotmon_service import TuidData
 
 
 class PlotType(Enum):
