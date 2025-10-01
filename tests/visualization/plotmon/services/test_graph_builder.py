@@ -12,7 +12,7 @@ from quantify.visualization.plotmon.services.plotmon_service import TuidData
 
 
 class DummyFigureBuilder:
-    def build_figure(self, config, **_):
+    def build_figure(self, config, *_):
         f = mock.Mock(spec=figure)
         f.id = f"{config.get('plot_name', 'dummy')}_id"
         return f
@@ -50,10 +50,17 @@ def test_create_rows_creates_rows():
         [{"plot_type": "1d", "plot_name": "plot2", "x_key": "x2", "y_key": "y2"}],
     ]
     sources = {
-        "plot1": ColumnDataSource(data={"x": [], "y": [], "tuid": []}),
-        "plot2": ColumnDataSource(data={"x2": [], "y2": [], "tuid": []}),
+        "tuid_1_plot1": ColumnDataSource(data={"x": [], "y": [], "tuid": []}),
+        "tuid_2_plot1": ColumnDataSource(data={"x": [], "y": [], "tuid": []}),
+        "tuid_1_plot2": ColumnDataSource(data={"x2": [], "y2": [], "tuid": []}),
+        "tuid_2_plot2": ColumnDataSource(data={"x2": [], "y2": [], "tuid": []}),
     }
-    tuid_data = mock.Mock()
+    tuid_data = TuidData(
+        tuids=["tuid_1", "tuid_2"],
+        selected_tuid={-1: "tuid_1"},
+        active_tuid="",
+        session_id=-1,
+    )
     rows = graph_builder._create_rows(configs, sources, tuid_data)
     assert isinstance(rows, list)
     assert all(isinstance(row, Row) for row in rows)
