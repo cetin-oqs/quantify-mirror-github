@@ -4,7 +4,7 @@ Provides functionality to create and update tables listing TUIDs,
 with selection capabilities to highlight related graphs.
 """
 
-from typing import Callable
+from collections.abc import Callable
 
 from bokeh.models import ColumnDataSource, DataTable, TableColumn
 

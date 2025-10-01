@@ -3,8 +3,6 @@ One-dimensional figure builder for Plotmon: provides configuration and
 rendering of 1D experiment plots using Bokeh.
 """
 
-from typing import Union
-
 from bokeh.models import ColumnDataSource, DataRange1d, HoverTool
 from bokeh.plotting import figure
 from pydantic import BaseModel
@@ -38,7 +36,7 @@ class OneDFigureConfig(BaseModel):
     x_key: str = "x"
     y_key: str = "y"
     legend_title: str = "Experiments"
-    legend_location: Union[tuple[float, float], str] = "top_right"
+    legend_location: tuple[float, float] | str = "top_right"
     legend_click_policy: str = "hide"
 
 
