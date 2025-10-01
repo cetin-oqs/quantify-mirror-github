@@ -8,7 +8,7 @@ from typing import Callable
 
 from bokeh.models import ColumnDataSource, DataTable, TableColumn
 
-from quantify.app.plotmon.utils.tuid_data import TuidData
+from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
 def create_table(
@@ -35,13 +35,13 @@ def create_table(
     meta_data : dict[str, dict]
         Metadata for the experiments.
     figure : DataTable | None
-        Existing figure to update, or None to create a new one.
+        Existing DataTable to update, or None to create a new one.
 
 
     Returns
     -------
-    Figure
-        A Bokeh Figure object representing the table.
+    DataTable
+        A Bokeh DataTable object representing the table figure.
 
     """
     table_source = sources.get("table_source")
@@ -103,8 +103,7 @@ def create_table(
             return
         if len(new) > 1:
             # Select the new one this will trigger on_table_select again
-            selected_indices = [i for i in new if i not in old]
-            table_source.selected.indices = selected_indices
+            table_source.selected.indices = [i for i in new if i not in old]
             return
 
         selected_tuids = set([table_source.data["tuid"][i] for i in selected_indices])

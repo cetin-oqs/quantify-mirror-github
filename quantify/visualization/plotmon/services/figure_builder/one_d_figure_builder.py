@@ -6,12 +6,12 @@ rendering of 1D experiment plots using Bokeh.
 from bokeh.models import ColumnDataSource, DataRange1d, HoverTool
 from bokeh.plotting import figure
 
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
+from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.utils.communication import ParamInfo
-from quantify.app.plotmon.utils.figures import OneDFigureConfig
-from quantify.app.plotmon.utils.tuid_data import TuidData
+from quantify.visualization.plotmon.utils.communication import ParamInfo
+from quantify.visualization.plotmon.utils.figures import OneDFigureConfig
+from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
 class OneDFigureBuilder(BaseFigureBuilder):

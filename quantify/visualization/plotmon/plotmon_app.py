@@ -16,13 +16,13 @@ from bokeh.core.types import ID
 from bokeh.document import Document
 from bokeh.models import Column, ColumnDataSource, CustomJS
 
-from quantify.app.plotmon.caching.base_cache import BaseCache
-from quantify.app.plotmon.services import data_processor, graph_builder
-from quantify.app.plotmon.services.session_manager import SessionManager
-from quantify.app.plotmon.utils.commands import CommandType, ExperimentState
-from quantify.app.plotmon.utils.communication import ParamInfo, PlotmonConfig
-from quantify.app.plotmon.utils.figures import PlotType
-from quantify.app.plotmon.utils.tuid_data import TuidData
+from quantify.visualization.plotmon.caching.base_cache import BaseCache
+from quantify.visualization.plotmon.services import data_processor, graph_builder
+from quantify.visualization.plotmon.services.session_manager import SessionManager
+from quantify.visualization.plotmon.utils.commands import CommandType, ExperimentState
+from quantify.visualization.plotmon.utils.communication import ParamInfo, PlotmonConfig
+from quantify.visualization.plotmon.utils.figures import PlotType
+from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
 class PlotmonApp(Handler):
@@ -50,7 +50,7 @@ class PlotmonApp(Handler):
 
         """
         super().__init__()
-        self.config = None
+        self.config: None | PlotmonConfig = None
         self.cache = cache
         self.data_source_name = data_source_name
         self.session_manager = SessionManager()
@@ -76,14 +76,15 @@ class PlotmonApp(Handler):
         doc, sources, layout = self.session_manager.get_doc_and_sources(doc)
 
         if self.config is None:
-            self.config = self.cache.get(f"{self.data_source_name}_config")
-            if self.config is None:
+            config_dump = self.cache.get(f"{self.data_source_name}_config")
+            if config_dump is None:
                 logging.warning(
                     "No configuration found for data source '%s'."
                     " Exiting document modification.",
                     self.data_source_name,
                 )
                 return
+            self.config = PlotmonConfig.model_validate(config_dump)
         self._check_for_base_sources()
         self._tuid_data.selected_tuid[
             self.session_manager.get_current_session_id(doc)
@@ -128,6 +129,13 @@ class PlotmonApp(Handler):
             The existing layout to update, or None to create a new one.
 
         """
+        if not self.config:
+            logging.warning(
+                "No configuration found for data source '%s'."
+                " Exiting document serving.",
+                self.data_source_name,
+            )
+            return
         self._tuid_data.session_id = self.session_manager.get_current_session_id(doc)
         new_layout = graph_builder.build_layout(
             self.config.graph_configs,
@@ -168,7 +176,7 @@ class PlotmonApp(Handler):
                     plot_type, config = self._get_plot_type(plot_name)
                     data = data_processor.extract_data(cached_data, plot_type, config)
                     data = data_processor.process(plot_type, data, config)
-                    source.data = data
+                    source.data = data  # type: ignore[assignment]
 
     def check_for_update(self) -> None:
         """
@@ -322,7 +330,7 @@ class PlotmonApp(Handler):
             processed_data[xkey][0] not in source.data[xkey]
             and plot_type == PlotType.ONE_D
         ):
-            source.stream(new_data=processed_data, rollover=None)
+            source.stream(new_data=processed_data, rollover=None)  # type: ignore[arg-type]
         elif plot_type == PlotType.HEATMAP:
             source.update(data=processed_data)
             # source.data = data
@@ -343,6 +351,9 @@ class PlotmonApp(Handler):
 
     def _get_plot_names(self) -> list[str]:
         """Retrieve all plot names from the graph configurations."""
+        if not self.config:
+            return []
+
         return [
             config.plot_name
             for row_config in self.config.graph_configs
@@ -421,6 +432,9 @@ class PlotmonApp(Handler):
             The PlotType if found.
 
         """
+        if not self.config:
+            raise ValueError("No configuration available to get plot type from.")
+
         for row_config in self.config.graph_configs:
             for config in row_config:
                 if config.plot_name == plot_name:
@@ -435,13 +449,15 @@ class PlotmonApp(Handler):
             "%Y-%m-%d_%H-%M-%S_%Z"
         )
 
-    def add_event_next_tick(self, event: CommandType, data: str) -> None:
+    def add_event_next_tick(
+        self, event: CommandType, data: str | PlotmonConfig
+    ) -> None:
         """Add an event to be processed in the next tick of the Bokeh event loop."""
         for _, doc in self.session_manager.all_sessions():
             self._safe_callback(doc, lambda e=event, d=data: self._process_event(e, d))
             return
 
-    def _process_event(self, event: CommandType, data: str) -> None:
+    def _process_event(self, event: CommandType, data: str | PlotmonConfig) -> None:
         """
         Process an event. Currently supports 'start_experiment' and 'end_experiment'.
 
@@ -455,9 +471,9 @@ class PlotmonApp(Handler):
         """
         timestamp = self.get_current_timestamp()
         logging.info("Processing event %s at %s", event, timestamp)
-        if event == CommandType.START:
+        if event == CommandType.START and isinstance(data, str):
             self.start_experiment(data, timestamp)
-        elif event == CommandType.STOP:
+        elif event == CommandType.STOP and isinstance(data, str):
             self.end_experiment(data, timestamp)
         elif event == CommandType.GRAPH_CONFIG:
             if isinstance(data, PlotmonConfig):
@@ -497,7 +513,7 @@ class PlotmonApp(Handler):
                 if self._tuid_data.active_tuid == tuid:
                     self._tuid_data.active_tuid = ""
 
-            if created:
+            if created and self.config:
                 tuid_sources = graph_builder.create_sources(
                     self.config.graph_configs, tuid
                 )

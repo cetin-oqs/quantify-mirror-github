@@ -5,7 +5,8 @@ from abc import ABC, abstractmethod
 from bokeh.models import ColumnDataSource, DataRange1d
 from bokeh.plotting import figure
 
-from quantify.app.plotmon.utils.tuid_data import TuidData
+from quantify.visualization.plotmon.utils.communication import ParamInfo
+from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
 class BaseFigureBuilder(ABC):
@@ -14,7 +15,7 @@ class BaseFigureBuilder(ABC):
     @abstractmethod
     def build_figure(
         self,
-        config: dict,
+        config: ParamInfo,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
         ranges: dict[str, DataRange1d],

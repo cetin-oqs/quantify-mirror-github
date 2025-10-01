@@ -2,8 +2,6 @@
 
 from abc import ABC
 
-from pydantic import BaseModel
-
 
 class BaseCache(ABC):
     """
@@ -11,7 +9,7 @@ class BaseCache(ABC):
     Future implementations could use in memory and redis based caching.
     """
 
-    def set(self, cache_id: str, data: dict | BaseModel) -> None:
+    def set(self, cache_id: str, data: dict) -> None:
         """
         Store data in the cache with the given id.
 

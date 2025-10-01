@@ -1,15 +1,15 @@
 """Factory class to get the appropriate figure builder based on plot type."""
 
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
+from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.services.figure_builder.heatmat_builder import (
+from quantify.visualization.plotmon.services.figure_builder.heatmap_builder import (
     HeatmapFigureBuilder,
 )
-from quantify.app.plotmon.services.figure_builder.one_d_figure_builder import (
+from quantify.visualization.plotmon.services.figure_builder.one_d_figure_builder import (  # noqa: E501
     OneDFigureBuilder,
 )
-from quantify.app.plotmon.utils.figures import PlotType
+from quantify.visualization.plotmon.utils.figures import PlotType
 
 
 class FigureBuilderFactory:

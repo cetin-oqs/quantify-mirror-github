@@ -8,13 +8,13 @@ import logging
 from bokeh.application import Application
 from bokeh.server.server import Server
 
-from quantify.app.plotmon.caching.base_cache import BaseCache
-from quantify.app.plotmon.caching.in_memory_cache import InMemoryCache
-from quantify.app.plotmon.documents.mock_graph import data_source_name
-from quantify.app.plotmon.plotmon_app import PlotmonApp
-from quantify.app.plotmon.services.message_handler import ZMQMessageHandler
-from quantify.app.plotmon.utils.commands import ExperimentState
-from quantify.app.plotmon.utils.communication import (
+from quantify.visualization.plotmon.caching.base_cache import BaseCache
+from quantify.visualization.plotmon.caching.in_memory_cache import InMemoryCache
+from quantify.visualization.plotmon.documents.mock_graph import data_source_name
+from quantify.visualization.plotmon.plotmon_app import PlotmonApp
+from quantify.visualization.plotmon.services.message_handler import ZMQMessageHandler
+from quantify.visualization.plotmon.utils.commands import ExperimentState
+from quantify.visualization.plotmon.utils.communication import (
     Message,
     PlotmonConfig,
     StartExperimentMessage,
@@ -74,7 +74,7 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
                 )
             cache.set(f"{event.data_source_name}_{event.tuid}_{plot_name}", old_data)
         case PlotmonConfig():
-            cache.set(f"{event.data_source_name}_config", event)
+            cache.set(f"{event.data_source_name}_config", event.model_dump())
             handler.add_event_next_tick(event_type, event)
         case _:
             logging.warning("Unknown message type: %s", type(event))

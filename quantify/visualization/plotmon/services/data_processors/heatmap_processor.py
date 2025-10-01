@@ -7,8 +7,8 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel
 
-from quantify.app.plotmon.utils.figures import HeatmapConfig
 from quantify.visualization.plot_interpolation import interpolate_heatmap
+from quantify.visualization.plotmon.utils.figures import HeatmapConfig
 
 
 class HeatmapKeys(BaseModel):

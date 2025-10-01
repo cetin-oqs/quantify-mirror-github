@@ -4,8 +4,8 @@ from typing import Union
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from quantify.app.plotmon.utils.commands import CommandType
-from quantify.app.plotmon.utils.figures import HeatmapConfig, OneDFigureConfig
+from quantify.visualization.plotmon.utils.commands import CommandType
+from quantify.visualization.plotmon.utils.figures import HeatmapConfig, OneDFigureConfig
 
 ParamInfo = Union[OneDFigureConfig, HeatmapConfig]
 

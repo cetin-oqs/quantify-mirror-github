@@ -8,7 +8,7 @@ from typing import Callable
 import zmq
 from pydantic import ValidationError
 
-from quantify.app.plotmon.utils.communication import (
+from quantify.visualization.plotmon.utils.communication import (
     Message,
 )
 

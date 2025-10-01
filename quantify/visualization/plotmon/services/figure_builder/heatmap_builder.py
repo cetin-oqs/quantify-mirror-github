@@ -17,18 +17,18 @@ from bokeh.models import (
 )
 from bokeh.plotting import figure
 
-from quantify.app.plotmon.services.figure_builder.base_figure_builder import (
+from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.app.plotmon.utils.communication import ParamInfo
-from quantify.app.plotmon.utils.figures import HeatmapConfig
-from quantify.app.plotmon.utils.tuid_data import TuidData
+from quantify.visualization.plotmon.utils.communication import ParamInfo
+from quantify.visualization.plotmon.utils.figures import HeatmapConfig
+from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
 class HeatmapFigureBuilder(BaseFigureBuilder):
     """
-    Builds a 2D heatmap figure using Bokeh for finished experiments.
-    Displays a heatmap for a selected or single finished experiment TUID.
+    Builds a 2D image placeholder, the given source is linked to the image data.
+    If no TUID is selected or active, a placeholder image with NaN values is shown.
     """
 
     def build_figure(

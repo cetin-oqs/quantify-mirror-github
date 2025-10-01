@@ -5,7 +5,7 @@ from typing import Union
 
 from pydantic import BaseModel, Field
 
-from quantify.app.plotmon.utils.colors import Colors
+from quantify.visualization.plotmon.utils.colors import Colors
 
 
 class PlotType(Enum):
