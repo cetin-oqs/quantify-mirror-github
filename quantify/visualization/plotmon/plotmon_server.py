@@ -10,7 +10,6 @@ from bokeh.server.server import Server
 
 from quantify.visualization.plotmon.caching.base_cache import BaseCache
 from quantify.visualization.plotmon.caching.in_memory_cache import InMemoryCache
-from quantify.visualization.plotmon.documents.mock_graph import data_source_name
 from quantify.visualization.plotmon.plotmon_app import PlotmonApp
 from quantify.visualization.plotmon.services.message_handler import ZMQMessageHandler
 from quantify.visualization.plotmon.utils.commands import ExperimentState
@@ -73,7 +72,7 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
 if __name__ == "__main__":
     plotmon_app = PlotmonApp(
         cache=plotmon_cache,
-        data_source_name=data_source_name,
+        data_source_name="mock_source",
     )
 
     PORT = 5006
