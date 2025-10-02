@@ -1,13 +1,11 @@
 """A module defining message models for Plotmon communication using Pydantic."""
 
-from typing import Union
-
 from pydantic import BaseModel, ConfigDict, Field
 
 from quantify.visualization.plotmon.utils.commands import CommandType
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, OneDFigureConfig
 
-ParamInfo = Union[OneDFigureConfig, HeatmapConfig]
+ParamInfo = OneDFigureConfig | HeatmapConfig
 
 
 class _BaseMessage(BaseModel):
@@ -92,11 +90,14 @@ class UpdateDataMessage(_BaseMessage):
     data: list[_Data] = Field(..., description="List of data points to update.")
 
 
+_EVENT_TYPE = (
+    StartExperimentMessage | StopExperimentMessage | UpdateDataMessage | PlotmonConfig
+)
+
+
 class Message(_BaseMessage):
     """General message model for Plotmon communication."""
 
-    event: Union[
-        StartExperimentMessage, StopExperimentMessage, UpdateDataMessage, PlotmonConfig
-    ] = Field(..., description="The event message.")
+    event: _EVENT_TYPE = Field(..., description="The event message.")
     timestamp: str = Field(..., description="Timestamp of the message.")
     event_type: CommandType = Field(..., description="Type of the event.")

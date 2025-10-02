@@ -1,7 +1,6 @@
 """Configuration models for different types of figures used in Plotmon."""
 
 from enum import Enum
-from typing import Union
 
 from pydantic import BaseModel, Field
 
@@ -107,7 +106,7 @@ class OneDFigureConfig(BaseModel):
         "Example: if y_key = 'signal' => source.data = {'signal': [...], ...}",
     )
     legend_title: str = Field("Experiments", description="Title for the legend.")
-    legend_location: Union[tuple[float, float], str] = Field(
+    legend_location: tuple[float, float] | str = Field(
         "top_right", description="Location of the legend."
     )
     legend_click_policy: str = Field("hide", description="Legend click policy.")
