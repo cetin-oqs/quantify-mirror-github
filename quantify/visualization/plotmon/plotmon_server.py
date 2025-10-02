@@ -24,16 +24,6 @@ from quantify.visualization.plotmon.utils.communication import (
 
 plotmon_cache = InMemoryCache()
 
-# In your __main__ section, after creating handler:
-plotmon_app = PlotmonApp(
-    cache=plotmon_cache,
-    data_source_name=data_source_name,
-)
-
-
-application = Application(plotmon_app)
-server = Server({"/plotmon/mock_source": application}, port=5006)
-
 
 def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None:
     """
@@ -81,11 +71,22 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
 
 
 if __name__ == "__main__":
+    plotmon_app = PlotmonApp(
+        cache=plotmon_cache,
+        data_source_name=data_source_name,
+    )
+
+    PORT = 5006
+
     zmq_handler = ZMQMessageHandler()
     zmq_handler.listen(
         lambda m, h=plotmon_app, c=plotmon_cache: process_message(m, h, c)
     )
-    print("Starting Bokeh server on http://localhost:5006/plotmon/mock_source")
+
+    application = Application(plotmon_app)
+    server = Server({"/": application}, port=PORT)
+
+    print(f"Starting Bokeh server on http://localhost:{PORT}")
 
     server.start()
     server.io_loop.start()
