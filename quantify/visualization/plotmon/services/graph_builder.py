@@ -4,7 +4,7 @@ Plotmon applications.
 """
 
 import logging
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row

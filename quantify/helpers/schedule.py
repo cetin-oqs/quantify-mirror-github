@@ -5,22 +5,50 @@
 from __future__ import annotations
 
 from collections.abc import Hashable
+from dataclasses import dataclass, field
 from itertools import count
 from typing import TYPE_CHECKING, Any
 
+from quantify.enums import BinMode
 from quantify.helpers.collections import make_hash, without
 from quantify.operations.control_flow_library import ControlFlowOperation
-from quantify.schedules.schedule import (
-    AcquisitionChannelMetadata,
-    AcquisitionMetadata,
-    Schedule,
-    ScheduleBase,
-)
+from quantify.utilities import deprecated
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     from quantify.operations.operation import Operation
+    from quantify.schedules.schedule import (
+        Schedule,
+        ScheduleBase,
+    )
+
+
+# Minimal metadata structures used by this helper to summarize acquisitions.
+@dataclass
+class AcquisitionChannelMetadata:
+    """Metadata for a single acquisition channel.
+
+    Stores the channel identifier and a list of acquisition indices used by that
+    channel. The element type of ``acq_indices`` depends on the acquisition protocol,
+    so we intentionally keep it general.
+    """
+
+    acq_channel: Hashable
+    acq_indices: list[Any] = field(default_factory=list)
+
+
+@dataclass
+class AcquisitionMetadata:
+    """Summary of the acquisitions present in a schedule.
+
+    This mirrors the structure expected by downstream analysis: a global protocol
+    and bin mode, per-channel metadata, the return type, and overall repetitions.
+    """
+
+    acq_protocol: str
+    bin_mode: BinMode
+    acq_channels_metadata: dict[int, AcquisitionChannelMetadata]
+    acq_return_type: Any
+    repetitions: int
 
 
 def get_pulse_uuid(
@@ -69,6 +97,9 @@ def get_acq_uuid(acq_info: dict[str, Any]) -> int:
 def _generate_acq_info_by_uuid(
     operation: Operation | ScheduleBase, acqid_acqinfo_dict: dict
 ) -> None:
+    # Import locally to avoid circular import
+    from quantify.schedules.schedule import ScheduleBase  # noqa: PLC0415
+
     if isinstance(operation, ScheduleBase):
         for schedulable in operation.schedulables.values():
             inner_operation = operation.operations[schedulable["operation_id"]]
@@ -99,6 +130,59 @@ def get_acq_info_by_uuid(schedule: Schedule) -> dict[int, dict[str, Any]]:
     _generate_acq_info_by_uuid(schedule, acqid_acqinfo_dict)
 
     return acqid_acqinfo_dict
+
+
+@deprecated(
+    "0.25",
+    "_extract_port_clocks_used has been moved to "
+    "Operation.get_used_port_clocks and ScheduleBase.get_used_port_clocks",
+)
+def _extract_port_clocks_used(operation: Operation | Schedule) -> set[tuple]:
+    """Extracts which port-clock combinations are used in an operation or schedule."""
+    return operation.get_used_port_clocks()
+
+
+def _is_acquisition_binned_average(protocol: str, bin_mode: BinMode) -> bool:
+    return (
+        protocol
+        in (
+            "SSBIntegrationComplex",
+            "WeightedIntegratedSeparated",
+            "NumericalSeparatedWeightedIntegration",
+            "NumericalWeightedIntegration",
+            "ThresholdedAcquisition",
+            "WeightedThresholdedAcquisition",
+            "Timetag",
+        )
+        and bin_mode == BinMode.AVERAGE
+    ) or (
+        protocol
+        in (
+            "TriggerCount",
+            "ThresholdedTriggerCount",
+            "DualThresholdedTriggerCount",
+        )
+        and bin_mode == BinMode.SUM
+    )
+
+
+def _is_acquisition_binned_append(protocol: str, bin_mode: BinMode) -> bool:
+    return (
+        protocol
+        in (
+            "SSBIntegrationComplex",
+            "WeightedIntegratedSeparated",
+            "NumericalSeparatedWeightedIntegration",
+            "NumericalWeightedIntegration",
+            "ThresholdedAcquisition",
+            "WeightedThresholdedAcquisition",
+            "Timetag",
+            "TriggerCount",
+            "ThresholdedTriggerCount",
+            "DualThresholdedTriggerCount",
+        )
+        and bin_mode == BinMode.APPEND
+    )
 
 
 def extract_acquisition_metadata_from_schedule(
@@ -145,13 +229,13 @@ def extract_acquisition_metadata_from_schedule(
     # a dictionary containing the acquisition indices used for each channel
     acqid_acqinfo_dict = get_acq_info_by_uuid(schedule)
 
-    return extract_acquisition_metadata_from_acquisition_protocols(
+    return _extract_acquisition_metadata_from_acquisition_protocols(
         acquisition_protocols=list(acqid_acqinfo_dict.values()),
         repetitions=schedule.repetitions,
     )
 
 
-def extract_acquisition_metadata_from_acquisition_protocols(
+def _extract_acquisition_metadata_from_acquisition_protocols(
     acquisition_protocols: list[dict[str, Any]], repetitions: int
 ) -> AcquisitionMetadata:
     """
@@ -171,7 +255,7 @@ def extract_acquisition_metadata_from_acquisition_protocols(
     acq_channels_metadata: dict[int, AcquisitionChannelMetadata] = {}
 
     # Generating hardware indices this way is intended as a temporary solution.
-    # Proper solution: SE-298.
+    # TODO: https://gitlab.com/groups/quantify-os/-/epics/5 for proper solution.
     acq_channel_to_numeric_key: dict[Hashable, int] = {}
     numeric_key_counter = count()
 
@@ -214,7 +298,7 @@ def extract_acquisition_metadata_from_acquisition_protocols(
             acq_channels_metadata[numeric_key] = AcquisitionChannelMetadata(
                 acq_channel=acq_channel, acq_indices=[]
             )
-        acq_indices = acq_protocol["acq_index"]
+        acq_indices = acq_protocol.get("acq_index_legacy", acq_protocol["acq_index"])
         acq_channels_metadata[numeric_key].acq_indices.append(acq_indices)
 
     # combine the information in the acq metadata dataclass.
@@ -226,28 +310,3 @@ def extract_acquisition_metadata_from_acquisition_protocols(
         repetitions=repetitions,
     )
     return acq_metadata
-
-
-def _extract_port_clocks_used(operation: Operation | Schedule) -> set[tuple]:
-    """Extracts which port-clock combinations are used in an operation or schedule."""
-    if isinstance(operation, ScheduleBase):
-        port_clocks_used = set()
-        for op_data in operation.operations.values():
-            port_clocks_used |= _extract_port_clocks_used(op_data)
-        return port_clocks_used
-    elif isinstance(operation, ControlFlowOperation):
-        port_clocks_used = _extract_port_clocks_used(operation.body)
-        return port_clocks_used
-    elif operation.valid_pulse or operation.valid_acquisition:
-        port_clocks_used = set()
-        for op_info in operation["pulse_info"] + operation["acquisition_info"]:
-            if (port := op_info["port"]) is None or (clock := op_info["clock"]) is None:
-                continue
-            port_clocks_used.add((port, clock))
-        return port_clocks_used
-    else:
-        raise RuntimeError(
-            f"Operation {operation.name} is not a valid pulse or acquisition."
-            f" Please check whether the device compilation has been performed "
-            f"successfully. Operation data: {repr(operation)}"
-        )

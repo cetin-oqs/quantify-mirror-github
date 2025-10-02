@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
-from quantify.operations.operation import Operation
+from .operation import Operation, _generate_acq_indices_for_gate
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
+    from collections.abc import Hashable, Iterable
 
     from quantify.enums import BinMode
 
@@ -45,18 +45,20 @@ class Rxy(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         theta: float,
         phi: float,
         qubit: str,
         **device_overrides,
     ) -> None:
+        """Initialize a Rxy operation."""
+        device_element = qubit
         if not isinstance(theta, float):
             theta = float(theta)
         if not isinstance(phi, float):
             phi = float(phi)
-        device_element = qubit
+
         # this solves an issue where different rotations with the same rotation angle
         # modulo a full period are treated as distinct operations in the OperationDict
         # Here we map [0,360[ onto ]-180,180] so that X180 has positive amplitude
@@ -96,7 +98,8 @@ class Rxy(Operation):
         }
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the Rxy operation."""
         gate_info = self.data["gate_info"]
         theta = gate_info["theta"]
         phi = gate_info["phi"]
@@ -129,14 +132,16 @@ class X(Rxy):
 
     """
 
-    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, qubit: str, **device_overrides) -> None:
+        """Initialize an X operation."""
         device_element = qubit
         super().__init__(theta=180.0, phi=0, qubit=device_element, **device_overrides)
         self.data["name"] = f"X {device_element}"
         self.data["gate_info"]["tex"] = r"$X_{\pi}$"
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the X operation."""
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -164,18 +169,20 @@ class X90(Rxy):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         qubit: str,
         **device_overrides,
     ) -> None:
+        """Initialize an X90 operation."""
         device_element = qubit
         super().__init__(theta=90.0, phi=0.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"X_90 {device_element}"
         self.data["gate_info"]["tex"] = r"$X_{\pi/2}$"
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the X90 operation."""
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -203,11 +210,12 @@ class Y(Rxy):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         qubit: str,
         **device_overrides,
     ) -> None:
+        """Initialize a Y operation."""
         device_element = qubit
         super().__init__(
             theta=180.0, phi=90.0, qubit=device_element, **device_overrides
@@ -216,7 +224,8 @@ class Y(Rxy):
         self.data["gate_info"]["tex"] = r"$Y_{\pi}$"
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the Y operation."""
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -245,7 +254,8 @@ class Y90(Rxy):
 
     """
 
-    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, qubit: str, **device_overrides) -> None:
+        """Initialize a Y90 operation."""
         device_element = qubit
         super().__init__(theta=90.0, phi=90.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Y_90 {device_element}"
@@ -293,9 +303,8 @@ class Rz(Operation):
 
     """
 
-    def __init__(  # noqa: D107
-        self, theta: float, qubit: str, **device_overrides
-    ) -> None:
+    def __init__(self, theta: float, qubit: str, **device_overrides) -> None:
+        """Initialize a Rz operation."""
         device_element = qubit
         if not isinstance(theta, float):
             theta = float(theta)
@@ -329,7 +338,8 @@ class Rz(Operation):
         }
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the Rz operation."""
         gate_info = self.data["gate_info"]
         theta = gate_info["theta"]
         device_element = gate_info["device_elements"][0]
@@ -341,7 +351,8 @@ class Z(Rz):
     A single qubit rotation of 180 degrees around the Z-axis.
 
     Note that the gate implements :math:`R_z(\pi) = -iZ`, adding a global phase of
-    :math:`-\pi/2`. This operation can be represented by the following unitary:
+    :math:`-\pi/2`.
+    This operation can be represented by the following unitary:
 
     .. math::
 
@@ -359,14 +370,16 @@ class Z(Rz):
 
     """
 
-    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, qubit: str, **device_overrides) -> None:
+        """Initialize a Z operation."""
         device_element = qubit
         super().__init__(theta=180.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Z {device_element}"
         self.data["gate_info"]["tex"] = r"$Z_{\pi}$"
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the Z operation."""
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -379,7 +392,10 @@ class Z90(Rz):
 
     .. math::
 
-        Z90 = R_{Z90} = e^{-\frac{\pi/2}{2}}S = e^{-\frac{\pi/2}{2}}\sqrt{Z} = \frac{1}{\sqrt{2}}\begin{bmatrix}
+        Z90 =
+        R_{Z90} =
+        e^{-\frac{\pi/2}{2}}S =
+        e^{-\frac{\pi/2}{2}}\sqrt{Z} = \frac{1}{\sqrt{2}}\begin{bmatrix}
              1-i & 0 \\
              0 & 1+i \\ \end{bmatrix}
 
@@ -391,16 +407,173 @@ class Z90(Rz):
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
 
-    """  # noqa: E501
+    """
 
-    def __init__(self, qubit: str, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, qubit: str, **device_overrides) -> None:
+        """Initialize a Z90 operation."""
         device_element = qubit
         super().__init__(theta=90.0, qubit=device_element, **device_overrides)
         self.data["name"] = f"Z_90 {device_element}"
         self.data["gate_info"]["tex"] = r"$Z_{\pi/2}$"
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the Z90 operation."""
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
+
+
+class S(Z90):
+    r"""
+    A single qubit rotation of 90 degrees around the Z-axis.
+
+    This implements an :math:`S` gate up to a global phase.
+    Therefore, this operation is a direct alias of the `Z90` operations
+
+    This operation can be represented by the following unitary:
+
+    .. math::
+
+        R_{Z90} =
+        e^{-i\frac{\pi}{4}}S =
+        e^{-i\frac{\pi}{4}}\sqrt{Z} = \frac{1}{\sqrt{2}}\begin{bmatrix}
+             1-i & 0 \\
+             0 & 1+i \\ \end{bmatrix}
+
+    Parameters
+    ----------
+    qubit
+        The target device element.
+    device_overrides
+        Device level parameters that override device configuration values
+        when compiling from circuit to device level.
+
+    """
+
+    def __init__(self, qubit: str, **device_overrides) -> None:
+        """Initialize a S operation."""
+        device_element = qubit
+        super().__init__(qubit=device_element, **device_overrides)
+        self.data["name"] = f"S {device_element}"
+        self.data["gate_info"]["tex"] = r"$S$"
+
+
+class SDagger(Rz):
+    r"""
+    A single qubit rotation of -90 degrees around the Z-axis.
+
+    Implements :math:`S^\dagger` up to a global phase.
+
+    This operation can be represented by the following unitary:
+
+    .. math::
+
+        R_{Z270} =
+        e^{\frac{\pi}{4}}S^\dagger =
+        e^{\frac{\pi}{4}}\sqrt{Z}^\dagger = \frac{1}{\sqrt{2}}\begin{bmatrix}
+             1+i & 0 \\
+             0 & 1-i \\ \end{bmatrix}
+
+    Parameters
+    ----------
+    qubit
+        The target device element.
+    device_overrides
+        Device level parameters that override device configuration values
+        when compiling from circuit to device level.
+
+    """
+
+    def __init__(self, qubit: str, **device_overrides) -> None:
+        """Initialize a SDagger operation."""
+        device_element = qubit
+        super().__init__(theta=-90.0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"S_dagger {device_element}"
+        self.data["gate_info"]["tex"] = r"$S^\dagger$"
+        self._update()
+
+    def __str__(self) -> str:
+        """Return a string representation of the SDagger operation."""
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
+
+
+class T(Rz):
+    r"""
+    A single qubit rotation of 45 degrees around the Z-axis.
+
+    Implements :math:`T` up to a global phase.
+
+    This operation can be represented by the following unitary:
+
+    .. math::
+
+        R_{Z45} =
+        e^{-\frac{\pi}{8}}T =
+        e^{-\frac{\pi}{8}}\begin{bmatrix}
+             1 & 0 \\
+             0 & \frac{1+i}{\sqrt{2}} \\ \end{bmatrix}
+
+    Parameters
+    ----------
+    qubit
+        The target device element.
+    device_overrides
+        Device level parameters that override device configuration values
+        when compiling from circuit to device level.
+
+    """
+
+    def __init__(self, qubit: str, **device_overrides) -> None:
+        """Initialize a T operation."""
+        device_element = qubit
+        super().__init__(theta=45.0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"T {device_element}"
+        self.data["gate_info"]["tex"] = r"$T$"
+        self._update()
+
+    def __str__(self) -> str:
+        """Return a string representation of the T operation."""
+        device_element = self.data["gate_info"]["device_elements"][0]
+        return f"{self.__class__.__name__}(qubit='{device_element}')"
+
+
+class TDagger(Rz):
+    r"""
+    A single qubit rotation of -45 degrees around the Z-axis.
+
+    Implements :math:`T^\dagger` up to a global phase.
+
+    This operation can be represented by the following unitary:
+
+    .. math::
+
+        R_{Z315} =
+        e^{\frac{\pi}{8}}T^\dagger =
+        e^{\frac{\pi}{8}}\begin{bmatrix}
+             1 & 0 \\
+             0 & \frac{1-i}{\sqrt{2}} \\ \end{bmatrix}
+
+    Parameters
+    ----------
+    qubit
+        The target device element.
+    device_overrides
+        Device level parameters that override device configuration values
+        when compiling from circuit to device level.
+
+    """
+
+    def __init__(self, qubit: str, **device_overrides) -> None:
+        """Initialize a TDagger operation."""
+        device_element = qubit
+        super().__init__(theta=-45.0, qubit=device_element, **device_overrides)
+        self.data["name"] = f"T_dagger {device_element}"
+        self.data["gate_info"]["tex"] = r"$T^\dagger$"
+        self._update()
+
+    def __str__(self) -> str:
+        """Return a string representation of the TDagger operation."""
         device_element = self.data["gate_info"]["device_elements"][0]
         return f"{self.__class__.__name__}(qubit='{device_element}')"
 
@@ -410,7 +583,8 @@ class H(Operation):
     A single qubit Hadamard gate.
 
     Note that the gate uses :math:`R_z(\pi) = -iZ`, adding a global phase of
-    :math:`-\pi/2`. This operation can be represented by the following unitary:
+    :math:`-\pi/2`.
+    This operation can be represented by the following unitary:
 
     .. math::
 
@@ -428,7 +602,8 @@ class H(Operation):
 
     """
 
-    def __init__(self, *qubits: str, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, *qubits: str, **device_overrides) -> None:
+        """Initialize a H operation."""
         device_elements = qubits
         tex = r"$H$"
         plot_func = "quantify.schedules._visualization.circuit_diagram.gate_box"
@@ -445,7 +620,8 @@ class H(Operation):
         }
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the H operation."""
         device_elements = map(
             lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
         )
@@ -471,9 +647,9 @@ class CNOT(Operation):
 
     Parameters
     ----------
-    qC
+    qc
         The control device element.
-    qT
+    qt
         The target device element
     device_overrides
         Device level parameters that override device configuration values
@@ -481,13 +657,9 @@ class CNOT(Operation):
 
     """
 
-    def __init__(  # noqa: D107
-        self,
-        qC: str,  # noqa: N803
-        qT: str,  # noqa: N803
-        **device_overrides,  # noqa: N803
-    ) -> None:
-        device_element_control, device_element_target = qC, qT
+    def __init__(self, qc: str, qt: str, **device_overrides) -> None:
+        """Initialize a CNOT operation."""
+        device_element_control, device_element_target = qc, qt
         plot_func = "quantify.schedules._visualization.circuit_diagram.cnot"
         super().__init__(f"CNOT ({device_element_control}, {device_element_target})")
         self.data.update(
@@ -508,13 +680,14 @@ class CNOT(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the CNOT operation."""
         gate_info = self.data["gate_info"]
         device_element_control = gate_info["device_elements"][0]
         device_element_target = gate_info["device_elements"][1]
         return (
-            f"{self.__class__.__name__}(qC='{device_element_control}',"
-            f" qT='{device_element_target}')"
+            f"{self.__class__.__name__}(qc='{device_element_control}',"
+            f"qt='{device_element_target}')"
         )
 
 
@@ -537,9 +710,9 @@ class CZ(Operation):
 
     Parameters
     ----------
-    qC
+    qc
         The control device element.
-    qT
+    qt
         The target device element
     device_overrides
         Device level parameters that override device configuration values
@@ -547,13 +720,9 @@ class CZ(Operation):
 
     """
 
-    def __init__(  # noqa: D107
-        self,
-        qC: str,  # noqa: N803
-        qT: str,  # noqa: N803
-        **device_overrides,  # noqa: N803
-    ) -> None:
-        device_element_control, device_element_target = qC, qT
+    def __init__(self, qc: str, qt: str, **device_overrides) -> None:
+        """Initialize a CZ operation."""
+        device_element_control, device_element_target = qc, qt
         plot_func = "quantify.schedules._visualization.circuit_diagram.cz"
         super().__init__(f"CZ ({device_element_control}, {device_element_target})")
         self.data.update(
@@ -574,14 +743,15 @@ class CZ(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the CZ operation."""
         gate_info = self.data["gate_info"]
         device_element_control = gate_info["device_elements"][0]
         device_element_target = gate_info["device_elements"][1]
 
         return (
-            f"{self.__class__.__name__}(qC='{device_element_control}',"
-            f" qT='{device_element_target}')"
+            f"{self.__class__.__name__}(qc='{device_element_control}',"
+            f"qt='{device_element_target}')"
         )
 
 
@@ -613,14 +783,16 @@ class Reset(Operation):
     ----------
     qubits
         The device element(s) to reset. NB one or more device element can be
-        specified, e.g., :code:`Reset("q0")`, :code:`Reset("q0", "q1", "q2")`, etc..
+        specified, e.g., :code:`Reset("q0")`, :code:`Reset("q0", "q1",
+        "q2")`, etc..
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
 
     """
 
-    def __init__(self, *qubits: str, **device_overrides) -> None:  # noqa: D107
+    def __init__(self, *qubits: str, **device_overrides) -> None:
+        """Initialize a reset operation."""
         device_elements = qubits
         super().__init__(f"Reset {', '.join(device_elements)}")
         plot_func = "quantify.schedules._visualization.circuit_diagram.reset"
@@ -631,7 +803,6 @@ class Reset(Operation):
                     "unitary": None,
                     "tex": r"$|0\rangle$",
                     "plot_func": plot_func,
-                    "name": f"Reset {', '.join(device_elements)}",
                     "device_elements": list(device_elements),
                     "operation_type": "reset",
                     "device_overrides": device_overrides,
@@ -640,7 +811,8 @@ class Reset(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the reset operation."""
         device_elements = map(
             lambda x: f"'{x}'", self.data["gate_info"]["device_elements"]
         )
@@ -651,8 +823,8 @@ class Measure(Operation):
     """
     A projective measurement in the Z-basis.
 
-    The measurement is compiled according to the type of acquisition specified
-    in the device configuration.
+    The measurement is compiled according to the type of acquisition specified in
+    the device configuration.
 
     .. note::
 
@@ -664,37 +836,44 @@ class Measure(Operation):
     qubits
         The device elements you want to measure.
     acq_channel
-        Only for special use cases.
-        By default (if None): the acquisition channel specified in the device element is
-        used. If set, this acquisition channel is used for this measurement.
+        Only for special use cases. By default (if ``None``), the acquisition
+        channel specified in the device element is used. If set, this channel is
+        used for this measurement.
+    coords
+        Coordinates for the acquisition. These coordinates for the measured value
+        for this operation appear in the retrieved acquisition data. For example,
+        ``coords={"amp": 0.1}`` associates the measured value with
+        ``amp == 0.1``. By default ``None``, no coords are added. Not implemented
+        for the zhinst backend.
     acq_index
-        Index of the register where the measurement is stored.  If None specified,
-        this defaults to writing the result of all device elements to acq_index 0. By
-        default None.
-    acq_protocol : "SSBIntegrationComplex" | "Trace" | "TriggerCount" | \
-            "NumericalSeparatedWeightedIntegration" | \
-            "NumericalWeightedIntegration" | None, optional
-        Acquisition protocols that are supported. If ``None`` is specified, the
-        default protocol is chosen based on the device and backend configuration. By
-        default None.
+        Index of the register where the measurement is stored. If ``None`` is
+        specified, this defaults to writing the result of all device elements to
+        ``acq_index == 0``. By default ``None``.
+    acq_protocol
+        Acquisition protocol. Supported: ``"SSBIntegrationComplex"``, ``"Trace"``,
+        ``"TriggerCount"``, ``"NumericalSeparatedWeightedIntegration"``,
+        ``"NumericalWeightedIntegration"``, or ``None``. If ``None`` is
+        specified, the default protocol is chosen based on the device and backend
+        configuration. By default ``None``.
     bin_mode
-        The binning mode that is to be used. If not None, it will overwrite the
-        binning mode used for Measurements in the circuit-to-device compilation
-        step. By default None.
+        The binning mode to be used. If not ``None``, it overwrites the binning
+        mode used for Measurements in the circuit-to-device compilation step. By
+        default ``None``.
     feedback_trigger_label : str
         The label corresponding to the feedback trigger, which is mapped by the
-        compiler to a feedback trigger address on hardware, by default None.
+        compiler to a feedback trigger address on hardware. By default ``None``.
     device_overrides
         Device level parameters that override device configuration values
         when compiling from circuit to device level.
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         *qubits: str,
         acq_channel: Hashable | None = None,
-        acq_index: list[int] | int | None = None,
+        coords: dict | None = None,
+        acq_index: tuple[int, ...] | tuple[None, ...] | int | None = None,
         # These are the currently supported acquisition protocols.
         acq_protocol: (
             Literal[
@@ -703,6 +882,7 @@ class Measure(Operation):
                 "TimetagTrace",
                 "Trace",
                 "TriggerCount",
+                "ThresholdedTriggerCount",
                 "NumericalSeparatedWeightedIntegration",
                 "NumericalWeightedIntegration",
                 "ThresholdedAcquisition",
@@ -713,23 +893,13 @@ class Measure(Operation):
         feedback_trigger_label: str | None = None,
         **device_overrides,
     ) -> None:
+        """Initialize a measure operation."""
         device_elements = qubits
-        # this if else statement a workaround to support multiplexed measurements (#262)
-
-        # this snippet has some automatic behaviour that is error prone.
-        # see #262
-        if len(qubits) == 1:
-            if acq_index is None:
-                acq_index = 0
-        elif isinstance(acq_index, int):
-            acq_index = [
-                acq_index,
-            ] * len(qubits)
-        elif acq_index is None:
-            # defaults to writing the result of all qubits to acq_index 0.
-            # note that this will result in averaging data together if multiple
-            # measurements are present in the same schedule (#262)
-            acq_index = list(0 for i in range(len(qubits)))
+        acq_index: int | None | Iterable[int] | Iterable[None] = (
+            _generate_acq_indices_for_gate(
+                device_elements=device_elements, acq_index=acq_index
+            )
+        )
 
         plot_func = "quantify.schedules._visualization.circuit_diagram.meter"
         super().__init__(f"Measure {', '.join(device_elements)}")
@@ -742,6 +912,7 @@ class Measure(Operation):
                     "tex": r"$\langle0|$",
                     "device_elements": list(device_elements),
                     "acq_channel_override": acq_channel,
+                    "coords": coords,
                     "acq_index": acq_index,
                     "acq_protocol": acq_protocol,
                     "bin_mode": bin_mode,
@@ -753,10 +924,12 @@ class Measure(Operation):
         )
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return a string representation of the measure operation."""
         gate_info = self.data["gate_info"]
         device_elements = map(lambda x: f"'{x}'", gate_info["device_elements"])
         acq_channel = gate_info["acq_channel_override"]
+        coords = gate_info["coords"]
         acq_index = gate_info["acq_index"]
         acq_protocol = gate_info["acq_protocol"]
         bin_mode = gate_info["bin_mode"]
@@ -764,9 +937,10 @@ class Measure(Operation):
         return (
             f"{self.__class__.__name__}({','.join(device_elements)}, "
             f"acq_channel={acq_channel}, "
+            f"coords={coords}, "
             f"acq_index={acq_index}, "
             f'acq_protocol="{acq_protocol}", '
-            f"bin_mode={str(bin_mode)}, "
+            f"bin_mode={bin_mode!s}, "
             f"feedback_trigger_label={feedback_trigger_label})"
         )
 

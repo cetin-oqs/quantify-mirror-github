@@ -1,12 +1,18 @@
 from copy import deepcopy
 
+import networkx as nx
 import numpy as np
 import pytest
 
 from quantify.backends import SerialCompiler
 from quantify.backends.circuit_to_device import ConfigKeyError
-from quantify.compilation import _determine_absolute_timing
-from quantify.enums import BinMode
+from quantify.compilation import (
+    _determine_absolute_timing,
+    _normalize_absolute_timing,
+    _populate_references_graph,
+    _validate_schedulable_references,
+)
+from quantify.enums import BinMode, SchedulingStrategy
 from quantify.operations.composite_factories import hadamard_as_y90z
 from quantify.operations.control_flow_library import (
     LoopOperation,
@@ -14,6 +20,7 @@ from quantify.operations.control_flow_library import (
 from quantify.operations.gate_library import (
     CNOT,
     CZ,
+    X90,
     H,
     Measure,
     Reset,
@@ -23,8 +30,9 @@ from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import SquarePulse
 from quantify.resources import BasebandClockResource, ClockResource, Resource
 from quantify.schedules.schedule import Schedule, ScheduleBase
-from tests.fixtures.mock_setup import *  # noqa: F403
-from tests.fixtures.schedule import *  # noqa: F403
+
+from .fixtures.mock_setup import *  # noqa: F403
+from .fixtures.schedule import *  # noqa: F403
 
 
 def test_determine_absolute_timing_ideal_clock():
@@ -38,7 +46,7 @@ def test_determine_absolute_timing_ideal_clock():
 
     sched.add(Reset(q0, q1))
     sched.add(Rxy(90, 0, qubit=q0), label=ref_label_1)
-    sched.add(operation=CNOT(qC=q0, qT=q1))
+    sched.add(operation=CNOT(qc=q0, qt=q1))
     sched.add(Rxy(theta=90, phi=0, qubit=q0))
     sched.add(Measure(q0, q1), label="M0")
 
@@ -100,28 +108,57 @@ def test_determine_absolute_timing_ideal_clock():
         _ = _determine_absolute_timing(schedule=bad_sched, time_unit="ideal")
 
 
-def test_determine_absolute_timing_alap_raises(
-    mock_setup_basic_transmon_with_standard_params, basic_schedule
+def test_determine_absolute_timing_alap(
+    mock_setup_basic_transmon_with_standard_params, schedule_with_measurement
 ):
     quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
-    quantum_device.scheduling_strategy("alap")
-    assert quantum_device.scheduling_strategy() == "alap"
+    quantum_device.scheduling_strategy(SchedulingStrategy.ALAP)
+    assert quantum_device.scheduling_strategy() == SchedulingStrategy.ALAP
 
-    # Assert that an implementation error is raised for alap scheduling_strategy
-    with pytest.raises(NotImplementedError):
-        _determine_absolute_timing(
-            schedule=basic_schedule,
-            time_unit="ideal",
-            config=quantum_device.generate_compilation_config(),
-        )
+    schedule = _determine_absolute_timing(
+        schedule=schedule_with_measurement,
+        time_unit="ideal",
+        config=quantum_device.generate_compilation_config(),
+    )
+    assert isinstance(schedule, Schedule)
+
+    references_graph = _populate_references_graph(schedule)
+    schedulable_iterator = nx.topological_sort(references_graph)
+    root_schedulable = next(schedulable_iterator)
+
+    assert root_schedulable == "measure"
+
+
+def test_determine_absolute_timing_asap(
+    mock_setup_basic_transmon_with_standard_params, schedule_with_measurement
+):
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    quantum_device.scheduling_strategy(SchedulingStrategy.ASAP)
+    assert quantum_device.scheduling_strategy() == SchedulingStrategy.ASAP
+
+    schedule = _determine_absolute_timing(
+        schedule=schedule_with_measurement,
+        time_unit="ideal",
+        config=quantum_device.generate_compilation_config(),
+    )
+    assert isinstance(schedule, Schedule)
+
+    references_graph = _populate_references_graph(schedule)
+    schedulable_iterator = nx.topological_sort(references_graph)
+    root_schedulable = next(schedulable_iterator)
+
+    assert root_schedulable == "reset"
 
 
 def test_missing_ref_op():
     sched = Schedule("test")
     q0, q1 = ("q0", "q1")
     ref_label_1 = "test_label"
+    sched.add(operation=CNOT(qc=q0, qt=q1), ref_op=ref_label_1)
+    graph = _populate_references_graph(sched)
+
     with pytest.raises(ValueError):
-        sched.add(operation=CNOT(qC=q0, qT=q1), ref_op=ref_label_1)
+        _validate_schedulable_references(sched, graph)
 
 
 def test_compile_transmon_program(mock_setup_basic_transmon_with_standard_params):
@@ -132,7 +169,7 @@ def test_compile_transmon_program(mock_setup_basic_transmon_with_standard_params
 
     sched.add(Reset(q0, q2))
     sched.add(Rxy(90, 0, qubit=q0))
-    sched.add(operation=CZ(qC=q0, qT=q2))
+    sched.add(operation=CZ(qc=q0, qt=q2))
     sched.add(Rxy(theta=90, phi=0, qubit=q0))
     sched.add(Measure(q0, q2), label="M0")
 
@@ -202,7 +239,7 @@ def test_missing_edge(mock_setup_basic_transmon):
     quantum_device.remove_edge("q0_q2")
 
     q0, q2 = ("q0", "q2")
-    sched.add(operation=CZ(qC=q0, qT=q2))
+    sched.add(operation=CZ(qc=q0, qt=q2))
     with pytest.raises(
         ConfigKeyError,
         match='edge "q0_q2" is not present in the configuration file',
@@ -332,7 +369,8 @@ def test_measurement_specification_of_binmode(device_compile_config_basic_transm
     schedule = Schedule("binmode-test", 1)
     schedule.add(Reset(qubit), label=f"Reset {0}")
     schedule.add(
-        Measure(qubit, acq_index=0, bin_mode=BinMode.APPEND), label=f"Measurement {0}"
+        Measure(qubit, coords={"index": 0}, bin_mode=BinMode.APPEND),
+        label=f"Measurement {0}",
     )
 
     compiler = SerialCompiler(name="compiler")
@@ -352,7 +390,8 @@ def test_measurement_specification_of_binmode(device_compile_config_basic_transm
     schedule = Schedule("binmode-test", 1)
     schedule.add(Reset(qubit), label=f"Reset {0}")
     schedule.add(
-        Measure(qubit, acq_index=0, bin_mode=BinMode.AVERAGE), label=f"Measurement {0}"
+        Measure(qubit, coords={"index": 0}, bin_mode=BinMode.AVERAGE),
+        label=f"Measurement {0}",
     )
 
     comp_sched = compiler.compile(
@@ -370,7 +409,7 @@ def test_measurement_specification_of_binmode(device_compile_config_basic_transm
 
     schedule = Schedule("binmode-test", 1)
     schedule.add(Reset(qubit), label=f"Reset {0}")
-    schedule.add(Measure(qubit, acq_index=0), label=f"Measurement {0}")
+    schedule.add(Measure(qubit, coords={"index": 0}), label=f"Measurement {0}")
 
     comp_sched = compiler.compile(
         schedule=schedule,
@@ -427,7 +466,7 @@ def test_determine_absolute_timing_subschedule():
     inner_sched.add(Reset(q0, q1), label="ref1_0")
     inner_sched.add(Rxy(90, 0, qubit=q0), label="ref1_1")
 
-    sched.add(operation=CNOT(qC=q0, qT=q1), label="ref0_0")
+    sched.add(operation=CNOT(qc=q0, qt=q1), label="ref0_0")
     sched.add(inner_sched, label="ref0_1")
     sched.add(Measure(q0), label="ref0_2")
 
@@ -461,3 +500,108 @@ def test_determine_absolute_timing_subschedule():
         constr["abs_time"] for constr in timed_sched.data["schedulables"].values()
     ]
     assert abs_times == [0, 1, 3, 3]
+
+
+def test_negative_absolute_timing_is_normalized():
+    schedule = Schedule("test")
+    schedule.add(SquarePulse(duration=100e-9, amp=0.1, port="q0:mw", clock="q0.mw"))
+    schedule.add(
+        SquarePulse(duration=100e-9, amp=0.1, port="q0:mw", clock="q0.mw"), rel_time=-2
+    )
+
+    schedule = _normalize_absolute_timing(_determine_absolute_timing(schedule))
+    schedulables = schedule.schedulables.values()
+    abs_times = [schedulable["abs_time"] for schedulable in schedulables]
+    np.testing.assert_almost_equal(abs_times, np.array([2 - 100e-9, 0]))
+
+
+@pytest.mark.xfail(
+    reason="Normalization of absolute timing in subschedules is not yet supported.",
+    strict=True,
+)
+def test_negative_absolute_timing_is_normalized_with_subschedule():
+    """Test that absolute timing is properly normalized in schedules with
+    subschedules.
+
+    TODO: This test is currently marked as xfail because normalization of
+    absolute timing in subschedules is not yet supported. When implementing
+    this feature, please remove the xfail marker. See
+    https://gitlab.com/quantify-os/quantify-scheduler/-/issues/489
+    """
+    schedule = Schedule("test")
+    subschedule = Schedule("subschedule")
+    subschedule.add(SquarePulse(duration=100e-9, amp=0.1, port="q0:mw", clock="q0.mw"))
+    subschedule.add(
+        SquarePulse(duration=100e-9, amp=0.1, port="q0:mw", clock="q0.mw"), rel_time=-3
+    )
+    schedule.add(subschedule, label="subsched")
+    schedule.add(SquarePulse(duration=100e-9, amp=0.1, port="q0:mw", clock="q0.mw"))
+    schedule.add(
+        SquarePulse(duration=100e-9, amp=0.1, port="q0:mw", clock="q0.mw"), rel_time=-2
+    )
+
+    schedule = _normalize_absolute_timing(_determine_absolute_timing(schedule))
+    schedulables = schedule.schedulables.values()
+    abs_times = [schedulable["abs_time"] for schedulable in schedulables]
+    np.testing.assert_almost_equal(abs_times, np.array([2 - 200e-9, 2 - 100e-9, 0]))
+
+    operation_id = schedule.schedulables["subsched"]["operation_id"]
+    subschedulables = schedule.operations[operation_id].schedulables.values()
+    abs_times = [schedulable["abs_time"] for schedulable in subschedulables]
+    np.testing.assert_almost_equal(abs_times, np.array([3, 0]))
+
+
+def test_multiple_timing_constraints_asap(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    quantum_device.scheduling_strategy(SchedulingStrategy.ASAP)
+    assert quantum_device.scheduling_strategy() == SchedulingStrategy.ASAP
+
+    # Create a schedule with multiple timing constraints
+    sched = Schedule("Test schedule with multiple timing constraints")
+
+    for idx, theta in enumerate(np.linspace(0, 360, 21)):
+        sched.add(Reset("q0", "q2"))
+        x0 = sched.add(X90("q0"))
+        sched.add(X90("q2"), ref_pt="start")  # Start at the same time as the other X90
+        cz = sched.add(CZ("q0", "q2"))
+        cz.add_timing_constraint(
+            ref_schedulable=x0
+        )  # Required in case x1 is longer than x0
+        sched.add(Rxy(theta=theta, phi=0, qubit="q0"))
+
+        sched.add(Measure("q0", coords={"index": idx}), label=f"M q0 {theta:.2f} deg")
+        sched.add(
+            Measure("q2", coords={"index": idx}),
+            label=f"M q2 {theta:.2f} deg",
+            ref_pt="start",  # Start at the same time as the other measure
+        )
+    # Setting rxy pulse durations to check for correct scheduling
+    mock_setup_basic_transmon_with_standard_params["q0"].rxy.duration(40e-9)
+    mock_setup_basic_transmon_with_standard_params["q2"].rxy.duration(20e-9)
+
+    # Compile the schedule
+    compiler = SerialCompiler(name="compiler")
+    compiled_sched = compiler.compile(
+        schedule=sched, config=quantum_device.generate_compilation_config()
+    )
+    # Timing table of the compiled schedule
+    timing_table = compiled_sched.timing_table.data
+
+    # Extract the absolute times of CZ operations and the X90 operations
+    cz_abs_time = [
+        row["abs_time"]
+        for i, row in timing_table.iterrows()
+        if row["operation"] == "CZ(qc='q0',qt='q2')"
+    ]
+    x90_abs_time = [
+        row["abs_time"]
+        for i, row in timing_table.iterrows()
+        if row["operation"] == "X90(qubit='q0')"
+    ]
+    # Based on the timing constraints, the CZ operation should start 40ns
+    # after the X90 operation
+    assert cz_abs_time[0] - x90_abs_time[0] == pytest.approx(40e-9), (
+        "CZ operation should start 40ns after the X90 operation"
+    )

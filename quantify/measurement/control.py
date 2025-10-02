@@ -12,16 +12,14 @@ import tempfile
 import threading
 import time
 import types
-from collections.abc import Hashable, Iterable, Sequence
+from collections.abc import Callable, Hashable, Iterable, Sequence
 from functools import reduce
 from itertools import chain
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
     Any,
-    Callable,
     Literal,
-    Optional,
     Protocol,
     TypeVar,
     cast,
@@ -312,7 +310,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         if acq_protocol == "Timetag":
             return [vals.real.astype(np.float64)]
         if acq_protocol == "ThresholdedAcquisition":
-            # Not type-casted. The type will be determined by quantify-scheduler as it
+            # Not type-casted. The type will be determined by quantify as it
             # depends on the bin mode.
             return [vals.real]
         if acq_protocol in (
@@ -1015,7 +1013,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
         """
         # for native nD compatibility we treat this like a list of settables.
-        if not isinstance(settable_pars, (list, tuple)):
+        if not isinstance(settable_pars, list | tuple):
             settable_pars = [settable_pars]
 
         self._settable_pars = []
@@ -1098,7 +1096,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                  - a single Gettable object
 
         """
-        if not isinstance(gettable_pars, (list, tuple)):
+        if not isinstance(gettable_pars, list | tuple):
             gettable_pars = [gettable_pars]
 
         self._gettable_pars = []
@@ -1217,7 +1215,7 @@ def _cartesian_product_transposed(*setpoints: Sequence) -> list[np.ndarray]:
     return out
 
 
-Handler = Callable[[int, Optional[types.FrameType]], Any]
+Handler = Callable[[int, types.FrameType | None], Any]
 
 
 class _KeyboardInterruptManager:

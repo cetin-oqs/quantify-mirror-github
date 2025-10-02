@@ -7,6 +7,7 @@ from __future__ import annotations
 import inspect
 import logging
 from collections import UserDict
+from collections.abc import Iterable, Sequence
 from copy import deepcopy
 from enum import Enum
 from pydoc import locate
@@ -50,7 +51,7 @@ class Operation(JSONSchemaValMixin, UserDict):
 
     **JSON schema of a valid Operation**
 
-    .. jsonschema:: https://gitlab.com/quantify-os/quantify-scheduler/-/raw/main/quantify/schemas/operation.json
+    .. jsonschema:: schemas/operation.json
 
 
     .. note::
@@ -336,3 +337,48 @@ class Operation(JSONSchemaValMixin, UserDict):
             "offset_path_I" in pulse_info or "offset_path_Q" in pulse_info
             for pulse_info in self.data["pulse_info"]
         )
+
+    def get_used_port_clocks(self) -> set[tuple[str, str]]:
+        """
+        Extract which port-clock combinations are used in this operation.
+
+        Returns
+        -------
+        set[tuple[str, str]]
+            All (port, clock) combinations this operation uses.
+
+        """
+        if self.valid_pulse or self.valid_acquisition:
+            port_clocks_used = set()
+            for op_info in self["pulse_info"] + self["acquisition_info"]:
+                if (port := op_info["port"]) is None or (
+                    clock := op_info["clock"]
+                ) is None:
+                    continue
+                port_clocks_used.add((port, clock))
+            return port_clocks_used
+        else:
+            raise RuntimeError(
+                f"Operation {self.name} is not a valid pulse or acquisition."
+                " Please check whether the device compilation"
+                " has been performed successfully."
+                f" Operation data: {self!r}"
+            )
+
+
+def _generate_acq_indices_for_gate(
+    device_elements: list[str], acq_index: Sequence[int] | Sequence[None] | int | None
+) -> int | None | Iterable[int] | Iterable[None]:
+    # This if else statement a workaround to support multiplexed measurements (#262);
+    # this snippet has some automatic behaviour that is error prone; see #262.
+    if len(device_elements) == 1:
+        return None if (acq_index is None) else acq_index
+    elif acq_index is None:
+        # Defaults to writing the result of all device elements to acq_index None.
+        # Note that this will result in averaging data together if multiple
+        # measurements are present in the same schedule (#262).
+        return [None] * len(device_elements)
+    elif isinstance(acq_index, Iterable):
+        return acq_index
+    else:
+        return [acq_index] * len(device_elements)

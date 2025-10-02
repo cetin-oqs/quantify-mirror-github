@@ -229,8 +229,6 @@ pytest-macos:
     - ${PYBIN} -m pip install pytest pytest-cov pytest-mock pytest-mpl pytest-qt pytest-xdist
   script:
     - ${PYBIN} -m pytest --disable-warnings
-  allow_failure: true
-  interruptible: true
 
 docs:
   stage: Docs

@@ -1,6 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-"""Compiler for the scheduler of quantify."""
+"""Compiler for the quantify."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, overload
 from quantify.compilation import _determine_absolute_timing
 from quantify.helpers.waveforms import area_pulse
 from quantify.operations.control_flow_library import (
+    ConditionalOperation,
     ControlFlowOperation,
     LoopOperation,
 )
@@ -68,13 +69,13 @@ def _determine_sum_and_end_of_all_pulses(
     sampling_rate: float,
     time_offset: float,
     ports: set[str],
+    is_conditional: bool,
 ) -> dict[Port, SumEnd]:
     """
-    Calculates the sum (or integral) of the amplitudes of all pulses in the operation,
+    Calculates the sum (or integral) of amplitudes of all pulses in the operation,
     and the end time of the last pulse in the operation.
-    The function assumes there is no operation which need to be pulse compensated
-    inside. The function also assumes that the absolute timings are already calculated
-    in the schedule.
+    The function assumes no operation needs to be pulse compensated inside,
+    and that absolute timings have already been calculated in the schedule.
 
     Parameters
     ----------
@@ -86,6 +87,9 @@ def _determine_sum_and_end_of_all_pulses(
         Time offset for the operation with regards to the start of the whole schedule.
     ports
         Set of ports for which we need to calculate the pulse compensations.
+    is_conditional
+        Boolean variable to identify if a conditional operation
+        is encountered during recursion.
 
     Returns
     -------
@@ -102,7 +106,11 @@ def _determine_sum_and_end_of_all_pulses(
             inner_operation = operation.operations[schedulable["operation_id"]]
             new_pulses_sum_end: dict[Port, SumEnd] = (
                 _determine_sum_and_end_of_all_pulses(
-                    inner_operation, sampling_rate, time_offset + abs_time, ports
+                    inner_operation,
+                    sampling_rate,
+                    time_offset + abs_time,
+                    ports,
+                    is_conditional,
                 )
             )
             pulses_sum_end = _merge_sum_and_end(pulses_sum_end, new_pulses_sum_end)
@@ -111,7 +119,7 @@ def _determine_sum_and_end_of_all_pulses(
         if isinstance(operation, LoopOperation):
             body_pulses_sum_end: dict[Port, SumEnd] = (
                 _determine_sum_and_end_of_all_pulses(
-                    operation.body, sampling_rate, time_offset, ports
+                    operation.body, sampling_rate, time_offset, ports, is_conditional
                 )
             )
             repetitions = operation.data["control_flow_info"]["repetitions"]
@@ -123,27 +131,45 @@ def _determine_sum_and_end_of_all_pulses(
                     end=(repetitions - 1) * operation.body.duration + body_sum_end.end,
                 )
             return looped_pulses_sum_end
+
+        elif isinstance(operation, ConditionalOperation):
+            body_pulses_sum_end: dict[Port, SumEnd] = (
+                _determine_sum_and_end_of_all_pulses(
+                    operation.body,
+                    sampling_rate,
+                    time_offset,
+                    ports,
+                    is_conditional=True,
+                )
+            )
+            return body_pulses_sum_end
+
         else:
             raise ValueError(
-                f"Error calculating compensation pulse amplitude for '{operation}'. "
-                f"This control flow operation type is not allowed "
-                f"in a pulse compensation structure. "
+                "Error calculating compensation pulse amplitude "
+                f"for '{operation}'. This control flow operation type is not allowed "
+                "in a pulse compensation structure. "
             )
-    elif operation.has_voltage_offset:
+
+    elif operation.has_voltage_offset and any(
+        port in ports for (port, _) in operation.get_used_port_clocks()
+    ):
         raise ValueError(
-            f"Error calculating compensation pulse amplitude for '{operation}'. "
-            f"Voltage offset operation type is not allowed "
-            f"in a pulse compensation structure. "
+            "Error calculating compensation pulse amplitude "
+            f"for '{operation}'. Voltage offset operation type is not allowed "
+            "in a pulse compensation structure. "
         )
     elif operation.valid_pulse:
         pulses_sum_end: dict[Port, SumEnd] = {}
         for pulse_info in operation["pulse_info"]:
             port: Port = pulse_info["port"]
-            if port in ports:
-                if pulse_info["clock"] != BasebandClockResource.IDENTITY:
+
+            if port in ports and pulse_info["clock"] == BasebandClockResource.IDENTITY:
+                if is_conditional:
                     raise ValueError(
-                        f"Error calculating compensation pulse amplitude for "
-                        f"'{operation}'. Clock must be the baseband clock. "
+                        "Error calculating compensation pulse amplitude "
+                        f"for '{operation}'. Operation is not allowed "
+                        "within a conditional operation. "
                     )
                 new_pulse_sum_end: dict[Port, SumEnd] = {
                     port: SumEnd(
@@ -175,14 +201,14 @@ def _determine_compensation_pulse(
     """
     Calculates the timing and the amplitude of a compensation pulse for each port.
     The `duration` and `amp` are calculated, with the requirements, that
-    if a compensation square pulse is inserted in the schedule at `start` with
-    duration `duration`, and amplitude `amp`, then
+    if a compensation square pulse is inserted in the schedule
+    at `start` with duration `duration`, and amplitude `amp`, then
     * the integral of all pulses in the operation would equal to 0,
     * the duration of the compensation pulse is divisible by `time_grid`,
     * the compensation pulse is the last pulse in the operation, and
     * the compensation pulse starts just after the previous pulse.
-    The function assumes there is no operation which needs to be pulse compensated
-    inside. The clock is assumed to be the baseband clock.
+    The function assumes there is no operation which needs
+    to be pulse compensated inside. The clock is assumed to be the baseband clock.
 
     Parameters
     ----------
@@ -211,7 +237,7 @@ def _determine_compensation_pulse(
     )
     ports: set[str] = set(max_compensation_amp.keys())
     pulses_sum_end: dict[Port, SumEnd] = _determine_sum_and_end_of_all_pulses(
-        operation_with_abs_times, sampling_rate, 0, ports
+        operation_with_abs_times, sampling_rate, 0, ports, False
     )
 
     for port, pulse_sum_end in pulses_sum_end.items():
@@ -244,8 +270,8 @@ def process_compensation_pulses(
     config: CompilationConfig | None = None,
 ) -> Schedule | Operation:
     """
-    Replaces ``PulseCompensation`` with a subschedule with an additional compensation
-    pulse.
+    Replaces ``PulseCompensation`` with a subschedule with
+    an additional compensation pulse.
 
     Parameters
     ----------
@@ -253,7 +279,7 @@ def process_compensation_pulses(
         The schedule which contains potential ``PulseCompensation`` in it.
     config
         Compilation config for
-        :class:`~quantify_scheduler.backends.graph_compilation.QuantifyCompiler`.
+        :class:`~quantify.backends.graph_compilation.QuantifyCompiler`.
 
 
     Returns
@@ -268,8 +294,8 @@ def process_compensation_pulses(
         for inner_op_key in operation.operations:
             # Here, we modify the subschedule, and every time the same
             # subschedule is reused in other parts of the whole schedule,
-            # will also be modified. We assume those are compiled the same way every
-            # time.
+            # will also be modified. We assume those are
+            # compiled the same way every time.
             operation.operations[inner_op_key] = process_compensation_pulses(
                 operation.operations[inner_op_key],
                 config,

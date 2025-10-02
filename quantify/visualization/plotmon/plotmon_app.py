@@ -6,9 +6,9 @@ managing documents and data sources.
 import datetime
 import logging
 import queue
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
-from typing import Any, Callable
+from typing import Any
 
 from bokeh.application.application import SessionContext
 from bokeh.application.handlers.handler import Handler

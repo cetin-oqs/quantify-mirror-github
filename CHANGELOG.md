@@ -1,5 +1,21 @@
 # Changelog
 
+## Release v0.0.6 (2025-09-22)
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Fixed `ImportError` when installing in editable mode by replacing `miniver` with `setuptools_scm`, adding a fallback version detection in `__init__.py`, and removing obsolete `setup.py` ([!61](https://gitlab.com/quantify-os/quantify/-/merge_requests/61) by [@Mahmut Cetin](https://gitlab.com/MahmutCetin)).
+- Updated type hint in `set_setuptitle_from_dataset` to accept `SubFigure` ([!59](https://gitlab.com/quantify-os/quantify/-/merge_requests/59) by [@Timo van Abswoude](https://gitlab.com/Timo_van_Abswoude)).
+
+### 🚀 Features
+
+- Added optional `load_metadata` flag to `load_settings_onto_instrument`, allowing metadata to be reloaded for database-backed parameters while maintaining backward compatibility ([!60](https://gitlab.com/quantify-os/quantify/-/merge_requests/60) by [@Timo van Abswoude](https://gitlab.com/Timo_van_Abswoude)).
+- Refined type hint for `BaseAnalysis.run` to return `Self` instead of `BaseAnalysis` ([!63](https://gitlab.com/quantify-os/quantify/-/merge_requests/63) by [@Timo van Abswoude](https://gitlab.com/Timo_van_Abswoude)).
+
+### 🔧 Other
+
+- Improved documentation UI/UX: removed duplicate search bar, aligned logo with navbar, unified OQS-doc icon link, added theme switching, renamed "Examples and how-to guides" to "Examples", and migrated from `RELEASE_NOTES` to `CHANGELOG.md` ([!58](https://gitlab.com/quantify-os/quantify/-/merge_requests/58) by [@Kristian Gogora](https://gitlab.com/kikigogo9-OQS)).
+
 ## Release v0.0.5 (2025-09-02)
 
 ### 🐛 Bug Fixes and Closed Issues

@@ -21,8 +21,8 @@ from quantify.schedules.schedule import CompiledSchedule
 
 class InstrumentCoordinator(qcodes_base.Instrument):
     """
-    The :class:`~.InstrumentCoordinator` serves as the central interface of the hardware
-    abstraction layer.
+    The :class:`~.InstrumentCoordinator` serves as
+    the central interface of the hardware abstraction layer.
 
     It provides a standardized interface to execute Schedules on
     control hardware.
@@ -46,10 +46,11 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
             from quantify.backends.graph_compilation import SerialCompiler
 
-            my_sched: Schedule = ...  # a Schedule describing the experiment to perform
+            my_sched: Schedule = ...
+            # a Schedule describing the experiment to perform
             quantum_device: QuantumDevice = ...  # the device under test
-            hardware_config: dict = ...  # a config file describing the connection to
-            the hardware
+            hardware_config: dict = ...
+            # a config file describing the connection to the hardware
 
             quantum_device.hardware_config(hardware_config)
 
@@ -84,9 +85,19 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
     """
 
-    def __init__(  # noqa: D107
-        self, name: str, add_default_generic_icc: bool = True
-    ) -> None:
+    def __init__(self, name: str, add_default_generic_icc: bool = True) -> None:
+        """
+        Initialize the InstrumentCoordinator.
+
+        Parameters
+        ----------
+        name
+            The name for the instrument coordinator instance.
+        add_default_generic_icc
+            If True, automatically adds a GenericInstrumentCoordinatorComponent to this
+            instrument coordinator with the default name.
+
+        """
         super().__init__(name)
         self.components = parameter.ManualParameter(
             "components",
@@ -198,7 +209,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
         if not isinstance(component, base.InstrumentCoordinatorComponentBase):
             raise TypeError(
-                f"{repr(component)} is not "
+                f"{component!r} is not "
                 f"{base.__name__}.{base.InstrumentCoordinatorComponentBase.__name__}."
             )
 
@@ -316,8 +327,8 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
     def retrieve_acquisition(self) -> Dataset:
         """
-        Retrieves the latest acquisition results of the components with acquisition
-        capabilities.
+        Retrieves the latest acquisition results of the components with
+        acquisition capabilities.
 
         Returns
         -------
@@ -328,9 +339,9 @@ class InstrumentCoordinator(qcodes_base.Instrument):
         """
         if self._compiled_schedule is None:
             raise ValueError(
-                "`InstrumentCoordinator` cannot retrieve acquisitions without "
-                "a compiled schedule. Please pass a compiled schedule to `.prepare`"
-                " and start the `InstrumentCoordinator`. e.g. \n"
+                "`InstrumentCoordinator` cannot retrieve acquisitions without a "
+                "compiled schedule. Please pass a compiled schedule to `.prepare` "
+                "and start the `InstrumentCoordinator`. e.g. \n"
                 " > ic.prepare(compiled_schedule)\n"
                 " > ic.start()\n"
                 " > ic.retrieve_acquisition()\n"
@@ -396,7 +407,7 @@ class InstrumentCoordinator(qcodes_base.Instrument):
         return hardware_logs
 
 
-def _convert_acquisition_data_format(raw_results: Dataset) -> list:
+def _convert_acquisition_data_format(raw_results: Dataset) -> list[np.ndarray]:
     acquisition_dict = {}
     for channel in raw_results:
         if channel not in acquisition_dict:

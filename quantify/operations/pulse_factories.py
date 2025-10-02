@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Literal
 
 from quantify.operations import pulse_library
+from quantify.schedules import Schedule
 
 
 def rxy_drag_pulse(
@@ -45,16 +46,17 @@ def rxy_drag_pulse(
         Duration of the pulse in seconds.
     clock
         Name of the clock used to modulate the pulse.
-    reference_magnitude : :class:`~quantify.operations.pulse_library.ReferenceMagnitude`,
-        Optional scaling value and unit for the unitless amplitude. Uses settings in
-        hardware config if not provided.
+    reference_magnitude :
+        :class:`~quantify.operations.pulse_library.ReferenceMagnitude`
+        Optional scaling value and unit for the unitless amplitude.
+        Uses settings in hardware config if not provided.
 
     Returns
     -------
     :
         DRAGPulse operation.
 
-    """  # noqa: E501
+    """
     # G_amp is the gaussian amplitude introduced in
     # https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.103.110501
     # 180 refers to the normalization, theta is in degrees, and
@@ -85,8 +87,8 @@ def rxy_gauss_pulse(
 ) -> pulse_library.GaussPulse:
     """
     Generate a Gaussian drive with :class:`~.operations.pulse_library.GaussPulse`
-    that achieves the right rotation angle ``theta`` based on a calibrated
-    pi-pulse amplitude.
+    that achieves the right rotation angle ``theta`` based on a
+    calibrated pi-pulse amplitude.
 
     Parameters
     ----------
@@ -102,16 +104,17 @@ def rxy_gauss_pulse(
         Duration of the pulse in seconds.
     clock
         Name of the clock used to modulate the pulse.
-    reference_magnitude : :class:`~quantify.operations.pulse_library.ReferenceMagnitude`,
-        Optional scaling value and unit for the unitless amplitude. Uses settings in
-        hardware config if not provided.
+    reference_magnitude :
+        :class:`~quantify.operations.pulse_library.ReferenceMagnitude`
+        Optional scaling value and unit for the unitless amplitude.
+        Uses settings in hardware config if not provided.
 
     Returns
     -------
     :
         GaussPulse operation.
 
-    """  # noqa: E501
+    """
     # theta is in degrees, and
     # amp180 is the amplitude necessary to get the
     # maximum 180 degree theta (experimentally)
@@ -132,8 +135,8 @@ def phase_shift(
     clock: str,
 ) -> pulse_library.ShiftClockPhase:
     """
-    Generate a :class:`~.operations.pulse_library.ShiftClockPhase` that shifts
-    the phase of the ``clock`` by an angle `theta`.
+    Generate a :class:`~.operations.pulse_library.ShiftClockPhase`
+    that shifts the phase of the ``clock`` by an angle `theta`.
 
     Parameters
     ----------
@@ -190,9 +193,10 @@ def composite_square_pulse(
         The phase shift in degrees applied to the child qubit.
     virt_z_child_qubit_clock
         The clock of which to shift the phase applied to the child qubit.
-    reference_magnitude : :class:`~quantify.operations.pulse_library.ReferenceMagnitude`,
-        Optional scaling value and unit for the unitless amplitude. Uses settings in
-        hardware config if not provided.
+    reference_magnitude :
+        :class:`~quantify.operations.pulse_library.ReferenceMagnitude`
+        Optional scaling value and unit for the unitless amplitude.
+        Uses settings in hardware config if not provided.
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
@@ -202,7 +206,7 @@ def composite_square_pulse(
     :
         SquarePulse operation.
 
-    """  # noqa: E501
+    """
     # Start the flux pulse
     composite_pulse = pulse_library.SquarePulse(
         amp=square_amp,
@@ -244,12 +248,12 @@ def rxy_pulse(
     reference_magnitude: pulse_library.ReferenceMagnitude | None = None,
 ) -> pulse_library.SkewedHermitePulse | pulse_library.GaussPulse:
     """
-    Generate a Hermite or Gaussian drive pulse for a specified rotation on the Bloch
-    sphere.
+    Generate a Hermite or Gaussian drive pulse for a specified rotation
+    on the Bloch sphere.
 
     The pulse achieves the desired rotation angle ``theta`` using a calibrated pi-pulse
-    amplitude ``amp180``. The shape of the pulse can be either a skewed Hermite pulse or
-    a Gaussian pulse, depending on the specified `pulse_shape`.
+    amplitude ``amp180``. The shape of the pulse can be either a skewed Hermite pulse
+    or a Gaussian pulse, depending on the specified `pulse_shape`.
 
     Parameters
     ----------
@@ -271,8 +275,8 @@ def rxy_pulse(
     pulse_shape : Literal["SkewedHermitePulse", "GaussPulse"]
         Shape of the pulse to be generated.
     reference_magnitude : pulse_library.ReferenceMagnitude | None, optional
-        Reference magnitude for hardware configuration. If not provided, defaults
-        to `None`.
+        Reference magnitude for hardware configuration.
+        If not provided, defaults to `None`.
 
     Returns
     -------
@@ -302,65 +306,9 @@ def rxy_pulse(
         )
     else:
         raise ValueError(
-            f"Unsupported pulse shape: {pulse_shape}. Use 'SkewedHermitePulse' "
-            f"or 'GaussPulse'."
+            f"Unsupported pulse shape: {pulse_shape}. "
+            "Use 'SkewedHermitePulse' or 'GaussPulse'."
         )
-
-
-def rxy_hermite_pulse(
-    amp180: float,
-    skewness: float,
-    theta: float,
-    phi: float,
-    port: str,
-    duration: float,
-    clock: str,
-    reference_magnitude: pulse_library.ReferenceMagnitude | None = None,
-) -> pulse_library.SkewedHermitePulse:
-    """
-    Generate a Gaussian drive with :class:`~.operations.pulse_library.GaussPulse` that achieves
-    the right rotation angle ``theta`` based on a calibrated pi-pulse amplitude.
-
-    Parameters
-    ----------
-    amp180
-        Unitless amplitude of excitation pulse to get the maximum 180 degree theta.
-    skewness
-        First-order amplitude correction to the Hermite pulse. Skewness of 0 returns a standard
-        hermite pulse.
-    theta
-        Angle in degrees to rotate around an equatorial axis on the Bloch sphere.
-    phi
-        Phase of the pulse in degrees.
-    port
-        Name of the port where the pulse is played.
-    duration
-        Duration of the pulse in seconds.
-    clock
-        Name of the clock used to modulate the pulse.
-    reference_magnitude : :class:`~quantify.operations.pulse_library.ReferenceMagnitude`,
-        hardware config if not provided.
-
-    Returns
-    -------
-    :
-        GaussPulse operation.
-
-    """  # noqa: E501
-    # theta is in degrees, and
-    # amp180 is the amplitude necessary to get the
-    # maximum 180 degree theta (experimentally)
-    amp_theta = amp180 * theta / 180
-
-    return pulse_library.SkewedHermitePulse(
-        amplitude=amp_theta,
-        skewness=skewness,
-        phase=phi,
-        port=port,
-        duration=duration,
-        clock=clock,
-        reference_magnitude=reference_magnitude,
-    )
 
 
 def nv_spec_pulse_mw(
@@ -400,10 +348,11 @@ def nv_spec_pulse_mw(
 
     Returns
     -------
-    pulse_library.SquarePulse | pulse_library.SkewedHermitePulse | pulse_library.GaussPulse
+    pulse_library.SquarePulse | pulse_library.SkewedHermitePulse |
+    pulse_library.GaussPulse
         The generated pulse operation based on the specified shape and parameters.
 
-    """  # noqa: E501
+    """
     if pulse_shape == "SquarePulse":
         return pulse_library.SquarePulse(
             amp=amplitude,
@@ -436,3 +385,73 @@ def nv_spec_pulse_mw(
             f"Unsupported pulse shape: {pulse_shape}. Use 'SquarePulse', "
             "'SkewedHermitePulse', or 'GaussPulse'."
         )
+
+
+def spin_init_pulse(
+    square_duration: float,
+    ramp_diff: float,
+    parent_port: str,
+    parent_clock: str,
+    parent_square_amp: float,
+    parent_ramp_amp: float,
+    parent_ramp_rate: float,
+    child_port: str,
+    child_clock: str,
+    child_square_amp: float,
+    child_ramp_amp: float,
+    child_ramp_rate: float,
+) -> Schedule:
+    """Device compilation of the spin init operation."""
+    spin_init_schedule = Schedule("spin_init")
+
+    spin_init_schedule.add(
+        pulse_library.SquarePulse(
+            amp=parent_square_amp,
+            duration=square_duration,
+            port=parent_port,
+            clock=parent_clock,
+        )
+    )
+
+    spin_init_schedule.add(
+        pulse_library.SquarePulse(
+            amp=child_square_amp,
+            duration=square_duration,
+            port=child_port,
+            clock=child_clock,
+        ),
+        ref_pt="start",
+    )
+
+    parent_ramp_rel_time = abs(min(ramp_diff, 0))
+
+    spin_init_schedule.add(
+        pulse_library.RampPulse(
+            amp=parent_ramp_amp,
+            duration=parent_ramp_amp / parent_ramp_rate,
+            port=parent_port,
+            clock=parent_clock,
+        ),
+        ref_pt="end",
+        rel_time=parent_ramp_rel_time,
+    )
+
+    spin_init_schedule.add(
+        pulse_library.RampPulse(
+            amp=child_ramp_amp,
+            duration=child_ramp_amp / child_ramp_rate,
+            port=child_port,
+            clock=child_clock,
+        ),
+        ref_pt="start",
+        rel_time=ramp_diff,
+    )
+
+    return spin_init_schedule
+
+
+def non_implemented_pulse(**kwargs) -> Schedule:
+    """Raise an error indicating that the requested gate or pulse is not implemented."""
+    raise NotImplementedError(
+        "The gate or pulse you are trying to use is not implemented yet."
+    )

@@ -489,7 +489,7 @@ def format_value_string(
 
     """
     if isinstance(
-        parameter, (uncertainties.core.Variable, uncertainties.core.AffineScalarFunc)
+        parameter, uncertainties.core.Variable | uncertainties.core.AffineScalarFunc
     ):
         value = parameter.nominal_value
         stderr = parameter.std_dev

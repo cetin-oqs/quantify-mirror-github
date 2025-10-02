@@ -13,8 +13,8 @@ class TestRabiPulse:
         # to avoid conflicts
         cls.sched_kwargs = {
             "init_duration": 200e-6,
-            "mw_G_amp": 0.5,
-            "mw_D_amp": 0,
+            "mw_g_amp": 0.5,
+            "mw_d_amp": 0,
             "mw_frequency": 6.02e9,
             "mw_clock": "q0.01",
             "mw_port": "q0:mw",
