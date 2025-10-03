@@ -64,7 +64,7 @@ class StopExperimentMessage(_BaseMessage):
     tuid: str
 
 
-class _Data(BaseModel):
+class Data(BaseModel):
     """
     Data has dynamic attributes based on requirements from plottype and
     with config we should be able to have custom names of the data points.
@@ -87,7 +87,7 @@ class UpdateDataMessage(_BaseMessage):
     data_source_name: str = Field(..., description="Name of the data source.")
     tuid: str = Field(..., description="The TUID associated with the data.")
     plot_name: str = Field(..., description="Name of the plot to update.")
-    data: list[_Data] = Field(..., description="List of data points to update.")
+    data: list[Data] = Field(..., description="List of data points to update.")
 
 
 _EVENT_TYPE = (
