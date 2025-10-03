@@ -1,9 +1,77 @@
 """Services for generating Plotmon configurations from measurement data."""
 
+from typing import Any, TypedDict
+
 import xarray as xr
 
 from quantify.visualization.plotmon.utils.communication import PlotmonConfig
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, OneDFigureConfig
+
+
+class _AttrsDict(TypedDict):
+    """TypedDict for xarray attribute extraction results."""
+
+    name: str
+    long_name: str
+    units: str
+
+
+def _extract_attrs(array: xr.DataArray) -> _AttrsDict:
+    """Extracts name, long_name, and units from xarray attributes."""
+    name = str(array.attrs.get("name", ""))
+    long_name = str(array.attrs.get("long_name", name))
+    units = str(array.attrs.get("units", ""))
+    return {"name": name, "long_name": long_name, "units": units}
+
+
+def _create_one_d_figures(
+    gettable_array: xr.DataArray, settables: list[xr.DataArray]
+) -> list[OneDFigureConfig]:
+    """Creates 1D figure configs for a gettable against all settables."""
+    gettable_attrs = _extract_attrs(gettable_array)
+    configs = []
+    for settable_array in settables:
+        settable_attrs = _extract_attrs(settable_array)
+        config = OneDFigureConfig(
+            plot_name=f"{settable_attrs['name']}_{gettable_attrs['name']}",
+            x_key=settable_attrs["name"],
+            y_key=gettable_attrs["name"],
+            title=f"{gettable_attrs['long_name']} vs {settable_attrs['long_name']}",
+            x_label=settable_attrs["long_name"],
+            y_label=gettable_attrs["long_name"],
+            x_units=settable_attrs["units"],
+            y_units=gettable_attrs["units"],
+        )  # type: ignore
+        configs.append(config)
+    return configs
+
+
+def _create_heatmap_figures(
+    gettable_arrays: list[Any], settable_arrays: list[Any]
+) -> list[HeatmapConfig]:
+    """Creates heatmap configs for each gettable against two settables."""
+    settable_attrs_1 = _extract_attrs(settable_arrays[0])
+    settable_attrs_2 = _extract_attrs(settable_arrays[1])
+    configs = []
+    for gettable_array in gettable_arrays:
+        gettable_attrs = _extract_attrs(gettable_array)
+        config = HeatmapConfig(
+            plot_name=f"heatmap_{gettable_attrs['name']}",
+            x_key=settable_attrs_1["name"],
+            y_key=settable_attrs_2["name"],
+            image_key=gettable_attrs["name"],
+            title=f"{gettable_attrs['long_name']} vs"
+            f" {settable_attrs_1['long_name']} and"
+            f" {settable_attrs_2['long_name']}",
+            x_label=settable_attrs_1["long_name"],
+            y_label=settable_attrs_2["long_name"],
+            z_label=gettable_attrs["long_name"],
+            x_units=settable_attrs_1["units"],
+            y_units=settable_attrs_2["units"],
+            z_units=gettable_attrs["units"],
+        )  # type: ignore
+        configs.append(config)
+    return configs
 
 
 def get_config_from_dataset(
@@ -23,65 +91,15 @@ def get_config_from_dataset(
         A PlotmonConfig object with the generated plot configurations.
 
     """
-    settables = dataset.coords.values()
+    settables = list(dataset.coords.values())
+    gettables = list(dataset.data_vars.values())
 
-    graph_configs = []
-    for gettable_array in dataset.data_vars.values():
-        rows = []
-        gettable_name = str(gettable_array.attrs.get("name"))
-        gettable_long_name = gettable_array.attrs.get("long_name", gettable_name)
-        gettable_units = gettable_array.attrs.get("units", "")
-
-        for settable_array in settables:
-            settable_name = str(settable_array.attrs.get("name"))
-            settable_long_name = settable_array.attrs.get("long_name", settable_name)
-            settable_units = settable_array.attrs.get("units", "")
-            config = OneDFigureConfig(
-                plot_name=f"{settable_name}_{gettable_name}",
-                x_key=settable_name,
-                y_key=gettable_name,
-                title=f"{gettable_long_name} vs {settable_long_name}",
-                x_label=settable_long_name,
-                y_label=gettable_long_name,
-                x_units=settable_units,
-                y_units=gettable_units,
-            )  # type: ignore
-            rows.append(config)
-
-        graph_configs.append(rows)
+    graph_configs: list[list[Any]] = [
+        _create_one_d_figures(gettable, settables) for gettable in gettables
+    ]
 
     if len(settables) == 2:
-        settable_array_1, settable_array_2 = settables
-        settable_name_1 = str(settable_array_1.attrs.get("name"))
-        settable_long_name_1 = settable_array_1.attrs.get("long_name", settable_name_1)
-        settable_units_1 = settable_array_1.attrs.get("units", "")
-
-        settable_name_2 = str(settable_array_2.attrs.get("name"))
-        settable_long_name_2 = settable_array_2.attrs.get("long_name", settable_name_2)
-        settable_units_2 = settable_array_2.attrs.get("units", "")
-
-        row = []
-        for gettable_array in dataset.data_vars.values():
-            gettable_name = str(gettable_array.attrs.get("name"))
-            gettable_long_name = gettable_array.attrs.get("long_name", gettable_name)
-            gettable_units = gettable_array.attrs.get("units", "")
-            config = HeatmapConfig(
-                plot_name=f"heatmap_{settable_name_1}_{settable_name_2}_{gettable_name}",
-                x_key=settable_name_1,
-                y_key=settable_name_2,
-                image_key=gettable_name,
-                title=f"{gettable_long_name} vs"
-                f"{settable_long_name_1} and {settable_long_name_2}",
-                x_label=settable_long_name_1,
-                y_label=settable_long_name_2,
-                z_label=gettable_long_name,
-                x_units=settable_units_1,
-                y_units=settable_units_2,
-                z_units=gettable_units,
-            )  # type: ignore
-            row.append(config)
-
-        graph_configs.append(row)
+        graph_configs.append(_create_heatmap_figures(gettables, settables))
 
     return PlotmonConfig(
         graph_configs=graph_configs,
