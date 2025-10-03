@@ -5,39 +5,6 @@ import xarray as xr
 from quantify.visualization.plotmon.utils.communication import PlotmonConfig
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, OneDFigureConfig
 
-# from quantify.measurement.types import Settable, Gettable
-# ### from an xarray build PlotmonConfig
-# # For each gettable/settable pair, create a 1D plot config
-# # For 2 settables, create a heatmap config
-# # If 1D plot has same x_key put them in a column
-# # if 1D plot has same y_key put them in a row (this can create up to 2x2 grid)
-# Y axis is the gettable and X axis is the settable
-
-
-# # Take the following methods as inspiration:
-# # def settable_info_from_data_array(data_array: xr.DataArray) -> SettableInfo:
-# #     """Parse data array into a settable info."""
-# #     return SettableInfo(
-# #         name=type_cast(data_array.attrs["name"], str),
-# #         name_long=data_array.attrs.get("long_name", str(data_array.name)),
-# #         units=data_array.attrs["units"],
-# #         length=len(data_array),
-# #         dtype=str(data_array.dtype),
-# #         batched=data_array.attrs.get("batched", None),
-# #     )
-
-
-# # def gettable_info_from_data_array(data_array: xr.DataArray) -> GettableInfo:
-# #     """Parse data array into a gettable info."""
-# #     return GettableInfo(
-# #         name=type_cast(data_array.attrs["name"], str),
-# #         name_long=data_array.attrs.get("long_name", str(data_array.name)),
-# #         units=data_array.attrs["units"],
-# #         length=len(data_array),
-# #         dtype=str(data_array.dtype),
-# #         batched=data_array.attrs.get("batched", None),
-# #     )
-
 
 def get_config_from_dataset(
     dataset: xr.Dataset, data_source_name: str
