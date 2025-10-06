@@ -40,24 +40,19 @@ experiments.
       - :class:`!quantify.MockLocalOscillator`
 """
 
-from quantify import structure, waveforms
-
-# Version handling - use importlib.metadata (setuptools_scm recommended approach)
-try:
-    from importlib.metadata import version
-
-    __version__ = version("quantify")
-except Exception:
-    __version__ = "unknown"
+# Version
+# Core modules
+from quantify import analysis, measurement, structure, waveforms
+from quantify._version import __version__
+from quantify.analysis.base_analysis import BaseAnalysis
 from quantify.backends import SerialCompiler
-from quantify.device_under_test import (
-    BasicTransmonElement,
-    QuantumDevice,
-)
+from quantify.device_under_test import BasicTransmonElement, QuantumDevice
 from quantify.instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
 )
 from quantify.instrument_coordinator.instrument_coordinator import InstrumentCoordinator
+from quantify.measurement.control import MeasurementControl
+from quantify.measurement.types import Settable
 from quantify.operations import Operation
 from quantify.resources import (
     BasebandClockResource,
@@ -68,7 +63,9 @@ from quantify.resources import (
 from quantify.schedules import Schedule
 
 __all__ = [
+    # Core
     "structure",
+    "waveforms",
     "__version__",
     "SerialCompiler",
     "BasicTransmonElement",
@@ -81,5 +78,10 @@ __all__ = [
     "DigitalClockResource",
     "Resource",
     "Schedule",
-    "waveforms",
+    # Measurement & Analysis
+    "measurement",
+    "analysis",
+    "MeasurementControl",
+    "Settable",
+    "BaseAnalysis",
 ]
