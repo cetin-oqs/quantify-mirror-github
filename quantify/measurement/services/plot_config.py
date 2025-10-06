@@ -1,5 +1,6 @@
 """Services for generating Plotmon configurations from measurement data."""
 
+from collections.abc import Hashable
 from typing import Any, TypedDict
 
 import xarray as xr
@@ -11,31 +12,31 @@ from quantify.visualization.plotmon.utils.figures import HeatmapConfig, OneDFigu
 class _AttrsDict(TypedDict):
     """TypedDict for xarray attribute extraction results."""
 
-    name: str
     long_name: str
     units: str
 
 
 def _extract_attrs(array: xr.DataArray) -> _AttrsDict:
     """Extracts name, long_name, and units from xarray attributes."""
-    name = str(array.attrs.get("name", ""))
-    long_name = str(array.attrs.get("long_name", name))
+    long_name = str(array.attrs.get("long_name", ""))
     units = str(array.attrs.get("units", ""))
-    return {"name": name, "long_name": long_name, "units": units}
+    return {"long_name": long_name, "units": units}
 
 
 def _create_one_d_figures(
-    gettable_array: xr.DataArray, settables: list[xr.DataArray]
+    gettable_key: str,
+    gettable_array: xr.DataArray,
+    settables: list[tuple[Hashable, Any]],
 ) -> list[OneDFigureConfig]:
     """Creates 1D figure configs for a gettable against all settables."""
     gettable_attrs = _extract_attrs(gettable_array)
     configs = []
-    for settable_array in settables:
+    for settable_key, settable_array in settables:
         settable_attrs = _extract_attrs(settable_array)
         config = OneDFigureConfig(
-            plot_name=f"{settable_attrs['name']}_{gettable_attrs['name']}",
-            x_key=settable_attrs["name"],
-            y_key=gettable_attrs["name"],
+            plot_name=f"{settable_key}_{gettable_key}",
+            x_key=settable_key,
+            y_key=gettable_key,
             title=f"{gettable_attrs['long_name']} vs {settable_attrs['long_name']}",
             x_label=settable_attrs["long_name"],
             y_label=gettable_attrs["long_name"],
@@ -47,19 +48,21 @@ def _create_one_d_figures(
 
 
 def _create_heatmap_figures(
-    gettable_arrays: list[Any], settable_arrays: list[Any]
+    gettable_items: list[tuple[str, Any]], settable_items: list[tuple[Hashable, Any]]
 ) -> list[HeatmapConfig]:
     """Creates heatmap configs for each gettable against two settables."""
-    settable_attrs_1 = _extract_attrs(settable_arrays[0])
-    settable_attrs_2 = _extract_attrs(settable_arrays[1])
+    (settable_key_1, settable_array_1) = settable_items[0]
+    (settable_key_2, settable_array_2) = settable_items[1]
+    settable_attrs_1 = _extract_attrs(settable_array_1)
+    settable_attrs_2 = _extract_attrs(settable_array_2)
     configs = []
-    for gettable_array in gettable_arrays:
+    for gettable_key, gettable_array in gettable_items:
         gettable_attrs = _extract_attrs(gettable_array)
         config = HeatmapConfig(
-            plot_name=f"heatmap_{gettable_attrs['name']}",
-            x_key=settable_attrs_1["name"],
-            y_key=settable_attrs_2["name"],
-            image_key=gettable_attrs["name"],
+            plot_name=f"heatmap_{gettable_key}",
+            x_key=settable_key_1,
+            y_key=settable_key_2,
+            image_key=gettable_key,
             title=f"{gettable_attrs['long_name']} vs"
             f" {settable_attrs_1['long_name']} and"
             f" {settable_attrs_2['long_name']}",
@@ -91,11 +94,12 @@ def get_config_from_dataset(
         A PlotmonConfig object with the generated plot configurations.
 
     """
-    settables = list(dataset.coords.values())
-    gettables = list(dataset.data_vars.values())
+    settables = list(dataset.coords.items())  # List of (coord_name, DataArray)
+    gettables = list(dataset.data_vars.items())  # List of (var_name, DataArray)
 
     graph_configs: list[list[Any]] = [
-        _create_one_d_figures(gettable, settables) for gettable in gettables
+        _create_one_d_figures(gettable_key, gettable_array, settables)
+        for gettable_key, gettable_array in gettables
     ]
 
     if len(settables) == 2:
