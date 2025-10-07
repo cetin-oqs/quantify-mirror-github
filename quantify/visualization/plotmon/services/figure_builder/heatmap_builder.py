@@ -9,6 +9,7 @@ import numpy as np
 from bokeh.models import (
     ColorBar,
     ColumnDataSource,
+    CustomJS,
     DataRange1d,
     GlyphRenderer,
     HoverTool,
@@ -92,6 +93,29 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             source=source,
         )
         image_renderer.glyph.color_mapper = color_mapper
+
+        # --- Add JS callback to auto-focus on image when data changes ---
+        source.js_on_change(
+            "data",
+            CustomJS(
+                args=dict(fig=fig, source=source, x_key=config.x_key, y_key=config.y_key, dw_key=config.dw_key, dh_key=config.dh_key),
+                code="""
+                // Get the first image's bounds
+                if (source.data[x_key].length > 0 && source.data[y_key].length > 0 &&
+                    source.data[dw_key].length > 0 && source.data[dh_key].length > 0) {
+                    const x = source.data[x_key][0];
+                    const y = source.data[y_key][0];
+                    const dw = source.data[dw_key][0];
+                    const dh = source.data[dh_key][0];
+                    fig.x_range.start = x;
+                    fig.x_range.end = x + dw;
+                    fig.y_range.start = y;
+                    fig.y_range.end = y + dh;
+                }
+                """
+            )
+        )
+        # --- End JS callback ---
 
         color_bar = ColorBar(color_mapper=color_mapper, padding=3)
         color_bar.title = f"{config.z_label} ({config.z_units})"

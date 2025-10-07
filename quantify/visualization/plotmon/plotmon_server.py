@@ -55,14 +55,16 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
             old_data = (
                 cache.get(f"{event.data_source_name}_{event.tuid}_{plot_name}") or {}
             )
-            for point in data:
-                sequence_id = point.sequence_id
-                old_data[sequence_id] = point.model_dump(exclude={"sequence_id"})
-                handler.enqueue_data(
-                    plot_name, event.tuid, point.model_dump(exclude={"sequence_id"})
-                )
+            dump = data.model_dump(exclude={"sequence_ids"}).items()
+            for i, seq_id in enumerate(data.sequence_ids):
+                data_point = {key: value[i] for key, value in dump}
+                old_data[seq_id] = data_point
             cache.set(f"{event.data_source_name}_{event.tuid}_{plot_name}", old_data)
+            handler.enqueue_data(
+                plot_name, event.tuid, data.model_dump(exclude={"sequence_ids"})
+            )
         case PlotmonConfig():
+            cache.clear()
             cache.set(f"{event.data_source_name}_config", event.model_dump())
             handler.add_event_next_tick(event_type, event)
         case _:
@@ -72,7 +74,7 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
 if __name__ == "__main__":
     plotmon_app = PlotmonApp(
         cache=plotmon_cache,
-        data_source_name="mock_source",
+        data_source_name="test_source",
     )
 
     PORT = 5006

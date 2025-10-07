@@ -1,7 +1,6 @@
 """Measurement client module for handling experiment communication and data updates."""
 
 import logging
-from collections.abc import Callable
 from datetime import datetime
 
 from quantify.measurement.control import MeasurementControl
@@ -13,6 +12,7 @@ from quantify.measurement.services.experiments import (
 from quantify.measurement.services.plot_config import (
     get_config_from_dataset,
 )
+from quantify.measurement.services.ui_tool import UITool
 from quantify.visualization.plotmon.utils.commands import CommandType
 from quantify.visualization.plotmon.utils.communication import (
     Message,
@@ -22,18 +22,19 @@ from quantify.visualization.plotmon.utils.communication import (
 class MeasurementClient(MeasurementControl):
     """Measurement client for handling experiment communication and data updates."""
 
-    def __init__(self, name: str, send_message_callback: Callable) -> None:
+    def __init__(self, name: str, ui_tool: UITool) -> None:
         """Initialize the measurement client.
 
         Args:
             name: Name of the measurement control instance.
-            send_message_callback: A callable that takes a Message object
-            and sends it to the server.
+            ui_tool: The UI tool instance to use for communication.
+            Can initialize and sends it to the server.
 
         """
         super().__init__(name)
         self._last_experiment_name: str | None = None
-        self._send_message_callback: Callable = send_message_callback
+        self._ui_tool = ui_tool
+        self._ui_tool.init(name)
 
     def _init(self, name: str) -> None:
         super()._init(name)
@@ -79,7 +80,7 @@ class MeasurementClient(MeasurementControl):
 
     def _send_message(self, message: Message) -> None:
         """Send a message to the plot monitoring server."""
-        self._send_message_callback(message)
+        self._ui_tool.callback(message)
 
     def _update(self, print_message: str | None = None) -> None:
         """Call the parent class update method, send a message with recent data."""
