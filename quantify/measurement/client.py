@@ -33,7 +33,6 @@ class MeasurementClient(MeasurementControl):
         """
         super().__init__(name)
         self._last_experiment_name: str | None = None
-        self._last_sent_indices: dict[str, int] = {}
         self._send_message_callback: Callable = send_message_callback
 
     def _init(self, name: str) -> None:
@@ -53,7 +52,6 @@ class MeasurementClient(MeasurementControl):
             )
             self._send_message(graph_config_message)
             self._last_experiment_name = name
-            self._last_sent_indices = {}
 
         message = Message(
             event=start_experiment(self._dataset, self.name),
