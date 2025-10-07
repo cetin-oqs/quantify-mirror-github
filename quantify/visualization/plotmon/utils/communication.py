@@ -70,13 +70,15 @@ class Data(BaseModel):
     with config we should be able to have custom names of the data points.
     """
 
-    sequence_id: int = Field(
+    sequence_ids: list[int] = Field(
         ...,
-        description="Unique identifier for the data point."
+        description="Unique sequential identifiers for the data points."
         " This should be sequentially updated."
         " Extra check for receiving data in order.",
     )
-    tuid: str = Field(..., description="The TUID associated with this data point.")
+    tuid: list[str] = Field(
+        ..., description="The TUID associated with this data point."
+    )
 
     model_config = ConfigDict(extra="allow")  # Allow dynamic fields
 
@@ -87,7 +89,7 @@ class UpdateDataMessage(_BaseMessage):
     data_source_name: str = Field(..., description="Name of the data source.")
     tuid: str = Field(..., description="The TUID associated with the data.")
     plot_name: str = Field(..., description="Name of the plot to update.")
-    data: list[Data] = Field(..., description="List of data points to update.")
+    data: Data = Field(..., description="Data points to update.")
 
 
 _EVENT_TYPE = (

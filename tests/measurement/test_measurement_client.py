@@ -2,6 +2,7 @@ import random
 import string
 from unittest import mock
 
+import numpy as np
 import pytest
 import xarray as xr
 
@@ -11,7 +12,15 @@ from quantify.visualization.plotmon.utils.commands import CommandType
 
 
 @pytest.fixture
-def client_fixture(monkeypatch):
+def empty_callback():
+    def callback(*args, **kwargs):
+        pass
+
+    return callback
+
+
+@pytest.fixture
+def client_fixture(monkeypatch, empty_callback):
     # Patch all MeasurementControl methods used in tests to do nothing
     monkeypatch.setattr(MeasurementControl, "_init", lambda _, __: None)
     monkeypatch.setattr(MeasurementControl, "_finish", lambda _: None)
@@ -19,7 +28,26 @@ def client_fixture(monkeypatch):
 
     # Generate a random string for the name
     random_name = "".join(random.choices(string.ascii_letters, k=10))
-    return MeasurementClient(name=random_name)
+    return MeasurementClient(name=random_name, callback=empty_callback)
+
+
+def make_test_dataset_1d():
+    """Create a simple 1D xarray.Dataset for testing."""
+    coords = {"x": np.arange(5)}
+    data_vars = {"y": ("x", np.arange(5) * 2)}
+    attrs = {"tuid": "test_tuid"}
+    return xr.Dataset(data_vars, coords=coords, attrs=attrs)
+
+
+def make_test_dataset_2d():
+    """Create a proper 2D xarray.Dataset for testing heatmap updates."""
+    x = np.arange(3)
+    y = np.arange(4)
+    z = np.arange(12).reshape(3, 4)
+    coords = {"x": x, "y": y}
+    data_vars = {"z": (("x", "y"), z)}
+    attrs = {"tuid": "test_tuid"}
+    return xr.Dataset(data_vars=data_vars, coords=coords, attrs=attrs)
 
 
 def test_init_with_no_dataset_logs_warning(client_fixture, caplog):
@@ -69,3 +97,41 @@ def test_finish_sends_stop_message(client_fixture):
         assert mock_send.call_count == 1
         stop_msg = mock_send.call_args[0][0]
         assert stop_msg.event_type == CommandType.STOP
+
+
+def test_update_sends_update_data_messages_1d(client_fixture):
+    client_fixture._dataset = make_test_dataset_1d()
+    client_fixture._nr_acquired_values = 5
+    client_fixture._batch_size_last = 2
+
+    with mock.patch.object(client_fixture, "_send_message") as mock_send:
+        client_fixture._update()
+        update_calls = [
+            call
+            for call in mock_send.call_args_list
+            if call[0][0].event_type == CommandType.UPDATE_DATA
+        ]
+        assert len(update_calls) > 0
+        for call in update_calls:
+            msg = call[0][0]
+            assert msg.event_type == CommandType.UPDATE_DATA
+            assert hasattr(msg.event, "plot_name")
+            assert hasattr(msg.event, "data")
+
+
+def test_update_sends_heatmap_update_message_2d(client_fixture):
+    client_fixture._dataset = make_test_dataset_2d()
+    client_fixture._nr_acquired_values = 12
+    client_fixture._batch_size_last = 4
+
+    with mock.patch.object(client_fixture, "_send_message") as mock_send:
+        client_fixture._update()
+        update_calls = [
+            call
+            for call in mock_send.call_args_list
+            if call[0][0].event_type == CommandType.UPDATE_DATA
+        ]
+        assert len(update_calls) > 0
+        msg = update_calls[-1][0][0]
+        assert msg.event_type == CommandType.UPDATE_DATA
+        assert msg.event.plot_name.startswith("heatmap_")
