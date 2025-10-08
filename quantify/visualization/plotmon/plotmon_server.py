@@ -21,9 +21,6 @@ from quantify.visualization.plotmon.utils.communication import (
     UpdateDataMessage,
 )
 
-plotmon_cache = InMemoryCache()
-
-
 def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None:
     """
     Process a received message and update the handler and cache accordingly.
@@ -31,7 +28,6 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
     """
     event = msg.event
     event_type = msg.event_type
-
     match event:
         case StartExperimentMessage():
             experiments = cache.get(f"{event.data_source_name}_experiments") or {}
@@ -72,6 +68,7 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
 
 
 if __name__ == "__main__":
+    plotmon_cache = InMemoryCache()
     plotmon_app = PlotmonApp(
         cache=plotmon_cache,
         data_source_name="test_source",

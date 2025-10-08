@@ -1,0 +1,154 @@
+{
+    "instruments": {
+        "default_source": {
+            "submodules": {
+                "experiment_data": {
+                    "submodules": {},
+                    "parameters": {},
+                    "name": "default_source_experiment_data",
+                    "label": "experiment_data"
+                }
+            },
+            "parameters": {
+                "IDN": {
+                    "value": null,
+                    "ts": null,
+                    "unit": "",
+                    "name": "IDN",
+                    "validators": [
+                        "<Anything>"
+                    ],
+                    "label": "IDN"
+                },
+                "lazy_set": {
+                    "value": false,
+                    "ts": "2025-10-08 12:05:20",
+                    "unit": "",
+                    "name": "lazy_set",
+                    "validators": [
+                        "<Boolean>"
+                    ],
+                    "label": "lazy_set"
+                },
+                "verbose": {
+                    "value": true,
+                    "ts": "2025-10-08 12:05:18",
+                    "unit": "",
+                    "name": "verbose",
+                    "validators": [
+                        "<Boolean>"
+                    ],
+                    "label": "verbose"
+                },
+                "on_progress_callback": {
+                    "value": null,
+                    "ts": "2025-10-08 12:05:18",
+                    "unit": "",
+                    "name": "on_progress_callback",
+                    "validators": [
+                        "<Callable>"
+                    ],
+                    "label": "on_progress_callback"
+                },
+                "instr_plotmon": {
+                    "value": null,
+                    "ts": "2025-10-08 12:05:10",
+                    "unit": "",
+                    "name": "instr_plotmon",
+                    "validators": [
+                        "<MultiType: Strings, Enum: {None}>"
+                    ],
+                    "label": "instr_plotmon"
+                },
+                "metadata_compression": {
+                    "value": null,
+                    "ts": "2025-10-08 12:05:10",
+                    "unit": "",
+                    "name": "metadata_compression",
+                    "validators": [
+                        "<Enum: {None, 'bz2', 'gzip', 'lzma'}>"
+                    ],
+                    "label": "metadata_compression"
+                },
+                "update_interval": {
+                    "value": 0.5,
+                    "ts": "2025-10-08 12:05:18",
+                    "unit": "",
+                    "name": "update_interval",
+                    "validators": [
+                        "<Numbers v>=0.1>"
+                    ],
+                    "label": "update_interval"
+                }
+            },
+            "name": "default_source",
+            "label": "default_source"
+        },
+        "dev": {
+            "submodules": {},
+            "parameters": {
+                "IDN": {
+                    "value": null,
+                    "ts": null,
+                    "unit": "",
+                    "name": "IDN",
+                    "validators": [
+                        "<Anything>"
+                    ],
+                    "label": "IDN"
+                },
+                "drive_amp": {
+                    "value": 1.0,
+                    "ts": "2025-10-08 12:05:18",
+                    "unit": "a.u.",
+                    "name": "drive_amp",
+                    "validators": [],
+                    "label": "drive_amp"
+                },
+                "flux_bias": {
+                    "value": 2.0,
+                    "ts": "2025-10-08 12:05:18",
+                    "unit": "a.u.",
+                    "name": "flux_bias",
+                    "validators": [],
+                    "label": "flux_bias"
+                },
+                "frequency": {
+                    "value": 5.267252708956282,
+                    "ts": "2025-10-08 12:05:18",
+                    "unit": "GHz",
+                    "name": "frequency",
+                    "validators": [],
+                    "label": "frequency"
+                },
+                "T1": {
+                    "value": 115.8154982071343,
+                    "ts": "2025-10-08 12:05:18",
+                    "unit": "us",
+                    "name": "T1",
+                    "validators": [],
+                    "label": "T1"
+                },
+                "T2": {
+                    "value": null,
+                    "ts": null,
+                    "unit": "us",
+                    "name": "T2",
+                    "validators": [],
+                    "label": "T2"
+                },
+                "state": {
+                    "value": null,
+                    "ts": null,
+                    "unit": "",
+                    "name": "state",
+                    "validators": [],
+                    "label": "state"
+                }
+            },
+            "name": "dev",
+            "label": "dev"
+        }
+    },
+    "parameters": {}
+}
