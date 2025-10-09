@@ -4,18 +4,22 @@ import pytest
 from bokeh.models import ColumnDataSource
 
 from quantify.visualization.plotmon.plotmon_app import PlotmonApp
-from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
-    PlotType,
-)
 from quantify.visualization.plotmon.utils.commands import CommandType
+from quantify.visualization.plotmon.utils.communication import PlotmonConfig
+from quantify.visualization.plotmon.utils.figures import OneDFigureConfig, PlotType
 
 
 @pytest.fixture
 def mock_config():
-    return mock.Mock(
-        graph_configs=[[{"plot_name": "test_plot", "plot_type": "1d", "x_key": "x"}]],
+    return PlotmonConfig(
+        graph_configs=[
+            [
+                OneDFigureConfig(
+                    plot_name="test_plot", plot_type="1d", x_key="x", y_key="y"
+                )
+            ]
+        ],
         data_source_name="ds",
-        title="Test Title",
     )
 
 
@@ -30,15 +34,13 @@ def mock_services():
 
 @pytest.fixture
 def app(mock_config, mock_services):
-    return PlotmonApp(config=mock_config, services=mock_services)
-
-
-def test_initialization_sets_base_sources(mock_config, mock_services):
-    with mock.patch(
-        "quantify.visualization.plotmon.services.session_manager.SessionManager.add_base_source"
-    ) as add_base_source_mock:
-        PlotmonApp(config=mock_config, services=mock_services)
-        assert add_base_source_mock.called
+    # Pass the cache from mock_services and the data_source_name from mock_config
+    application = PlotmonApp(
+        cache=mock_services.cache,
+        data_source_name=mock_config.data_source_name,
+    )
+    application.config = mock_config
+    return application
 
 
 def test_modify_document_sets_layout_and_callbacks(app):
@@ -111,7 +113,7 @@ def test_make_cache_key_and_source_name(app):
 def test_get_plot_type_returns_type_and_config(app):
     plot_type, config = app._get_plot_type("test_plot")
     assert plot_type.name.lower() == "one_d"
-    assert config["plot_name"] == "test_plot"
+    assert config.plot_name == "test_plot"
 
 
 def test_get_plot_type_raises_for_unknown(app):
@@ -144,9 +146,19 @@ def test_process_event_calls_start_and_stop(app):
 
 
 def test_check_for_base_sources_creates_sources(app):
-    app.services.cache.get.return_value = {"now": ("tuid", mock.Mock(name="STARTED"))}
+    app.cache.get.return_value = {"now": ("tuid", mock.Mock(name="STARTED"))}
     app._tuid_data.tuids = set()
     app.session_manager.update_sources = mock.Mock()
+    # Use a config with string keys, not mocks
+    app.config = PlotmonConfig(
+        graph_configs=[
+            [
+                OneDFigureConfig(
+                    plot_name="test_plot", plot_type="1d", x_key="x", y_key="y"
+                )
+            ]
+        ]
+    )
     app._check_for_base_sources()
     app.session_manager.update_sources.assert_called()
 
@@ -161,7 +173,7 @@ def test_initialize_sources_from_cache_sets_source_data(app):
     # Prepare mock cache and configs
     app._make_cache_key(plot_name, tuid)
     cached_data = {"x": [1, 2, 3], "y": [4, 5, 6]}
-    app.services.cache.get = mock.Mock(return_value=cached_data)
+    app.cache.get = mock.Mock(return_value=cached_data)
     app._get_plot_names = mock.Mock(return_value=[plot_name])
     app._get_source = mock.Mock(
         return_value=(sources[f"{tuid}_{plot_name}"], f"{tuid}_{plot_name}")
@@ -192,35 +204,32 @@ def test_initialize_sources_from_cache_sets_source_data(app):
 
 
 def test_check_for_update_updates_column_data_source(app):
-    # Setup: create a real ColumnDataSource and add it to sources
-
     tuid = "tuid1"
     plot_name = "test_plot"
     identifier = 42
+    # Use a real ColumnDataSource, not a mock
     sources = {f"{tuid}_{plot_name}": ColumnDataSource(data={"x": [], "y": []})}
     app._tuid_data.tuids = {tuid}
     app._get_plot_names = mock.Mock(return_value=[plot_name])
+    # Return the real ColumnDataSource object
     app._get_source = mock.Mock(
         return_value=(sources[f"{tuid}_{plot_name}"], f"{tuid}_{plot_name}")
     )
     app._get_plot_type = mock.Mock(
         return_value=(
             PlotType.ONE_D,
-            {"plot_name": plot_name, "plot_type": "1d", "x_key": "x"},
+            mock.Mock(plot_name=plot_name, plot_type="1d", x_key="x"),
         )
     )
 
-    # Patch session_manager to return our sources and a fake doc
     doc = mock.Mock()
     app.session_manager.all_sessions = mock.Mock(return_value=[(identifier, doc)])
 
-    # Patch doc.add_next_tick_callback to immediately call the callback
     def immediate_callback(cb):
         cb()
 
     doc.add_next_tick_callback = immediate_callback
 
-    # Patch data_processor to return processed data
     processed_data = {"x": [1, 2, 3], "y": [4, 5, 6]}
     with (
         mock.patch(
@@ -232,9 +241,8 @@ def test_check_for_update_updates_column_data_source(app):
             return_value=processed_data,
         ),
     ):
-        # Enqueue data
         app.enqueue_data(plot_name, tuid, processed_data)
-        # Call check_for_update, which will call _update_plots
         app.check_for_update()
-        # Assert ColumnDataSource was updated
-        assert sources[f"{tuid}_{plot_name}"].data == processed_data
+        # Check that the new data was appended
+        assert sources[f"{tuid}_{plot_name}"].data["x"] == [1, 2, 3]
+        assert sources[f"{tuid}_{plot_name}"].data["y"] == [4, 5, 6]

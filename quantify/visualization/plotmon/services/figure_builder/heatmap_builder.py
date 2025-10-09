@@ -16,33 +16,13 @@ from bokeh.models import (
     Title,
 )
 from bokeh.plotting import figure
-from pydantic import BaseModel
 
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-from quantify.visualization.plotmon.services.plotmon_service import TuidData
-
-
-class HeatmapConfig(BaseModel):
-    """Configuration parameters for a 2D heatmap figure."""
-
-    image_key: str = "image"
-    x_key: str = "x"
-    y_key: str = "y"
-    dw_key: str = "dw"
-    dh_key: str = "dh"
-    plot_name: str = "generic_heatmap"
-    x_label: str = "X"
-    y_label: str = "Y"
-    z_label: str = "Z"
-    x_units: str = ""
-    y_units: str = ""
-    z_units: str = ""
-    title: str = "2D Heatmap"
-    width: int = 750
-    height: int = 600
-    palette: str = "Viridis256"
+from quantify.visualization.plotmon.utils.communication import ParamInfo
+from quantify.visualization.plotmon.utils.figures import HeatmapConfig
+from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
 class HeatmapFigureBuilder(BaseFigureBuilder):
@@ -53,7 +33,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
 
     def build_figure(
         self,
-        config: dict,
+        config: ParamInfo,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
         ranges: dict[str, DataRange1d],
@@ -63,17 +43,22 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         Build a 2D heatmap figure for finished experiments.
         Returns a Bokeh figure object.
         """
-        cfg = self._extract_config(config)  # returns HeatmapConfig instance
+        if not isinstance(config, HeatmapConfig):
+            raise ValueError(
+                "Config must be an instance of HeatmapConfig, istead was type %s",
+                type(config),
+            )
+
         source_tuid = self._select_source_tuid(tuid_data)
-        source = self._get_source(source_tuid, cfg, sources)
-        ranges.clear()  # heatmaps do not share ranges
+        source = self._get_source(source_tuid, config, sources)
+        ranges.clear()
         if fig is None:
             fig = figure(
-                title=cfg.title + (f" - TUID: {source_tuid}" if source_tuid else ""),
-                x_axis_label=f"{cfg.x_label} ({cfg.x_units})",
-                y_axis_label=f"{cfg.y_label} ({cfg.y_units})",
-                min_width=cfg.width,
-                min_height=cfg.height,
+                title=config.title + (f" - TUID: {source_tuid}" if source_tuid else ""),
+                x_axis_label=f"{config.x_label} ({config.x_units})",
+                y_axis_label=f"{config.y_label} ({config.y_units})",
+                min_width=config.width,
+                min_height=config.height,
                 output_backend="webgl",
                 background_fill_color="#ffffff",
                 border_fill_color="#ffffff",
@@ -84,32 +69,32 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         else:
             if fig.title is not None:
                 if isinstance(fig.title, Title):
-                    fig.title.text = cfg.title + (
+                    fig.title.text = config.title + (
                         f" - TUID: {source_tuid}" if source_tuid else ""
                     )
                 else:
-                    fig.title = cfg.title + (
+                    fig.title = config.title + (
                         f" - TUID: {source_tuid}" if source_tuid else ""
                     )
-            fig.xaxis.axis_label = f"{cfg.x_label} ({cfg.x_units})"
-            fig.yaxis.axis_label = f"{cfg.y_label} ({cfg.y_units})"
+            fig.xaxis.axis_label = f"{config.x_label} ({config.x_units})"
+            fig.yaxis.axis_label = f"{config.y_label} ({config.y_units})"
             if isinstance(fig.renderers[0], GlyphRenderer):
                 fig.renderers[0].data_source = source
             return fig
 
-        color_mapper = LinearColorMapper(palette=cfg.palette)
+        color_mapper = LinearColorMapper(palette=config.palette)
         image_renderer = fig.image(
-            image=cfg.image_key,
-            x=cfg.x_key,
-            y=cfg.y_key,
-            dw=cfg.dw_key,
-            dh=cfg.dh_key,
+            image=config.image_key,
+            x=config.x_key,
+            y=config.y_key,
+            dw=config.dw_key,
+            dh=config.dh_key,
             source=source,
         )
         image_renderer.glyph.color_mapper = color_mapper
 
         color_bar = ColorBar(color_mapper=color_mapper, padding=3)
-        color_bar.title = f"{cfg.z_label} ({cfg.z_units})"
+        color_bar.title = f"{config.z_label} ({config.z_units})"
         color_bar.title_text_font_style = "normal"
         color_bar.title_standoff = 5
         color_bar.title_text_font_size = "15px"
@@ -120,9 +105,9 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             renderers=[image_renderer],
             tooltips=[
                 ("TUID", "@tuid"),
-                (f"{cfg.x_label} ({cfg.x_units})", "$x"),
-                (f"{cfg.y_label} ({cfg.y_units})", "$y"),
-                (f"{cfg.z_label} ({cfg.z_units})", f"@{cfg.image_key}"),
+                (f"{config.x_label} ({config.x_units})", "$x"),
+                (f"{config.y_label} ({config.y_units})", "$y"),
+                (f"{config.z_label} ({config.z_units})", f"@{config.image_key}"),
             ],
         )
         fig.add_tools(hover)
@@ -142,19 +127,14 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         return None
 
     @staticmethod
-    def _extract_config(config: dict) -> HeatmapConfig:
-        """Extract and group config values with defaults using Pydantic BaseModel."""
-        return HeatmapConfig(**config)
-
-    @staticmethod
     def _get_source(
         source_tuid: str | None,
-        cfg: HeatmapConfig,
+        config: HeatmapConfig,
         sources: dict[str, ColumnDataSource],
     ) -> ColumnDataSource:
         """Get the ColumnDataSource for the heatmap, or a placeholder if not found."""
         if source_tuid:
-            source_name = f"{source_tuid}_{cfg.plot_name}"
+            source_name = f"{source_tuid}_{config.plot_name}"
             source = sources.get(source_name)
             if source is None:
                 logging.warning(
@@ -163,7 +143,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                     source_name,
                     list(sources.keys()),
                 )
-                source = sources.get(cfg.plot_name)  # fallback to base source
+                source = sources.get(config.plot_name)  # fallback to base source
 
             if source is not None:
                 return source
@@ -172,11 +152,11 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         placeholder_image = np.full((1, 1), np.nan)
         return ColumnDataSource(
             data={
-                cfg.image_key: [placeholder_image],
-                cfg.x_key: [0],
-                cfg.y_key: [0],
-                cfg.dw_key: [1],
-                cfg.dh_key: [1],
+                config.image_key: [placeholder_image],
+                config.x_key: [0],
+                config.y_key: [0],
+                config.dw_key: [1],
+                config.dh_key: [1],
                 "tuid": [""],
             }
         )

@@ -8,6 +8,8 @@ class CommandType(Enum):
 
     START = "start_experiment"
     STOP = "stop_experiment"
+    GRAPH_CONFIG = "graph_config"
+    UPDATE_DATA = "update_data"
 
     @staticmethod
     def from_str(label: str) -> "CommandType":
@@ -17,6 +19,10 @@ class CommandType(Enum):
                 return CommandType.START
             case "stop_experiment":
                 return CommandType.STOP
+            case "graph_config":
+                return CommandType.GRAPH_CONFIG
+            case "update_data":
+                return CommandType.UPDATE_DATA
             case _:
                 raise ValueError(f"Unknown command type: {label}")
 

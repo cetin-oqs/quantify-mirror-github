@@ -2,7 +2,6 @@
 
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
-    PlotType,
 )
 from quantify.visualization.plotmon.services.figure_builder.heatmap_builder import (
     HeatmapFigureBuilder,
@@ -10,6 +9,7 @@ from quantify.visualization.plotmon.services.figure_builder.heatmap_builder impo
 from quantify.visualization.plotmon.services.figure_builder.one_d_figure_builder import (  # noqa: E501
     OneDFigureBuilder,
 )
+from quantify.visualization.plotmon.utils.figures import PlotType
 
 
 class FigureBuilderFactory:

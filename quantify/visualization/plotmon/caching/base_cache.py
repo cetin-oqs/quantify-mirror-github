@@ -59,3 +59,7 @@ class BaseCache(ABC):
 
         """
         raise NotImplementedError
+
+    def clear(self) -> None:
+        """Clear all data from the cache."""
+        raise NotImplementedError

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from bokeh.models import ColumnDataSource, DataRange1d, Title
 from bokeh.plotting import figure
 
@@ -6,6 +7,11 @@ from quantify.visualization.plotmon.services.figure_builder.heatmap_builder impo
     HeatmapConfig,
     HeatmapFigureBuilder,
 )
+
+
+@pytest.fixture
+def config():
+    return HeatmapConfig()
 
 
 class DummyTuidData:
@@ -32,21 +38,6 @@ def make_sources(
             }
         )
     return sources
-
-
-def test_extract_config_defaults():
-    config = {}
-    cfg = HeatmapFigureBuilder._extract_config(config)
-    assert isinstance(cfg, HeatmapConfig)
-    assert cfg.plot_name == "generic_heatmap"
-    assert cfg.palette == "Viridis256"
-
-
-def test_extract_config_override():
-    config = {"plot_name": "myheatmap", "palette": "Inferno256"}
-    cfg = HeatmapFigureBuilder._extract_config(config)
-    assert cfg.plot_name == "myheatmap"
-    assert cfg.palette == "Inferno256"
 
 
 def test_select_source_tuid_selected():
@@ -98,7 +89,7 @@ def test_get_source_missing_returns_placeholder():
     assert np.isnan(source.data[cfg.image_key][0][0, 0])
 
 
-def test_build_figure_creates_new_figure():
+def test_build_figure_creates_new_figure(config):
     builder = HeatmapFigureBuilder()
     tuids = ["tuid1"]
     sources = make_sources(tuids, "generic_heatmap")
@@ -108,7 +99,6 @@ def test_build_figure_creates_new_figure():
         active_tuid="",
         session_id=-1,
     )
-    config = {}
     ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
     fig = builder.build_figure(config, sources, tuid_data, ranges)
     assert isinstance(fig, figure)
@@ -116,7 +106,7 @@ def test_build_figure_creates_new_figure():
     assert len(fig.renderers) > 0
 
 
-def test_build_figure_reuses_existing_figure():
+def test_build_figure_reuses_existing_figure(config):
     builder = HeatmapFigureBuilder()
     tuids = ["tuid1"]
     sources = make_sources(tuids, "generic_heatmap")
@@ -126,7 +116,6 @@ def test_build_figure_reuses_existing_figure():
         active_tuid="",
         session_id=-1,
     )
-    config = {}
     ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
     orig_fig = figure()
     # Add a dummy image renderer

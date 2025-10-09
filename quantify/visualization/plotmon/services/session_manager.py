@@ -120,3 +120,13 @@ class SessionManager:
     def get_all_session_ids(self) -> set[int | ID]:
         """Get all managed session IDs."""
         return set(self._docs.keys())
+
+    def clear(self) -> None:
+        """
+        Clear all managed documents and sources.
+        Keep existing sessions intact.
+        Having no layouts leads to regeneration of the entire page.
+        """
+        self._sources.clear()
+        self._layouts.clear()
+        self._base_sources.clear()

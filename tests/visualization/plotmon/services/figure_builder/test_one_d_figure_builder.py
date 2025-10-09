@@ -8,6 +8,11 @@ from quantify.visualization.plotmon.services.figure_builder.one_d_figure_builder
 )
 
 
+@pytest.fixture
+def config():
+    return OneDFigureConfig()
+
+
 class DummyTuidData:
     def __init__(self, tuids, selected_tuid=None, active_tuid=None, session_id=None):
         self.tuids = tuids
@@ -29,22 +34,7 @@ def make_sources(tuids, plot_name, x_key="x", y_key="y"):
     return sources
 
 
-def test_extract_config_defaults():
-    config = {}
-    cfg = OneDFigureBuilder._extract_config(config)
-    assert isinstance(cfg, OneDFigureConfig)
-    assert cfg.x_label == "X-axis"
-    assert cfg.plot_name == "generic_plot"
-
-
-def test_extract_config_override():
-    config = {"x_label": "Voltage", "plot_name": "myplot"}
-    cfg = OneDFigureBuilder._extract_config(config)
-    assert cfg.x_label == "Voltage"
-    assert cfg.plot_name == "myplot"
-
-
-def test_build_figure_creates_figure():
+def test_build_figure_creates_figure(config):
     builder = OneDFigureBuilder()
     tuids = ["tuid1", "tuid2"]
     sources = make_sources(tuids, "generic_plot")
@@ -54,7 +44,6 @@ def test_build_figure_creates_figure():
         active_tuid=None,
         session_id=-1,
     )
-    config = {}
     ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
     fig = builder.build_figure(config, sources, tuid_data, ranges)
     assert isinstance(fig, figure)
@@ -62,7 +51,7 @@ def test_build_figure_creates_figure():
     assert len(fig.renderers) > 0
 
 
-def test_build_figure_highlights_active_tuid():
+def test_build_figure_highlights_active_tuid(config):
     builder = OneDFigureBuilder()
     tuids = ["tuid1", "tuid2"]
     sources = make_sources(tuids, "generic_plot")
@@ -72,7 +61,6 @@ def test_build_figure_highlights_active_tuid():
         active_tuid="tuid2",
         session_id=-1,
     )
-    config = {}
     ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
     fig = builder.build_figure(config, sources, tuid_data, ranges)
     assert isinstance(fig, figure)
@@ -85,7 +73,7 @@ def test_build_figure_highlights_active_tuid():
     assert "tuid2" in legend_labels
 
 
-def test_build_figure_reuses_existing_figure():
+def test_build_figure_reuses_existing_figure(config):
     builder = OneDFigureBuilder()
     tuids = ["tuid1"]
     sources = make_sources(tuids, "generic_plot")
@@ -95,7 +83,6 @@ def test_build_figure_reuses_existing_figure():
         active_tuid=None,
         session_id=-1,
     )
-    config = {}
     ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
     orig_fig = figure()
     # Add a valid renderer and tool
@@ -105,7 +92,7 @@ def test_build_figure_reuses_existing_figure():
     assert fig is orig_fig
 
 
-def test_build_figure_missing_source_raises():
+def test_build_figure_missing_source_raises(config):
     builder = OneDFigureBuilder()
     tuids = ["tuid1"]
     sources = {}  # Missing source
@@ -115,7 +102,6 @@ def test_build_figure_missing_source_raises():
         active_tuid=None,
         session_id=-1,
     )
-    config = {}
     ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
     with pytest.raises(ValueError):
         builder.build_figure(config, sources, tuid_data, ranges)

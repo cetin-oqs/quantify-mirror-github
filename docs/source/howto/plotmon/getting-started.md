@@ -33,7 +33,7 @@ For more advanced use cases, such as remote monitoring or integration with multi
 **Example:**
 
 ```python
-from quantify.app.plotmon.plotmon_server import run_plotmon_server
+from quantify.visualization.plotmon.plotmon_server import run_plotmon_server
 
 # Start Plotmon on port 5006, listening for data on topic "my_source" from zero mq on adress "tcp://localhost:5555"
 app = run_plotmon_server(server_port=5006, zero_mq_adress="tcp://localhost:5555", data_source_name="my_source")

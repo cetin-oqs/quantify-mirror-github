@@ -13,24 +13,36 @@ from typing import Any
 from quantify.visualization.plotmon.services.data_processors.heatmap_processor import (
     process_heatmap_data,
 )
-from quantify.visualization.plotmon.services.graph_builder import PlotType
+from quantify.visualization.plotmon.utils.communication import ParamInfo
+from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 
 
 def process(
-    plot_type: PlotType, data: dict[str, Sequence[Any]], config: dict
+    plot_type: PlotType, data: dict[str, Sequence[Any]], config: ParamInfo
 ) -> dict[str, Sequence[Any]]:
     """
     Process incoming data based on plot type and configuration.
     Currently, only heatmap requires special processing.
     """
     if plot_type == PlotType.HEATMAP:
+        if not isinstance(config, HeatmapConfig):
+            raise ValueError(
+                "Config must be an instance of HeatmapConfig for heatmap plots, "
+                "instead was type %s",
+                type(config),
+            )
         return process_heatmap_data(data, config)
-    # Add more plot types as needed
+    if plot_type == PlotType.ONE_D:
+        for k, v in data.items():
+            if not isinstance(v, list):
+                data[k] = [v]
     return data
 
 
 def extract_data(
-    old_data: dict[int, dict[str, Sequence[Any]]], plot_type: PlotType, config: dict
+    old_data: dict[int, dict[str, Sequence[Any]]],
+    plot_type: PlotType,
+    config: ParamInfo,
 ) -> dict[str, Sequence[Any]]:
     """
     Extract and combine data from old and new data dictionaries.
@@ -56,8 +68,8 @@ def extract_data(
             if plot_type == PlotType.ONE_D:
                 data.setdefault(k, []).append(v)
                 continue
-            if plot_type == PlotType.HEATMAP:
-                if k == config.get("image_key", "z"):
+            if plot_type == PlotType.HEATMAP and isinstance(config, HeatmapConfig):
+                if k == config.image_key:
                     # For heatmap images, we want to keep them as a list of 2D arrays
                     data.setdefault(k, []).extend(v)
                 else:

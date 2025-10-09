@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from bokeh.models import ColumnDataSource, DataTable, TableColumn
 
-from quantify.visualization.plotmon.services.plotmon_service import TuidData
+from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
 def create_table(
@@ -78,7 +78,7 @@ def create_table(
         "end_date": end_dates,
     }
 
-    if table_source.data != data:
+    if isinstance(table_source.data, dict) and table_source.data != data:
         table_source.update(data=data)
 
     def on_table_select(_: str, old: list[int], new: list[int]) -> None:
@@ -101,7 +101,7 @@ def create_table(
                 ]
             table_source.selected.indices = selected_indices
             return
-        elif len(new) > 1:
+        if len(new) > 1:
             # Select the new one this will trigger on_table_select again
             table_source.selected.indices = [i for i in new if i not in old]
             return
@@ -129,12 +129,12 @@ def create_table(
             ],
             selectable="checkbox",
         )
-    else:
-        if tuid_data.active_tuid != "":
-            selected_tuid = tuid_data.active_tuid
-            table_source.selected.indices = [
-                i
-                for i, tuid in enumerate(table_source.data["tuid"])
-                if tuid == selected_tuid
-            ]
-        return figure
+
+    if tuid_data.active_tuid != "":
+        selected_tuid = tuid_data.active_tuid
+        table_source.selected.indices = [
+            i
+            for i, tuid in enumerate(table_source.data["tuid"])
+            if tuid == selected_tuid
+        ]
+    return figure

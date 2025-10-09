@@ -1,33 +1,12 @@
 """Abstract base class for figure builders."""
 
 from abc import ABC, abstractmethod
-from enum import Enum
 
 from bokeh.models import ColumnDataSource, DataRange1d
 from bokeh.plotting import figure
 
-from quantify.visualization.plotmon.services.plotmon_service import TuidData
-
-
-class PlotType(Enum):
-    """Enumeration of supported plot types."""
-
-    ONE_D = "1d"
-    HEATMAP = "heatmap"
-    ONE_D_MULTILINE = "1d_multiline"
-
-    @staticmethod
-    def from_str(label: str) -> "PlotType":
-        """Convert a string to a PlotType enum member."""
-        match label.lower():
-            case "1d":
-                return PlotType.ONE_D
-            case "heatmap":
-                return PlotType.HEATMAP
-            case "1d_multiline":
-                return PlotType.ONE_D_MULTILINE
-            case _:
-                raise ValueError(f"Unknown plot type: {label}")
+from quantify.visualization.plotmon.utils.communication import ParamInfo
+from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
 class BaseFigureBuilder(ABC):
@@ -36,7 +15,7 @@ class BaseFigureBuilder(ABC):
     @abstractmethod
     def build_figure(
         self,
-        config: dict,
+        config: ParamInfo,
         sources: dict[str, ColumnDataSource],
         tuid_data: TuidData,
         ranges: dict[str, DataRange1d],
