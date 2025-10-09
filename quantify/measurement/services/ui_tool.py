@@ -1,7 +1,6 @@
 """UI tool service for handling UI updates during measurements."""
 from abc import ABC, abstractmethod
 import threading
-import time
 
 from bokeh.application import Application
 from bokeh.server.server import Server
@@ -44,9 +43,10 @@ class QuantifyUI(UITool):
         )
 
         application = Application(plotmon_app)
+        # Port 0 will pick a free port
         server = Server(
             {"/": application},
-            port=5006, address="localhost", show=True,
+            port=0, address="localhost", show=True,
             allow_websocket_origin=["*"]
             )
         #start server in a separate thread
@@ -59,6 +59,5 @@ class QuantifyUI(UITool):
         
 
         print(f"Plotmon server started at http://{server.address}:{server.port}")
-        time.sleep(2)  # give server time to start
 
         return plotmon_app

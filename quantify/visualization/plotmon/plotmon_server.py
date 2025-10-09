@@ -65,26 +65,3 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
             handler.add_event_next_tick(event_type, event)
         case _:
             logging.warning("Unknown message type: %s", type(event))
-
-
-if __name__ == "__main__":
-    plotmon_cache = InMemoryCache()
-    plotmon_app = PlotmonApp(
-        cache=plotmon_cache,
-        data_source_name="test_source",
-    )
-
-    PORT = 5006
-
-    zmq_handler = ZMQMessageHandler()
-    zmq_handler.listen(
-        lambda m, h=plotmon_app, c=plotmon_cache: process_message(m, h, c)
-    )
-
-    application = Application(plotmon_app)
-    server = Server({"/": application}, port=PORT)
-
-    print(f"Starting Bokeh server on http://localhost:{PORT}")
-
-    server.start()
-    server.io_loop.start()
