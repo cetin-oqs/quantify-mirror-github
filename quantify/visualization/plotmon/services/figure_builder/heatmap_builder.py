@@ -63,10 +63,20 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                 output_backend="webgl",
                 background_fill_color="#ffffff",
                 border_fill_color="#ffffff",
-                outline_line_color="#e1e5e9",
+                outline_line_color="#818589",
                 sizing_mode="stretch_width",
                 match_aspect=True,
             )
+
+            fig.legend.label_text_font_size = "12pt"
+            fig.xaxis.axis_label_text_font_size = "15pt"
+            fig.yaxis.axis_label_text_font_size = "15pt"
+            title = Title(
+                text_font_size="20pt",
+                align="center",
+                text=config.title
+            )
+            fig.title = title
         else:
             if fig.title is not None:
                 if isinstance(fig.title, Title):

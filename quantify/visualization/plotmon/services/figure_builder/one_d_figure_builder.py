@@ -4,11 +4,13 @@ rendering of 1D experiment plots using Bokeh.
 """
 
 from bokeh.models import ColumnDataSource, DataRange1d, HoverTool
+from bokeh.models.annotations import Title
 from bokeh.plotting import figure
 
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
+
 from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import OneDFigureConfig
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
@@ -37,7 +39,6 @@ class OneDFigureBuilder(BaseFigureBuilder):
 
         if fig is None:
             p = figure(
-                title=config.title,
                 x_axis_label=f"{config.x_label} ({config.x_units})",
                 y_axis_label=f"{config.y_label} ({config.y_units})",
                 min_width=config.width,
@@ -50,6 +51,15 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 border_fill_color="#ffffff",
                 outline_line_color="#e1e5e9",
             )
+            p.legend.label_text_font_size = "12pt"
+            p.xaxis.axis_label_text_font_size = "15pt"
+            p.yaxis.axis_label_text_font_size = "15pt"
+            title = Title(
+                text_font_size="20pt",
+                align="center",
+                text=config.title
+            )
+            p.title = title
         else:
             p = fig
             # Remove all renderers (lines, scatters, etc.)

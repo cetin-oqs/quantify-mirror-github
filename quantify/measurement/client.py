@@ -2,6 +2,7 @@
 
 import logging
 from datetime import datetime
+import time
 
 from quantify.measurement.control import MeasurementControl
 from quantify.measurement.services.experiments import (
@@ -53,6 +54,7 @@ class MeasurementClient(MeasurementControl):
             )
             self._send_message(graph_config_message)
             self._last_experiment_name = name
+            time.sleep(2)
 
         message = Message(
             event=start_experiment(self._dataset, self.name),

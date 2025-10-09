@@ -33,7 +33,7 @@ class PlotmonApp(Handler):
     """
 
     UPDATE_RATE_MS: int = 1000 // 120
-    MAX_QUEUE_ITEMS: int = 1000
+    MAX_QUEUE_ITEMS: int = 100
 
     def __init__(
         self,
@@ -58,6 +58,7 @@ class PlotmonApp(Handler):
         self.session_manager = SessionManager()
         self.data_queue = queue.Queue()
         self._tuid_data = TuidData(tuids=set(), active_tuid="", selected_tuid={-1: ""})
+        self._update_callback = None
 
         if self.config:
             base_sources = graph_builder.create_sources(self.config.graph_configs)
@@ -77,6 +78,15 @@ class PlotmonApp(Handler):
         """
         doc, sources, layout = self.session_manager.get_doc_and_sources(doc)
 
+
+        reload_holder = PreText(
+            text=" ", css_classes=["hidden"], name="reload_holder"
+        )
+        reload_holder.width = 0
+        reload_holder.height = 0
+        callback = CustomJS(code="window.location.reload();")
+        reload_holder.js_on_change("text", callback)
+        doc.add_root(reload_holder)
         if self.config is None:
             config_dump = self.cache.get(f"{self.data_source_name}_config")
             if config_dump is None:
@@ -98,6 +108,7 @@ class PlotmonApp(Handler):
             "Document modified for session %s",
             self.session_manager.get_current_session_id(doc),
         )
+
         self.serve(doc, sources, layout)
 
     def enqueue_data(self, plot_name: str, tuid: str, data: dict[str, list]) -> None:
@@ -148,18 +159,12 @@ class PlotmonApp(Handler):
             layout,
         )
 
+        if self._update_callback is None:
+            self._update_callback = doc.add_next_tick_callback(lambda d=doc: self.check_for_update(d))
+            
         if layout is None:
             self.session_manager.set_layout(doc, new_layout)
             doc.add_root(new_layout)
-            reload_holder = PreText(
-                text=" ", css_classes=["hidden"], name="reload_holder"
-            )
-            reload_holder.width = 0
-            reload_holder.height = 0
-            callback = CustomJS(code="location.reload();")
-            reload_holder.js_on_change("text", callback)
-            doc.add_root(reload_holder)
-            doc.add_next_tick_callback(lambda: self.check_for_update(doc))
             doc.title = self.config.title
             logging.info("Document root replaced")
         else:
@@ -193,6 +198,23 @@ class PlotmonApp(Handler):
         Check the data queue for new data and update plots accordingly.
         This method is called periodically in the Bokeh event loop.
         """
+        # TODO: if initial window is closed check_for_update loop is cancelled, put this in a thread loop
+        self._update_callback = None
+
+        if self.data_queue.qsize() > self.MAX_QUEUE_ITEMS:
+            logging.warning(
+                "Data queue size exceeded %d items. Clearing queue and reloading sources from cache.",
+                self.MAX_QUEUE_ITEMS
+            )
+            with self.data_queue.mutex:
+                self.data_queue.queue.clear()
+            for _, doc in self.session_manager.all_sessions():
+                sources = self.session_manager.get_sources(
+                    self.session_manager.get_current_session_id(doc)
+                )
+                self._safe_callback(doc, lambda s=sources: self.initialize_sources_from_cache(s))
+
+        
         count = 0
         while not self.data_queue.empty() and count < self.MAX_QUEUE_ITEMS:
             plot_name, tuid, data = self.data_queue.get()
@@ -208,21 +230,12 @@ class PlotmonApp(Handler):
             count += 1
         if not self.data_queue.empty():
             logging.info("Task left in queue: %d", self.data_queue.qsize())
-        document.add_next_tick_callback(lambda: self.check_for_update(document))
         # If there are more than MAX_QUEUE_ITEMS items in the queue,
         # empty the queue and load the sources from cache
-        if self.data_queue.qsize() > self.MAX_QUEUE_ITEMS:
-            logging.warning(
-                "Data queue size exceeded %d items. Clearing queue and reloading sources from cache.",
-                self.MAX_QUEUE_ITEMS
-            )
-            with self.data_queue.mutex:
-                self.data_queue.queue.clear()
-            for _, doc in self.session_manager.all_sessions():
-                sources = self.session_manager.get_sources(
-                    self.session_manager.get_current_session_id(doc)
-                )
-                self.initialize_sources_from_cache(sources)
+
+        self._update_callback = document.add_next_tick_callback(lambda d=document: self.check_for_update(d))
+        
+
 
     def start_experiment(self, tuid: str, timestamp: str) -> None:
         """
@@ -284,6 +297,7 @@ class PlotmonApp(Handler):
         self._check_for_base_sources()
         for _, doc in self.session_manager.all_sessions():
             reload_holder = doc.select_one({"name": "reload_holder"})
+            logging.info("Reloading all documents due to graph config change.")
             if isinstance(reload_holder, PreText):
                 doc.add_next_tick_callback(
                     partial(reload_holder.update, **{"text": "Refresh Me"})
@@ -496,7 +510,6 @@ class PlotmonApp(Handler):
         
         for _, doc in self.session_manager.all_sessions():
             self._safe_callback(doc, lambda e=event, d=data: self._process_event(e, d))
-            return
 
     def _process_event(self, event: CommandType, data: str | PlotmonConfig) -> None:
         """
