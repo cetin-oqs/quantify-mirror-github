@@ -16,5 +16,8 @@ well as utilities to help in plotting.
       - :class:`.PlotMonitor_pyqt`
 """
 
+from quantify.visualization.instrument_monitor import InstrumentMonitor
+from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
 
 # Commented out because it messes up Sphinx and sphinx extensions
+__all__ = ["PlotMonitor_pyqt", "InstrumentMonitor"]
