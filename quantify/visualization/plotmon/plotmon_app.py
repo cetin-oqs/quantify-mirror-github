@@ -78,10 +78,7 @@ class PlotmonApp(Handler):
         """
         doc, sources, layout = self.session_manager.get_doc_and_sources(doc)
 
-
-        reload_holder = PreText(
-            text=" ", css_classes=["hidden"], name="reload_holder"
-        )
+        reload_holder = PreText(text=" ", css_classes=["hidden"], name="reload_holder")
         reload_holder.width = 0
         reload_holder.height = 0
         callback = CustomJS(code="window.location.reload();")
@@ -160,8 +157,10 @@ class PlotmonApp(Handler):
         )
 
         if self._update_callback is None:
-            self._update_callback = doc.add_next_tick_callback(lambda d=doc: self.check_for_update(d))
-            
+            self._update_callback = doc.add_next_tick_callback(
+                lambda d=doc: self.check_for_update(d)
+            )
+
         if layout is None:
             self.session_manager.set_layout(doc, new_layout)
             doc.add_root(new_layout)
@@ -198,13 +197,15 @@ class PlotmonApp(Handler):
         Check the data queue for new data and update plots accordingly.
         This method is called periodically in the Bokeh event loop.
         """
-        # TODO: if initial window is closed check_for_update loop is cancelled, put this in a thread loop
+        # TODO: if initial window is closed check_for_update loop is cancelled,
+        # put this in a thread loop
         self._update_callback = None
 
         if self.data_queue.qsize() > self.MAX_QUEUE_ITEMS:
             logging.warning(
-                "Data queue size exceeded %d items. Clearing queue and reloading sources from cache.",
-                self.MAX_QUEUE_ITEMS
+                "Data queue size exceeded %d items."
+                " Clearing queue and reloading sources from cache.",
+                self.MAX_QUEUE_ITEMS,
             )
             with self.data_queue.mutex:
                 self.data_queue.queue.clear()
@@ -212,9 +213,10 @@ class PlotmonApp(Handler):
                 sources = self.session_manager.get_sources(
                     self.session_manager.get_current_session_id(doc)
                 )
-                self._safe_callback(doc, lambda s=sources: self.initialize_sources_from_cache(s))
+                self._safe_callback(
+                    doc, lambda s=sources: self.initialize_sources_from_cache(s)
+                )
 
-        
         count = 0
         while not self.data_queue.empty() and count < self.MAX_QUEUE_ITEMS:
             plot_name, tuid, data = self.data_queue.get()
@@ -233,9 +235,9 @@ class PlotmonApp(Handler):
         # If there are more than MAX_QUEUE_ITEMS items in the queue,
         # empty the queue and load the sources from cache
 
-        self._update_callback = document.add_next_tick_callback(lambda d=document: self.check_for_update(d))
-        
-
+        self._update_callback = document.add_next_tick_callback(
+            lambda d=document: self.check_for_update(d)
+        )
 
     def start_experiment(self, tuid: str, timestamp: str) -> None:
         """
@@ -343,19 +345,18 @@ class PlotmonApp(Handler):
         )
 
         if not source:
-
             logging.info(
                 "Data source for plot %s and TUID %s not found. Available sources: %s",
                 plot_name,
                 tuid,
                 list(self.session_manager.get_sources(identifier).keys()),
             )
-            if list(
-                self.session_manager.get_sources(identifier).keys()
-            ) == []:
+            if list(self.session_manager.get_sources(identifier).keys()) == []:
                 # copy base sources to this session
                 self.session_manager.copy_base_sources_to_session(identifier)
-                self.initialize_sources_from_cache(self.session_manager.get_sources(identifier))
+                self.initialize_sources_from_cache(
+                    self.session_manager.get_sources(identifier)
+                )
                 logging.info("No base sources available.")
             return
 
@@ -507,7 +508,6 @@ class PlotmonApp(Handler):
         self, event: CommandType, data: str | PlotmonConfig
     ) -> None:
         """Add an event to be processed in the next tick of the Bokeh event loop."""
-        
         for _, doc in self.session_manager.all_sessions():
             self._safe_callback(doc, lambda e=event, d=data: self._process_event(e, d))
 
@@ -530,7 +530,6 @@ class PlotmonApp(Handler):
         elif event == CommandType.STOP and isinstance(data, str):
             self.end_experiment(data, timestamp)
         elif event == CommandType.GRAPH_CONFIG:
-
             if isinstance(data, PlotmonConfig):
                 self._change_graph_config(data)
             else:

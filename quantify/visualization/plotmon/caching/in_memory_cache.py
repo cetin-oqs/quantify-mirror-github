@@ -68,4 +68,4 @@ class InMemoryCache(BaseCache):
 
     def clear(self) -> None:
         """Clear all data from the cache."""
-        self._cache.clear() 
+        self._cache.clear()
