@@ -7,8 +7,8 @@ import pytest
 import xarray as xr
 
 from quantify.measurement.client import MeasurementClient
-from quantify.measurement.services.ui_tool import UITool
 from quantify.measurement.control import MeasurementControl
+from quantify.measurement.services.ui_tool import UITool
 from quantify.visualization.plotmon.utils.commands import CommandType
 
 
@@ -22,15 +22,7 @@ def uitool():
 
 
 @pytest.fixture
-def empty_callback():
-    def callback(*args, **kwargs):
-        pass
-
-    return callback
-
-
-@pytest.fixture
-def client_fixture(monkeypatch, empty_callback, uitool):
+def client_fixture(monkeypatch, uitool):
     # Patch all MeasurementControl methods used in tests to do nothing
     monkeypatch.setattr(MeasurementControl, "_init", lambda _, __: None)
     monkeypatch.setattr(MeasurementControl, "_finish", lambda _: None)
