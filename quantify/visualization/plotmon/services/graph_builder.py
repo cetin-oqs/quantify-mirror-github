@@ -7,13 +7,12 @@ import logging
 from collections.abc import Callable
 
 import numpy as np
-from bokeh.io import curdoc
 from bokeh.layouts import row
-from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row, Toggle
+from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
 from bokeh.plotting import column, figure
 
 from quantify.visualization.plotmon.services.figure_builder import table_builder
-from quantify.visualization.plotmon.services.figure_builder.figure_builder_factory import (
+from quantify.visualization.plotmon.services.figure_builder.figure_builder_factory import (  # noqa: E501
     FigureBuilderFactory,
 )
 from quantify.visualization.plotmon.utils.communication import ParamInfo
@@ -182,18 +181,16 @@ def build_layout(
         width=max_width,
         min_width=0,
         max_width=max_width,
+        height=300,
+        max_height=300,
+        min_height=300,
         sizing_mode=None,
     )
 
-    layout = column(
-        nav_row,
-        column(*rows, sizing_mode="stretch_both"),
-        sizing_mode="stretch_both",
-    )
     if current_layout:
-        current_layout.children = [layout]
+        current_layout.children = [nav_row, *rows]
         return current_layout
-    return column(layout, sizing_mode="stretch_both")
+    return column(nav_row, *rows, sizing_mode="stretch_both")
 
 
 def create_sources(
