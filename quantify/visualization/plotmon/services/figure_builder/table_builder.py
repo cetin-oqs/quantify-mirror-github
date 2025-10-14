@@ -4,6 +4,7 @@ Provides functionality to create and update tables listing TUIDs,
 with selection capabilities to highlight related graphs.
 """
 
+import logging
 from collections.abc import Callable
 
 from bokeh.models import ColumnDataSource, DataTable, TableColumn
@@ -82,6 +83,7 @@ def create_table(
         table_source.update(data=data)
 
     def on_table_select(_: str, old: list[int], new: list[int]) -> None:
+        logging.warning(f"Table selection changed from {old} to {new}")
         if tuid_data.active_tuid != "":
             return
         selected_indices = new
