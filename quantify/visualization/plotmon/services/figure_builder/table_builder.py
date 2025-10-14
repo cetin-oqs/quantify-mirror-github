@@ -123,7 +123,7 @@ def create_table(
 
         return DataTable(
             source=table_source,
-            height=180,
+            height=150,
             columns=[
                 TableColumn(field="tuid", title="Previous Experiments"),
                 TableColumn(field="start_date", title="Start Date"),

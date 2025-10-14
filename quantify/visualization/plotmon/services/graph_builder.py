@@ -20,7 +20,7 @@ from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
-_NAV_ROW_HEIGHT = 150
+_NAV_ROW_HEIGHT = 200
 _NAV_ROW_WIDTH = 500
 
 
