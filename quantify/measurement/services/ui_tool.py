@@ -24,7 +24,6 @@ class UITool(ABC):
     @abstractmethod
     def callback(self, msg: Message) -> None:
         """Callback function to publish messages to Plotmon."""
-        pass
 
 
 class QuantifyUI(UITool):
