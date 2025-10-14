@@ -17,9 +17,10 @@ well as utilities to help in plotting.
 """
 
 import importlib
+from types import ModuleType
 
 
-def __getattr__(name):
+def __getattr__(name: str) -> ModuleType:
     if name == "InstrumentMonitor":
         return importlib.import_module(
             "quantify.visualization.instrument_monitor"
@@ -32,4 +33,4 @@ def __getattr__(name):
 
 
 # Commented out because it messes up Sphinx and sphinx extensions
-__all__ = ["PlotMonitor_pyqt", "InstrumentMonitor"]
+__all__ = ["PlotMonitor_pyqt", "InstrumentMonitor"]  # type: ignore
