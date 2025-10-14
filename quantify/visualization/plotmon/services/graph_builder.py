@@ -177,7 +177,7 @@ def build_layout(
         prev_table,
     )
 
-    nav_row = row(
+    nav_column = column(
         header,
         table,
         width=_NAV_ROW_WIDTH,
@@ -190,9 +190,9 @@ def build_layout(
     )
 
     if current_layout:
-        current_layout.children = [nav_row, *rows]
+        current_layout.children = [nav_column, *rows]
         return current_layout
-    return column(nav_row, *rows, sizing_mode="stretch_both")
+    return column(nav_column, *rows, sizing_mode="stretch_both")
 
 
 def create_sources(
