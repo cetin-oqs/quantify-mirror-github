@@ -28,7 +28,7 @@ def client_fixture(monkeypatch, empty_callback):
 
     # Generate a random string for the name
     random_name = "".join(random.choices(string.ascii_letters, k=10))
-    return MeasurementClient(name=random_name, callback=empty_callback)
+    return MeasurementClient(name=random_name, send_message_callback=empty_callback)
 
 
 def make_test_dataset_1d():

@@ -1,6 +1,5 @@
 """in_memory_cache module: In-memory cache implementation for Plotmon."""
 
-
 from quantify.visualization.plotmon.caching.base_cache import BaseCache
 
 

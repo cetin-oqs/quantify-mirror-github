@@ -1,7 +1,7 @@
+import contextlib
 from unittest import mock
 
 import pytest
-from bokeh.models import ColumnDataSource
 
 from quantify.visualization.plotmon.plotmon_app import PlotmonApp
 from quantify.visualization.plotmon.utils.commands import CommandType
@@ -203,46 +203,87 @@ def test_initialize_sources_from_cache_sets_source_data(app):
         process_mock.assert_called_once()
 
 
-def test_check_for_update_updates_column_data_source(app):
-    tuid = "tuid1"
-    plot_name = "test_plot"
-    identifier = 42
-    # Use a real ColumnDataSource, not a mock
-    sources = {f"{tuid}_{plot_name}": ColumnDataSource(data={"x": [], "y": []})}
-    app._tuid_data.tuids = {tuid}
-    app._get_plot_names = mock.Mock(return_value=[plot_name])
-    # Return the real ColumnDataSource object
-    app._get_source = mock.Mock(
-        return_value=(sources[f"{tuid}_{plot_name}"], f"{tuid}_{plot_name}")
-    )
-    app._get_plot_type = mock.Mock(
-        return_value=(
-            PlotType.ONE_D,
-            mock.Mock(plot_name=plot_name, plot_type="1d", x_key="x"),
-        )
-    )
-
+def test_check_for_update_empty_queue(app):
     doc = mock.Mock()
-    app.session_manager.all_sessions = mock.Mock(return_value=[(identifier, doc)])
+    app.data_queue = mock.Mock()
+    app.data_queue.qsize.return_value = 0
+    app.data_queue.empty.return_value = True
+    app.data_queue.queue = []
+    app.session_manager.all_sessions = mock.Mock(return_value=[])
+    doc.add_next_tick_callback = mock.Mock()
+    app.check_for_update(doc)
+    doc.add_next_tick_callback.assert_called()
 
-    def immediate_callback(cb):
-        cb()
 
-    doc.add_next_tick_callback = immediate_callback
+def test_check_for_update_queue_overflow(app):
+    doc = mock.Mock()
+    app.data_queue = mock.Mock()
+    app.data_queue.qsize.return_value = app.MAX_QUEUE_ITEMS + 1
+    app.data_queue.empty.return_value = False
+    app.data_queue.queue = mock.Mock()
+    app.data_queue.mutex = contextlib.nullcontext()
+    app.data_queue.queue.clear = mock.Mock()
+    app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
+    app.session_manager.get_sources = mock.Mock(return_value={"plot": mock.Mock()})
+    app.initialize_sources_from_cache = mock.Mock()
+    doc.add_next_tick_callback = mock.Mock()
+    app._safe_callback = mock.Mock()
+    app.data_queue.get.return_value = ("plot", "tuid", {"x": [1]})
+    app.check_for_update(doc)
+    app.data_queue.queue.clear.assert_called()
+    app._safe_callback.assert_called()
+    doc.add_next_tick_callback.assert_called()
 
-    processed_data = {"x": [1, 2, 3], "y": [4, 5, 6]}
-    with (
-        mock.patch(
-            "quantify.visualization.plotmon.services.data_processor.extract_data",
-            return_value=processed_data,
-        ),
-        mock.patch(
-            "quantify.visualization.plotmon.services.data_processor.process",
-            return_value=processed_data,
-        ),
-    ):
-        app.enqueue_data(plot_name, tuid, processed_data)
-        app.check_for_update()
-        # Check that the new data was appended
-        assert sources[f"{tuid}_{plot_name}"].data["x"] == [1, 2, 3]
-        assert sources[f"{tuid}_{plot_name}"].data["y"] == [4, 5, 6]
+
+def test_check_for_update_normal_update(app):
+    doc = mock.Mock()
+    app.data_queue = mock.Mock()
+    app.data_queue.qsize.return_value = 1
+
+    # Use a side_effect that returns False once, then always True
+    def empty_side_effect():
+        calls = [False, True]
+
+        def inner():
+            return calls.pop(0) if calls else True
+
+        return inner
+
+    app.data_queue.empty.side_effect = empty_side_effect()
+    app.data_queue.get.return_value = ("plot", "tuid", {"x": [1]})
+    app.data_queue.task_done = mock.Mock()
+    app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
+    app._safe_callback = mock.Mock()
+    doc.add_next_tick_callback = mock.Mock()
+    app.check_for_update(doc)
+    app._safe_callback.assert_called()
+    app.data_queue.task_done.assert_called()
+    doc.add_next_tick_callback.assert_called()
+
+
+def test_check_for_update_leftover_tasks(app):
+    doc = mock.Mock()
+    app.data_queue = mock.Mock()
+    app.data_queue.qsize.return_value = 2
+
+    # Use a side_effect that returns False twice, then always True
+    def empty_side_effect():
+        calls = [False, False, True]
+
+        def inner():
+            return calls.pop(0) if calls else True
+
+        return inner
+
+    app.data_queue.empty.side_effect = empty_side_effect()
+    app.data_queue.get.side_effect = [
+        ("plot", "tuid", {"x": [1]}),
+        ("plot", "tuid", {"x": [2]}),
+    ]
+    app.data_queue.task_done = mock.Mock()
+    app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
+    app._safe_callback = mock.Mock()
+    doc.add_next_tick_callback = mock.Mock()
+    app.check_for_update(doc)
+    assert app.data_queue.task_done.call_count == 2
+    doc.add_next_tick_callback.assert_called()
