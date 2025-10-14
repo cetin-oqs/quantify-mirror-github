@@ -145,7 +145,9 @@ class SessionManager:
             self._sources[session_id] = {}
         self._sources[session_id] = {
             ## if name already exists, skip updating it
-            **{f"{name}": ColumnDataSource(data=copy.deepcopy(source.data))
-            for name, source in self._base_sources.items()},
+            **{
+                f"{name}": ColumnDataSource(data=copy.deepcopy(source.data))
+                for name, source in self._base_sources.items()
+            },
             **self._sources[session_id],
         }
