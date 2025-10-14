@@ -7,11 +7,13 @@ import logging
 from collections.abc import Callable
 
 import numpy as np
-from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
+from bokeh.io import curdoc
+from bokeh.layouts import row
+from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row, Toggle
 from bokeh.plotting import column, figure
 
 from quantify.visualization.plotmon.services.figure_builder import table_builder
-from quantify.visualization.plotmon.services.figure_builder.figure_builder_factory import (  # noqa: E501
+from quantify.visualization.plotmon.services.figure_builder.figure_builder_factory import (
     FigureBuilderFactory,
 )
 from quantify.visualization.plotmon.utils.communication import ParamInfo
@@ -29,9 +31,9 @@ def _create_rows(
     rows: list[Row] = []
     if current_rows is None:
         current_rows = [None] * len(configs)
-    for row_config, row in zip(configs, current_rows):
+    for row_config, row_obj in zip(configs, current_rows):
         figures = []
-        row_elements = [None] * len(row_config) if row is None else row.children
+        row_elements = [None] * len(row_config) if row_obj is None else row_obj.children
         for config, fig in zip(row_config, row_elements):
             ranges = {
                 "x_range": shared_ranges[config.x_key],
@@ -171,11 +173,64 @@ def build_layout(
         meta_data,
         prev_table,
     )
-    top_col = column(header, table, sizing_mode="stretch_both")
+
+    # Collapsible sidebar logic
+    sidebar_width = [350]  # px, mutable for callback
+    min_width = 0
+    max_width = 350
+    step = 25
+    animating = [False]
+    callback_handle = [None]
+
+    toggle = Toggle(label="Hide Experiments", active=True, width=120)
+
+    sidebar_col = column(
+        header,
+        table,
+        toggle,
+        width=sidebar_width[0],
+        min_width=0,
+        max_width=max_width,
+        sizing_mode=None,
+    )
+
+    def animate_sidebar() -> None:
+        if toggle.active:
+            if sidebar_width[0] < max_width:
+                sidebar_width[0] = min(sidebar_width[0] + step, max_width)
+                sidebar_col.width = sidebar_width[0]
+            elif sidebar_width[0] == max_width:
+                animating[0] = False
+                if callback_handle[0] is not None:
+                    curdoc().remove_periodic_callback(callback_handle[0])
+                    callback_handle[0] = None
+                toggle.label = "Hide Experiments"
+        elif sidebar_width[0] > min_width:
+            sidebar_width[0] = max(sidebar_width[0] - step, min_width)
+            sidebar_col.width = sidebar_width[0]
+        elif sidebar_width[0] == min_width:
+            animating[0] = False
+            if callback_handle[0] is not None:
+                curdoc().remove_periodic_callback(callback_handle[0])
+                callback_handle[0] = None
+            toggle.label = "Show Experiments"
+
+    def toggle_sidebar(attr: str, old: bool, new: bool) -> None:
+        if not animating[0]:
+            animating[0] = True
+            callback_handle[0] = curdoc().add_periodic_callback(animate_sidebar, 20)
+
+    toggle.on_change("active", toggle_sidebar)
+
+    layout = row(
+        sidebar_col,
+        column(*rows, sizing_mode="stretch_both"),
+        sizing_mode="stretch_both",
+    )
     if current_layout:
-        current_layout.children = [top_col, *rows]
+        current_layout.children = [layout]
         return current_layout
-    return column(top_col, *rows, sizing_mode="stretch_both")
+    return column(layout, sizing_mode="stretch_both")
 
 
 def create_sources(
