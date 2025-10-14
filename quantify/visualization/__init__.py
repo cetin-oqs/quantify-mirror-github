@@ -15,3 +15,21 @@ well as utilities to help in plotting.
     * - :class:`!quantify.visualization.PlotMonitor_pyqt`
       - :class:`.PlotMonitor_pyqt`
 """
+
+import importlib
+
+
+def __getattr__(name):
+    if name == "InstrumentMonitor":
+        return importlib.import_module(
+            "quantify.visualization.instrument_monitor"
+        ).InstrumentMonitor
+    if name == "PlotMonitor_pyqt":
+        return importlib.import_module(
+            "quantify.visualization.pyqt_plotmon"
+        ).PlotMonitor_pyqt
+    raise AttributeError(f"module {__name__} has no attribute {name}")
+
+
+# Commented out because it messes up Sphinx and sphinx extensions
+__all__ = ["PlotMonitor_pyqt", "InstrumentMonitor"]

@@ -7,7 +7,6 @@ import logging
 from collections.abc import Callable
 
 import numpy as np
-from bokeh.layouts import row
 from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
 from bokeh.plotting import column, figure
 
@@ -18,7 +17,6 @@ from quantify.visualization.plotmon.services.figure_builder.figure_builder_facto
 from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
-
 
 _NAV_ROW_HEIGHT = 200
 _NAV_ROW_WIDTH = 500
