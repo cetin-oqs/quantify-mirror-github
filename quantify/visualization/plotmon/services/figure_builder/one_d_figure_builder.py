@@ -10,7 +10,6 @@ from bokeh.plotting import figure
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
 )
-
 from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import OneDFigureConfig
 from quantify.visualization.plotmon.utils.tuid_data import TuidData

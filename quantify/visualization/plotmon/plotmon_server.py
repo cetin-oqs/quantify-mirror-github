@@ -5,13 +5,8 @@ The module sets up and runs a Bokeh server for the Plotmon application,
 
 import logging
 
-from bokeh.application import Application
-from bokeh.server.server import Server
-
 from quantify.visualization.plotmon.caching.base_cache import BaseCache
-from quantify.visualization.plotmon.caching.in_memory_cache import InMemoryCache
 from quantify.visualization.plotmon.plotmon_app import PlotmonApp
-from quantify.visualization.plotmon.services.message_handler import ZMQMessageHandler
 from quantify.visualization.plotmon.utils.commands import ExperimentState
 from quantify.visualization.plotmon.utils.communication import (
     Message,
@@ -20,6 +15,7 @@ from quantify.visualization.plotmon.utils.communication import (
     StopExperimentMessage,
     UpdateDataMessage,
 )
+
 
 def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None:
     """

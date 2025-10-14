@@ -98,7 +98,7 @@ class SessionManager:
 
         """
         for name, source in new_sources.items():
-            if name not in self._base_sources.keys():
+            if name not in self._base_sources:
                 self._base_sources[name] = source
                 for _, sources in self._sources.items():
                     sources[name] = ColumnDataSource(data=copy.deepcopy(source.data))
@@ -141,7 +141,7 @@ class SessionManager:
             The session ID to which the base sources will be copied.
 
         """
-        if not session_id in self._sources:
+        if session_id not in self._sources:
             self._sources[session_id] = {}
         self._sources[session_id] = {
             ## if name already exists, skip updating it
