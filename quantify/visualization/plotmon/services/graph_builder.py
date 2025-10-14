@@ -182,7 +182,6 @@ def build_layout(
         min_width=0,
         max_width=_NAV_ROW_WIDTH,
         height=_NAV_ROW_HEIGHT,
-        max_height=_NAV_ROW_HEIGHT,
         min_height=_NAV_ROW_HEIGHT,
         sizing_mode=None,
     )
