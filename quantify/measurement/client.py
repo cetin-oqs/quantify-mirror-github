@@ -12,7 +12,7 @@ from quantify.measurement.services.experiments import (
 from quantify.measurement.services.plot_config import (
     get_config_from_dataset,
 )
-from quantify.measurement.services.ui_tool import UITool
+from quantify.measurement.services.ui_tool import QuantifyUI, UITool
 from quantify.visualization.plotmon.utils.commands import CommandType
 from quantify.visualization.plotmon.utils.communication import (
     Message,
@@ -22,7 +22,7 @@ from quantify.visualization.plotmon.utils.communication import (
 class MeasurementClient(MeasurementControl):
     """Measurement client for handling experiment communication and data updates."""
 
-    def __init__(self, name: str, ui_tool: UITool) -> None:
+    def __init__(self, name: str, ui_tool: UITool = QuantifyUI()) -> None:
         """Initialize the measurement client.
 
         Args:
