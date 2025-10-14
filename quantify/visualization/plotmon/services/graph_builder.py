@@ -20,6 +20,10 @@ from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
+_NAV_ROW_HEIGHT = 150
+_NAV_ROW_WIDTH = 500
+
+
 def _create_rows(
     configs: list[list[ParamInfo]],
     sources: dict[str, ColumnDataSource],
@@ -173,17 +177,15 @@ def build_layout(
         prev_table,
     )
 
-    max_width = 500
-
     nav_row = row(
         header,
         table,
-        width=max_width,
+        width=_NAV_ROW_WIDTH,
         min_width=0,
-        max_width=max_width,
-        height=300,
-        max_height=300,
-        min_height=300,
+        max_width=_NAV_ROW_WIDTH,
+        height=_NAV_ROW_HEIGHT,
+        max_height=_NAV_ROW_HEIGHT,
+        min_height=_NAV_ROW_HEIGHT,
         sizing_mode=None,
     )
 
