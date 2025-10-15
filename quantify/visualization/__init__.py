@@ -17,6 +17,7 @@ well as utilities to help in plotting.
 """
 
 import importlib
+import sys
 from types import ModuleType
 
 
@@ -29,6 +30,7 @@ def __getattr__(name: str) -> ModuleType:
         return importlib.import_module(
             "quantify.visualization.pyqt_plotmon"
         ).PlotMonitor_pyqt
-    # Else import submodules
-    module = importlib.import_module(f"quantify.visualization.{name}")
-    return getattr(module, name)
+    module = importlib.import_module(f"{__name__}.{name}")
+    sys.modules[f"{__name__}.{name}"] = module
+    globals()[name] = module
+    return module
