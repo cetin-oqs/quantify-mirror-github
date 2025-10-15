@@ -29,7 +29,9 @@ def __getattr__(name: str) -> ModuleType:
         return importlib.import_module(
             "quantify.visualization.pyqt_plotmon"
         ).PlotMonitor_pyqt
-    raise AttributeError(f"module {__name__} has no attribute {name}")
+    # Else import submodules
+    module = importlib.import_module(f"quantify.visualization.{name}")
+    return getattr(module, name)
 
 
 # Commented out because it messes up Sphinx and sphinx extensions
