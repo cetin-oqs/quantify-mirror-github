@@ -32,7 +32,3 @@ def __getattr__(name: str) -> ModuleType:
     # Else import submodules
     module = importlib.import_module(f"quantify.visualization.{name}")
     return getattr(module, name)
-
-
-# Commented out because it messes up Sphinx and sphinx extensions
-__all__ = ["PlotMonitor_pyqt", "InstrumentMonitor"]  # type: ignore
