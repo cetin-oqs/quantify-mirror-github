@@ -15,22 +15,3 @@ well as utilities to help in plotting.
     * - :class:`!quantify.visualization.PlotMonitor_pyqt`
       - :class:`.PlotMonitor_pyqt`
 """
-
-import importlib
-import sys
-from types import ModuleType
-
-
-def __getattr__(name: str) -> ModuleType:
-    if name == "InstrumentMonitor":
-        return importlib.import_module(
-            "quantify.visualization.instrument_monitor"
-        ).InstrumentMonitor
-    if name == "PlotMonitor_pyqt":
-        return importlib.import_module(
-            "quantify.visualization.pyqt_plotmon"
-        ).PlotMonitor_pyqt
-    module = importlib.import_module(f"{__name__}.{name}")
-    sys.modules[f"{__name__}.{name}"] = module
-    globals()[name] = module
-    return module
