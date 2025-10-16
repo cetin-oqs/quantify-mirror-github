@@ -55,10 +55,11 @@ dependencies = [
     "pandas[output_formatting]",
     "pathvalidate",
     "plotly",
+    "psutil",
     "pydantic>=2.0",
     "pyqt5 >5.15.2",             # 5.15.2 has known bug, #170, https://bugreports.qt.io/browse/PYSIDE-1473
     "pyqtgraph",
-    "qcodes >=0.37.0, <=0.53.0",           # 0.37.0 replaces deprecated pyqtgraph functionality
+    "qcodes == 0.52.0",
     "qcodes-loop",
     "quantify_scheduler",
     "rich[jupyter]",
