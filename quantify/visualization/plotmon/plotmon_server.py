@@ -5,13 +5,8 @@ The module sets up and runs a Bokeh server for the Plotmon application,
 
 import logging
 
-from bokeh.application import Application
-from bokeh.server.server import Server
-
 from quantify.visualization.plotmon.caching.base_cache import BaseCache
-from quantify.visualization.plotmon.caching.in_memory_cache import InMemoryCache
 from quantify.visualization.plotmon.plotmon_app import PlotmonApp
-from quantify.visualization.plotmon.services.message_handler import ZMQMessageHandler
 from quantify.visualization.plotmon.utils.commands import ExperimentState
 from quantify.visualization.plotmon.utils.communication import (
     Message,
@@ -21,8 +16,6 @@ from quantify.visualization.plotmon.utils.communication import (
     UpdateDataMessage,
 )
 
-plotmon_cache = InMemoryCache()
-
 
 def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None:
     """
@@ -31,7 +24,6 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
     """
     event = msg.event
     event_type = msg.event_type
-
     match event:
         case StartExperimentMessage():
             experiments = cache.get(f"{event.data_source_name}_experiments") or {}
@@ -69,25 +61,3 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
             handler.add_event_next_tick(event_type, event)
         case _:
             logging.warning("Unknown message type: %s", type(event))
-
-
-if __name__ == "__main__":
-    plotmon_app = PlotmonApp(
-        cache=plotmon_cache,
-        data_source_name="mock_source",
-    )
-
-    PORT = 5006
-
-    zmq_handler = ZMQMessageHandler()
-    zmq_handler.listen(
-        lambda m, h=plotmon_app, c=plotmon_cache: process_message(m, h, c)
-    )
-
-    application = Application(plotmon_app)
-    server = Server({"/": application}, port=PORT)
-
-    print(f"Starting Bokeh server on http://localhost:{PORT}")
-
-    server.start()
-    server.io_loop.start()

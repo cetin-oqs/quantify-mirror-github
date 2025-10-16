@@ -1,6 +1,4 @@
-"""in_memory_cache module: Thread-safe in-memory cache implementation for Plotmon."""
-
-import threading
+"""in_memory_cache module: In-memory cache implementation for Plotmon."""
 
 from quantify.visualization.plotmon.caching.base_cache import BaseCache
 
@@ -12,7 +10,6 @@ class InMemoryCache(BaseCache):
         """Initializes the in-memory cache and its lock."""
         if not hasattr(self, "_cache"):
             self._cache = {}
-            self._cache_lock = threading.Lock()
 
     def set(self, cache_id: str, data: dict) -> None:
         """
@@ -26,8 +23,7 @@ class InMemoryCache(BaseCache):
             The data to be cached.
 
         """
-        with self._cache_lock:
-            self._cache[cache_id] = data
+        self._cache[cache_id] = data
 
     def get(self, cache_id: str) -> dict | None:
         """
@@ -44,8 +40,7 @@ class InMemoryCache(BaseCache):
             The cache entry if found, otherwise None.
 
         """
-        with self._cache_lock:
-            return self._cache.get(cache_id, None)
+        return self._cache.get(cache_id, None)
 
     def get_all(self, prefix: str = "", suffix: str = "") -> dict[str, dict]:
         """
@@ -64,14 +59,12 @@ class InMemoryCache(BaseCache):
             A dictionary of cache entries that match the criteria.
 
         """
-        with self._cache_lock:
-            return {
-                key: value
-                for key, value in self._cache.items()
-                if key.startswith(prefix) and key.endswith(suffix)
-            }
+        return {
+            key: value
+            for key, value in self._cache.items()
+            if key.startswith(prefix) and key.endswith(suffix)
+        }
 
     def clear(self) -> None:
         """Clear all data from the cache."""
-        with self._cache_lock:
-            self._cache.clear()
+        self._cache.clear()

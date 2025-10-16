@@ -130,3 +130,24 @@ class SessionManager:
         self._sources.clear()
         self._layouts.clear()
         self._base_sources.clear()
+
+    def copy_base_sources_to_session(self, session_id: int | ID) -> None:
+        """
+        Copy base sources to a specific session.
+
+        Parameters
+        ----------
+        session_id : int | ID
+            The session ID to which the base sources will be copied.
+
+        """
+        if session_id not in self._sources:
+            self._sources[session_id] = {}
+        self._sources[session_id] = {
+            ## if name already exists, skip updating it
+            **{
+                f"{name}": ColumnDataSource(data=copy.deepcopy(source.data))
+                for name, source in self._base_sources.items()
+            },
+            **self._sources[session_id],
+        }

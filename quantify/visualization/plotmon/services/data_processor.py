@@ -27,9 +27,8 @@ def process(
     if plot_type == PlotType.HEATMAP:
         if not isinstance(config, HeatmapConfig):
             raise ValueError(
-                "Config must be an instance of HeatmapConfig for heatmap plots, "
-                "instead was type %s",
-                type(config),
+                f"Config must be an instance of HeatmapConfig for heatmap plots, "
+                f"instead was type {type(config)}",
             )
         return process_heatmap_data(data, config)
     if plot_type == PlotType.ONE_D:
@@ -69,9 +68,6 @@ def extract_data(
                 data.setdefault(k, []).append(v)
                 continue
             if plot_type == PlotType.HEATMAP and isinstance(config, HeatmapConfig):
-                if k == config.image_key:
-                    # For heatmap images, we want to keep them as a list of 2D arrays
-                    data.setdefault(k, []).extend(v)
-                else:
-                    data[k] = v
+                data.setdefault(k, []).append(v)
+
     return data

@@ -91,8 +91,8 @@ def process_heatmap_data(
         "Heatmap data is insufficient or unsuitable for interpolation. "
         "Returning a placeholder image. Data lengths - x: %d, y: %d, z: %d",
         len(x),
-        len(z),
         len(y),
+        len(z),
     )
     placeholder_image = np.full((1, 1), np.nan)
     return _build_result(placeholder_image, x, y, keys)
