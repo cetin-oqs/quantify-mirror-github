@@ -43,7 +43,20 @@ def _create_rows(
             f = _build_figure(config, sources, tuid_data, ranges, fig)
             figures.append(f)
             logging.warning("Built figure: %s", f.id)
-        rows.append(Row(*figures, sizing_mode="stretch_both"))
+        rows.append(
+            Row(
+                *figures,
+                sizing_mode="stretch_both",
+                styles={
+                    "background-color": "#ffffff",
+                    "border": "1px solid #e1e5e9",
+                    "border-radius": "12px",
+                    "box-shadow": "0 4px 6px rgba(0, 0, 0, 0.05)",
+                    "padding": "16px",
+                    "margin": "8px",
+                },
+            )
+        )
     return rows
 
 
