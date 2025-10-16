@@ -17,6 +17,10 @@ __all__ = [
     "plot_interpolation",
     "launch_instrument_monitor",
     "MonitorHandle",
+    "PlotmonApp",
+    "process_messages",
+    "Message",
+    "InMemoryCache",
 ]
 
 
@@ -28,6 +32,10 @@ _import_map = {
     "MonitorHandle": "quantify.visualization.instrument_monitor",
     "launch_instrument_monitor": "quantify.visualization.instrument_monitor",
     "PlotMonitor_pyqt": "quantify.visualization.pyqt_plotmon",
+    "PlotmonApp": "quantify.visualization.plotmon.plotmon_app",
+    "process_messages": "quantify.visualization.plotmon.plotmon_server",
+    "Message": "quantify.visualization.plotmon.utils.communication",
+    "InMemoryCache": "quantify.visualization.plotmon.caching.in_memory_cache",
 }
 
 
