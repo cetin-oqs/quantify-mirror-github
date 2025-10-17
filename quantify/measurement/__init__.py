@@ -4,5 +4,6 @@
 
 from .client import MeasurementClient
 from .control import MeasurementControl
+from .services.ui_tool import UITool
 
-__all__ = ["MeasurementControl", "MeasurementClient"]
+__all__ = ["MeasurementControl", "MeasurementClient", "UITool"]

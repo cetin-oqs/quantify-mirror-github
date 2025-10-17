@@ -53,11 +53,7 @@ class OneDFigureBuilder(BaseFigureBuilder):
             p.legend.label_text_font_size = "12pt"
             p.xaxis.axis_label_text_font_size = "15pt"
             p.yaxis.axis_label_text_font_size = "15pt"
-            title = Title(
-                text_font_size="20pt",
-                align="center",
-                text=config.title
-            )
+            title = Title(text_font_size="20pt", align="center", text=config.title)
             p.title = title
         else:
             p = fig

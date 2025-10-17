@@ -8,19 +8,21 @@ import xarray as xr
 
 from quantify.measurement.client import MeasurementClient
 from quantify.measurement.control import MeasurementControl
+from quantify.measurement.services.ui_tool import UITool
 from quantify.visualization.plotmon.utils.commands import CommandType
 
 
 @pytest.fixture
-def empty_callback():
-    def callback(*args, **kwargs):
-        pass
+def uitool():
+    class DummyUITool(UITool):
+        def callback(self, *args, **kwargs):
+            pass  # Dummy implementation
 
-    return callback
+    return DummyUITool()
 
 
 @pytest.fixture
-def client_fixture(monkeypatch, empty_callback):
+def client_fixture(monkeypatch, uitool):
     # Patch all MeasurementControl methods used in tests to do nothing
     monkeypatch.setattr(MeasurementControl, "_init", lambda _, __: None)
     monkeypatch.setattr(MeasurementControl, "_finish", lambda _: None)
@@ -28,7 +30,7 @@ def client_fixture(monkeypatch, empty_callback):
 
     # Generate a random string for the name
     random_name = "".join(random.choices(string.ascii_letters, k=10))
-    return MeasurementClient(name=random_name, send_message_callback=empty_callback)
+    return MeasurementClient(name=random_name, ui_tool=uitool)
 
 
 def make_test_dataset_1d():

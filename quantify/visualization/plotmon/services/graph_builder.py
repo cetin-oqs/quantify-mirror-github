@@ -7,7 +7,6 @@ import logging
 from collections.abc import Callable
 
 import numpy as np
-from bokeh.layouts import row
 from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
 from bokeh.plotting import column, figure
 
@@ -19,8 +18,7 @@ from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
-
-_NAV_ROW_HEIGHT = 150
+_NAV_ROW_HEIGHT = 200
 _NAV_ROW_WIDTH = 500
 
 
@@ -45,7 +43,20 @@ def _create_rows(
             f = _build_figure(config, sources, tuid_data, ranges, fig)
             figures.append(f)
             logging.warning("Built figure: %s", f.id)
-        rows.append(Row(*figures, sizing_mode="stretch_both"))
+        rows.append(
+            Row(
+                *figures,
+                sizing_mode="stretch_both",
+                styles={
+                    "background-color": "#ffffff",
+                    "border": "1px solid #e1e5e9",
+                    "border-radius": "12px",
+                    "box-shadow": "0 4px 6px rgba(0, 0, 0, 0.05)",
+                    "padding": "16px",
+                    "margin": "8px",
+                },
+            )
+        )
     return rows
 
 
@@ -184,7 +195,6 @@ def build_layout(
         min_width=0,
         max_width=_NAV_ROW_WIDTH,
         height=_NAV_ROW_HEIGHT,
-        max_height=_NAV_ROW_HEIGHT,
         min_height=_NAV_ROW_HEIGHT,
         sizing_mode=None,
     )

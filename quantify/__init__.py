@@ -40,24 +40,28 @@ experiments.
       - :class:`!quantify.MockLocalOscillator`
 """
 
+# Core modules
 from quantify import structure, waveforms
 
-# Version handling - use importlib.metadata (setuptools_scm recommended approach)
+# Version handling
 try:
     from importlib.metadata import version
 
     __version__ = version("quantify")
 except Exception:
     __version__ = "unknown"
+
+# Expose measurement and analysis submodules for Sphinx
+from quantify import analysis, measurement
+from quantify.analysis.base_analysis import BaseAnalysis
 from quantify.backends import SerialCompiler
-from quantify.device_under_test import (
-    BasicTransmonElement,
-    QuantumDevice,
-)
+from quantify.device_under_test import BasicTransmonElement, QuantumDevice
 from quantify.instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
 )
 from quantify.instrument_coordinator.instrument_coordinator import InstrumentCoordinator
+from quantify.measurement.control import MeasurementControl
+from quantify.measurement.types import Settable
 from quantify.operations import Operation
 from quantify.resources import (
     BasebandClockResource,
@@ -68,7 +72,9 @@ from quantify.resources import (
 from quantify.schedules import Schedule
 
 __all__ = [
+    # Core modules
     "structure",
+    "waveforms",
     "__version__",
     "SerialCompiler",
     "BasicTransmonElement",
@@ -81,5 +87,10 @@ __all__ = [
     "DigitalClockResource",
     "Resource",
     "Schedule",
-    "waveforms",
+    # Measurement & analysis
+    "measurement",
+    "analysis",
+    "MeasurementControl",
+    "Settable",
+    "BaseAnalysis",
 ]
