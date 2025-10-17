@@ -10,6 +10,14 @@ installation
 ```
 
 ```{toctree}
+:caption: Basic Concepts
+:maxdepth: 1
+
+user_guide
+quantify_compilers
+```
+
+```{toctree}
 :caption: Extras
 :maxdepth: 1
 
