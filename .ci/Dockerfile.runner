@@ -14,4 +14,5 @@ RUN apt-get update -qq \
      xauth \
      xvfb \
      x11-xserver-utils \
+     libatomic1 \
      && rm -rf /var/lib/apt/lists/*
