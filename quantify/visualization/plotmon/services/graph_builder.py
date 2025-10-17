@@ -18,6 +18,9 @@ from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
+_NAV_ROW_HEIGHT = 200
+_NAV_ROW_WIDTH = 500
+
 
 def _create_rows(
     configs: list[list[ParamInfo]],
@@ -29,9 +32,9 @@ def _create_rows(
     rows: list[Row] = []
     if current_rows is None:
         current_rows = [None] * len(configs)
-    for row_config, row in zip(configs, current_rows):
+    for row_config, row_obj in zip(configs, current_rows):
         figures = []
-        row_elements = [None] * len(row_config) if row is None else row.children
+        row_elements = [None] * len(row_config) if row_obj is None else row_obj.children
         for config, fig in zip(row_config, row_elements):
             ranges = {
                 "x_range": shared_ranges[config.x_key],
@@ -40,7 +43,20 @@ def _create_rows(
             f = _build_figure(config, sources, tuid_data, ranges, fig)
             figures.append(f)
             logging.warning("Built figure: %s", f.id)
-        rows.append(Row(*figures, sizing_mode="stretch_both"))
+        rows.append(
+            Row(
+                *figures,
+                sizing_mode="stretch_both",
+                styles={
+                    "background-color": "#ffffff",
+                    "border": "1px solid #e1e5e9",
+                    "border-radius": "12px",
+                    "box-shadow": "0 4px 6px rgba(0, 0, 0, 0.05)",
+                    "padding": "16px",
+                    "margin": "8px",
+                },
+            )
+        )
     return rows
 
 
@@ -171,11 +187,22 @@ def build_layout(
         meta_data,
         prev_table,
     )
-    top_col = column(header, table, sizing_mode="stretch_both")
+
+    nav_column = column(
+        header,
+        table,
+        width=_NAV_ROW_WIDTH,
+        min_width=0,
+        max_width=_NAV_ROW_WIDTH,
+        height=_NAV_ROW_HEIGHT,
+        min_height=_NAV_ROW_HEIGHT,
+        sizing_mode=None,
+    )
+
     if current_layout:
-        current_layout.children = [top_col, *rows]
+        current_layout.children = [nav_column, *rows]
         return current_layout
-    return column(top_col, *rows, sizing_mode="stretch_both")
+    return column(nav_column, *rows, sizing_mode="stretch_both")
 
 
 def create_sources(

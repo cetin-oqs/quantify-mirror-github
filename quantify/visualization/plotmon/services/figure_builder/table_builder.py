@@ -123,13 +123,16 @@ def create_table(
 
         return DataTable(
             source=table_source,
-            height=100,
+            height=120,  # Slightly larger for 2-3 rows
+            row_height=30,
             columns=[
-                TableColumn(field="tuid", title="Previous Experiments"),
-                TableColumn(field="start_date", title="Start Date"),
-                TableColumn(field="end_date", title="End Date"),
+                TableColumn(field="tuid", title="Experiment ID", width=180),
+                TableColumn(field="start_date", title="Start Date", width=120),
+                TableColumn(field="end_date", title="End Date", width=120),
             ],
             selectable="checkbox",
+            sortable=True,
+            css_classes=["experiment-table"],  # Optional: for custom CSS
         )
 
     if tuid_data.active_tuid != "":
