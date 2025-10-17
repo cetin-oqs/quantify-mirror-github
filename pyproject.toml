@@ -44,7 +44,7 @@ dependencies = [
     "dill",                      # Tests fail without dill installed, likely for a good reason
     "fastjsonschema",
     "filelock",
-    "h5netcdf<1.7.0",
+    "h5netcdf!=1.7.0",
     "jinja2>=3.1.2",             # pandas requires version 3.1.2 or newer
     "jsonschema",
     "lmfit>=1.3.3",              # Bugfix for lmfit (https://github.com/lmfit/lmfit-py/pull/758)
