@@ -1,5 +1,27 @@
 # Changelog
 
+## Release v1.0.0b3
+
+### 🚀 Features
+
+- **Added Plotmon:** Introduced Plotmon, a new plotting and experiment monitoring tool. This includes a server wrapper, Bokeh handler, and integration with measurement control. Plotmon provides real-time visualization and enhanced UI for experiment data.
+- Added real-time instrument monitor (Bokeh) for QCoDeS instruments.
+- Added update functionality for measurement client and measurement control.
+- Added plot configuration creation from measurement control.
+- Added unit tests and documentation for Plotmon.
+- Added styling and table features to Plotmon.
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Fixed Pyright and linter issues across the codebase.
+- Fixed QCoDeS version compatibility for CI.
+- Added lazy loading for visualization modules.
+
+### 🔧 Other
+
+- Added documentation for measurement client and Plotmon.
+- Synced and merged  some of the documentation of `quantify-scheduler`.
+
 ## Release v0.0.6 (2025-09-22)
 
 ### 🐛 Bug Fixes and Closed Issues
