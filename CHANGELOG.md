@@ -14,7 +14,6 @@
 ### 🐛 Bug Fixes and Closed Issues
 
 - Fixed Pyright and linter issues across the codebase.
-- Fixed table layout and UI bugs in Plotmon and Juice.
 - Fixed QCoDeS version compatibility for CI.
 - Added lazy loading for visualization modules.
 
