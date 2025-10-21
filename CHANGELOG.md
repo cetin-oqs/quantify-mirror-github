@@ -1,6 +1,6 @@
 # Changelog
 
-## Release v1.0.1b
+## Release v1.0.0b3
 
 ### 🚀 Features
 
