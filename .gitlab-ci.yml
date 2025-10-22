@@ -289,49 +289,6 @@ pytest-macos:
     - python -m pip install dist/*.whl
     - python -m pip install ".[docs]"
 
-# One-time bootstrap: Build all existing versions
-bootstrap-all-versions:
-  extends: .docs-base
-  rules:
-    - if: '$BOOTSTRAP_VERSIONS == "true"'
-      when: manual
-  timeout: 3h
-  script:
-    # Initialize docs-metadata branch with all versions
-    - |
-      echo "Creating switcher.json with all versions..."
-      BASE_URL="${CI_PAGES_URL}"
-      [[ "$BASE_URL" != */ ]] && BASE_URL="${BASE_URL}/"
-
-      # Get all tags
-      TAGS=$(git tag -l 'v*' | sort -V -r)
-
-      # Create switcher.json in /tmp first
-      echo '[' > /tmp/switcher.json
-      echo '  {"name":"dev (latest)","version":"dev","url":"'${BASE_URL}'"}' >> /tmp/switcher.json
-
-      for tag in $TAGS; do
-        echo '  ,{"name":"'${tag}'","version":"'${tag}'","url":"'${BASE_URL}${tag}'/"}' >> /tmp/switcher.json
-      done
-
-      echo ']' >> /tmp/switcher.json
-
-      # Configure git identity for CI
-      git config --global user.email "${GITLAB_USER_EMAIL:-gitlab-ci@noreply.gitlab.com}"
-      git config --global user.name "${GITLAB_USER_NAME:-GitLab CI}"
-
-      # Create docs-metadata branch
-      git checkout --orphan docs-metadata || git checkout docs-metadata
-      git rm -rf . 2>/dev/null || true
-      cp /tmp/switcher.json switcher.json
-      git add switcher.json
-      git commit -m "Bootstrap: Add all versions"
-      git push "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" docs-metadata
-      git checkout main
-
-      echo "✓ Created docs-metadata branch with all versions"
-
-
 # Dev version: Build and deploy to root (/)
 pages-dev:
   extends: .docs-base
