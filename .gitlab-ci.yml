@@ -277,7 +277,7 @@ pytest-macos:
   script:
     - ${PYBIN} -m pytest --disable-warnings
 
-documentation:
+.docs-base:
   stage: Docs
   needs: ["build-ci-image", "build-package"]
   before_script:
@@ -288,7 +288,7 @@ documentation:
     - python -m pip install ".[docs]"
 
 pages:
-  extends: documentation
+  extends: .docs-base
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
