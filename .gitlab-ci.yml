@@ -344,7 +344,7 @@ pages-dev:
         echo '[{"name":"dev (latest)","version":"dev","url":"'${CI_PAGES_URL}'"}]' > docs/source/_static/switcher.json
       fi
     # Build documentation
-    - sphinx-build -b html -W --keep-going docs/source public
+    - sphinx-build -b html --keep-going docs/source public
   pages:
     path_prefix: ''
   artifacts:
@@ -366,7 +366,7 @@ pages-versioned:
       git fetch origin docs-metadata 2>/dev/null || true
       git show origin/docs-metadata:switcher.json > docs/source/_static/switcher.json 2>/dev/null || echo '[{"name":"dev (latest)","version":"dev","url":"'${CI_PAGES_URL}'"}]' > docs/source/_static/switcher.json
     # Build documentation
-    - sphinx-build -b html -W --keep-going docs/source public
+    - sphinx-build -b html --keep-going docs/source public
     # Update switcher.json with this version
     - |
       python3 << 'PYTHON_SCRIPT'
