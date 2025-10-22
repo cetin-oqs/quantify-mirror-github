@@ -277,36 +277,153 @@ pytest-macos:
   script:
     - ${PYBIN} -m pytest --disable-warnings
 
-docs:
+# Documentation Jobs - Multi-Version with Parallel Deployments
+
+.docs-base:
   stage: Docs
   needs: ["build-ci-image", "build-package"]
   before_script:
+    - git config --add --global safe.directory "$CI_PROJECT_DIR"
+    - git fetch --tags
     - python -m pip install --upgrade pip setuptools wheel
     - python -m pip install dist/*.whl
     - python -m pip install ".[docs]"
+
+# One-time bootstrap: Build all existing versions
+bootstrap-all-versions:
+  extends: .docs-base
+  rules:
+    - if: '$BOOTSTRAP_VERSIONS == "true"'
+      when: manual
+  timeout: 3h
   script:
-    - xvfb-run -a sphinx-build -b html docs/source docs/_build/html
-  artifacts:
-    paths:
-      - docs/_build/html
-    expire_in: 1 week
+    # Initialize docs-metadata branch with all versions
+    - |
+      echo "Creating switcher.json with all versions..."
+      BASE_URL="${CI_PAGES_URL}"
+      [[ "$BASE_URL" != */ ]] && BASE_URL="${BASE_URL}/"
+
+      # Get all tags
+      TAGS=$(git tag -l 'v*' | sort -V -r)
+
+      # Create switcher.json
+      echo '[' > switcher.json
+      echo '  {"name":"dev (latest)","version":"dev","url":"'${BASE_URL}'"}' >> switcher.json
+
+      for tag in $TAGS; do
+        echo '  ,{"name":"'${tag}'","version":"'${tag}'","url":"'${BASE_URL}${tag}'/"}' >> switcher.json
+      done
+
+      echo ']' >> switcher.json
+
+      # Create docs-metadata branch
+      git checkout --orphan docs-metadata || git checkout docs-metadata
+      git rm -rf . 2>/dev/null || true
+      cp switcher.json .
+      git add switcher.json
+      git commit -m "Bootstrap: Add all versions" || true
+      git push origin docs-metadata || true
+      git checkout main
+
+      echo "✓ Created docs-metadata branch with all versions"
 
 
-pages:
-  stage: Docs
-  needs: ["build-package", "docs"]
+# Dev version: Build and deploy to root (/)
+pages-dev:
+  extends: .docs-base
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
-    - mkdir -p public
-    - cp -r docs/_build/html/* public/
+    # Fetch or create switcher.json from docs-metadata branch
+    - |
+      echo "Fetching switcher.json..."
+      if git ls-remote --heads origin docs-metadata | grep -q docs-metadata; then
+        git fetch origin docs-metadata
+        git show origin/docs-metadata:switcher.json > docs/source/_static/switcher.json 2>/dev/null || echo '[{"name":"dev (latest)","version":"dev","url":"'${CI_PAGES_URL}'"}]' > docs/source/_static/switcher.json
+      else
+        echo '[{"name":"dev (latest)","version":"dev","url":"'${CI_PAGES_URL}'"}]' > docs/source/_static/switcher.json
+      fi
+    # Build documentation
+    - sphinx-build -b html -W --keep-going docs/source public
+  pages:
+    path_prefix: ''
   artifacts:
     paths:
       - public
+  environment:
+    name: pages-dev
+    url: $CI_PAGES_URL
+
+# Tagged versions: Build and deploy to /v*.*.*/
+pages-versioned:
+  extends: .docs-base
   rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
+  script:
+    # Fetch switcher.json from docs-metadata branch
+    - |
+      echo "Fetching switcher.json..."
+      git fetch origin docs-metadata 2>/dev/null || true
+      git show origin/docs-metadata:switcher.json > docs/source/_static/switcher.json 2>/dev/null || echo '[{"name":"dev (latest)","version":"dev","url":"'${CI_PAGES_URL}'"}]' > docs/source/_static/switcher.json
+    # Build documentation
+    - sphinx-build -b html -W --keep-going docs/source public
+    # Update switcher.json with this version
+    - |
+      python3 << 'PYTHON_SCRIPT'
+      import json
+      import os
+
+      tag = os.environ['CI_COMMIT_TAG']
+      base_url = os.environ['CI_PAGES_URL']
+      if not base_url.endswith('/'):
+          base_url += '/'
+
+      # Read current switcher
+      with open('docs/source/_static/switcher.json', 'r') as f:
+          versions = json.load(f)
+
+      # Check if version already exists
+      if not any(v['version'] == tag for v in versions):
+          # Add new version after dev
+          dev_index = next((i for i, v in enumerate(versions) if v['version'] == 'dev'), 0)
+          versions.insert(dev_index + 1, {
+              'name': tag,
+              'version': tag,
+              'url': f'{base_url}{tag}/'
+          })
+
+          # Write back
+          with open('switcher_updated.json', 'w') as f:
+              json.dump(versions, f, indent=2)
+
+          print(f'Added {tag} to switcher.json')
+      else:
+          print(f'{tag} already in switcher.json')
+      PYTHON_SCRIPT
+    # Push updated switcher.json to docs-metadata branch
+    - |
+      if [ -f switcher_updated.json ]; then
+        echo "Updating docs-metadata branch..."
+        git fetch origin docs-metadata 2>/dev/null || git checkout --orphan docs-metadata
+        git checkout docs-metadata 2>/dev/null || true
+        cp switcher_updated.json switcher.json
+        git add switcher.json
+        git commit -m "Add version ${CI_COMMIT_TAG}" || true
+        git push origin docs-metadata || true
+        git checkout ${CI_COMMIT_TAG}
+      fi
+  pages:
+    path_prefix: '$CI_COMMIT_TAG'
+  artifacts:
+    paths:
+      - public
+  environment:
+    name: pages-$CI_COMMIT_TAG
+    url: $CI_PAGES_URL/$CI_COMMIT_TAG/
 
 release_testpypi:
   stage: Release
-  needs: ["build-package", "docs"]
+  needs: ["build-package"]
   before_script:
     - python -m pip install --upgrade pip twine
   script:
@@ -329,7 +446,7 @@ release_testpypi:
 
 release_pypi:
   stage: Release
-  needs: ["build-package", "docs", "release_testpypi"]
+  needs: ["build-package", "release_testpypi"]
   before_script:
     - python -m pip install --upgrade pip twine
   script:
