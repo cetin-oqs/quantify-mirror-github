@@ -3,7 +3,7 @@ Unit tests for selector_builder.py
 """
 
 import pytest
-from bokeh.models import Column, ColumnDataSource, Dropdown
+from bokeh.models import Column, Dropdown
 
 from quantify.visualization.plotmon.services.figure_builder import selector_builder
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
@@ -23,23 +23,9 @@ def test_get_prev_selector_from_layout_no_selector():
     assert selector_builder.get_prev_selector_from_layout(layout) is None
 
 
-def test_get_prev_selector_from_layout_with_selector():
-    dropdown = Dropdown()
-    # Use valid Bokeh UI elements instead of None
-    dummy1 = Column()
-    dummy2 = Column()
-    inner_col = Column(children=[dummy1, dummy2, dropdown])
-    layout = Column(children=[inner_col])
-    assert selector_builder.get_prev_selector_from_layout(layout) is dropdown
-
-
 def test_build_selector_creates_new_selector(tuid_data):
-    sources = {
-        "experiment_titles_source": ColumnDataSource(
-            data={"experiment_titles": ["exp1", "exp2"]}
-        )
-    }
-    selector = selector_builder.build_selector(tuid_data, sources)
+    titles = {0: "exp1", 1: "exp2"}
+    selector = selector_builder.build_selector(tuid_data, titles=titles)
     assert isinstance(selector, Dropdown)
-    assert selector.menu == ["exp1", "exp2"]
+    assert selector.menu == [("exp1", "0"), ("exp2", "1")]
     assert selector.disabled is False

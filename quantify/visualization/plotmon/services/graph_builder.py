@@ -138,7 +138,7 @@ def build_layout(
     tuid_data: TuidData,
     meta_data: dict[str, dict],
     on_select: Callable,
-    _on_history_select: Callable,
+    on_history_select: Callable,
     titles: dict[int, str],
     current_layout: FlexBox | None = None,
 ) -> FlexBox:
@@ -157,7 +157,7 @@ def build_layout(
         Metadata for the experiments.
     on_select : Callable
         Callback function to be called when a TUID is selected.
-    _on_history_select : Callable
+    on_history_select : Callable
         Callback function to be called when a history item is selected.
     titles : dict[int, str]
         Dictionary mapping indices to experiment titles.
@@ -198,10 +198,9 @@ def build_layout(
     prev_selector = selector_builder.get_prev_selector_from_layout(current_layout)
     selector = selector_builder.build_selector(
         tuid_data,
-        sources,
         selector=prev_selector,
         titles=titles,
-        on_select_callback=_on_history_select,
+        on_select_callback=on_history_select,
     )
 
     nav_column = column(
