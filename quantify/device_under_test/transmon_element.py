@@ -154,9 +154,9 @@ class RxyDRAG(InstrumentChannel):
         amp180: float = math.nan,
         motzoi: float = 0,
         duration: float = 20e-9,
-        reference_magnitude_dbm: float = math.nan,
-        reference_magnitude_v: float = math.nan,
-        reference_magnitude_a: float = math.nan,
+        reference_magnitude_dBm: float = math.nan,
+        reference_magnitude_V: float = math.nan,
+        reference_magnitude_A: float = math.nan,
     ) -> None:
         """Initialize RxyDRAG submodule."""
         super().__init__(parent=parent, name=name)
@@ -195,9 +195,9 @@ class RxyDRAG(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dbm=reference_magnitude_dbm,
-                v=reference_magnitude_v,
-                a=reference_magnitude_a,
+                dBm=reference_magnitude_dBm,
+                V=reference_magnitude_V,
+                A=reference_magnitude_A,
             ),
         )
 
@@ -268,9 +268,9 @@ class DispersiveMeasurement(InstrumentChannel):
         acq_weights_b: np.ndarray | None = None,
         acq_weights_sampling_rate: float = 1e9,
         acq_weight_type: Literal["SSB", "Numerical"] = "SSB",
-        reference_magnitude_dbm: float = math.nan,
-        reference_magnitude_v: float = math.nan,
-        reference_magnitude_a: float = math.nan,
+        reference_magnitude_dBm: float = math.nan,
+        reference_magnitude_V: float = math.nan,
+        reference_magnitude_A: float = math.nan,
         acq_rotation: float = 0,
         acq_threshold: float = 0,
         num_points: int = 1,
@@ -283,9 +283,9 @@ class DispersiveMeasurement(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dbm=reference_magnitude_dbm,
-                v=reference_magnitude_v,
-                a=reference_magnitude_a,
+                dBm=reference_magnitude_dBm,
+                V=reference_magnitude_V,
+                A=reference_magnitude_A,
             ),
         )
 
@@ -414,9 +414,9 @@ class DispersiveMeasurement(InstrumentChannel):
                 submodule=ReferenceMagnitude(
                     parent=self,
                     name="reference_magnitude",
-                    dbm=reference_magnitude_dbm,
-                    v=reference_magnitude_v,
-                    a=reference_magnitude_a,
+                    dBm=reference_magnitude_dBm,
+                    V=reference_magnitude_V,
+                    A=reference_magnitude_A,
                 ),
             )
 
@@ -469,33 +469,33 @@ class ReferenceMagnitude(InstrumentChannel):
         parent: InstrumentBase,
         name: str,
         *,
-        dbm: float = math.nan,
-        v: float = math.nan,
-        a: float = math.nan,
+        dBm: float = math.nan,
+        V: float = math.nan,
+        A: float = math.nan,
     ) -> None:
         """Initialize ReferenceMagnitude submodule."""
         super().__init__(parent=parent, name=name)
 
-        self.dbm = Parameter(
+        self.dBm = Parameter(
             "reference_magnitude_dBm",
             instrument=self,
-            initial_value=dbm,
+            initial_value=dBm,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_dBm"),
             unit="dBm",
             vals=Numbers(allow_nan=True),
         )
-        self.v = Parameter(
+        self.V = Parameter(
             "reference_magnitude_V",
             instrument=self,
-            initial_value=v,
+            initial_value=V,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_V"),
             unit="V",
             vals=Numbers(allow_nan=True),
         )
-        self.a = Parameter(
+        self.A = Parameter(
             "reference_magnitude_A",
             instrument=self,
-            initial_value=a,
+            initial_value=A,
             set_cmd=lambda value: self._set_parameter(value, "reference_magnitude_A"),
             unit="A",
             vals=Numbers(allow_nan=True),

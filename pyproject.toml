@@ -175,6 +175,7 @@ lint.ignore = [
             "E741",
             # Variable `...` in function should be lowercase
             "N806",
+            "N803",
             # Too many arguments to function call (.../5)
             "PLR0913",
             # Class attribute `compile` is shadowing a python builtin
