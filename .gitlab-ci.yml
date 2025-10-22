@@ -306,20 +306,20 @@ bootstrap-all-versions:
       # Get all tags
       TAGS=$(git tag -l 'v*' | sort -V -r)
 
-      # Create switcher.json
-      echo '[' > switcher.json
-      echo '  {"name":"dev (latest)","version":"dev","url":"'${BASE_URL}'"}' >> switcher.json
+      # Create switcher.json in /tmp first
+      echo '[' > /tmp/switcher.json
+      echo '  {"name":"dev (latest)","version":"dev","url":"'${BASE_URL}'"}' >> /tmp/switcher.json
 
       for tag in $TAGS; do
-        echo '  ,{"name":"'${tag}'","version":"'${tag}'","url":"'${BASE_URL}${tag}'/"}' >> switcher.json
+        echo '  ,{"name":"'${tag}'","version":"'${tag}'","url":"'${BASE_URL}${tag}'/"}' >> /tmp/switcher.json
       done
 
-      echo ']' >> switcher.json
+      echo ']' >> /tmp/switcher.json
 
       # Create docs-metadata branch
       git checkout --orphan docs-metadata || git checkout docs-metadata
       git rm -rf . 2>/dev/null || true
-      cp switcher.json .
+      cp /tmp/switcher.json switcher.json
       git add switcher.json
       git commit -m "Bootstrap: Add all versions" || true
       git push origin docs-metadata || true
