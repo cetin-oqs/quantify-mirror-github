@@ -326,7 +326,7 @@ bootstrap-all-versions:
       cp /tmp/switcher.json switcher.json
       git add switcher.json
       git commit -m "Bootstrap: Add all versions"
-      git push origin docs-metadata
+      git push "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" docs-metadata
       git checkout main
 
       echo "✓ Created docs-metadata branch with all versions"
