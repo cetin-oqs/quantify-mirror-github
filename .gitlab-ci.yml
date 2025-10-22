@@ -316,13 +316,17 @@ bootstrap-all-versions:
 
       echo ']' >> /tmp/switcher.json
 
+      # Configure git identity for CI
+      git config user.email "${GITLAB_USER_EMAIL:-gitlab-ci@noreply.gitlab.com}"
+      git config user.name "${GITLAB_USER_NAME:-GitLab CI}"
+
       # Create docs-metadata branch
       git checkout --orphan docs-metadata || git checkout docs-metadata
       git rm -rf . 2>/dev/null || true
       cp /tmp/switcher.json switcher.json
       git add switcher.json
-      git commit -m "Bootstrap: Add all versions" || true
-      git push origin docs-metadata || true
+      git commit -m "Bootstrap: Add all versions"
+      git push origin docs-metadata
       git checkout main
 
       echo "✓ Created docs-metadata branch with all versions"
