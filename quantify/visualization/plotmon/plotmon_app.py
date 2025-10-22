@@ -15,7 +15,7 @@ from bokeh.application.handlers.handler import Handler
 from bokeh.core.types import ID
 from bokeh.document import Document
 from bokeh.events import MenuItemClick
-from bokeh.models import Column, ColumnDataSource, CustomJS
+from bokeh.models import ColumnDataSource, CustomJS, FlexBox
 from bokeh.models.widgets import PreText
 from bokeh.server.callbacks import SessionCallback
 
@@ -131,7 +131,10 @@ class PlotmonApp(Handler):
         self.data_queue.put((plot_name, tuid, data))
 
     def serve(
-        self, doc: Document, sources: dict[str, ColumnDataSource], layout: None | Column
+        self,
+        doc: Document,
+        sources: dict[str, ColumnDataSource],
+        layout: None | FlexBox,
     ) -> None:
         """Set up the Bokeh document with the application layout and periodic callbacks.
 

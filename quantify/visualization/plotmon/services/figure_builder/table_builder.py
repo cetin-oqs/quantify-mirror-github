@@ -14,16 +14,13 @@ from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 def get_prev_table_from_layout(current_layout: FlexBox | None) -> DataTable | None:
     """Extract the previous DataTable from the current layout if it exists."""
-    prev_table = None
-    if (
-        current_layout
-        and len(current_layout.children) > 0
-        and isinstance(current_layout.children[0], FlexBox)
-        and len(current_layout.children[0].children) > 1
-        and isinstance(current_layout.children[0].children[1], DataTable)
-    ):
-        prev_table = current_layout.children[0].children[1]
-    return prev_table
+    if not (current_layout and current_layout.document):
+        return None
+    table = current_layout.document.get_model_by_name("experiment_table")
+    if not isinstance(table, DataTable):
+        return None
+
+    return table
 
 
 def create_table(
@@ -137,6 +134,7 @@ def create_table(
         table_source.selected.on_change("indices", on_table_select)
 
         return DataTable(
+            name="experiment_table",
             source=table_source,
             height=120,  # Slightly larger for 2-3 rows
             row_height=30,
@@ -147,6 +145,7 @@ def create_table(
             ],
             selectable="checkbox",
             sortable=True,
+            sizing_mode="stretch_width",
             css_classes=["experiment-table"],  # Optional: for custom CSS
         )
 

@@ -10,7 +10,7 @@ from collections.abc import ItemsView
 
 from bokeh.core.types import ID
 from bokeh.document import Document
-from bokeh.models import Column, ColumnDataSource
+from bokeh.models import ColumnDataSource, FlexBox
 
 
 class SessionManager:
@@ -28,7 +28,7 @@ class SessionManager:
 
     def get_doc_and_sources(
         self, doc: Document
-    ) -> tuple[Document, dict[str, ColumnDataSource], None | Column]:
+    ) -> tuple[Document, dict[str, ColumnDataSource], None | FlexBox]:
         """Retrieve or create a unique set of data sources for the given document.
         This ensures that each document has its own copy of the data sources to prevent
         cross-document interference.
@@ -103,12 +103,12 @@ class SessionManager:
                 for _, sources in self._sources.items():
                     sources[name] = ColumnDataSource(data=copy.deepcopy(source.data))
 
-    def set_layout(self, doc: Document, layout: Column) -> None:
+    def set_layout(self, doc: Document, layout: FlexBox) -> None:
         """Set the layout for a specific document's session."""
         session_id = self.get_current_session_id(doc)
         self._layouts[session_id] = layout
 
-    def get_layout(self, doc: Document) -> None | Column:
+    def get_layout(self, doc: Document) -> None | FlexBox:
         """Get the layout for a specific document's session."""
         session_id = self.get_current_session_id(doc)
         return self._layouts.get(session_id, None)

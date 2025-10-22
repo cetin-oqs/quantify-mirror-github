@@ -6,8 +6,7 @@ Plotmon applications.
 from collections.abc import Callable
 
 import numpy as np
-from bokeh.layouts import Spacer
-from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
+from bokeh.models import ColumnDataSource, DataRange1d, Div, FlexBox, Row
 from bokeh.plotting import column, figure, row
 
 from quantify.visualization.plotmon.services.figure_builder import (
@@ -29,8 +28,8 @@ _ROW_STYLE = {
     "border": "1px solid #e1e5e9",
     "border-radius": "12px",
     "box-shadow": "0 4px 6px rgba(0, 0, 0, 0.05)",
-    "padding": "16px",
-    "margin": "8px",
+    "padding": "8px",
+    "margin": "16px",
 }
 
 
@@ -141,8 +140,8 @@ def build_layout(
     on_select: Callable,
     _on_history_select: Callable,
     titles: dict[int, str],
-    current_layout: Column | None = None,
-) -> Column:
+    current_layout: FlexBox | None = None,
+) -> FlexBox:
     """
     Build a Bokeh layout from the given configurations and data sources.
 
@@ -172,15 +171,21 @@ def build_layout(
 
     """
     configs = config.graph_configs
+
+    row_children = None
+    if current_layout and isinstance(current_layout.children[0], FlexBox):
+        row_children = current_layout.children[0].children[1:]
+
     rows = _create_rows(
         configs,
         sources,
         tuid_data,
-        current_layout.children[1:] if current_layout else None,
+        row_children,
     )
 
-    header = Div(text=f"<h3>Experiment: {config.title}</h3>")
-
+    header = Div(
+        text=f"<h1>Experiment: {config.title}</h1>", styles={"margin-left": "20px"}
+    )
     prev_table = table_builder.get_prev_table_from_layout(current_layout)
     table = table_builder.create_table(
         sources,
@@ -199,24 +204,30 @@ def build_layout(
         on_select_callback=_on_history_select,
     )
 
-    selector.width = 300
-    selector.height = 50
-    nav_column = row(
-        header,
-        table,
-        Spacer(),
-        selector,
+    nav_column = column(
+        row(header, selector, sizing_mode="stretch_width"),
+        Div(
+            text="<h3>Experiment Log</h3>",
+            sizing_mode="stretch_width",
+            styles={"border-top": "1px solid gray"},
+        ),  # Horizontal line
+        row(
+            table,
+            sizing_mode="stretch_width",
+        ),
         min_width=0,
-        height=_NAV_ROW_HEIGHT,
         min_height=_NAV_ROW_HEIGHT,
         sizing_mode="stretch_width",
-        styles=_ROW_STYLE,
+        styles={"align-items": "center"},
     )
 
     if current_layout:
-        current_layout.children = [nav_column, *rows]
+        # current_layout.children = [nav_column, *rows]
         return current_layout
-    return column(nav_column, *rows, sizing_mode="scale_height")
+    return column(
+        column(nav_column, *rows, sizing_mode="stretch_width", styles=_ROW_STYLE),
+        sizing_mode="stretch_width",
+    )
 
 
 def create_sources(

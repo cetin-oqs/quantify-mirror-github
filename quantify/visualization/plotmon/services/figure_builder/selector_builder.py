@@ -23,15 +23,13 @@ def get_prev_selector_from_layout(current_layout: FlexBox | None) -> Dropdown | 
     Dropdown | None
         The previous Dropdown selector if found, else None.
     """
-    if (
-        current_layout
-        and len(current_layout.children) > 0
-        and isinstance(current_layout.children[0], FlexBox)
-        and len(current_layout.children[0].children) > 1
-        and isinstance(current_layout.children[0].children[3], Dropdown)
-    ):
-        return current_layout.children[0].children[3]
-    return None
+    if not (current_layout and current_layout.document):
+        return None
+    select = current_layout.document.get_model_by_name("experiment_select")
+    if not isinstance(select, Dropdown):
+        return None
+
+    return select
 
 
 def build_selector(
@@ -64,12 +62,14 @@ def build_selector(
         return selector
 
     selector = Dropdown(
+        name="experiment_select",
         menu=list(map(lambda item: (item[1], str(item[0])), titles.items())),
         disabled=disabled,
-        label="History",
+        label="Archives",
         button_type="primary",
         width=300,
         height=50,
+        styles={"margin-left": "auto", "margin-top": "auto", "font-size": "larger"},
     )
 
     selector.on_event(MenuItemClick, on_select_callback)
