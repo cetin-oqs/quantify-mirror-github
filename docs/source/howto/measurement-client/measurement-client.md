@@ -1,7 +1,7 @@
 # Measurement Client
 
 
-The **MeasurementClient** extends [MeasurementControl](measurement-control.ipynb) by providing a flexible layer that hooks into the experimental flow, enabling live data extraction for visualization and monitoring. Originally designed as the data source for [Plotmon](plotmon/intro.md), it implements the messaging format required for seamless integration. Communication with Plotmon is abstracted, making it straightforward to upgrade or switch to different protocols in the future. 
+The **MeasurementClient** extends [MeasurementControl](measurement-control.ipynb) by providing a flexible layer that hooks into the experimental flow, enabling live data extraction for visualization and monitoring. Originally designed as the data source for [Plotmon](plotmon/intro.md), it implements the messaging format required for seamless integration. Communication with Plotmon is abstracted, making it straightforward to upgrade or switch to different protocols in the future.
 
 ## Getting Started
 
