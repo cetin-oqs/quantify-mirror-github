@@ -317,8 +317,8 @@ bootstrap-all-versions:
       echo ']' >> /tmp/switcher.json
 
       # Configure git identity for CI
-      git config user.email "${GITLAB_USER_EMAIL:-gitlab-ci@noreply.gitlab.com}"
-      git config user.name "${GITLAB_USER_NAME:-GitLab CI}"
+      git config --global user.email "${GITLAB_USER_EMAIL:-gitlab-ci@noreply.gitlab.com}"
+      git config --global user.name "${GITLAB_USER_NAME:-GitLab CI}"
 
       # Create docs-metadata branch
       git checkout --orphan docs-metadata || git checkout docs-metadata
