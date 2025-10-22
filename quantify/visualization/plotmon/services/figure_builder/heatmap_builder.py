@@ -75,13 +75,9 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         else:
             if fig.title is not None:
                 if isinstance(fig.title, Title):
-                    fig.title.text = config.title + (
-                        f" - TUID: {source_tuid}" if source_tuid else ""
-                    )
+                    fig.title.text = config.title
                 else:
-                    fig.title = config.title + (
-                        f" - TUID: {source_tuid}" if source_tuid else ""
-                    )
+                    fig.title = config.title
             fig.xaxis.axis_label = f"{config.x_label} ({config.x_units})"
             fig.yaxis.axis_label = f"{config.y_label} ({config.y_units})"
             if isinstance(fig.renderers[0], GlyphRenderer):

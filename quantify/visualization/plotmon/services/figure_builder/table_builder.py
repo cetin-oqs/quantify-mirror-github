@@ -7,18 +7,18 @@ with selection capabilities to highlight related graphs.
 import logging
 from collections.abc import Callable
 
-from bokeh.models import Column, ColumnDataSource, DataTable, TableColumn
+from bokeh.models import ColumnDataSource, DataTable, FlexBox, TableColumn
 
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
-def get_prev_table_from_layout(current_layout: Column | None) -> DataTable | None:
+def get_prev_table_from_layout(current_layout: FlexBox | None) -> DataTable | None:
     """Extract the previous DataTable from the current layout if it exists."""
     prev_table = None
     if (
         current_layout
         and len(current_layout.children) > 0
-        and isinstance(current_layout.children[0], Column)
+        and isinstance(current_layout.children[0], FlexBox)
         and len(current_layout.children[0].children) > 1
         and isinstance(current_layout.children[0].children[1], DataTable)
     ):
@@ -126,6 +126,7 @@ def create_table(
 
         on_select(selected_tuids)
 
+    logging.warning(f"figure: {figure}")
     if figure is None:
         selected_tuid = tuid_data.active_tuid or tuid_data.selected_tuid.get(-1, "")
         table_source.selected.indices = [

@@ -3,7 +3,6 @@ graph_builder module: Provides utilities for building Bokeh graph layouts for
 Plotmon applications.
 """
 
-import logging
 from collections.abc import Callable
 
 import numpy as np
@@ -55,11 +54,10 @@ def _create_rows(
             }
             f = _build_figure(config, sources, tuid_data, ranges, fig)
             figures.append(f)
-            logging.warning("Built figure: %s", f.id)
         rows.append(
             row(
                 *figures,
-                sizing_mode="stretch_both",
+                sizing_mode="stretch_width",
                 styles=_ROW_STYLE,
             )
         )
@@ -218,7 +216,7 @@ def build_layout(
     if current_layout:
         current_layout.children = [nav_column, *rows]
         return current_layout
-    return column(nav_column, *rows, sizing_mode="stretch_both")
+    return column(nav_column, *rows, sizing_mode="scale_height")
 
 
 def create_sources(

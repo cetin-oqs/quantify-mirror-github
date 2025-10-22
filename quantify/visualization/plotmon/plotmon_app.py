@@ -644,6 +644,11 @@ class PlotmonApp(Handler):
         self.config = PlotmonConfig.model_validate(
             self.cache.get(f"{self.data_source_name}_config")
         )
+        self._tuid_data = TuidData(
+            tuids=set(),
+            active_tuid="",
+            selected_tuid={-1: ""},
+        )
         for _, doc in self.session_manager.all_sessions():
             reload_holder = doc.select_one({"name": "reload_holder"})
             logging.info("Reloading all documents due to history selection.")

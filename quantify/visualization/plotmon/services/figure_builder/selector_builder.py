@@ -6,12 +6,12 @@ Bokeh dropdown selectors for Plotmon applications.
 from collections.abc import Callable
 
 from bokeh.events import MenuItemClick
-from bokeh.models import Column, ColumnDataSource, Dropdown
+from bokeh.models import ColumnDataSource, Dropdown, FlexBox
 
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
-def get_prev_selector_from_layout(current_layout: Column | None) -> Dropdown | None:
+def get_prev_selector_from_layout(current_layout: FlexBox | None) -> Dropdown | None:
     """
     Extract the previous selector from the current layout if it exists.
     Parameters.
@@ -26,11 +26,11 @@ def get_prev_selector_from_layout(current_layout: Column | None) -> Dropdown | N
     if (
         current_layout
         and len(current_layout.children) > 0
-        and isinstance(current_layout.children[0], Column)
+        and isinstance(current_layout.children[0], FlexBox)
         and len(current_layout.children[0].children) > 1
-        and isinstance(current_layout.children[0].children[2], Dropdown)
+        and isinstance(current_layout.children[0].children[3], Dropdown)
     ):
-        return current_layout.children[0].children[2]
+        return current_layout.children[0].children[3]
     return None
 
 
