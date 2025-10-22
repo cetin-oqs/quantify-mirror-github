@@ -121,6 +121,14 @@ class SessionManager:
         """Get all managed session IDs."""
         return set(self._docs.keys())
 
+    def clear_docs(self) -> None:
+        """
+        Clear all managed documents.
+        Keep existing sessions intact.
+        Having no documents leads to regeneration of the entire page.
+        """
+        self._docs.clear()
+
     def clear(self) -> None:
         """
         Clear all managed documents and sources.

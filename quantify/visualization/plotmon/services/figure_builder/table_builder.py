@@ -7,9 +7,23 @@ with selection capabilities to highlight related graphs.
 import logging
 from collections.abc import Callable
 
-from bokeh.models import ColumnDataSource, DataTable, TableColumn
+from bokeh.models import Column, ColumnDataSource, DataTable, TableColumn
 
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
+
+
+def get_prev_table_from_layout(current_layout: Column | None) -> DataTable | None:
+    """Extract the previous DataTable from the current layout if it exists."""
+    prev_table = None
+    if (
+        current_layout
+        and len(current_layout.children) > 0
+        and isinstance(current_layout.children[0], Column)
+        and len(current_layout.children[0].children) > 1
+        and isinstance(current_layout.children[0].children[1], DataTable)
+    ):
+        prev_table = current_layout.children[0].children[1]
+    return prev_table
 
 
 def create_table(

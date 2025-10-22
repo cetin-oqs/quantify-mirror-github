@@ -7,19 +7,32 @@ import logging
 from collections.abc import Callable
 
 import numpy as np
+from bokeh.layouts import Spacer
 from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
-from bokeh.plotting import column, figure
+from bokeh.plotting import column, figure, row
 
-from quantify.visualization.plotmon.services.figure_builder import table_builder
+from quantify.visualization.plotmon.services.figure_builder import (
+    selector_builder,
+    table_builder,
+)
 from quantify.visualization.plotmon.services.figure_builder.figure_builder_factory import (  # noqa: E501
     FigureBuilderFactory,
 )
-from quantify.visualization.plotmon.utils.communication import ParamInfo
+from quantify.visualization.plotmon.utils.communication import ParamInfo, PlotmonConfig
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 _NAV_ROW_HEIGHT = 200
 _NAV_ROW_WIDTH = 500
+
+_ROW_STYLE = {
+    "background-color": "#ffffff",
+    "border": "1px solid #e1e5e9",
+    "border-radius": "12px",
+    "box-shadow": "0 4px 6px rgba(0, 0, 0, 0.05)",
+    "padding": "16px",
+    "margin": "8px",
+}
 
 
 def _create_rows(
@@ -44,17 +57,10 @@ def _create_rows(
             figures.append(f)
             logging.warning("Built figure: %s", f.id)
         rows.append(
-            Row(
+            row(
                 *figures,
                 sizing_mode="stretch_both",
-                styles={
-                    "background-color": "#ffffff",
-                    "border": "1px solid #e1e5e9",
-                    "border-radius": "12px",
-                    "box-shadow": "0 4px 6px rgba(0, 0, 0, 0.05)",
-                    "padding": "16px",
-                    "margin": "8px",
-                },
+                styles=_ROW_STYLE,
             )
         )
     return rows
@@ -130,11 +136,13 @@ def _build_figure(
 
 
 def build_layout(
-    configs: list[list[ParamInfo]],
+    config: PlotmonConfig,
     sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
     meta_data: dict[str, dict],
     on_select: Callable,
+    _on_history_select: Callable,
+    titles: dict[int, str],
     current_layout: Column | None = None,
 ) -> Column:
     """
@@ -142,8 +150,8 @@ def build_layout(
 
     Parameters
     ----------
-    configs : list[dict]
-        List of configuration dictionaries for each figure.
+    config : PlotmonConfig
+        Configuration object for the plot monitoring layout.
     sources : dict[str, ColumnDataSource]
         Dictionary of data sources to be used in the figures.
     tuid_data : TuidData
@@ -152,6 +160,10 @@ def build_layout(
         Metadata for the experiments.
     on_select : Callable
         Callback function to be called when a TUID is selected.
+    _on_history_select : Callable
+        Callback function to be called when a history item is selected.
+    titles : dict[int, str]
+        Dictionary mapping indices to experiment titles.
     current_layout : Column | None
         Existing layout to update, or None to create a new one.
 
@@ -161,6 +173,7 @@ def build_layout(
         A Bokeh Column layout containing all the figures.
 
     """
+    configs = config.graph_configs
     rows = _create_rows(
         configs,
         sources,
@@ -168,18 +181,9 @@ def build_layout(
         current_layout.children[1:] if current_layout else None,
     )
 
-    header = Div(text="<h3>Select Experiment</h3>")
+    header = Div(text=f"<h3>Experiment: {config.title}</h3>")
 
-    prev_table = None
-    if (
-        current_layout
-        and len(current_layout.children) > 0
-        and isinstance(current_layout.children[0], Column)
-        and len(current_layout.children[0].children) > 1
-        and isinstance(current_layout.children[0].children[1], table_builder.DataTable)
-    ):
-        prev_table = current_layout.children[0].children[1]
-
+    prev_table = table_builder.get_prev_table_from_layout(current_layout)
     table = table_builder.create_table(
         sources,
         on_select,
@@ -188,15 +192,27 @@ def build_layout(
         prev_table,
     )
 
-    nav_column = column(
+    prev_selector = selector_builder.get_prev_selector_from_layout(current_layout)
+    selector = selector_builder.build_selector(
+        tuid_data,
+        sources,
+        selector=prev_selector,
+        titles=titles,
+        on_select_callback=_on_history_select,
+    )
+
+    selector.width = 300
+    selector.height = 50
+    nav_column = row(
         header,
         table,
-        width=_NAV_ROW_WIDTH,
+        Spacer(),
+        selector,
         min_width=0,
-        max_width=_NAV_ROW_WIDTH,
         height=_NAV_ROW_HEIGHT,
         min_height=_NAV_ROW_HEIGHT,
-        sizing_mode=None,
+        sizing_mode="stretch_width",
+        styles=_ROW_STYLE,
     )
 
     if current_layout:
@@ -257,5 +273,8 @@ def create_sources(
 
     sources["table_source"] = ColumnDataSource(
         data={"tuid": [], "start_date": [], "end_date": []}
+    )
+    sources["experiment_titles_source"] = ColumnDataSource(
+        data={"experiment_titles": ["demo"]}
     )
     return sources

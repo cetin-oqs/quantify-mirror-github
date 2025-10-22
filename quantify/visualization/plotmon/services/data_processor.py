@@ -50,7 +50,8 @@ def extract_data(
     data = {}
 
     prev_index = None
-    for index, value in sorted(old_data.items()):
+    for idx, value in sorted(old_data.items(), key=lambda item: int(item[0])):
+        index = int(idx)
         if prev_index is None:
             prev_index = index - 1
         elif index != prev_index + 1:

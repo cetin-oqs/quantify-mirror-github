@@ -80,7 +80,6 @@ class QuantifyUI(UITool):
         # start server in a separate thread
         def _start() -> None:
             server.start()
-            server.io_loop.start()
 
         thread = threading.Thread(target=_start, daemon=True)
         thread.start()

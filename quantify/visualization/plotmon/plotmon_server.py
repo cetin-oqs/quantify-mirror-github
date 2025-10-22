@@ -56,6 +56,13 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
                 plot_name, event.tuid, data.model_dump(exclude={"sequence_ids"})
             )
         case PlotmonConfig():
+            if handler.current_index != -1:
+                cache.save(index=handler.current_index)
+            index = cache.save()
+            handler.current_index = index
+
+            handler.titles[index] = event.title
+
             cache.clear()
             cache.set(f"{event.data_source_name}_config", event.model_dump())
             handler.add_event_next_tick(event_type, event)
