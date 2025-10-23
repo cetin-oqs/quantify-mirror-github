@@ -3,6 +3,6 @@
 ```{toctree}
 :maxdepth: 1
 
-measurement-client
+measurement-control
 
 ```
