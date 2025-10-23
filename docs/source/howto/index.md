@@ -15,4 +15,5 @@ data-handling
 analysis
 visualization
 plotmon/index.md
+measurement-control/index.md
 ```

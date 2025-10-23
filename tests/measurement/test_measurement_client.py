@@ -29,8 +29,10 @@ def client_fixture(monkeypatch, uitool):
     # You can patch more methods as needed
 
     # Generate a random string for the name
+
     random_name = "".join(random.choices(string.ascii_letters, k=10))
-    return MeasurementClient(name=random_name, ui_tool=uitool)
+    mc = MeasurementControl(name=random_name)
+    return MeasurementClient(mc=mc, ui_tool=uitool)
 
 
 def make_test_dataset_1d():
@@ -60,8 +62,8 @@ def test_init_with_no_dataset_logs_warning(client_fixture, caplog):
 
 
 def test_init_reconfigures_graph_and_starts_experiment(client_fixture):
-    client_fixture._dataset = xr.Dataset(attrs={"tuid": "1234"})
-    client_fixture._last_experiment_name = "old_experiment"
+    client_fixture.mc._dataset = xr.Dataset(attrs={"tuid": "1234"})
+    client_fixture.mc._last_experiment_name = "old_experiment"
     with mock.patch.object(client_fixture, "_send_message") as mock_send:
         client_fixture._init("test_experiment")
         # Should send graph config and start messages
@@ -74,7 +76,7 @@ def test_init_reconfigures_graph_and_starts_experiment(client_fixture):
 
 
 def test_init_does_not_reconfigure_if_same_experiment(client_fixture):
-    client_fixture._dataset = xr.Dataset(attrs={"tuid": "1234"})
+    client_fixture.mc._dataset = xr.Dataset(attrs={"tuid": "1234"})
     client_fixture._last_experiment_name = "test_experiment"
     with mock.patch.object(client_fixture, "_send_message") as mock_send:
         client_fixture._init("test_experiment")
@@ -85,7 +87,7 @@ def test_init_does_not_reconfigure_if_same_experiment(client_fixture):
 
 
 def test_finish_with_no_dataset_logs_warning(client_fixture, caplog):
-    client_fixture._dataset = None
+    client_fixture.mc._dataset = None
     client_fixture._last_experiment_name = "test_experiment"
     with caplog.at_level("WARNING"):
         client_fixture._finish()
@@ -93,7 +95,7 @@ def test_finish_with_no_dataset_logs_warning(client_fixture, caplog):
 
 
 def test_finish_sends_stop_message(client_fixture):
-    client_fixture._dataset = xr.Dataset(attrs={"tuid": "1234"})
+    client_fixture.mc._dataset = xr.Dataset(attrs={"tuid": "1234"})
     with mock.patch.object(client_fixture, "_send_message") as mock_send:
         client_fixture._finish()
         assert mock_send.call_count == 1
@@ -102,9 +104,9 @@ def test_finish_sends_stop_message(client_fixture):
 
 
 def test_update_sends_update_data_messages_1d(client_fixture):
-    client_fixture._dataset = make_test_dataset_1d()
-    client_fixture._nr_acquired_values = 5
-    client_fixture._batch_size_last = 2
+    client_fixture.mc._dataset = make_test_dataset_1d()
+    client_fixture.mc._nr_acquired_values = 5
+    client_fixture.mc._batch_size_last = 2
 
     with mock.patch.object(client_fixture, "_send_message") as mock_send:
         client_fixture._update()
@@ -122,9 +124,9 @@ def test_update_sends_update_data_messages_1d(client_fixture):
 
 
 def test_update_sends_heatmap_update_message_2d(client_fixture):
-    client_fixture._dataset = make_test_dataset_2d()
-    client_fixture._nr_acquired_values = 12
-    client_fixture._batch_size_last = 4
+    client_fixture.mc._dataset = make_test_dataset_2d()
+    client_fixture.mc._nr_acquired_values = 12
+    client_fixture.mc._batch_size_last = 4
 
     with mock.patch.object(client_fixture, "_send_message") as mock_send:
         client_fixture._update()

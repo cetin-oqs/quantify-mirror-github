@@ -2,8 +2,8 @@
 
 import logging
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from quantify.measurement.control import MeasurementControl
 from quantify.measurement.services.experiments import (
     start_experiment,
     stop_experiment,
@@ -12,33 +12,43 @@ from quantify.measurement.services.experiments import (
 from quantify.measurement.services.plot_config import (
     get_config_from_dataset,
 )
-from quantify.measurement.services.ui_tool import UITool
+from quantify.measurement.services.ui_tool import QuantifyUI, UITool
 from quantify.visualization.plotmon.utils.commands import CommandType
 from quantify.visualization.plotmon.utils.communication import (
     Message,
 )
 
+if TYPE_CHECKING:
+    from quantify.measurement.control import MeasurementControl
 
-class MeasurementClient(MeasurementControl):
+
+class MeasurementClient:
     """Measurement client for handling experiment communication and data updates."""
 
-    def __init__(self, name: str, ui_tool: UITool) -> None:
+    def __init__(
+        self, mc: "MeasurementControl", ui_tool: UITool = QuantifyUI()
+    ) -> None:
         """Initialize the measurement client.
 
         Args:
-            name: Name of the measurement control instance.
+            mc: The measurement control instance.
             ui_tool: The UI tool instance to use for communication.
             Can initialize and sends it to the server.
 
         """
-        super().__init__(name)
+        self.mc = mc
         self._last_experiment_name: str | None = None
         self._ui_tool = ui_tool
-        self._ui_tool.init(name)
+        self._ui_tool.init(mc._short_name)
+
+        # Keep reference to original methods
+        self._mc_init = mc._init
+        self._mc_finish = mc._finish
+        self._mc_update = mc._update
 
     def _init(self, name: str) -> None:
-        super()._init(name)
-        if self._dataset is None:
+        self._mc_init(name)
+        if self.mc._dataset is None:
             logging.warning(
                 "Failed to initialize experiment '%s': Dataset not found.", name
             )
@@ -47,7 +57,7 @@ class MeasurementClient(MeasurementControl):
         if self._last_experiment_name != name:
             # Reconfigure graphs on new experiment
             graph_config_message = Message(
-                event=get_config_from_dataset(self._dataset, self.name),
+                event=get_config_from_dataset(self.mc._dataset, self.mc.name),
                 event_type=CommandType.GRAPH_CONFIG,
                 timestamp=datetime.now().isoformat(),
             )
@@ -55,23 +65,22 @@ class MeasurementClient(MeasurementControl):
             self._last_experiment_name = name
 
         message = Message(
-            event=start_experiment(self._dataset, self.name),
+            event=start_experiment(self.mc._dataset, self.mc.name),
             event_type=CommandType.START,
             timestamp=datetime.now().isoformat(),
         )
         self._send_message(message)
 
     def _finish(self) -> None:
-        super()._finish()
-
-        if self._dataset is None:
+        self._mc_finish()
+        if self.mc._dataset is None:
             logging.warning(
                 "Failed to end experiment '%s': Dataset not found.",
                 self._last_experiment_name,
             )
             return
         message = Message(
-            event=stop_experiment(self._dataset, self.name),
+            event=stop_experiment(self.mc._dataset, self.mc.name),
             event_type=CommandType.STOP,
             timestamp=datetime.now().isoformat(),
         )
@@ -84,13 +93,13 @@ class MeasurementClient(MeasurementControl):
 
     def _update(self, print_message: str | None = None) -> None:
         """Call the parent class update method, send a message with recent data."""
-        super()._update(print_message)  # type: ignore
-        if self._dataset is not None:
+        self._mc_update(print_message)
+        if self.mc._dataset is not None:
             updates = update_experiment(
-                self._dataset,
-                self.name,
-                self._nr_acquired_values,
-                int(self._batch_size_last) if self._batch_size_last else 1,
+                self.mc._dataset,
+                self.mc.name,
+                self.mc._nr_acquired_values,
+                int(self.mc._batch_size_last) if self.mc._batch_size_last else 1,
             )
             for update in updates:
                 message = Message(
