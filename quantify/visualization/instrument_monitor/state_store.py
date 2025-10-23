@@ -60,13 +60,15 @@ class StateStore:
 
         return change_events
 
-    def direct_update_readings(self, new_readings: list[Reading]) -> None:
+    def direct_update_readings(self, new_readings: list[Reading]) -> list[ChangeEvent]:
         """Direct update without change comparison.
 
         Intended for post-warmup callback mode, where changes are detected at
         the source (e.g., QCoDeS Parameter callbacks).
         """
         current_time = datetime.now(timezone.utc)
+
+        change_events: list[ChangeEvent] = []
 
         with self._lock:
             for reading in new_readings:
@@ -75,6 +77,9 @@ class StateStore:
                 )
                 self._change_buffer.append(change_event)
                 self._last_readings[reading.full_name] = reading
+                change_events.append(change_event)
+
+        return change_events
 
     # --- queries ---------------------------------------------------------
     def get_current_state(self) -> list[Reading]:
