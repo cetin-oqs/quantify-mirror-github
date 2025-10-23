@@ -10,10 +10,11 @@ with Quantify, want to solve a specific task quickly, and looking for a tip.
 ```{toctree}
 :maxdepth: 1
 
-measurement-control
-data-handling
 analysis
-visualization
-plotmon/index.md
+data-handling
+instrument-monitor/index.md
 measurement-control/index.md
+plotmon/index.md
+visualization
+
 ```
