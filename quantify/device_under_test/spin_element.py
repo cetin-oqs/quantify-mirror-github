@@ -217,11 +217,11 @@ class RxyGaussian(InstrumentChannel):
             Amplitude for pi pulse.
         duration
             Duration of the control pulse.
-        reference_magnitude_dbm
+        reference_magnitude_dBm
             Reference magnitude in dBm.
-        reference_magnitude_v
+        reference_magnitude_V
             Reference magnitude in V.
-        reference_magnitude_a
+        reference_magnitude_A
             Reference magnitude in A.
 
         """
