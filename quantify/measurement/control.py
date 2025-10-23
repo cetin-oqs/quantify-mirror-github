@@ -46,6 +46,8 @@ from quantify.data.handling import (
     snapshot,
     trim_dataset,
 )
+from quantify.measurement.client import MeasurementClient
+from quantify.measurement.services.ui_tool import QuantifyUI, UITool
 from quantify.measurement.types import Gettable, Settable, is_batched
 from quantify.utilities.general import call_if_has_method
 
@@ -836,7 +838,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     # Methods used to control the measurements #
     ############################################
 
-    def _update(self, print_message: str = None) -> None:
+    def _update(self, print_message: str | None = None) -> None:
         """Do any updates to/from external systems, such as saving, plotting, etc."""
         update = (
             time.time() - self._last_upd > self.update_interval()
@@ -1131,6 +1133,13 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         experiment_description["acquired_dataset"] = {"tuid": self._dataset.tuid}
 
         return experiment_description
+
+    def attach_plotmon(self, ui_tool: UITool = QuantifyUI()) -> None:
+        """Attaches plotmon and start its server."""
+        client = MeasurementClient(self, ui_tool=ui_tool)
+        self._init = client._init
+        self._update = client._update
+        self._finish = client._finish
 
 
 def grid_setpoints(
