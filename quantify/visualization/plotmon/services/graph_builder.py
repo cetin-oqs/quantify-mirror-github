@@ -25,9 +25,15 @@ _NAV_ROW_WIDTH = 500
 
 _ROW_STYLE = {
     "background-color": "#ffffff",
-    "border": "1px solid #e1e5e9",
+    "border": "2px solid #d5d5d5",
     "border-radius": "12px",
-    "box-shadow": "0 4px 6px rgba(0, 0, 0, 0.05)",
+    "box-shadow": "6px 6px 8px rgba(0, 0, 0, 0.1)",
+    "padding": "8px",
+    "margin": "16px",
+}
+
+_ROW_STYLE_NO_BORDER = {
+    "border": "none",
     "padding": "8px",
     "margin": "16px",
 }
@@ -57,7 +63,7 @@ def _create_rows(
             row(
                 *figures,
                 sizing_mode="stretch_width",
-                styles=_ROW_STYLE,
+                styles={**_ROW_STYLE_NO_BORDER, "border": "none"},
             )
         )
     return rows
@@ -174,7 +180,7 @@ def build_layout(
 
     row_children = None
     if current_layout and isinstance(current_layout.children[0], FlexBox):
-        row_children = current_layout.children[0].children[1:]
+        row_children = current_layout.children[0].children[1].children
 
     rows = _create_rows(
         configs,
@@ -206,9 +212,9 @@ def build_layout(
     nav_column = column(
         row(header, selector, sizing_mode="stretch_width"),
         Div(
-            text="<h3>Experiment Log</h3>",
+            text="<h2>Experiment Log</h2>",
             sizing_mode="stretch_width",
-            styles={"border-top": "1px solid gray"},
+            styles={"border-top": "2px solid gray"},
         ),  # Horizontal line
         row(
             table,
@@ -224,8 +230,14 @@ def build_layout(
         # current_layout.children = [nav_column, *rows]
         return current_layout
     return column(
-        column(nav_column, *rows, sizing_mode="stretch_width", styles=_ROW_STYLE),
+        column(
+            nav_column,
+            column(*rows, sizing_mode="stretch_width", styles={**_ROW_STYLE}),
+            sizing_mode="stretch_width",
+            styles={**_ROW_STYLE_NO_BORDER, "background-color": "#f5f3e8"},
+        ),
         sizing_mode="stretch_width",
+        styles={"background-color": "#f5f3e8"},
     )
 
 
