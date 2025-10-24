@@ -36,6 +36,7 @@ class InstrumentMonitorApp:
         *,
         discovery: InstrumentDiscovery | None = None,
         poller: SnapshotPoller | None = None,
+        start_poller: bool = True,
     ) -> None:
         """Initialize instrument monitor application.
 
@@ -50,13 +51,26 @@ class InstrumentMonitorApp:
         poller
             Optional snapshot poller port implementation. Defaults to the
             built-in snapshot poller when not provided.
+        start_poller
+            When ``True`` (default) start the provided or default poller.
+            Set to ``False`` to disable polling entirely, allowing data to be fed
+            into the discovery externally via ``app.discovery.update_readings()``
+            or ``app.discovery.direct_update_readings()``.
 
         """
+        # Use None default to avoid mutable default argument pitfall
         self.discovery: InstrumentDiscovery = discovery or InstrumentDiscovery()
-        self.poller: SnapshotPoller = poller or SnapshotPoller(
-            self.discovery, poll_interval=0.5, config=config
-        )
+        self.poller: SnapshotPoller | None
+        if poller is not None:
+            self.poller = poller
+        elif start_poller:
+            self.poller = SnapshotPoller(
+                self.discovery, poll_interval=0.5, config=config
+            )
+        else:
+            self.poller = None
         self._poller_started = False
+        self._should_start_poller = start_poller and self.poller is not None
         self.ui: InstrumentMonitorUI | None = None
         self.doc: Document | None = None
 
@@ -104,6 +118,9 @@ class InstrumentMonitorApp:
 
     def _ensure_poller_started(self) -> None:
         """Start background polling only once per server lifetime."""
+        if self.poller is None or not self._should_start_poller:
+            return
+
         if not self._poller_started:
             self.poller.start()
             self._poller_started = True

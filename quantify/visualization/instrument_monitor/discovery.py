@@ -8,6 +8,7 @@ operations to `StateStore`.
 
 from __future__ import annotations
 
+import contextlib
 import gc
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +18,11 @@ from qcodes.station import Station
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
 from quantify.visualization.instrument_monitor.snapshot_parser import parse_snapshot
 from quantify.visualization.instrument_monitor.state_store import StateStore
+from quantify.visualization.instrument_monitor.updates import (
+    InstrumentMonitorUpdate,
+    InstrumentMonitorUpdateHandler,
+    InstrumentMonitorUpdateMode,
+)
 
 if TYPE_CHECKING:
     from quantify.visualization.instrument_monitor.models import ChangeEvent, Reading
@@ -31,6 +37,7 @@ class InstrumentDiscovery:
         """Initialize the QCoDeS discovery and state delegation."""
         self._known_instruments: set[str] = set()
         self._store = StateStore(max_events=1000)
+        self._listeners: list[InstrumentMonitorUpdateHandler] = []
 
     # --- discovery -------------------------------------------------------
     def discover_instruments(self) -> list[Instrument]:
@@ -169,11 +176,17 @@ class InstrumentDiscovery:
 
     def update_readings(self, new_readings: list[Reading]) -> list[ChangeEvent]:
         """Update readings in the state store."""
-        return self._store.update_readings(new_readings)
+        change_events = self._store.update_readings(new_readings)
+        if change_events and self._listeners:
+            self._notify_listeners("snapshot", new_readings, change_events)
+        return change_events
 
-    def direct_update_readings(self, new_readings: list[Reading]) -> None:
+    def direct_update_readings(self, new_readings: list[Reading]) -> list[ChangeEvent]:
         """Directly update readings in the state store."""
-        self._store.direct_update_readings(new_readings)
+        change_events = self._store.direct_update_readings(new_readings)
+        if change_events and self._listeners:
+            self._notify_listeners("delta", new_readings, change_events)
+        return change_events
 
     def get_current_state(self) -> list[Reading]:
         """Get the current state of the state store."""
@@ -182,3 +195,38 @@ class InstrumentDiscovery:
     def get_recent_changes(self, limit: int = 100) -> list[ChangeEvent]:
         """Get the recent changes from the state store."""
         return self._store.get_recent_changes(limit)
+
+    # --- external listeners ----------------------------------------------
+    def register_listener(self, listener: InstrumentMonitorUpdateHandler) -> None:
+        """Register a listener that receives state updates."""
+        self._listeners.append(listener)
+
+    def unregister_listener(self, listener: InstrumentMonitorUpdateHandler) -> None:
+        """Remove a previously registered listener."""
+        with contextlib.suppress(ValueError):
+            self._listeners.remove(listener)
+
+    def _notify_listeners(
+        self,
+        mode: InstrumentMonitorUpdateMode,
+        readings: list[Reading],
+        change_events: list[ChangeEvent],
+    ) -> None:
+        if not self._listeners:
+            return
+
+        update = InstrumentMonitorUpdate(
+            mode=mode,
+            readings=readings,
+            change_events=change_events,
+            current_state=self.get_current_state,
+        )
+        for listener in list(self._listeners):
+            try:
+                listener(update)
+            except Exception as exc:
+                logger.warning(
+                    "Instrument monitor listener failed",
+                    extra={"error": str(exc)},
+                    exc_info=True,
+                )

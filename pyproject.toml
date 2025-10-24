@@ -13,11 +13,11 @@ license-files = ["LICENSE"]
 maintainers = [
     {name = "Olga Lebiga", email = "olga@orangeqs.com"},
     {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
-    {name = "Gabriel Chatelain", email = "gabriel@orangeqs.com"},
+    {name = "Mahmut Çetin", email = "mahmut@orangeqs.com"},
 ]
 requires-python = ">=3.10"
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Natural Language :: English",
