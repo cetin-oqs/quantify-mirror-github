@@ -646,18 +646,10 @@ class SerialCompiler(QuantifyCompiler):
 
         # exclude the input and output from the path to use to compile
         for node in path:
-            if node is None:
-                continue
-            result = node.compile(
+            schedule = node.compile(  # type: ignore
                 schedule=schedule,
                 config=config,  # type: ignore
             )
-            if isinstance(result, (Schedule, DataStructure)):
-                schedule = result
-            else:
-                raise TypeError(
-                    f"Node compilation returned unexpected type: {type(result)}"
-                )
 
         # mark the schedule as "Compiled" before returning at the final step.
         # in the future CompiledSchedule will likely become an attribute of a
@@ -665,9 +657,7 @@ class SerialCompiler(QuantifyCompiler):
         # also https://gitlab.com/quantify-os/quantify-scheduler/-/issues/311
         if isinstance(schedule, CompiledSchedule):
             return schedule
-        if isinstance(schedule, Schedule):
-            return CompiledSchedule(schedule)
-        return schedule
+        return CompiledSchedule(schedule)  # type: ignore
 
 
 class SerialCompilationConfig(CompilationConfig):
