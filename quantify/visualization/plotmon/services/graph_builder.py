@@ -58,12 +58,13 @@ def _create_rows(
                 "y_range": shared_ranges[config.y_key],
             }
             f = _build_figure(config, sources, tuid_data, ranges, fig)
+            f.styles = {"margin-left": "8px", "margin-right": "8px"}
             figures.append(f)
         rows.append(
             row(
                 *figures,
                 sizing_mode="stretch_width",
-                styles={**_ROW_STYLE_NO_BORDER, "border": "none"},
+                styles={**_ROW_STYLE_NO_BORDER},
             )
         )
     return rows
@@ -179,7 +180,11 @@ def build_layout(
     configs = config.graph_configs
 
     row_children = None
-    if current_layout and isinstance(current_layout.children[0], FlexBox):
+    if (
+        current_layout
+        and isinstance(current_layout.children[0], FlexBox)
+        and isinstance(current_layout.children[0].children[1], FlexBox)
+    ):
         row_children = current_layout.children[0].children[1].children
 
     rows = _create_rows(
@@ -234,7 +239,7 @@ def build_layout(
             nav_column,
             column(*rows, sizing_mode="stretch_width", styles={**_ROW_STYLE}),
             sizing_mode="stretch_width",
-            styles={**_ROW_STYLE_NO_BORDER, "background-color": "#f5f3e8"},
+            styles={"background-color": "#f5f3e8"},
         ),
         sizing_mode="stretch_width",
         styles={"background-color": "#f5f3e8"},

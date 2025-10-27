@@ -81,8 +81,8 @@ class QuantifyUI(UITool):
         def _start() -> None:
             self.server.start()
 
-        thread = threading.Thread(target=_start, daemon=True)
-        thread.start()
+        self.process = threading.Thread(target=_start)
+        self.process.start()
 
         print(
             f"Plotmon server started at http://{self.server.address}:{self.server.port}"

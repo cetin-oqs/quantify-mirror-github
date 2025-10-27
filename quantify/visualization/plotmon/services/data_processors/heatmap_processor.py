@@ -72,12 +72,13 @@ def process_heatmap_data(
     y = extract_array(keys.y_key)
     z = extract_array(keys.image_key)
 
-    xlen, ylen = x.shape[0], y.shape[0]
-    uniform_grid = data.get("uniform_grid", False)
-    uniform_settables = data.get("uniform_settables", False)
+    xlen, ylen = np.unique(x).shape[0], np.unique(y).shape[0]
+    uniform_grid = config.grid_2d_uniformly_spaced
+    uniform_settables = config.one_d_2_settables_uniformly_spaced
 
     if uniform_grid and xlen and ylen:
         return _process_uniform_grid_heatmap(x, y, z, xlen, ylen, keys)
+
     if uniform_settables:
         return _process_uniform_settables_heatmap(x, y, z, keys)
 
@@ -124,7 +125,7 @@ def _process_uniform_grid_heatmap(
     z_vals = np.full((length,), np.nan)
     z_vals[: len(z)] = z
     z_matrix = np.reshape(z_vals, (xlen, ylen), order="F").T
-    return _build_result(z_matrix, x, y, keys)
+    return _build_result(z_matrix, np.unique_values(x), np.unique_values(y), keys)
 
 
 def _process_uniform_settables_heatmap(

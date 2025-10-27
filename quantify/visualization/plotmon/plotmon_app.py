@@ -212,7 +212,7 @@ class PlotmonApp(Handler):
         self._update_callback = None
 
         if self.data_queue.qsize() > self.MAX_QUEUE_ITEMS:
-            logging.warning(
+            logging.info(
                 "Data queue size exceeded %d items."
                 " Clearing queue and reloading sources from cache.",
                 self.MAX_QUEUE_ITEMS,

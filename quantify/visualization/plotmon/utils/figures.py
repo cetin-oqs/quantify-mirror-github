@@ -63,6 +63,18 @@ class HeatmapConfig(BaseModel):
     width: int = Field(750, description="Width of the figure in pixels.")
     height: int = Field(600, description="Height of the figure in pixels.")
     palette: str = Field("Viridis256", description="Color palette for the heatmap.")
+    grid_2d_uniformly_spaced: bool = Field(
+        False,
+        description="Whether the heatmap data is on a uniformly spaced 2D grid.",
+    )
+    grid_2d: bool = Field(
+        False,
+        description="Whether the heatmap should or not be displayed.",
+    )
+    one_d_2_settables_uniformly_spaced: bool = Field(
+        False,
+        description="Whether the 1D data is on a uniformly spaced grid.",
+    )
 
 
 class OneDFigureConfig(BaseModel):

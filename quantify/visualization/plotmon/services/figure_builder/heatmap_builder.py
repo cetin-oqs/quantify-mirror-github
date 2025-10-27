@@ -54,7 +54,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         ranges.clear()
         if fig is None:
             fig = figure(
-                title=config.title + (f" - TUID: {source_tuid}" if source_tuid else ""),
+                title=config.title,
                 x_axis_label=f"{config.x_label} ({config.x_units})",
                 y_axis_label=f"{config.y_label} ({config.y_units})",
                 min_width=config.width,
@@ -64,7 +64,6 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                 border_fill_color="#ffffff",
                 outline_line_color="#818589",
                 sizing_mode="stretch_width",
-                match_aspect=True,
             )
 
             fig.legend.label_text_font_size = "12pt"
@@ -139,7 +138,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             source_name = f"{source_tuid}_{config.plot_name}"
             source = sources.get(source_name)
             if source is None:
-                logging.warning(
+                logging.info(
                     "ColumnDataSource for '%s' not found in sources. "
                     "Available sources: %s",
                     source_name,

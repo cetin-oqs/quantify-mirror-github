@@ -94,7 +94,7 @@ def create_table(
         table_source.update(data=data)
 
     def on_table_select(_: str, old: list[int], new: list[int]) -> None:
-        logging.warning(f"Table selection changed from {old} to {new}")
+        logging.info(f"Table selection changed from {old} to {new}")
         if tuid_data.active_tuid != "":
             return
         selected_indices = new
@@ -123,7 +123,6 @@ def create_table(
 
         on_select(selected_tuids)
 
-    logging.warning(f"figure: {figure}")
     if figure is None:
         selected_tuid = tuid_data.active_tuid or tuid_data.selected_tuid.get(-1, "")
         table_source.selected.indices = [
