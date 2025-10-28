@@ -37,7 +37,7 @@ def build_selector(
     on_select_callback: Callable = lambda menu_item: print(
         f"Selection changed: {menu_item.item}"
     ),
-    titles: dict[int, str] = {},
+    titles: dict[int, str] | None = None,
     selector: Dropdown | None = None,
 ) -> Dropdown:
     """
@@ -47,6 +47,8 @@ def build_selector(
     tuids : TuidData
         TUID related data for the application.
     """
+    if titles is None:
+        titles = {}
     disabled = tuids.active_tuid != ""
     if selector:
         selector.disabled = disabled

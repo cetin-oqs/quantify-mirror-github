@@ -306,7 +306,7 @@ class PlotmonApp(Handler):
         self.config = config
         self._create_base_sources()
         self._check_for_base_sources()
-        for session_id, doc in self.session_manager.all_sessions():
+        for _, doc in self.session_manager.all_sessions():
             reload_holder = doc.select_one({"name": "reload_holder"})
             logging.info("Reloading all documents due to graph config change.")
             if isinstance(reload_holder, PreText):
