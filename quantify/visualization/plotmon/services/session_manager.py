@@ -10,7 +10,7 @@ from collections.abc import ItemsView
 
 from bokeh.core.types import ID
 from bokeh.document import Document
-from bokeh.models import Column, ColumnDataSource
+from bokeh.models import ColumnDataSource, FlexBox
 
 
 class SessionManager:
@@ -28,7 +28,7 @@ class SessionManager:
 
     def get_doc_and_sources(
         self, doc: Document
-    ) -> tuple[Document, dict[str, ColumnDataSource], None | Column]:
+    ) -> tuple[Document, dict[str, ColumnDataSource], None | FlexBox]:
         """Retrieve or create a unique set of data sources for the given document.
         This ensures that each document has its own copy of the data sources to prevent
         cross-document interference.
@@ -67,14 +67,14 @@ class SessionManager:
     ) -> dict[str, ColumnDataSource]:
         """Get sources for a specific session identifier."""
         if identifier is None:
-            logging.warning("Identifier is None, cannot get sources.")
+            logging.info("Identifier is None, cannot get sources.")
             return {}
         return self._sources.get(identifier, {})
 
     def delete_session(self, session_id: None | int | ID) -> None:
         """Delete the document and sources associated with the given session ID."""
         if session_id is None:
-            logging.warning("Session ID is None, cannot delete session.")
+            logging.info("Session ID is None, cannot delete session.")
             return
 
         if session_id in self._docs:
@@ -103,12 +103,12 @@ class SessionManager:
                 for _, sources in self._sources.items():
                     sources[name] = ColumnDataSource(data=copy.deepcopy(source.data))
 
-    def set_layout(self, doc: Document, layout: Column) -> None:
+    def set_layout(self, doc: Document, layout: FlexBox) -> None:
         """Set the layout for a specific document's session."""
         session_id = self.get_current_session_id(doc)
         self._layouts[session_id] = layout
 
-    def get_layout(self, doc: Document) -> None | Column:
+    def get_layout(self, doc: Document) -> None | FlexBox:
         """Get the layout for a specific document's session."""
         session_id = self.get_current_session_id(doc)
         return self._layouts.get(session_id, None)
@@ -120,6 +120,14 @@ class SessionManager:
     def get_all_session_ids(self) -> set[int | ID]:
         """Get all managed session IDs."""
         return set(self._docs.keys())
+
+    def clear_docs(self) -> None:
+        """
+        Clear all managed documents.
+        Keep existing sessions intact.
+        Having no documents leads to regeneration of the entire page.
+        """
+        self._docs.clear()
 
     def clear(self) -> None:
         """

@@ -48,7 +48,15 @@ def test_two_by_two_grid():
             [15, 25, 35], attrs={"name": "y2", "long_name": "Y2-axis", "units": "units"}
         ),
     }
-    ds = xr.Dataset(data_vars=data_vars, coords=coords)
+    ds = xr.Dataset(
+        data_vars=data_vars,
+        coords=coords,
+        attrs={
+            "grid_2d": True,
+            "grid_2d_uniformly_spaced": True,
+            "1d_2_settables_uniformly_spaced": True,
+        },
+    )
 
     config = get_config_from_dataset(ds, data_source_name="test_source")
 

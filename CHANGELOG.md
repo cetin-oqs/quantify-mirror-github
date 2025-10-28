@@ -1,5 +1,21 @@
 # Changelog
 
+## Release v1.0.0b5 (2025-10-27)
+
+### 🚀 Features
+
+- **Previous Experiments Display:** Added option to display previous experiments in the dashboard.
+- **Experiment Persistence:** Save experiment to file and load experiment from file for improved session management.
+- **Experiment Dropdown:** Added dropdown menu listing past experiments for quick access.
+
+### 🐛 Bug Fixes and Closed Issues
+
+- **Graph Rebuild Performance:** Fixed a bug where graphs were constantly rebuilt, causing lagging and blinking.
+- **Start Date Visibility:** Fixed a bug where experiments starting and ending within a second did not show the start date on page opening.
+- **First Experiment Plotting:** Fixed a bug where switching to a new config prevented the first experiment from being plotted.
+- **Bokeh Server Loop:** Fixed a bug where the Bokeh server `io_loop` was started twice.
+- **Heatmap Display:** Fixed a bug where the heatmap was displayed incorrectly.
+
 ## Release v1.0.0b4 (2025-10-23)
 
 ### 🚀 Features

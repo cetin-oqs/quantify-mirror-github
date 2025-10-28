@@ -1136,10 +1136,10 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
     def attach_plotmon(self, ui_tool: UITool = QuantifyUI()) -> None:
         """Attaches plotmon and start its server."""
-        client = MeasurementClient(self, ui_tool=ui_tool)
-        self._init = client._init
-        self._update = client._update
-        self._finish = client._finish
+        self._client = MeasurementClient(self, ui_tool=ui_tool)
+        self._init = self._client._init
+        self._update = self._client._update
+        self._finish = self._client._finish
 
 
 def grid_setpoints(

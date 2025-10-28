@@ -120,12 +120,18 @@ def test_build_layout_returns_column(monkeypatch, configs):
     def on_select():
         pass
 
+    # config: PlotmonConfig,
+    # sources: dict[str, ColumnDataSource],
+    # tuid_data: TuidData,
+    # meta_data: dict[str, dict],
+    # on_select: Callable,
+    # on_history_select: Callable,
+    # titles: dict[int, str],
     layout = graph_builder.build_layout(
-        configs.graph_configs, sources, tuid_data, meta_data, on_select
+        configs, sources, tuid_data, meta_data, on_select, on_select, {}
     )
     assert isinstance(layout, Column)
     assert any(isinstance(child, Column) for child in layout.children)
-    assert any(isinstance(child, Row) for child in layout.children[1:])
 
 
 def test_create_sources_raises_on_invalid_plot_type(configs):

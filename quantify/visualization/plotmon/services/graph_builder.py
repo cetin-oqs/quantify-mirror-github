@@ -3,23 +3,40 @@ graph_builder module: Provides utilities for building Bokeh graph layouts for
 Plotmon applications.
 """
 
-import logging
 from collections.abc import Callable
 
 import numpy as np
-from bokeh.models import Column, ColumnDataSource, DataRange1d, Div, Row
-from bokeh.plotting import column, figure
+from bokeh.models import ColumnDataSource, DataRange1d, Div, FlexBox, Row
+from bokeh.plotting import column, figure, row
 
-from quantify.visualization.plotmon.services.figure_builder import table_builder
+from quantify.visualization.plotmon.services.figure_builder import (
+    selector_builder,
+    table_builder,
+)
 from quantify.visualization.plotmon.services.figure_builder.figure_builder_factory import (  # noqa: E501
     FigureBuilderFactory,
 )
-from quantify.visualization.plotmon.utils.communication import ParamInfo
+from quantify.visualization.plotmon.utils.communication import ParamInfo, PlotmonConfig
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 _NAV_ROW_HEIGHT = 200
 _NAV_ROW_WIDTH = 500
+
+_ROW_STYLE = {
+    "background-color": "#ffffff",
+    "border": "2px solid #d5d5d5",
+    "border-radius": "12px",
+    "box-shadow": "6px 6px 8px rgba(0, 0, 0, 0.1)",
+    "padding": "8px",
+    "margin": "16px",
+}
+
+_ROW_STYLE_NO_BORDER = {
+    "border": "none",
+    "padding": "8px",
+    "margin": "16px",
+}
 
 
 def _create_rows(
@@ -41,20 +58,13 @@ def _create_rows(
                 "y_range": shared_ranges[config.y_key],
             }
             f = _build_figure(config, sources, tuid_data, ranges, fig)
+            f.styles = {"margin-left": "8px", "margin-right": "8px"}
             figures.append(f)
-            logging.warning("Built figure: %s", f.id)
         rows.append(
-            Row(
+            row(
                 *figures,
-                sizing_mode="stretch_both",
-                styles={
-                    "background-color": "#ffffff",
-                    "border": "1px solid #e1e5e9",
-                    "border-radius": "12px",
-                    "box-shadow": "0 4px 6px rgba(0, 0, 0, 0.05)",
-                    "padding": "16px",
-                    "margin": "8px",
-                },
+                sizing_mode="stretch_width",
+                styles={**_ROW_STYLE_NO_BORDER},
             )
         )
     return rows
@@ -130,20 +140,22 @@ def _build_figure(
 
 
 def build_layout(
-    configs: list[list[ParamInfo]],
+    config: PlotmonConfig,
     sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
     meta_data: dict[str, dict],
     on_select: Callable,
-    current_layout: Column | None = None,
-) -> Column:
+    on_history_select: Callable,
+    titles: dict[int, str],
+    current_layout: FlexBox | None = None,
+) -> FlexBox:
     """
     Build a Bokeh layout from the given configurations and data sources.
 
     Parameters
     ----------
-    configs : list[dict]
-        List of configuration dictionaries for each figure.
+    config : PlotmonConfig
+        Configuration object for the plot monitoring layout.
     sources : dict[str, ColumnDataSource]
         Dictionary of data sources to be used in the figures.
     tuid_data : TuidData
@@ -152,6 +164,10 @@ def build_layout(
         Metadata for the experiments.
     on_select : Callable
         Callback function to be called when a TUID is selected.
+    on_history_select : Callable
+        Callback function to be called when a history item is selected.
+    titles : dict[int, str]
+        Dictionary mapping indices to experiment titles.
     current_layout : Column | None
         Existing layout to update, or None to create a new one.
 
@@ -161,25 +177,27 @@ def build_layout(
         A Bokeh Column layout containing all the figures.
 
     """
+    configs = config.graph_configs
+
+    row_children = None
+    if (
+        current_layout
+        and isinstance(current_layout.children[0], FlexBox)
+        and isinstance(current_layout.children[0].children[1], FlexBox)
+    ):
+        row_children = current_layout.children[0].children[1].children
+
     rows = _create_rows(
         configs,
         sources,
         tuid_data,
-        current_layout.children[1:] if current_layout else None,
+        row_children,
     )
 
-    header = Div(text="<h3>Select Experiment</h3>")
-
-    prev_table = None
-    if (
-        current_layout
-        and len(current_layout.children) > 0
-        and isinstance(current_layout.children[0], Column)
-        and len(current_layout.children[0].children) > 1
-        and isinstance(current_layout.children[0].children[1], table_builder.DataTable)
-    ):
-        prev_table = current_layout.children[0].children[1]
-
+    header = Div(
+        text=f"<h1>Experiment: {config.title}</h1>", styles={"margin-left": "20px"}
+    )
+    prev_table = table_builder.get_prev_table_from_layout(current_layout)
     table = table_builder.create_table(
         sources,
         on_select,
@@ -188,21 +206,44 @@ def build_layout(
         prev_table,
     )
 
+    prev_selector = selector_builder.get_prev_selector_from_layout(current_layout)
+    selector = selector_builder.build_selector(
+        tuid_data,
+        selector=prev_selector,
+        titles=titles,
+        on_select_callback=on_history_select,
+    )
+
     nav_column = column(
-        header,
-        table,
-        width=_NAV_ROW_WIDTH,
+        row(header, selector, sizing_mode="stretch_width"),
+        Div(
+            text="<h2>Experiment Log</h2>",
+            sizing_mode="stretch_width",
+            styles={"border-top": "2px solid gray"},
+        ),  # Horizontal line
+        row(
+            table,
+            sizing_mode="stretch_width",
+        ),
         min_width=0,
-        max_width=_NAV_ROW_WIDTH,
-        height=_NAV_ROW_HEIGHT,
         min_height=_NAV_ROW_HEIGHT,
-        sizing_mode=None,
+        sizing_mode="stretch_width",
+        styles={"align-items": "center"},
     )
 
     if current_layout:
-        current_layout.children = [nav_column, *rows]
+        # current_layout.children = [nav_column, *rows]
         return current_layout
-    return column(nav_column, *rows, sizing_mode="stretch_both")
+    return column(
+        column(
+            nav_column,
+            column(*rows, sizing_mode="stretch_width", styles={**_ROW_STYLE}),
+            sizing_mode="stretch_width",
+            styles={"background-color": "#f5f3e8"},
+        ),
+        sizing_mode="stretch_width",
+        styles={"background-color": "#f5f3e8"},
+    )
 
 
 def create_sources(
@@ -257,5 +298,8 @@ def create_sources(
 
     sources["table_source"] = ColumnDataSource(
         data={"tuid": [], "start_date": [], "end_date": []}
+    )
+    sources["experiment_titles_source"] = ColumnDataSource(
+        data={"experiment_titles": ["demo"]}
     )
     return sources

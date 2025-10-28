@@ -14,8 +14,10 @@ from bokeh.application.application import SessionContext
 from bokeh.application.handlers.handler import Handler
 from bokeh.core.types import ID
 from bokeh.document import Document
-from bokeh.models import Column, ColumnDataSource, CustomJS
+from bokeh.events import MenuItemClick
+from bokeh.models import ColumnDataSource, CustomJS, FlexBox
 from bokeh.models.widgets import PreText
+from bokeh.server.callbacks import SessionCallback
 
 from quantify.visualization.plotmon.caching.base_cache import BaseCache
 from quantify.visualization.plotmon.services import data_processor, graph_builder
@@ -59,7 +61,9 @@ class PlotmonApp(Handler):
         self.data_queue = queue.Queue()
         self._tuid_data = TuidData(tuids=set(), active_tuid="", selected_tuid={-1: ""})
         self._update_callback = None
-
+        self.titles: dict[int, str] = {}
+        self.current_index: int = -1
+        self._rerender_callback: dict[int | ID, SessionCallback] = {}
         if self.config:
             base_sources = graph_builder.create_sources(self.config.graph_configs)
             for name, source in base_sources.items():
@@ -78,7 +82,9 @@ class PlotmonApp(Handler):
         """
         doc, sources, layout = self.session_manager.get_doc_and_sources(doc)
 
-        reload_holder = PreText(text=" ", css_classes=["hidden"], name="reload_holder")
+        reload_holder = PreText(
+            text=" ", css_classes=["hidden"], name="reload_holder", visible=False
+        )
         reload_holder.width = 0
         reload_holder.height = 0
         callback = CustomJS(code="window.location.reload();")
@@ -125,7 +131,10 @@ class PlotmonApp(Handler):
         self.data_queue.put((plot_name, tuid, data))
 
     def serve(
-        self, doc: Document, sources: dict[str, ColumnDataSource], layout: None | Column
+        self,
+        doc: Document,
+        sources: dict[str, ColumnDataSource],
+        layout: None | FlexBox,
     ) -> None:
         """Set up the Bokeh document with the application layout and periodic callbacks.
 
@@ -148,11 +157,13 @@ class PlotmonApp(Handler):
             return
         self._tuid_data.session_id = self.session_manager.get_current_session_id(doc)
         new_layout = graph_builder.build_layout(
-            self.config.graph_configs,
+            self.config,
             sources,
             self._tuid_data,
             self.cache.get_all(prefix=self.data_source_name, suffix="_meta"),
             partial(self._on_select, doc=doc),
+            self._on_history_select,
+            self.titles,
             layout,
         )
 
@@ -172,7 +183,6 @@ class PlotmonApp(Handler):
     def _reset_state(self) -> None:
         """Reset the internal state of the handler, clearing TUIDs and data sources."""
         self._tuid_data = TuidData(tuids=set(), active_tuid="", selected_tuid={-1: ""})
-        self.cache.clear()
         self.session_manager.clear()
         logging.info("PlotmonApp state has been reset.")
 
@@ -202,7 +212,7 @@ class PlotmonApp(Handler):
         self._update_callback = None
 
         if self.data_queue.qsize() > self.MAX_QUEUE_ITEMS:
-            logging.warning(
+            logging.info(
                 "Data queue size exceeded %d items."
                 " Clearing queue and reloading sources from cache.",
                 self.MAX_QUEUE_ITEMS,
@@ -254,7 +264,6 @@ class PlotmonApp(Handler):
         if not self.config:
             logging.info("No graph configurations available. Cannot start experiment.")
             return
-
         self._tuid_data.tuids.add(tuid)
         self._tuid_data.active_tuid = tuid
         self._tuid_data.selected_tuid = {}
@@ -304,15 +313,24 @@ class PlotmonApp(Handler):
                 doc.add_next_tick_callback(
                     partial(reload_holder.update, **{"text": "Refresh Me"})
                 )
+        self.session_manager.clear_docs()
 
     def _re_render(self) -> None:
         for identifier, doc in self.session_manager.all_sessions():
+            if (
+                identifier in self._rerender_callback
+                and self._rerender_callback[identifier] in doc.session_callbacks
+            ):
+                # only re-render if there is no re-rerender already scheduled
+                logging.info("Re-render already scheduled for session %s", identifier)
+                continue
             sources = self.session_manager.get_sources(identifier)
             layout = self.session_manager.get_layout(doc)
             if layout is None:
                 continue
             logging.info("Re-rendering layout for session %s", identifier)
-            self._safe_callback(
+            logging.info(self._rerender_callback.get(identifier))
+            self._rerender_callback[identifier] = self._safe_callback(
                 doc, lambda d=doc, s=sources, l=layout: self.serve(d, s, l)
             )
 
@@ -465,12 +483,21 @@ class PlotmonApp(Handler):
         layout = self.session_manager.get_layout(doc)
         if layout is None:
             return
+        if (
+            session_id in self._rerender_callback
+            and self._rerender_callback[session_id] in doc.session_callbacks
+        ):
+            logging.info("Re-rendering already scheduled for %s", session_id)
+            return
+
         logging.info(
             "TUID selection changed to %s in session %s",
             self._tuid_data.selected_tuid[session_id],
             session_id,
         )
-        self._safe_callback(doc, lambda d=doc, s=sources, l=layout: self.serve(d, s, l))
+        self._rerender_callback[session_id] = self._safe_callback(
+            doc, lambda d=doc, s=sources, l=layout: self.serve(d, s, l)
+        )
 
     def _get_plot_type(self, plot_name: str) -> tuple[PlotType, ParamInfo]:
         """
@@ -500,15 +527,16 @@ class PlotmonApp(Handler):
 
     def get_current_timestamp(self) -> str:
         """Get the current timestamp in ISO format."""
-        return datetime.datetime.now(datetime.timezone.utc).strftime(
-            "%Y-%m-%d_%H-%M-%S_%Z"
-        )
+        now = datetime.datetime.now(datetime.timezone.utc)
+        # Format: YYYY-MM-DD_HH-MM-SS.mmm_UTC
+        return now.strftime("%Y-%m-%d_%H-%M-%S") + f".{now.microsecond // 1000:03d}"
 
     def add_event_next_tick(
         self, event: CommandType, data: str | PlotmonConfig
     ) -> None:
         """Add an event to be processed in the next tick of the Bokeh event loop."""
         for _, doc in self.session_manager.all_sessions():
+            logging.info("Scheduling event %s for next tick", event)
             self._safe_callback(doc, lambda e=event, d=data: self._process_event(e, d))
 
     def _process_event(self, event: CommandType, data: str | PlotmonConfig) -> None:
@@ -550,13 +578,15 @@ class PlotmonApp(Handler):
             created = True
             if tuid in self._tuid_data.tuids:
                 created = False
+
+            logging.info("Processing TUID %s with status %s", tuid, status)
             self._tuid_data.tuids.add(tuid)
             if status == ExperimentState.STARTED:
                 self._tuid_data.active_tuid = tuid
                 self._tuid_data.selected_tuid[-1] = tuid
                 cache_key = f"{self.data_source_name}_{tuid}_meta"
                 meta = self.cache.get(cache_key) or {}
-                meta["start_date"] = meta.get("start_date", now)
+                meta["start_date"] = now
                 self.cache.set(cache_key, meta)
 
             if status == ExperimentState.FINISHED:
@@ -589,7 +619,7 @@ class PlotmonApp(Handler):
         for session_id in self.session_manager.get_all_session_ids():
             self.session_manager.copy_base_sources_to_session(session_id)
 
-    def _safe_callback(self, doc: Document, fn: Callable) -> None:
+    def _safe_callback(self, doc: Document, fn: Callable) -> SessionCallback:
         """
         Decorator to catch exceptions in Bokeh callbacks and refresh the page.
 
@@ -601,7 +631,31 @@ class PlotmonApp(Handler):
             The callback function to execute in the next document tick.
 
         """
-        try:
-            doc.add_next_tick_callback(fn)
-        except Exception as e:
-            logging.error("Exception in callback: %s", e)
+        return doc.add_next_tick_callback(fn)
+
+    def _on_history_select(self, event: MenuItemClick) -> None:
+        """
+        Callback for when a history item is selected from the dropdown menu.
+        Updates the selected TUID for the current session/document.
+        """
+        if not event.item:
+            return
+        index = int(event.item)
+        self.cache.save(index=self.current_index)
+        self.cache.load(index=index)
+        self.current_index = index
+        self.config = PlotmonConfig.model_validate(
+            self.cache.get(f"{self.data_source_name}_config")
+        )
+        self._tuid_data = TuidData(
+            tuids=set(),
+            active_tuid="",
+            selected_tuid={-1: ""},
+        )
+        for _, doc in self.session_manager.all_sessions():
+            reload_holder = doc.select_one({"name": "reload_holder"})
+            logging.info("Reloading all documents due to history selection.")
+            if isinstance(reload_holder, PreText):
+                doc.add_next_tick_callback(
+                    partial(reload_holder.update, **{"text": "Refresh Me"})
+                )

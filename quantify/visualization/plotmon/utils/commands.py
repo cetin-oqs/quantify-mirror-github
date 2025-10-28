@@ -27,7 +27,7 @@ class CommandType(Enum):
                 raise ValueError(f"Unknown command type: {label}")
 
 
-class ExperimentState(Enum):
+class ExperimentState(str, Enum):
     """Enumeration of experiment states."""
 
     STARTED = "started"

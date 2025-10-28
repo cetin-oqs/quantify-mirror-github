@@ -7,9 +7,20 @@ with selection capabilities to highlight related graphs.
 import logging
 from collections.abc import Callable
 
-from bokeh.models import ColumnDataSource, DataTable, TableColumn
+from bokeh.models import ColumnDataSource, DataTable, FlexBox, TableColumn
 
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
+
+
+def get_prev_table_from_layout(current_layout: FlexBox | None) -> DataTable | None:
+    """Extract the previous DataTable from the current layout if it exists."""
+    if not (current_layout and current_layout.document):
+        return None
+    table = current_layout.document.get_model_by_name("experiment_table")
+    if not isinstance(table, DataTable):
+        return None
+
+    return table
 
 
 def create_table(
@@ -83,7 +94,7 @@ def create_table(
         table_source.update(data=data)
 
     def on_table_select(_: str, old: list[int], new: list[int]) -> None:
-        logging.warning(f"Table selection changed from {old} to {new}")
+        logging.info(f"Table selection changed from {old} to {new}")
         if tuid_data.active_tuid != "":
             return
         selected_indices = new
@@ -122,6 +133,7 @@ def create_table(
         table_source.selected.on_change("indices", on_table_select)
 
         return DataTable(
+            name="experiment_table",
             source=table_source,
             height=120,  # Slightly larger for 2-3 rows
             row_height=30,
@@ -132,6 +144,7 @@ def create_table(
             ],
             selectable="checkbox",
             sortable=True,
+            sizing_mode="stretch_width",
             css_classes=["experiment-table"],  # Optional: for custom CSS
         )
 

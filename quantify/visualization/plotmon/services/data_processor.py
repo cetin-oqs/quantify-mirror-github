@@ -30,7 +30,8 @@ def process(
                 f"Config must be an instance of HeatmapConfig for heatmap plots, "
                 f"instead was type {type(config)}",
             )
-        return process_heatmap_data(data, config)
+        heatmap_data = process_heatmap_data(data, config)
+        return heatmap_data
     if plot_type == PlotType.ONE_D:
         for k, v in data.items():
             if not isinstance(v, list):
@@ -50,12 +51,13 @@ def extract_data(
     data = {}
 
     prev_index = None
-    for index, value in sorted(old_data.items()):
+    for idx, value in sorted(old_data.items(), key=lambda item: int(item[0])):
+        index = int(idx)
         if prev_index is None:
             prev_index = index - 1
         elif index != prev_index + 1:
             # Log a warning if indices are not sequential
-            logging.warning(
+            logging.info(
                 "Non-sequential indices in cached data for %s: %s followed by %s",
                 old_data,
                 prev_index,

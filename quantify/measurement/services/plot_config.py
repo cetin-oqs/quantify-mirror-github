@@ -48,7 +48,11 @@ def _create_one_d_figures(
 
 
 def _create_heatmap_figures(
-    gettable_items: list[tuple[str, Any]], settable_items: list[tuple[Hashable, Any]]
+    gettable_items: list[tuple[str, Any]],
+    settable_items: list[tuple[Hashable, Any]],
+    grid_2d: bool,
+    grid_2d_uniformly_spaced: bool,
+    settables_uniformly_spaced: bool,
 ) -> list[HeatmapConfig]:
     """Creates heatmap configs for each gettable against two settables."""
     (settable_key_1, settable_array_1) = settable_items[0]
@@ -63,15 +67,16 @@ def _create_heatmap_figures(
             x_key=settable_key_1,
             y_key=settable_key_2,
             image_key=gettable_key,
-            title=f"{gettable_attrs['long_name']} vs"
-            f" {settable_attrs_1['long_name']} and"
-            f" {settable_attrs_2['long_name']}",
+            title=f"{gettable_attrs['long_name']}",
             x_label=settable_attrs_1["long_name"],
             y_label=settable_attrs_2["long_name"],
             z_label=gettable_attrs["long_name"],
             x_units=settable_attrs_1["units"],
             y_units=settable_attrs_2["units"],
             z_units=gettable_attrs["units"],
+            grid_2d=grid_2d,
+            grid_2d_uniformly_spaced=grid_2d_uniformly_spaced,
+            one_d_2_settables_uniformly_spaced=settables_uniformly_spaced,
         )  # type: ignore
         configs.append(config)
     return configs
@@ -103,7 +108,18 @@ def get_config_from_dataset(
     ]
 
     if len(settables) == 2:
-        graph_configs.append(_create_heatmap_figures(gettables, settables))
+        grid_2d = dataset.grid_2d
+        grid_2d_uniformly_spaced = dataset.grid_2d_uniformly_spaced
+        settables_uniformly_spaced = dataset.attrs["1d_2_settables_uniformly_spaced"]
+        graph_configs.append(
+            _create_heatmap_figures(
+                gettables,
+                settables,
+                grid_2d,
+                grid_2d_uniformly_spaced,
+                settables_uniformly_spaced,
+            )
+        )
 
     return PlotmonConfig(
         graph_configs=graph_configs,

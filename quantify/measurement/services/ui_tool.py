@@ -69,7 +69,7 @@ class QuantifyUI(UITool):
 
         application = Application(plotmon_app)
         # Port 0 will pick a free port
-        server = Server(
+        self.server = Server(
             {"/": application},
             port=0,
             address="localhost",
@@ -79,12 +79,24 @@ class QuantifyUI(UITool):
 
         # start server in a separate thread
         def _start() -> None:
-            server.start()
-            server.io_loop.start()
+            self.server.start()
 
-        thread = threading.Thread(target=_start, daemon=True)
-        thread.start()
+        self.process = threading.Thread(target=_start)
+        self.process.start()
 
-        print(f"Plotmon server started at http://{server.address}:{server.port}")
+        print(
+            f"Plotmon server started at http://{self.server.address}:{self.server.port}"
+        )
 
         return plotmon_app
+
+    def get_server_address(self) -> str:
+        """Get the address of the Plotmon server.
+
+        Returns:
+            str: The address of the Plotmon server in the format 'address:port'.
+
+        """
+        if not self.server:
+            raise ValueError("Server not started yet.")
+        return f"http://{self.server.address}:{self.server.port}"

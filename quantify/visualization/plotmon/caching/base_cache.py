@@ -63,3 +63,31 @@ class BaseCache(ABC):
     def clear(self) -> None:
         """Clear all data from the cache."""
         raise NotImplementedError
+
+    def save(self, path: str = ".cache/", index: int | None = None) -> int:
+        """
+        Save the current cache state to disk.
+
+        Parameters
+        ----------
+        path : str
+            The directory path where the cache should be saved.
+        index : int | None
+            An optional index to differentiate multiple saves.
+
+        """
+        raise NotImplementedError
+
+    def load(self, index: int, path: str = ".cache/") -> None:
+        """
+        Load the cache state from disk.
+
+        Parameters
+        ----------
+        path : str
+            The directory path where the cache is stored.
+        index : int
+            The index of the cache state to load.
+
+        """
+        raise NotImplementedError
