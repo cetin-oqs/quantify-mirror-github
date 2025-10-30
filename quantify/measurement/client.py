@@ -13,7 +13,6 @@ from quantify.measurement.services.plot_config import (
     get_config_from_dataset,
 )
 from quantify.measurement.services.ui_tool import QuantifyUI, UITool
-from quantify.visualization.plotmon.utils.commands import CommandType
 from quantify.visualization.plotmon.utils.communication import (
     Message,
 )
@@ -58,7 +57,6 @@ class MeasurementClient:
             # Reconfigure graphs on new experiment
             graph_config_message = Message(
                 event=get_config_from_dataset(self.mc._dataset, self.mc.name),
-                event_type=CommandType.GRAPH_CONFIG,
                 timestamp=datetime.now().isoformat(),
             )
             self._send_message(graph_config_message)
@@ -66,7 +64,6 @@ class MeasurementClient:
 
         message = Message(
             event=start_experiment(self.mc._dataset, self.mc.name),
-            event_type=CommandType.START,
             timestamp=datetime.now().isoformat(),
         )
         self._send_message(message)
@@ -81,7 +78,6 @@ class MeasurementClient:
             return
         message = Message(
             event=stop_experiment(self.mc._dataset, self.mc.name),
-            event_type=CommandType.STOP,
             timestamp=datetime.now().isoformat(),
         )
 
@@ -104,7 +100,6 @@ class MeasurementClient:
             for update in updates:
                 message = Message(
                     event=update,
-                    event_type=CommandType.UPDATE_DATA,
                     timestamp=datetime.now().isoformat(),
                 )
                 self._send_message(message)

@@ -14,6 +14,7 @@ class InMemoryCache(BaseCache):
         if not hasattr(self, "_cache"):
             self._cache = {}
         self._index = 0
+        self.max_experiments = 25
 
     def set(self, cache_id: str, data: dict) -> None:
         """
@@ -90,7 +91,7 @@ class InMemoryCache(BaseCache):
             self._index += 1
             index = self._index
 
-        with open(path + f"{index}.json", "w") as f:
+        with open(path + f"{index % self.max_experiments}.json", "w") as f:
             json.dump(self._cache, f, indent=4)
 
         return index
@@ -106,5 +107,5 @@ class InMemoryCache(BaseCache):
             The index of the cache file to load.
 
         """
-        with open(path + f"{index}.json") as f:
+        with open(path + f"{index % self.max_experiments}.json") as f:
             self._cache = json.load(f)

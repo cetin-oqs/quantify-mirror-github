@@ -1,5 +1,7 @@
 """A module defining message models for Plotmon communication using Pydantic."""
 
+from typing import Annotated, Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from quantify.visualization.plotmon.utils.commands import CommandType
@@ -32,6 +34,9 @@ class PlotmonConfig(_BaseMessage):
 
     """
 
+    event_type: Literal[CommandType.GRAPH_CONFIG] = Field(
+        default=CommandType.GRAPH_CONFIG
+    )
     data_source_name: str = Field(
         default="default_source", description="Name of the data source."
     )
@@ -53,6 +58,7 @@ class PlotmonConfig(_BaseMessage):
 class StartExperimentMessage(_BaseMessage):
     """Message model for starting an experiment."""
 
+    event_type: Literal[CommandType.START] = Field(default=CommandType.START)
     data_source_name: str
     tuid: str
 
@@ -60,6 +66,7 @@ class StartExperimentMessage(_BaseMessage):
 class StopExperimentMessage(_BaseMessage):
     """Message model for stopping an experiment."""
 
+    event_type: Literal[CommandType.STOP] = Field(default=CommandType.STOP)
     data_source_name: str
     tuid: str
 
@@ -86,20 +93,29 @@ class Data(BaseModel):
 class UpdateDataMessage(_BaseMessage):
     """Message model for updating data."""
 
+    event_type: Literal[CommandType.UPDATE_DATA] = Field(
+        default=CommandType.UPDATE_DATA
+    )
     data_source_name: str = Field(..., description="Name of the data source.")
     tuid: str = Field(..., description="The TUID associated with the data.")
     plot_name: str = Field(..., description="Name of the plot to update.")
     data: Data = Field(..., description="Data points to update.")
 
 
-_EVENT_TYPE = (
-    StartExperimentMessage | StopExperimentMessage | UpdateDataMessage | PlotmonConfig
-)
+EventUnion = Annotated[
+    StartExperimentMessage | StopExperimentMessage | UpdateDataMessage | PlotmonConfig,
+    Field(discriminator="event_type", description="The event message."),
+]
 
 
 class Message(_BaseMessage):
     """General message model for Plotmon communication."""
 
-    event: _EVENT_TYPE = Field(..., description="The event message.")
+    event: EventUnion = Field(...)
     timestamp: str = Field(..., description="Timestamp of the message.")
-    event_type: CommandType = Field(..., description="Type of the event.")
+
+
+msg = Message(
+    event=StopExperimentMessage(data_source_name="example_source", tuid="example_tuid"),
+    timestamp="2024-01-01T12:00:00Z",
+)
