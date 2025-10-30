@@ -57,7 +57,7 @@ class ControlFlowOperation(Operation, metaclass=ABCMeta):
             in the body of this control flow operation uses.
 
         """
-        return self.body.get_used_port_clocks()  # type: ignore
+        return self.body.get_used_port_clocks()
 
 
 class LoopOperation(ControlFlowOperation):
@@ -78,9 +78,10 @@ class LoopOperation(ControlFlowOperation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self, body: Operation | Schedule, repetitions: int, t0: float = 0.0
     ) -> None:
+        """Initialize a loop control flow specification."""
         super().__init__(name="LoopOperation")
         self.data.update(
             {
@@ -106,14 +107,11 @@ class LoopOperation(ControlFlowOperation):
     @property
     def duration(self) -> float:
         """Duration of a control flow."""
-        return (
-            self.data["control_flow_info"]["repetitions"]
-            * self.data["control_flow_info"]["body"].duration
-        )
+        return self.repetitions * self.data["control_flow_info"]["body"].duration
 
     @property
     def repetitions(self) -> int:
-        """Number of repetitions of a control flow."""
+        """Number of times the body will execute."""
         return self.data["control_flow_info"]["repetitions"]
 
 
@@ -146,7 +144,7 @@ class ConditionalOperation(ControlFlowOperation):
     .. jupyter-execute::
 
         # relevant imports
-        from quantify import Schedule
+        from quantify.schedules.schedule import Schedule
         from quantify.operations import ConditionalOperation, Measure, X
 
         # define conditional reset as a Schedule
@@ -166,13 +164,14 @@ class ConditionalOperation(ControlFlowOperation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         body: Operation | Schedule,
         qubit_name: str,
         t0: float = 0.0,
         hardware_buffer_time: float = 0.0,
     ) -> None:
+        """Initialize a conditional control flow specification."""
         device_element_name = qubit_name
         super().__init__(name="ConditionalOperation")
         self.data.update(
@@ -240,7 +239,8 @@ class Loop(ControlFlowSpec):
 
     """
 
-    def __init__(self, repetitions: int, t0: float = 0.0) -> None:  # noqa: D107
+    def __init__(self, repetitions: int, t0: float = 0.0) -> None:
+        """Initialize a loop control flow specification."""
         self.repetitions = repetitions
         self.t0 = t0
 
@@ -264,7 +264,8 @@ class Conditional(ControlFlowSpec):
 
     """
 
-    def __init__(self, qubit_name: str, t0: float = 0.0) -> None:  # noqa: D107
+    def __init__(self, qubit_name: str, t0: float = 0.0) -> None:
+        """Initialize a conditional control flow specification."""
         self.device_element_name = qubit_name
         self.t0 = t0
 

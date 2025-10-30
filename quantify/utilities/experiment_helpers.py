@@ -24,6 +24,7 @@ def load_settings_onto_instrument(  # noqa PLR0915
     instrument: Instrument | InstrumentChannel,
     tuid: TUID | None = None,
     datadir: str | None = None,
+    load_metadata: bool = False,
     exception_handling: Literal["raise", "warn"] = "raise",
 ) -> None:
     """
@@ -66,15 +67,16 @@ def load_settings_onto_instrument(  # noqa PLR0915
         parname: str,
         value: Any,  # noqa: ANN401
         value_np: Any,  # noqa: ANN401
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """Tries to set a parameter and emits a warning if not successful."""
         # do not try to set parameters that are not settable
-        if "set" not in dir(instr_mod.parameters[parname]):
+        if "set" not in dir(param := instr_mod.parameters[parname]):
             return
         # do not set to None if value is already None. If there is a runtime
         # error when getting the parameter, do not try to set the parameter.
         try:
-            get_val = instr_mod.parameters[parname]()
+            get_val = param()
         except Exception as exc:
             if exception_handling == "raise":
                 raise exc
@@ -88,10 +90,14 @@ def load_settings_onto_instrument(  # noqa PLR0915
 
         # Make sure the parameter is actually a settable
         try:
+            # Update metadata if desired. We do this before setting the value since some
+            # parameters might use metadata when setting the value.
+            if load_metadata and metadata:
+                param.metadata = metadata
             if isinstance(get_val, np.ndarray):
-                instr_mod.set(parname, value_np)
+                param.set(value_np)
             else:
-                instr_mod.set(parname, value)
+                param.set(value)
         except (RuntimeError, KeyError, ValueError, TypeError) as exc:
             warnings.warn(
                 f'Parameter "{parname}" of "{instr_mod.name}" '
@@ -129,7 +135,8 @@ def load_settings_onto_instrument(  # noqa PLR0915
                 )
             value = instr_mod_snap["parameters"][parent.name]["value"]  # type: ignore
             value_np = instr_mod_snap_numpy_array["parameters"][parent.name]["value"]  # type: ignore
-            _try_to_set_par_safe(parents[-2], parent.name, value, value_np)
+            metadata = instr_mod_snap["parameters"][parent.name].get("metadata")  # type: ignore
+            _try_to_set_par_safe(parents[-2], parent.name, value, value_np, metadata)
             return
 
     def _set_params_instr_mod(
@@ -147,7 +154,8 @@ def load_settings_onto_instrument(  # noqa PLR0915
             if parname in instr_mod.parameters:
                 value = par["value"]
                 value_np = instr_mod_snap_np["parameters"][parname]["value"]
-                _try_to_set_par_safe(instr_mod, parname, value, value_np)
+                metadata = instr_mod_snap["parameters"][parname].get("metadata")
+                _try_to_set_par_safe(instr_mod, parname, value, value_np, metadata)
             else:
                 warnings.warn(
                     f"Could not set parameter {parname} in {instr_mod.name}. "

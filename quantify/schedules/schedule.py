@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 import dataclasses
-import json
 from abc import ABC
 from collections import UserDict
+from collections.abc import Hashable, MutableMapping
 from copy import copy
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Literal
@@ -16,10 +16,15 @@ from uuid import uuid4
 import numpy as np
 import pandas as pd
 
-from quantify import enums, json_utils, resources
+from quantify import enums, resources
 from quantify.helpers.collections import make_hash
-from quantify.helpers.importers import export_python_object_to_path_string
-from quantify.json_utils import JSONSchemaValMixin
+from quantify.helpers.importers import (
+    export_python_object_to_path_string,
+)
+from quantify.json_utils import (
+    JSONSchemaValMixin,
+    JSONSerializable,
+)
 from quantify.operations.control_flow_library import (
     ConditionalOperation,
     LoopOperation,
@@ -28,13 +33,9 @@ from quantify.operations.operation import Operation
 from quantify.resources import Resource
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
-
     import plotly.graph_objects as go
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
-
-    from quantify.operations.control_flow_library import ControlFlowSpec
 
 DictOrdered = dict
 """
@@ -46,12 +47,12 @@ Note: collections.OrderedDict can be slow in some cases.
 """
 
 
-class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
+class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
     """
     Interface to be used for :class:`~.Schedule`.
 
     The :class:`~.ScheduleBase` is a data structure that is at
-    the core of the Quantify-scheduler and describes when what operations are applied
+    the core of the Quantify and describes when what operations are applied
     where.
 
     The :class:`~.ScheduleBase` is a collection of
@@ -86,9 +87,9 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
 
     **JSON schema of a valid Schedule**
 
-    .. jsonschema:: https://gitlab.com/quantify-os/quantify-scheduler/-/raw/main/quantify/schemas/schedule.json
+    .. jsonschema:: schemas/schedule.json
 
-    """  # noqa: E501
+    """
 
     @property
     def name(self) -> str:
@@ -172,7 +173,8 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """
         return self["resource_dict"]
 
-    def __hash__(self) -> int:  # noqa: D105
+    def __hash__(self) -> int:
+        """Return a hash based on the contents of the Schedule."""
         return make_hash(self.data)
 
     @property
@@ -188,47 +190,32 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
             f"{len(self.schedulables)}  (unique) operations."
         )
 
-    def to_json(self) -> str:
+    def get_used_port_clocks(self) -> set[tuple[str, str]]:
         """
-        Convert the Schedule data structure to a JSON string.
+        Extracts which port-clock combinations are used in this schedule.
 
         Returns
         -------
         :
-            The json string result.
+            All (port, clock) combinations that operations in this schedule uses
 
         """
-        return json.dumps(self, cls=json_utils.SchedulerJSONEncoder)
-
-    @classmethod
-    def from_json(cls, data: str) -> Schedule:  # noqa: ANN102
-        """
-        Convert the JSON data to a Schedule.
-
-        Parameters
-        ----------
-        data
-            The JSON data.
-
-        Returns
-        -------
-        :
-            The Schedule object.
-
-        """
-        return json_utils.SchedulerJSONDecoder().decode(data)
+        port_clocks_used = set()
+        for op_data in self.operations.values():
+            port_clocks_used |= op_data.get_used_port_clocks()
+        return port_clocks_used
 
     def plot_circuit_diagram(
         self,
         figsize: tuple[int, int] | None = None,
         ax: Axes | None = None,
         plot_backend: Literal["mpl"] = "mpl",
-    ) -> tuple[Figure | None, Axes]:
+    ) -> tuple[Figure | None, Axes | list[Axes]]:
         """
         Create a circuit diagram visualization of the schedule using the specified plotting backend.
 
         The circuit diagram visualization depicts the schedule at the quantum circuit
-        layer. Because quantify-scheduler uses a hybrid gate-pulse paradigm, operations
+        layer. Because quantify uses a hybrid gate-pulse paradigm, operations
         for which no information is specified at the gate level are visualized using an
         icon (e.g., a stylized wavy pulse) depending on the information specified at
         the quantum device layer.
@@ -263,7 +250,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
 
             .. jupyter-execute::
 
-                from quantify import Schedule
+                from quantify.schedules.schedule import Schedule
                 from quantify.operations.gate_library import Reset, X90, CZ, Rxy, Measure
 
                 sched = Schedule(f"Bell experiment on q0-q1")
@@ -271,10 +258,10 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 sched.add(Reset("q0", "q1"))
                 sched.add(X90("q0"))
                 sched.add(X90("q1"), ref_pt="start", rel_time=0)
-                sched.add(CZ(qC="q0", qT="q1"))
+                sched.add(CZ(qc="q0", qt="q1"))
                 sched.add(Rxy(theta=45, phi=0, qubit="q0") )
-                sched.add(Measure("q0", acq_index=0))
-                sched.add(Measure("q1", acq_index=0), ref_pt="start")
+                sched.add(Measure("q0"))
+                sched.add(Measure("q1"), ref_pt="start")
 
                 sched.plot_circuit_diagram();
 
@@ -284,7 +271,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
 
             .. jupyter-execute::
 
-                from quantify import Schedule
+                from quantify.schedules.schedule import Schedule
                 from quantify.operations.gate_library import X90, Measure
 
                 sched = Schedule(f"overlapping gates")
@@ -302,12 +289,12 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         # NB imported here to avoid circular import
 
         if plot_backend == "mpl":
-            import quantify.schedules._visualization.circuit_diagram as cd
+            import quantify.schedules._visualization.circuit_diagram as cd  # noqa: PLC0415
 
             return cd.circuit_diagram_matplotlib(schedule=self, figsize=figsize, ax=ax)
 
         raise ValueError(
-            f"plot_backend must be equal to 'mpl', value given: {repr(plot_backend)}"
+            f"plot_backend must be equal to 'mpl', value given: {plot_backend!r}"
         )
 
     def plot_pulse_diagram(
@@ -320,7 +307,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         x_range: tuple[float, float] = (-np.inf, np.inf),
         combine_waveforms_on_same_port: bool = False,
         **backend_kwargs,
-    ) -> tuple[Figure, Axes] | go.Figure | tuple[Any, Any]:
+    ) -> tuple[Figure, Axes] | go.Figure:
         """
         Create a visualization of all the pulses in a schedule using the specified plotting backend.
 
@@ -434,7 +421,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """  # noqa: E501
         # NB imported here to avoid circular import
 
-        from quantify.schedules._visualization.pulse_diagram import (
+        from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
             sample_schedule,
         )
 
@@ -451,19 +438,19 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         if plot_backend == "mpl":
             # NB imported here to avoid circular import
 
-            from quantify.schedules._visualization.pulse_diagram import (
+            from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
                 pulse_diagram_matplotlib,
             )
 
             return pulse_diagram_matplotlib(
                 sampled_pulses_and_acqs=sampled_pulses_and_acqs,
-                title=self["name"],
+                title=self["name"] + f" repeated {self.repetitions} times",
                 **backend_kwargs,
             )
         if plot_backend == "plotly":
             # NB imported here to avoid circular import
 
-            from quantify.schedules._visualization.pulse_diagram import (
+            from quantify.schedules._visualization.pulse_diagram import (  # noqa: PLC0415
                 pulse_diagram_plotly,
             )
 
@@ -473,13 +460,13 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 **backend_kwargs,
             )
         raise ValueError(
-            f"plot_backend must be equal to either 'mpl' or 'plotly', "
-            f"value given: {repr(plot_backend)}"
+            "plot_backend must be equal to either 'mpl' or 'plotly', "
+            f"value given: {plot_backend!r}"
         )
 
     @classmethod
     def _generate_timing_table_list(
-        cls,  # noqa: ANN102
+        cls,
         operation: Operation | ScheduleBase,
         time_offset: float,
         timing_table_list: list,
@@ -501,11 +488,6 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 )
         elif isinstance(operation, LoopOperation):
             for i in range(operation.data["control_flow_info"]["repetitions"]):
-                if not isinstance(operation.body.duration, float):
-                    raise TypeError(
-                        f"operation.body.duration must be of type float but "
-                        f"is {type(operation.body.duration)}"
-                    )
                 cls._generate_timing_table_list(
                     operation.body,
                     time_offset + i * operation.body.duration,
@@ -539,7 +521,7 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 timing_table_list.append(pd.DataFrame(df_row, index=range(1)))
 
     @property
-    def timing_table(self) -> pd.io.formats.style.StylerRenderer:  # pyright: ignore
+    def timing_table(self) -> pd.io.formats.style.Styler:
         """
         A styled pandas dataframe containing the absolute timing of pulses and acquisitions in a schedule.
 
@@ -592,13 +574,6 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 quantum_device.add_element(q0)
                 quantum_device.add_element(q4)
 
-                device_config = quantum_device.generate_device_config()
-                # hardware_config = utils.load_json_example_scheme(
-                #     "hardware_config_transmon.json"
-                # )
-                # hardware_config["hardware_options"].pop("distortion_corrections")
-                # quantum_device.hardware_config(hardware_config)
-
                 compiler = SerialCompiler("compiler")
                 compiler.quantum_device = quantum_device
 
@@ -608,8 +583,8 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
                 schedule.add(Reset("q0", "q4"))
                 schedule.add(X("q0"))
                 schedule.add(Y("q4"))
-                schedule.add(Measure("q0", acq_index=0))
-                schedule.add(Measure("q4", acq_index=0))
+                schedule.add(Measure("q0", acq_channel=0))
+                schedule.add(Measure("q4", acq_channel=1))
 
                 compiled_schedule = compiler.compile(schedule)
                 compiled_schedule.timing_table
@@ -642,8 +617,8 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         # nanoseconds.
         styled_timing_table = timing_table.style.format(
             {
-                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",  # pyright: ignore
-                "duration": lambda val: f"{val * 1e9:,.1f} ns",  # pyright: ignore
+                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",
+                "duration": lambda val: f"{val * 1e9:,.1f} ns",
             }
         )
         return styled_timing_table
@@ -683,7 +658,8 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
         """
         return self.get("duration", None)
 
-    def __getstate__(self) -> dict[str, Any]:  # noqa: D105
+    def __getstate__(self) -> dict[str, Any]:
+        """Return the state of the schedule."""
         data = copy(self.data)
         # For serialization, we need to keep the order
         # of keys in the serialized data too.
@@ -693,8 +669,8 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
             "data": data,
         }
 
-    def __setstate__(self, state: dict[str, Any]) -> None:  # noqa: D105
-        # Logic to allow legacy (old serialized, saved) and current serialization.
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of the schedule."""
         data = (
             state["data"]
             if ("deserialization_type" in state) and ("data" in state)
@@ -706,6 +682,12 @@ class ScheduleBase(JSONSchemaValMixin, UserDict, ABC):
             # the order of schedulables too in the serialized data.
             data["schedulables"] = {k: v for k, v in data["schedulables"]}
         self.data = data
+
+    @classmethod
+    def is_valid(cls, schedule: ScheduleBase) -> bool:
+        """Check if schedule adheres to JSON schema."""
+        super().is_valid(schedule)  # type: ignore
+        return True
 
 
 class Schedule(ScheduleBase):
@@ -726,7 +708,7 @@ class Schedule(ScheduleBase):
     Parameters
     ----------
     name
-        The name of the schedule
+        The name of the schedule, by default "schedule"
     repetitions
         The amount of times the schedule will be repeated, by default 1
     data
@@ -736,9 +718,10 @@ class Schedule(ScheduleBase):
 
     schema_filename = "schedule.json"
 
-    def __init__(  # noqa: D107
-        self, name: str, repetitions: int = 1, data: dict | None = None
-    ) -> None:  # noqa: E501
+    def __init__(
+        self, name: str = "schedule", repetitions: int = 1, data: dict | None = None
+    ) -> None:
+        """Initialize a schedule."""
         # validate the input data to ensure it is valid schedule data
         super().__init__()
 
@@ -775,7 +758,7 @@ class Schedule(ScheduleBase):
         """Add a resource such as a channel or device element to the schedule."""
         if not isinstance(resource, Resource):
             raise ValueError(
-                f"Attempting to add resource to schedule. "
+                "Attempting to add resource to schedule. "
                 f"'{resource}' is not a Resource instance."
             )
         if resource.name in self["resource_dict"]:
@@ -791,7 +774,6 @@ class Schedule(ScheduleBase):
         ref_pt: Literal["start", "center", "end"] | None = None,
         ref_pt_new: Literal["start", "center", "end"] | None = None,
         label: str | None = None,
-        control_flow: ControlFlowSpec | None = None,
     ) -> Schedulable:
         """
         Add an operation or a subschedule to the schedule.
@@ -807,27 +789,25 @@ class Schedule(ScheduleBase):
             "ref_pt_new" of the operation that is added.
         ref_op
             reference schedulable. If set to :code:`None`, will default
-            to the last added operation.
+            based on the chosen :code:`SchedulingStrategy`. If ASAP is chosen, the
+            previously added schedulable is the reference schedulable. If ALAP is chose,
+            the reference schedulable is the schedulable added immediately after this
+            schedulable.
         ref_pt
             reference point in reference operation must be one of
             :code:`"start"`, :code:`"center"`, :code:`"end"`, or :code:`None`; in case
             of :code:`None`,
-            :func:`~quantify.compilation.determine_absolute_timing` assumes
+            :func:`~quantify.compilation._determine_absolute_timing` assumes
             :code:`"end"`.
         ref_pt_new
             reference point in added operation must be one of
             :code:`"start"`, :code:`"center"`, :code:`"end"`, or :code:`None`; in case
             of :code:`None`,
-            :func:`~quantify.compilation.determine_absolute_timing` assumes
+            :func:`~quantify.compilation._determine_absolute_timing` assumes
             :code:`"start"`.
         label
             a unique string that can be used as an identifier when adding operations.
             if set to `None`, a random hash will be generated instead.
-        control_flow
-            Virtual operation describing if the operation should be subject to control
-            flow (loop, conditional, ...). See
-            :ref:`control flow reference documentation <sec-control-flow>`
-            for a detailed explanation.
 
         Returns
         -------
@@ -844,32 +824,7 @@ class Schedule(ScheduleBase):
         if label in self.schedulables:
             raise ValueError(f"Schedulable name '{label}' must be unique.")
 
-        # ensure that reference schedulable exists in current schedule
-        if (
-            ref_op is not None
-            and (ref_op not in self.schedulables)
-            and (not any([ref_op is op for op in self.schedulables.values()]))
-        ):
-            raise ValueError(
-                f"Reference schedulable '{ref_op}' does not exist in this schedule. "
-                "Please ensure that `ref_op` corresponds to a label, for example\n\n"
-                "    schedule.add(operationA, label='my_label')\n"
-                "    schedule.add(operationB, ref_op='my_label')\n\n"
-                "or a schedulable that has been added to the schedule, for example\n\n"
-                "    my_operation = schedule.add(operationA)\n"
-                "    schedule.add(operationB, ref_op=my_operation)."
-            )
-        if control_flow is not None:
-            return self._add(
-                control_flow.create_operation(operation),
-                rel_time,
-                ref_op,
-                ref_pt,
-                ref_pt_new,
-                label,
-            )
-        else:
-            return self._add(operation, rel_time, ref_op, ref_pt, ref_pt_new, label)
+        return self._add(operation, rel_time, ref_op, ref_pt, ref_pt_new, label)
 
     def _add(
         self,
@@ -882,8 +837,6 @@ class Schedule(ScheduleBase):
     ) -> Schedulable:
         operation_id = operation.hash
         self["operation_dict"][operation_id] = operation
-        if not isinstance(label, str):
-            raise TypeError(f"label must be of type str but is {type(label)}")
         element = Schedulable(name=label, operation_id=operation_id)
         element.add_timing_constraint(
             rel_time=rel_time,
@@ -906,6 +859,7 @@ class Schedule(ScheduleBase):
                 f"The provided object '{operation=}' is not"
                 " an instance of Operation or Schedule"
             )
+
         # ensure the schedulable name is unique
         if label in self.schedulables:
             raise ValueError(f"Schedulable name '{label}' must be unique.")
@@ -938,9 +892,8 @@ class Schedulable(JSONSchemaValMixin, UserDict):
 
     schema_filename = "schedulable.json"
 
-    def __init__(  # noqa: D107
-        self, name: str, operation_id: str, control_flow: Operation | None = None
-    ) -> None:
+    def __init__(self, name: str, operation_id: str) -> None:
+        """Initialize a schedulable."""
         super().__init__()
 
         self["name"] = name
@@ -949,8 +902,6 @@ class Schedulable(JSONSchemaValMixin, UserDict):
 
         # the next lines are to prevent breaking the existing API
         self["label"] = name
-        if control_flow is not None:
-            self["control_flow"] = control_flow
 
     def add_timing_constraint(
         self,
@@ -983,13 +934,13 @@ class Schedulable(JSONSchemaValMixin, UserDict):
             reference point in reference operation must be one of
             :code:`"start"`, :code:`"center"`, :code:`"end"`, or :code:`None`; in case
             of :code:`None`,
-            :meth:`~quantify.compilation.determine_absolute_timing` assumes
+            :meth:`~quantify.compilation._determine_absolute_timing` assumes
             :code:`"end"`.
         ref_pt_new
             reference point in added operation must be one of
             :code:`"start"`, :code:`"center"`, :code:`"end"`, or :code:`None`; in case
             of :code:`None`,
-            :meth:`~quantify.compilation.determine_absolute_timing` assumes
+            :meth:`~quantify.compilation._determine_absolute_timing` assumes
             :code:`"start"`.
 
         """
@@ -997,15 +948,16 @@ class Schedulable(JSONSchemaValMixin, UserDict):
         if ref_schedulable is not None:
             ref_schedulable = str(ref_schedulable)
 
-        timing_constr = {
-            "rel_time": rel_time,
-            "ref_schedulable": ref_schedulable,
-            "ref_pt_new": ref_pt_new,
-            "ref_pt": ref_pt,
-        }
+        timing_constr = TimingConstraint(
+            rel_time=rel_time,
+            ref_schedulable=ref_schedulable,
+            ref_pt_new=ref_pt_new,
+            ref_pt=ref_pt,
+        )
         self["timing_constraints"].append(timing_constr)
 
-    def __hash__(self) -> int:  # noqa: D105
+    def __hash__(self) -> int:
+        """Return the hash of the schedulable."""
         return make_hash(self.data)
 
     @property
@@ -1013,17 +965,84 @@ class Schedulable(JSONSchemaValMixin, UserDict):
         """A hash based on the contents of the Operation."""
         return str(hash(self))
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
+        """Return the name of the schedulable."""
         return str(self["name"])
 
-    def __getstate__(self) -> dict[str, Any]:  # noqa: D105
+    def __getstate__(self) -> dict[str, Any]:
+        """Return the state of the schedulable."""
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
-    def __setstate__(self, state: dict[str, Any]) -> None:  # noqa: D105
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of the schedulable."""
         self.data = state["data"]
+
+
+@dataclasses.dataclass
+class TimingConstraint:
+    """Datastructure to store the information on a Timing Constraint."""
+
+    ref_schedulable: str
+    """The schedulable against which `ref_pt` and `rel_time` are defined."""
+    ref_pt: Literal["start", "center", "end"]
+    """The point on `ref_schedulable` against which `rel_time` is defined."""
+    ref_pt_new: Literal["start", "center", "end"]
+    """The point on the to be added schedulable against which `rel_time` is defined."""
+    rel_time: float
+    """The time between `ref_pt` and `ref_pt_new`."""
+
+    @property
+    def data(self) -> dict:
+        """Representation of this TimingConstraint as a dictionary."""
+        return dataclasses.asdict(self)
+
+    def __getitem__(self, key: str) -> str | Literal["start", "center", "end"]:
+        """Return the value of the timing constraint."""
+        return self.data[key]
+
+    def __hash__(self) -> int:
+        """Return the hash of the timing constraint."""
+        return make_hash(self.data)
+
+    def __getstate__(self) -> dict[str, Any]:
+        """Return the state of the timing constraint."""
+        return {
+            "deserialization_type": export_python_object_to_path_string(self.__class__),
+            "data": self.data,
+        }
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of the timing constraint."""
+        self.__init__(**state["data"])
+
+
+@dataclasses.dataclass
+class AcquisitionChannelData:
+    """Datastructure to store metadata for the given acquisition channel."""
+
+    acq_index_dim_name: str
+    """Acquisition index dimension name."""
+    protocol: str
+    """Acquisition protocol."""
+    bin_mode: enums.BinMode
+    """Bin mode."""
+    coords: dict | list[dict]
+    """
+    Coords for each acquisition.
+
+    For binned types this is a list of coords for each acquisition index,
+    and for trace and trigger count types, this is only one value.
+    """
+
+
+AcquisitionChannelsData = dict[Hashable, AcquisitionChannelData]
+"""
+Dictionary mapping each acq_channel to their corresponding
+hardware independent acquisition channel data.
+"""
 
 
 class CompiledSchedule(ScheduleBase):
@@ -1043,48 +1062,29 @@ class CompiledSchedule(ScheduleBase):
 
     schema_filename = "schedule.json"
 
-    def __init__(self, schedule: Schedule) -> None:  # noqa: D107
+    def __init__(self, schedule: Schedule) -> None:
+        """Initialize a compiled schedule."""
         # validate the input data to ensure it is valid schedule data
         super().__init__()
+
+        self._hardware_timing_table: pd.DataFrame = pd.DataFrame()
+
+        # N.B. this relies on a bit of a dirty monkey patch way of adding these
+        # properties. Not so nice.
+        if hasattr(schedule, "_hardware_timing_table"):
+            self._hardware_timing_table = schedule._hardware_timing_table
+
+        self._hardware_waveform_dict: dict[str, np.ndarray] = {}
+        if hasattr(schedule, "_hardware_waveform_dict"):
+            self._hardware_waveform_dict = schedule._hardware_waveform_dict
 
         # ensure keys exist
         self["compiled_instructions"] = {}
 
         self.data.update(schedule.data)
 
-    @classmethod
-    def initialize_from_instructions(
-        cls,
-        name: str,
-        compiled_instructions: dict[str, Resource],  # noqa: ANN102
-    ) -> CompiledSchedule:
-        """
-        Create a :class:`CompiledSchedule` with no scheduled pulses, only compiled
-        instructions.
-
-        This is useful in cases where we want to perform an experiment only on hardware
-        instruments which perform 'near-time' or 'quasistatic' signals, not real-time
-        pulses.
-
-        This will create a blank schedule with no pulses and one repetition, which the
-        hardware instructions will be generated using the user-supplied
-        `compiled_instructions` argument.
-
-        Parameters
-        ----------
-        name:
-            The name of the schedule
-        compiled_instructions:
-            Compiled instructions dictionary for hardware instruments
-
-        """
-        schedule = Schedule(name=name, repetitions=1)
-        compiled_schedule = cls(schedule=schedule)
-        compiled_schedule["compiled_instructions"].update(compiled_instructions)
-        return compiled_schedule
-
     @property
-    def compiled_instructions(self) -> dict[str, Resource]:
+    def compiled_instructions(self) -> MutableMapping[str, Resource]:
         """
         A dictionary containing compiled instructions.
 
@@ -1100,7 +1100,7 @@ class CompiledSchedule(ScheduleBase):
         return self["compiled_instructions"]
 
     @classmethod
-    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401, ANN102
+    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401
         """
         Check if the contents of the object_to_be_validated are valid.
 
@@ -1113,62 +1113,100 @@ class CompiledSchedule(ScheduleBase):
 
         return False
 
+    @property
+    def hardware_timing_table(self) -> pd.io.formats.style.Styler:
+        """
+        Return a timing table representing all operations at the Control-hardware layer.
 
-@dataclasses.dataclass
-class AcquisitionChannelMetadata:
-    """A description of the acquisition channel and it's indices."""
+        Note that this timing table is typically different from the `.timing_table` in
+        that it contains more hardware specific information such as channels, clock
+        cycles and samples and corrections for things such as gain.
 
-    acq_channel: Hashable
-    """The acquisition channel given in the schedule."""
-    acq_indices: list[int]
-    """The indices reserved for this acquisition channel."""
+        This hardware timing table is intended to provide a more
 
-    def __getstate__(self) -> dict[str, Any]:  # noqa: D105
-        data = dataclasses.asdict(self)
-        return {
-            "deserialization_type": export_python_object_to_path_string(self.__class__),
-            "data": data,
-        }
+        This table is constructed based on the timing_table and modified during
+        compilation in one of the hardware back ends and optionally added to the
+        schedule. Not all back ends support this feature.
+        """
+        styled_hardware_timing_table = self._hardware_timing_table.style.format(
+            {
+                "abs_time": lambda val: f"{val * 1e9:,.1f} ns",
+                "duration": lambda val: f"{val * 1e9:,.1f} ns",
+                "clock_cycle_start": lambda val: f"{val:,.1f}",
+                "sample_start": lambda val: f"{val:,.1f}",
+            }
+        )
 
-    def __setstate__(self, state: dict[str, Any]) -> None:  # noqa: D105
-        self.__init__(**state["data"])
+        return styled_hardware_timing_table
 
+    @property
+    def hardware_waveform_dict(self) -> dict[str, np.ndarray]:
+        """
+        Return a waveform dictionary representing
+        all waveforms at the Control-hardware layer.
 
-@dataclasses.dataclass
-class AcquisitionMetadata:
-    """
-    A description of the shape and type of data that a schedule will return when executed.
+        Where the waveforms are represented as abstract waveforms in the Operations,
+        this dictionary contains the numerical arrays that are uploaded to the hardware.
 
-    .. note::
+        This dictionary is constructed during compilation in the hardware back ends and
+         optionally added to the schedule. Not all back ends support this feature.
+        """
+        return self._hardware_waveform_dict
 
-        The acquisition protocol, bin-mode and return types are assumed to be the same
-        for all acquisitions in a schedule.
-    """  # noqa: E501
+    def __getstate__(self) -> dict[str, Any]:
+        """Return the state of the compiled schedule."""
+        # Create copy because we might change data,
+        # but only a shallow copy to save performance.
+        state = super().__getstate__()
+        state["data"] = copy(state["data"])
+        state["data"]["compiled_instructions"] = copy(
+            state["data"]["compiled_instructions"]
+        )
+        compiled_instructions = state["data"]["compiled_instructions"]
+        for component_key, component in self.compiled_instructions.items():
+            if "acq_channels_data" in component:
+                # Acquisition channels data should be generated
+                # for all backends, but for now it's strictly
+                # added to the instrument coordinator components.
+                # We need custom serialization/deserialization here,
+                # because JSON does not allow the keys of "acq_channels_data" to
+                # be anything other than strings. So we store this dict as
+                # a list of dicts. If "acq_channels_data" is `{k1: v1, k2: v2}`,
+                # then the serialized version is
+                # `[{"key": k1, "value": v1}, {"key": k2, "value": v2}]`.
+                serialized_acq_channels_data = [
+                    dict(key=k, value=v)
+                    for k, v in component["acq_channels_data"].items()
+                ]
+                compiled_instructions[component_key] = copy(
+                    compiled_instructions[component_key]
+                )
+                compiled_instructions[component_key][
+                    "acq_channels_data"
+                ] = serialized_acq_channels_data
+        return state
 
-    acq_protocol: str
-    """The acquisition protocol that is used for all acquisitions in the schedule."""
-    bin_mode: enums.BinMode
-    """How the data is stored in the bins indexed by acq_channel and acq_index."""
-    acq_return_type: type
-    """The datatype returned by the individual acquisitions."""
-    acq_channels_metadata: dict[int, AcquisitionChannelMetadata]
-    """A dictionary mapping a numeric key, to the corresponding channel metadata."""
-    repetitions: int
-    """How many times the acquisition was repeated on this specific sequencer."""
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        """Set the state of the compiled schedule."""
 
-    def __getstate__(self) -> dict[str, Any]:  # noqa: D105
-        data = dataclasses.asdict(self)
-        return {
-            "deserialization_type": export_python_object_to_path_string(self.__class__),
-            "data": data,
-        }
-
-    def __setstate__(self, state: dict[str, Any]) -> None:  # noqa: D105
-        self.__init__(**state["data"])
-        self.acq_channels_metadata = {}
-        for numeric_key, acq_channel_metadata in state["data"][
-            "acq_channels_metadata"
-        ].items():
-            self.acq_channels_metadata[int(numeric_key)] = AcquisitionChannelMetadata(
-                acq_channel_metadata["acq_channel"], acq_channel_metadata["acq_indices"]
+        # We need custom serialization/deserialization here,
+        # because JSON does not allow the keys of "acq_channels_data" to
+        # be anything other than strings.
+        def _acq_channel_data(
+            v: AcquisitionChannelData | dict,
+        ) -> AcquisitionChannelData:
+            return (
+                v
+                if isinstance(v, AcquisitionChannelData)
+                else AcquisitionChannelData(**v)
             )
+
+        data = state["data"]
+        for component in data["compiled_instructions"].values():
+            if "acq_channels_data" in component:
+                deserialized_acq_channels = {
+                    elem["key"]: _acq_channel_data(elem["value"])
+                    for elem in component["acq_channels_data"]
+                }
+                component["acq_channels_data"] = deserialized_acq_channels
+        super().__setstate__(state)

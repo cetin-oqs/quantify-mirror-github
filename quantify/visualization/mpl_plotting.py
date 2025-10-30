@@ -282,7 +282,7 @@ def plot_xr_complex_on_plane(  # noqa D417
 
 
 def set_suptitle_from_dataset(
-    fig: Figure, dataset: xr.Dataset, prefix: str = ""
+    fig: Figure | SubFigure, dataset: xr.Dataset, prefix: str = ""
 ) -> None:
     """
     Sets the suptitle of a matplotlib figure based on.
@@ -295,12 +295,12 @@ def set_suptitle_from_dataset(
 
     Parameters
     ----------
-    prefix
-        Optional string to pre-pend, e.g., ``x0-y0``.
     fig
         The matplotlib figure.
     dataset
         A dataset expected to have a ``.name`` and a ``.tuid"`` attributes.
+    prefix
+        Optional string to pre-pend, e.g., ``x0-y0``.
 
     """
     fig.suptitle(f"{prefix} {dataset.name}\ntuid: {dataset.tuid}")
@@ -600,9 +600,9 @@ def flex_colormesh_plot_vs_xy(
 
 # pylint: disable=invalid-name
 def plot_2d_grid(
-    x: list | NDArray,
-    y: list | NDArray,
-    z: float,
+    x: list | NDArray | np.datetime64 | np.timedelta64,
+    y: list | NDArray | np.datetime64 | np.timedelta64,
+    z: list | NDArray,
     xlabel: str,
     xunit: str,
     ylabel: str,

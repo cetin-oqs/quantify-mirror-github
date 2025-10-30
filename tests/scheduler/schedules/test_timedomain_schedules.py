@@ -13,8 +13,8 @@ class TestRabiPulse:
         # to avoid conflicts
         cls.sched_kwargs = {
             "init_duration": 200e-6,
-            "mw_G_amp": 0.5,
-            "mw_D_amp": 0,
+            "mw_g_amp": 0.5,
+            "mw_d_amp": 0,
             "mw_frequency": 6.02e9,
             "mw_clock": "q0.01",
             "mw_port": "q0:mw",
@@ -42,7 +42,7 @@ class TestRabiPulse:
         )
 
         # test that the right operations are added and timing is as expected.
-        labels = ["qubit reset", "Rabi_pulse", "readout_pulse", "acquisition"]
+        labels = ["qubit reset 0", "Rabi_pulse 0", "readout_pulse 0", "acquisition 0"]
         t2 = (
             self.sched_kwargs["init_duration"]
             + self.sched_kwargs["mw_pulse_duration"]

@@ -22,9 +22,8 @@ if TYPE_CHECKING:
 class CZ(InstrumentChannel):
     """Submodule containing parameters for performing a CZ operation."""
 
-    def __init__(  # noqa: D107
-        self, parent: InstrumentBase, name: str, **kwargs: float
-    ) -> None:
+    def __init__(self, parent: InstrumentBase, name: str, **kwargs: float) -> None:
+        """Initialize the CZ Submodule."""
         super().__init__(parent=parent, name=name)
         self.square_amp = ManualParameter(
             "square_amp",
@@ -76,12 +75,13 @@ class CompositeSquareEdge(Edge):
     phase corrections for the CZ operation between the two BasicTransmonElements.
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         parent_element_name: str,
         child_element_name: str,
         **kwargs,
     ) -> None:
+        """Initialize the CompositeSquareEdge submodule."""
         cz_data = kwargs.pop("cz", {})
 
         super().__init__(

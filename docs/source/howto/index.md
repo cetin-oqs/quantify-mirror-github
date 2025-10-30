@@ -1,4 +1,4 @@
-# Examples and how-to guides
+# Examples
 
 This section contains examples and code snippets,
 that demonstrate usage of Quantify tooling and utilities.
@@ -10,8 +10,11 @@ with Quantify, want to solve a specific task quickly, and looking for a tip.
 ```{toctree}
 :maxdepth: 1
 
-measurement-control
-data-handling
 analysis
+data-handling
+instrument-monitor/index.md
+measurement-control/index.md
+plotmon/index.md
 visualization
+
 ```

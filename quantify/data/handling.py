@@ -1043,7 +1043,7 @@ def to_gridded_dataset(
         # No unstacking needed just swap the dimension
         for var in quantify_dataset.data_vars:
             if dimension in dataset[var].dims:
-                dataset = dataset.update(
+                dataset.update(
                     {var: dataset[var].swap_dims({dimension: coords_names[0]})},
                 )
     else:
@@ -1178,7 +1178,7 @@ def get_tuids_containing(
                     len(x) > 25
                     and (contains in x)  # label is part of exp_name
                     and TUID.is_valid(x[:26])  # tuid is valid
-                    and (t_start <= TUID.datetime_seconds(x) < t_stop)
+                    and t_start <= TUID.datetime_seconds(x) < t_stop
                 ),
                 os.listdir(os.path.join(datadir, daydir)),
             ),
@@ -1191,7 +1191,7 @@ def get_tuids_containing(
                     f"Experiment container '{expname}' is in wrong day directory "
                     f"'{daydir}'",
                 )
-            tuids.append(TUID(expname[:26]))
+            tuids.append(expname[:26])
             if len(tuids) == max_results:
                 return tuids
     if len(tuids) == 0:

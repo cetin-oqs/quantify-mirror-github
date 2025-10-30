@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Union
+from typing import TYPE_CHECKING, Any
 
 from quantify.data.handling import (
     DATASET_NAME,
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 SNAPSHOT_FILENAME = "snapshot.json"
 METADATA_FILENAME = "metadata.json"
-JSONType = Union[dict[str, Any], list[Any], str, int, float, bool, None]
+JSONType = dict[str, Any] | list[Any] | str | int | float | bool | None
 
 
 class QuantifyExperiment:
@@ -184,7 +184,7 @@ class QuantifyExperiment:
             compression=compression,  # type: ignore
         )
 
-    def load_metadata(self) -> JSONType:
+    def load_metadata(self) -> dict[str, Any]:
         """
         Loads the metadata from the directory specified by
         `~.experiment_directory`.
@@ -200,7 +200,12 @@ class QuantifyExperiment:
             If no file with metadata can be found
 
         """
-        return load_json(full_path=self.experiment_directory / METADATA_FILENAME)
+        metadata = load_json(full_path=self.experiment_directory / METADATA_FILENAME)
+        if not isinstance(metadata, dict):
+            raise TypeError(
+                f"Expected metadata to be a dict, got {type(metadata).__name__}"
+            )
+        return metadata
 
     def save_metadata(self, metadata: dict[str, Any] | None = None) -> None:
         """

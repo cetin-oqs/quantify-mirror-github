@@ -585,7 +585,7 @@ def test_qcodes_numpyjsonencoder():
 
     assert isinstance(decoded["python_tuple"], list)
     assert isinstance(decoded["python_list"], list)
-    assert isinstance(decoded["numpy_array"], (list, np.ndarray))
+    assert isinstance(decoded["numpy_array"], list | np.ndarray)
     assert decoded["uncertainties_ufloat"] == {
         "__dtype__": "UFloat",
         "nominal_value": 1.0,

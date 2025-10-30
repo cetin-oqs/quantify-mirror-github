@@ -12,16 +12,14 @@ import tempfile
 import threading
 import time
 import types
-from collections.abc import Hashable, Iterable, Sequence
+from collections.abc import Callable, Hashable, Iterable, Sequence
 from functools import reduce
 from itertools import chain
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
     Any,
-    Callable,
     Literal,
-    Optional,
     Protocol,
     TypeVar,
     cast,
@@ -48,6 +46,8 @@ from quantify.data.handling import (
     snapshot,
     trim_dataset,
 )
+from quantify.measurement.client import MeasurementClient
+from quantify.measurement.services.ui_tool import QuantifyUI, UITool
 from quantify.measurement.types import Gettable, Settable, is_batched
 from quantify.utilities.general import call_if_has_method
 
@@ -312,7 +312,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         if acq_protocol == "Timetag":
             return [vals.real.astype(np.float64)]
         if acq_protocol == "ThresholdedAcquisition":
-            return [vals.real.astype(np.uint32)]
+            # Not type-casted. The type will be determined by quantify as it
+            # depends on the bin mode.
+            return [vals.real]
         if acq_protocol in (
             "Trace",
             "SSBIntegrationComplex",
@@ -836,7 +838,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     # Methods used to control the measurements #
     ############################################
 
-    def _update(self, print_message: str = None) -> None:
+    def _update(self, print_message: str | None = None) -> None:
         """Do any updates to/from external systems, such as saving, plotting, etc."""
         update = (
             time.time() - self._last_upd > self.update_interval()
@@ -1013,7 +1015,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
         """
         # for native nD compatibility we treat this like a list of settables.
-        if not isinstance(settable_pars, (list, tuple)):
+        if not isinstance(settable_pars, list | tuple):
             settable_pars = [settable_pars]
 
         self._settable_pars = []
@@ -1096,7 +1098,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                  - a single Gettable object
 
         """
-        if not isinstance(gettable_pars, (list, tuple)):
+        if not isinstance(gettable_pars, list | tuple):
             gettable_pars = [gettable_pars]
 
         self._gettable_pars = []
@@ -1131,6 +1133,13 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         experiment_description["acquired_dataset"] = {"tuid": self._dataset.tuid}
 
         return experiment_description
+
+    def attach_plotmon(self, ui_tool: UITool = QuantifyUI()) -> None:
+        """Attaches plotmon and start its server."""
+        self._client = MeasurementClient(self, ui_tool=ui_tool)
+        self._init = self._client._init
+        self._update = self._client._update
+        self._finish = self._client._finish
 
 
 def grid_setpoints(
@@ -1215,7 +1224,7 @@ def _cartesian_product_transposed(*setpoints: Sequence) -> list[np.ndarray]:
     return out
 
 
-Handler = Callable[[int, Optional[types.FrameType]], Any]
+Handler = Callable[[int, types.FrameType | None], Any]
 
 
 class _KeyboardInterruptManager:

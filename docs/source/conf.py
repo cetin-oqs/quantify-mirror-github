@@ -114,11 +114,11 @@ html_context = {
 
 html_theme_options = {
     "logo": {
-        "link": "https://quantify-os.org",
+        "link": "https://quantify-os.gitlab.io/quantify/",
         "image_light": "images/QUANTIFY_LANDSCAPE.svg",
         "image_dark": "images/QUANTIFY_LANDSCAPE_DM.svg",
     },
-    "navbar_end": ["search-field.html", "navbar-icon-links.html"],
+    "navbar_end": ["theme-switcher", "navbar-icon-links.html"],
     "icon_links": [
         {
             "name": "GitLab",
@@ -134,6 +134,11 @@ html_theme_options = {
     "secondary_sidebar_items": ["page-toc", "edit-this-page"],
     "header_links_before_dropdown": 6,
     "navbar_align": "left",
+    "navbar_center": ["version-switcher", "navbar-nav"],
+    "switcher": {
+        "json_url": "https://gitlab.com/quantify-os/quantify/-/raw/docs-metadata/switcher.json",
+        "version_match": "dev",
+    },
 }
 
 # -- Intersphinx -------------------------------------------------------------
@@ -201,24 +206,14 @@ autoapi_keep_files = False
 bibtex_bibfiles = ["refs.bib"]
 bibtex_reference_style = "author_year"
 
-# Configure pydata-sphinx-theme version switcher based on detected CI environment
-# variables.
+# Update version switcher based on CI environment
 if (git_tag := os.environ.get("CI_COMMIT_TAG")) is not None and re.match(
     r"^v([0-9]+)\.([0-9]+)\.([0-9]+)((rc|a|b)([0-9]+))?$", git_tag
 ):
-    switcher_version = git_tag
+    html_theme_options["switcher"]["version_match"] = git_tag
 elif (
     (branch := os.environ.get("CI_COMMIT_BRANCH"))
     and (default_branch := os.environ.get("CI_DEFAULT_BRANCH"))
     and branch == default_branch
 ):
-    switcher_version = "dev"
-else:
-    switcher_version = None
-
-if switcher_version is not None:
-    html_theme_options["switcher"] = {
-        "json_url": "https://quantify-os.org/docs/quantify/switcher.json",
-        "version_match": switcher_version,
-    }
-    html_theme_options["navbar_center"] = ["version-switcher", "navbar-nav"]
+    html_theme_options["switcher"]["version_match"] = "dev"

@@ -36,7 +36,8 @@ from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl, grid_setpoints
 from quantify.utilities.experiment_helpers import load_settings_onto_instrument
 from quantify.utilities.general import without
-from quantify.visualization.instrument_monitor import InstrumentMonitor
+
+# from quantify.visualization.instrument_monitor import InstrumentMonitor
 from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
 from tests.fixtures.data import *  # noqa: F403
 
@@ -1268,11 +1269,11 @@ def test_meas_ctrl_plotmon_integration(meas_ctrl, parameters):
     meas_ctrl.instr_plotmon("")
 
 
-@pytest.mark.skip(reason="Disable test for now")
-def test_meas_ctrl_insmon_integration():
-    inst_mon = InstrumentMonitor("insmon_meas_ctrl")
-    assert inst_mon.widget.getNodes()
-    inst_mon.close()
+# @pytest.mark.skip(reason="Disable test for now")
+# def test_meas_ctrl_insmon_integration():
+#     inst_mon = InstrumentMonitor("insmon_meas_ctrl")
+#     assert inst_mon.widget.getNodes()
+#     inst_mon.close()
 
 
 def test_instrument_settings_from_disk(dummy_parabola, tmp_test_data_dir):
@@ -1758,4 +1759,24 @@ def test_process_acquired_data(meas_ctrl, num_channels: int, real_imag: bool):
     )
 
     # assert
+    np.testing.assert_array_almost_equal(processed_data, expected_data, decimal=5)
+
+
+def test_process_acquired_data_thresholded_acq(meas_ctrl):
+    mock_number = 0.66
+    mock_results = np.array([mock_number], dtype=np.float64)
+    mock_dataset = Dataset(
+        {
+            1: (
+                ["acq_index_1"],
+                mock_results,
+                {"acq_protocol": "ThresholdedAcquisition"},
+            )
+        }
+    )
+
+    processed_data = meas_ctrl._process_acquired_data(mock_dataset, False, False)
+
+    expected_data = [np.array([mock_number], dtype=np.float64)]
+
     np.testing.assert_array_almost_equal(processed_data, expected_data, decimal=5)
