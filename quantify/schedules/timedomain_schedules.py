@@ -550,7 +550,7 @@ def readout_calibration_sched(
 
 
 def rabi_pulse_sched(
-    mw_g_amp: float,
+    mw_g_amp: np.ndarray | float,
     mw_d_amp: float,
     mw_frequency: float,
     mw_clock: str,
@@ -620,42 +620,46 @@ def rabi_pulse_sched(
     schedule.add_resource(ClockResource(name=mw_clock, freq=mw_frequency))
     schedule.add_resource(ClockResource(name=ro_pulse_clock, freq=ro_pulse_frequency))
 
-    schedule.add(IdlePulse(duration=init_duration), label="qubit reset")
-    schedule.add(
-        DRAGPulse(
-            duration=mw_pulse_duration,
-            G_amp=mw_g_amp,
-            D_amp=mw_d_amp,
-            port=mw_port,
-            clock=mw_clock,
-            phase=0,
-        ),
-        label="Rabi_pulse",
-        ref_pt="end",
-    )
+    # ensure pulse_amplitude is iterable.
+    mw_g_amps = np.atleast_1d(mw_g_amp)
 
-    ro_pulse = schedule.add(
-        SquarePulse(
-            duration=ro_pulse_duration,
-            amp=ro_pulse_amp,
-            port=ro_pulse_port,
-            clock=ro_pulse_clock,
-        ),
-        label="readout_pulse",
-        rel_time=ro_pulse_delay,
-    )
+    for i, amp in enumerate(mw_g_amps):
+        schedule.add(IdlePulse(duration=init_duration), label=f"qubit reset {i}")
+        schedule.add(
+            DRAGPulse(
+                duration=mw_pulse_duration,
+                G_amp=amp,
+                D_amp=mw_d_amp,
+                port=mw_port,
+                clock=mw_clock,
+                phase=0,
+            ),
+            label=f"Rabi_pulse {i}",
+            ref_pt="end",
+        )
 
-    schedule.add(
-        SSBIntegrationComplex(
-            duration=ro_integration_time,
-            port=ro_pulse_port,
-            clock=ro_pulse_clock,
-            acq_channel=0,
-        ),
-        ref_op=ro_pulse,
-        ref_pt="start",
-        rel_time=ro_acquisition_delay,
-        label="acquisition",
-    )
+        ro_pulse = schedule.add(
+            SquarePulse(
+                duration=ro_pulse_duration,
+                amp=ro_pulse_amp,
+                port=ro_pulse_port,
+                clock=ro_pulse_clock,
+            ),
+            label=f"readout_pulse {i}",
+            rel_time=ro_pulse_delay,
+        )
+
+        schedule.add(
+            SSBIntegrationComplex(
+                duration=ro_integration_time,
+                port=ro_pulse_port,
+                clock=ro_pulse_clock,
+                acq_channel=0,
+            ),
+            ref_op=ro_pulse,
+            ref_pt="start",
+            rel_time=ro_acquisition_delay,
+            label=f"acquisition {i}",
+        )
 
     return schedule

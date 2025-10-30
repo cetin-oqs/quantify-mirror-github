@@ -42,7 +42,7 @@ class TestRabiPulse:
         )
 
         # test that the right operations are added and timing is as expected.
-        labels = ["qubit reset", "Rabi_pulse", "readout_pulse", "acquisition"]
+        labels = ["qubit reset 0", "Rabi_pulse 0", "readout_pulse 0", "acquisition 0"]
         t2 = (
             self.sched_kwargs["init_duration"]
             + self.sched_kwargs["mw_pulse_duration"]
