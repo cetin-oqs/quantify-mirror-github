@@ -3,7 +3,7 @@
 from enum import Enum
 
 
-class CommandType(Enum):
+class CommandType(str, Enum):
     """Enumeration of command types for plot monitoring."""
 
     START = "start_experiment"

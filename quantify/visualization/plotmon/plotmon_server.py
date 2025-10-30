@@ -23,7 +23,7 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
     Uses structural pattern matching on the event type.
     """
     event = msg.event
-    event_type = msg.event_type
+    event_type = msg.event.event_type
     match event:
         case StartExperimentMessage():
             experiments = cache.get(f"{event.data_source_name}_experiments") or {}
