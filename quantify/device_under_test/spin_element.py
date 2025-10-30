@@ -201,9 +201,9 @@ class RxyGaussian(InstrumentChannel):
         *,
         amp180: float = math.nan,
         duration: float = 20e-9,
-        reference_magnitude_dbm: float = math.nan,
-        reference_magnitude_v: float = math.nan,
-        reference_magnitude_a: float = math.nan,
+        reference_magnitude_dBm: float = math.nan,
+        reference_magnitude_V: float = math.nan,
+        reference_magnitude_A: float = math.nan,
     ) -> None:
         """Initialize RxyGaussian.
 
@@ -217,11 +217,11 @@ class RxyGaussian(InstrumentChannel):
             Amplitude for pi pulse.
         duration
             Duration of the control pulse.
-        reference_magnitude_dbm
+        reference_magnitude_dBm
             Reference magnitude in dBm.
-        reference_magnitude_v
+        reference_magnitude_V
             Reference magnitude in V.
-        reference_magnitude_a
+        reference_magnitude_A
             Reference magnitude in A.
 
         """
@@ -250,9 +250,9 @@ class RxyGaussian(InstrumentChannel):
             submodule=ReferenceMagnitude(
                 parent=self,
                 name="reference_magnitude",
-                dbm=reference_magnitude_dbm,
-                v=reference_magnitude_v,
-                a=reference_magnitude_a,
+                dBm=reference_magnitude_dBm,
+                V=reference_magnitude_V,
+                A=reference_magnitude_A,
             ),
         )
 
