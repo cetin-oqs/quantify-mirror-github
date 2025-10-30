@@ -113,9 +113,3 @@ class Message(_BaseMessage):
 
     event: EventUnion = Field(...)
     timestamp: str = Field(..., description="Timestamp of the message.")
-
-
-msg = Message(
-    event=StopExperimentMessage(data_source_name="example_source", tuid="example_tuid"),
-    timestamp="2024-01-01T12:00:00Z",
-)
