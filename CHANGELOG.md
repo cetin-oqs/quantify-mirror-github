@@ -1,20 +1,34 @@
 # Changelog
 
-## Release v1.0.0b5 (2025-10-27)
+## Release v1.0.0b5 (2025-10-31)
 
 ### 🚀 Features
 
-- **Previous Experiments Display:** Added option to display previous experiments in the dashboard.
-- **Experiment Persistence:** Save experiment to file and load experiment from file for improved session management.
-- **Experiment Dropdown:** Added dropdown menu listing past experiments for quick access.
+- Added an option to display **previous experiments** via a dropdown menu, with support for saving and loading experiment state.
+  ([!87](https://gitlab.com/quantify-os/quantify/-/merge_requests/87) by [@Kristian Gogora](https://gitlab.com/kikigogo9-OQS))
+
+- **Pulse-Level Rabi Schedule** — Added support for multiple pulse amplitudes, making the pulse-level Rabi schedule consistent with the regular Rabi schedule.
+  ([!91](https://gitlab.com/quantify-os/quantify/-/merge_requests/91) by [@Timo van Abswoude](https://gitlab.com/Timo_van_Abswoude))
+
+---
 
 ### 🐛 Bug Fixes and Closed Issues
 
-- **Graph Rebuild Performance:** Fixed a bug where graphs were constantly rebuilt, causing lagging and blinking.
-- **Start Date Visibility:** Fixed a bug where experiments starting and ending within a second did not show the start date on page opening.
-- **First Experiment Plotting:** Fixed a bug where switching to a new config prevented the first experiment from being plotted.
-- **Bokeh Server Loop:** Fixed a bug where the Bokeh server `io_loop` was started twice.
-- **Heatmap Display:** Fixed a bug where the heatmap was displayed incorrectly.
+- **Plot Monitor**
+  - Fixed lag and blinking graphs caused by constant re-rendering.
+  - Fixed missing start date on page load for short experiments (less than one second).
+  - Fixed first experiment not being plotted when switching configurations.
+  - Fixed duplication in Bokeh server `io_loop` startup.
+  - Fixed incorrect heatmap display.
+  ([!87](https://gitlab.com/quantify-os/quantify/-/merge_requests/87) by [@Kristian Gogora](https://gitlab.com/kikigogo9-OQS))
+
+---
+
+### 🔧 Other
+
+- **Align Units Notation with SCQT** — Updated physical-units notation to be compatible with `superconducting-qubit-tools` (SCQT), improving interoperability between Quantify and SCQT and avoiding unit-interpretation mismatches.
+  ([!88](https://gitlab.com/quantify-os/quantify/-/merge_requests/88) by [@Olga Lebiga](https://gitlab.com/olga.lebiga) and [@Mahmut Cetin](https://gitlab.com/cetin-oqs))
+
 
 ## Release v1.0.0b4 (2025-10-23)
 
