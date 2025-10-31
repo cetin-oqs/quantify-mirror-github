@@ -119,9 +119,7 @@ def _compile_circuit_to_device(  # noqa: PLR0911
             operation, device_cfg, device_overrides
         )
 
-    elif isinstance(
-        operation, InlineQ1ASM
-    ):  # TODO (SE-649), don't depend on qblox specific operation
+    elif isinstance(operation, InlineQ1ASM):  # TODO move InlineQ1ASM to quantify
         # Inline assembly Operations are already compiled, by definition.
         return operation
 

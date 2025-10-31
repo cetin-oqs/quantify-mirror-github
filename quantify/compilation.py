@@ -145,7 +145,7 @@ def _determine_absolute_timing_schedule(
             time_unit == "physical"
             and not schedule.operations[op_key].valid_pulse  # type: ignore
             and not schedule.operations[op_key].valid_acquisition  # type: ignore
-            # TODO (SE-650): move to qblox backend.
+            # TODO move InlineQ1ASM to quantify .
             and not isinstance(schedule.operations[op_key], InlineQ1ASM)
         ):
             # Gates do not have a defined duration, so only ideal timing is defined

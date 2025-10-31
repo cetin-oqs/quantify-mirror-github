@@ -1181,9 +1181,9 @@ class CompiledSchedule(ScheduleBase):
                 compiled_instructions[component_key] = copy(
                     compiled_instructions[component_key]
                 )
-                compiled_instructions[component_key][
-                    "acq_channels_data"
-                ] = serialized_acq_channels_data
+                compiled_instructions[component_key]["acq_channels_data"] = (
+                    serialized_acq_channels_data
+                )
         return state
 
     def __setstate__(self, state: dict[str, Any]) -> None:
