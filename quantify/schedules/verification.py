@@ -69,7 +69,7 @@ def acquisition_staircase_sched(
     Notes
     -----
     This schedule can be used to verify the binning and averaging functionality of
-    weighted acquisition for readout modules such as a Qblox QRM or a ZI UHFQA.
+    weighted acquisition for readout modules.
 
     Because of the overlap between the readout pulse and the integration window, the
     change in readout pulse amplitude should show up immediately in the acquired signal.
@@ -171,8 +171,7 @@ def awg_staircase_sched(
 
     This schedule can be used to verify the binning and averaging functionality of
     weighted acquisition in combination with the synchronization between the readout
-    module (e.g., Qblox QRM or ZI UHFQA) and the pulse generating module
-    (e.g., Qblox QCM or ZI HDAWG).
+    module and the pulse generating module.
 
     """
     sched = Schedule(name="AWG staircase", repetitions=repetitions)

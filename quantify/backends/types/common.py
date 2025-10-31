@@ -256,10 +256,7 @@ class HardwareOptions(DataStructure):
     Datastructure containing the hardware options for each port-clock combination.
 
     This datastructure contains the HardwareOptions that are currently shared among
-    the existing backends. Subclassing is required to add backend-specific options,
-    see e.g.,
-    :class:`~quantify.backends.types.qblox.QbloxHardwareOptions`,
-    :class:`~quantify.backends.types.zhinst.ZIHardwareOptions`.
+    the existing backends. Subclassing is required to add backend-specific options.
     """
 
     crosstalk: dict[str, dict[str, float | complex]] | None = None
@@ -327,7 +324,7 @@ class LocalOscillatorDescription(DataStructure):
         ):
             raise NotImplementedError(
                 f"Specified name '{generic_icc_name}' as a generic instrument "
-                f"coordinator component, but the Qblox backend currently only "
+                f"coordinator component"
                 f"supports using the default name "
                 f"'{constants.GENERIC_IC_COMPONENT_NAME}'"
             )
@@ -356,9 +353,6 @@ class HardwareDescription(DataStructure):
 
     Each supported instrument type should have its own datastructure that inherits from
     this class.
-    For examples, see :class:`~quantify.backends.types.qblox.ClusterDescription`,
-    :class:`~quantify.backends.types.zhinst.ZIHDAWG4Description`,
-    :class:`~.LocalOscillatorDescription`.
 
     This datastructure is used to specify the control-hardware ports that
     are included in the :class:`~.Connectivity` graph.
@@ -532,9 +526,7 @@ class HardwareCompilationConfig(DataStructure):
 
     This datastructure defines the overall structure of a ``HardwareCompilationConfig``.
     Specific hardware backends should customize fields within this structure by
-    inheriting from this class and specifying their own `"config_type"`, see e.g.,
-    :class:`~quantify.backends.qblox_backend.QbloxHardwareCompilationConfig`,
-    :class:`~quantify.backends.zhinst_backend.ZIHardwareCompilationConfig`.
+    inheriting from this class and specifying their own `"config_type"`.
     """
 
     config_type: type[HardwareCompilationConfig] = Field(  # type: ignore

@@ -1,5 +1,7 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-function-docstring
+import datetime
+import importlib.util
 import os
 import pprint
 from pathlib import Path
@@ -52,20 +54,20 @@ def test_header() -> None:
         pytest.fail(f"Bad headers:\n{pprint.pformat(failures)}")
 
 
-# def test_docs_copyright() -> None:
-#     quantify_path = Path(__file__).resolve().parent.parent.resolve()
-#     conf_file = quantify_path / "docs" / "source" / "conf.py"
-#     copyright_found = False
-#     current_year = str(datetime.datetime.now().year)
-#     cr_match = 'copyright = "2020-20.*Qblox & Orange Quantum Systems'
-#     with open(conf_file) as file:
-#         for line in file.readlines():
-#             if re.match(cr_match, line):
-#                 if current_year in line:
-#                     copyright_found = True
-#                 break
+def test_docs_copyright() -> None:
+    # Path to conf.py
+    conf_file = Path(__file__).resolve().parent.parent / "docs" / "source" / "conf.py"
 
-#     assert copyright_found, (
-#         f"No correct copyright claim for {current_year} matching "
-#         f"`{cr_match}` in {str(conf_file)}."
-#     )
+    # Dynamically import conf.py
+    spec = importlib.util.spec_from_file_location("conf", conf_file)
+    if spec is None:
+        return
+    conf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(conf)  # type: ignore
+
+    # Get evaluated copyright
+    current_year = str(datetime.datetime.now().year)
+    value = getattr(conf, "copyright", "")
+
+    assert current_year in value, f"Expected year {current_year} in copyright: {value}"
+    assert "Orange Quantum Systems" in value, "Missing organization name in copyright"

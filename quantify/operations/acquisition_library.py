@@ -89,8 +89,7 @@ class Trace(Acquisition):
         the hardware. ``BinMode.AVERAGE``, the default, works on most hardware. This bin
         mode stores the weighted average value of the new result and the old values.
         ``BinMode.FIRST`` is used for hardware where only the result of the first
-        acquisition in a Schedule is stored, e.g. for a Trace acquisition with Qblox QTM
-        modules.
+        acquisition in a Schedule is stored, e.g. for a Trace acquisition.
     t0
         The acquisition start time in seconds, by default 0.
 
@@ -373,11 +372,6 @@ class ThresholdedAcquisition(Acquisition):
 
     The rotation angle and threshold value for each qubit can be set through
     the device configuration.
-
-    .. admonition:: Note
-
-        Thresholded acquisition is currently only supported by the Qblox
-        backend.
 
     .. admonition:: Examples
 
@@ -774,11 +768,6 @@ class WeightedThresholdedAcquisition(NumericalWeightedIntegration):
     The rotation angle and threshold value for each qubit can be set through
     the device configuration.
 
-    .. admonition:: Note
-
-        Thresholded acquisition is currently only supported by the Qblox
-        backend.
-
     Parameters
     ----------
     port
@@ -942,16 +931,13 @@ class TriggerCount(Acquisition):
         not delay the start time of the operation in the schedule. If the
         hardware supports it, this parameter can be used to shift the
         acquisition window by a small amount of time, independent of the
-        hardware instruction timing grid. Currently only implemented for Qblox
-        QTM modules, which allow only positive values for this parameter. By
-        default 0.
+        hardware instruction timing grid.By default 0.
     fine_end_delay
         Delays the end of the pulse by the given amount in seconds. Does not
         delay the end time of the operation in the schedule. If the hardware
         supports it, this parameter can be used to shift the acquisition window
         by a small amount of time, independent of the hardware instruction
-        timing grid. Currently only implemented for Qblox QTM modules, which
-        allow only positive values for this parameter. By default 0.
+        timing grid. By default 0.
 
     """
 
@@ -1083,16 +1069,13 @@ class TimetagTrace(Acquisition):
         not delay the start time of the operation in the schedule. If the
         hardware supports it, this parameter can be used to shift the
         acquisition window by a small amount of time, independent of the
-        hardware instruction timing grid. Currently only implemented for Qblox
-        QTM modules, which allow only positive values for this parameter. By
-        default 0.
+        hardware instruction timing grid. By default 0.
     fine_end_delay
         Delays the end of the pulse by the given amount in seconds. Does not
         delay the end time of the operation in the schedule. If the hardware
         supports it, this parameter can be used to shift the acquisition window
         by a small amount of time, independent of the hardware instruction
-        timing grid. Currently only implemented for Qblox QTM modules, which
-        allow only positive values for this parameter. By default 0.
+        timing grid. By default 0.
 
     """
 
@@ -1230,16 +1213,12 @@ class Timetag(Acquisition):
         not delay the start time of the operation in the schedule. If the
         hardware supports it, this parameter can be used to shift the
         acquisition window by a small amount of time, independent of the
-        hardware instruction timing grid. Currently only implemented for Qblox
-        QTM modules, which allow only positive values for this parameter. By
-        default 0.
+        hardware instruction timing grid. By default 0.
     fine_end_delay
         Delays the end of the pulse by the given amount. Does not delay the end
         time of the operation in the schedule. If the hardware supports it, this
         parameter can be used to shift the acquisition window by a small amount
-        of time, independent of the hardware instruction timing grid. Currently
-        only implemented for Qblox QTM modules, which allow only positive values
-        for this parameter. By default 0.
+        of time, independent of the hardware instruction timing grid. By default 0.
 
     """
 
