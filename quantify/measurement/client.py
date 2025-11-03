@@ -17,6 +17,8 @@ from quantify.visualization.plotmon.utils.communication import (
     Message,
 )
 
+_logger = logging.getLogger(__name__)
+
 if TYPE_CHECKING:
     from quantify.measurement.control import MeasurementControl
 
@@ -48,7 +50,7 @@ class MeasurementClient:
     def _init(self, name: str) -> None:
         self._mc_init(name)
         if self.mc._dataset is None:
-            logging.warning(
+            _logger.warning(
                 "Failed to initialize experiment '%s': Dataset not found.", name
             )
             return
@@ -71,7 +73,7 @@ class MeasurementClient:
     def _finish(self) -> None:
         self._mc_finish()
         if self.mc._dataset is None:
-            logging.warning(
+            _logger.warning(
                 "Failed to end experiment '%s': Dataset not found.",
                 self._last_experiment_name,
             )
@@ -85,7 +87,10 @@ class MeasurementClient:
 
     def _send_message(self, message: Message) -> None:
         """Send a message to the plot monitoring server."""
-        self._ui_tool.callback(message)
+        try:
+            self._ui_tool.callback(message)
+        except Exception as e:
+            _logger.error("Failed to send message: %s", e)
 
     def _update(self, print_message: str | None = None) -> None:
         """Call the parent class update method, send a message with recent data."""
