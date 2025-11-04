@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, cast
 
 from bokeh.events import DocumentReady
 from bokeh.layouts import column, row
-from bokeh.models import ColumnDataSource, CustomJS, TextInput
+from bokeh.models import ColumnDataSource, CustomJS, Spacer, TextInput
 
 from quantify.visualization.instrument_monitor.components.resource import ResourcePanel
 from quantify.visualization.instrument_monitor.components.tables import (
@@ -49,16 +49,12 @@ class InstrumentMonitorUI:
         )
 
         # UI state: track whether the filter TextInput is focused on the client.
-        # This is updated from JS in `attach_client_listeners` (DocumentReady hook
-        # attaching focus/blur and table scroll listeners).
         self.ui_state = ColumnDataSource(
             data={
                 "filter_focused": [False],
                 "table_scrolling": [False],
             }
         )
-
-        # Tree toggle events are now owned by `SnapshotTree`.
 
     def _on_current_state_selection(
         self, _attr: str, _old: object, new: list[int]
@@ -94,6 +90,8 @@ class InstrumentMonitorUI:
 
     def create_layout(self) -> Row:
         """Create dashboard layout with two columns."""
+        TOP_ROW_HEIGHT = 560
+        BOTTOM_ROW_HEIGHT = 360
         tree_header = create_header("Hierarchy Explorer", "🧭")
         current_state_header = create_header("Current State of Instruments", "📊")
 
@@ -118,55 +116,77 @@ class InstrumentMonitorUI:
         tree_container = column(
             self.snapshot_tree.empty_message,
             self.snapshot_tree.wrapper,
-            sizing_mode="stretch_both",
+            sizing_mode="stretch_width",
             styles={"position": "relative"},
+            min_height=360,
+            height_policy="min",
         )
 
         tree_card = column(
             tree_header,
             tree_container,
-            sizing_mode="stretch_both",
+            sizing_mode="stretch_width",
             styles=STYLES["card"],
+            min_height=TOP_ROW_HEIGHT,
+            height=TOP_ROW_HEIGHT,
+            height_policy="min",
         )
 
         table_container = column(
             self.current_state_table.empty_message,
             self.current_state_table.table,
-            sizing_mode="stretch_both",
+            sizing_mode="stretch_width",
             styles={"position": "relative"},
+            min_height=360,
+            height_policy="min",
         )
 
         current_state_card = column(
             current_state_header,
             self._filter_input,
             table_container,
-            sizing_mode="stretch_both",
+            sizing_mode="stretch_width",
             styles=STYLES["card"],
+            min_height=TOP_ROW_HEIGHT,
+            height=TOP_ROW_HEIGHT,
+            height_policy="min",
         )
 
         # Right column contains the hierarchy explorer and resource monitor
         resource_card = column(
             *self.resource_panel.layout_children,
-            sizing_mode="stretch_both",
+            sizing_mode="stretch_width",
             styles=STYLES["card"],
+            min_height=BOTTOM_ROW_HEIGHT,
+            height=BOTTOM_ROW_HEIGHT,
+            height_policy="min",
         )
 
         left_column = column(
             current_state_card,
-            sizing_mode="stretch_both",
+            Spacer(height=BOTTOM_ROW_HEIGHT),
+            sizing_mode="stretch_width",
+            min_height=TOP_ROW_HEIGHT + BOTTOM_ROW_HEIGHT,
+            height_policy="min",
         )
 
         right_column = column(
             tree_card,
             resource_card,
-            sizing_mode="stretch_both",
+            sizing_mode="stretch_width",
+            min_height=TOP_ROW_HEIGHT + BOTTOM_ROW_HEIGHT,
+            height_policy="min",
         )
 
-        return row(
+        self._root_row = row(
             left_column,
             right_column,
-            sizing_mode="stretch_both",
+            sizing_mode="stretch_width",
+            min_height=400,
+            height_policy="min",
         )
+
+        return self._root_row
 
     def attach_client_listeners(self, doc: Document) -> None:
         """Attach client-side focus and scroll listeners via CustomJS."""
@@ -216,6 +236,7 @@ class InstrumentMonitorUI:
                   viewport.addEventListener('scroll', onScroll, { passive: true });
                   viewport.addEventListener('touchmove', onScroll, { passive: true });
                 }
+
                 """,
             )
             doc.js_on_event(DocumentReady, ready_js)

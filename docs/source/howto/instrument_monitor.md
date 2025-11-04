@@ -95,7 +95,7 @@ flowchart LR
 - **Start (non-blocking)**
 
   ```python
-  from quantify.instrument_monitor import launch_instrument_monitor
+  from quantify.visualization.instrument_monitor import launch_instrument_monitor
 
   handle = launch_instrument_monitor(
       host="localhost",
@@ -121,7 +121,7 @@ Example side-by-side usage:
 
 ```python
 from quantify.instrument_coordinator.instrument_coordinator import InstrumentCoordinator
-from quantify.instrument_monitor import launch_instrument_monitor
+from quantify.visualization.instrument_monitor import launch_instrument_monitor
 
 ic = InstrumentCoordinator("ic")
 # ic.add_component(...); ic.prepare(compiled_sched); ic.start()
