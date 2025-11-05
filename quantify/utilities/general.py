@@ -8,6 +8,7 @@ import bz2
 import gzip
 import json
 import lzma
+import os
 import pathlib
 from collections.abc import Callable, Iterator, MutableMapping
 from typing import IO, Any, Literal, TypeVar
@@ -367,3 +368,39 @@ def get_subclasses(base: type[T], include_base: bool = False) -> Iterator[type[T
 
     if include_base:
         yield base
+
+
+def replace_imports(root_dir:str|pathlib.Path, file_names_store:str = "") -> None:
+    """Replaces imports of quantify_scheduler and quantify_core with quantify.  
+       All .py files under given root_dir are scoured.
+
+       Parameters
+       ----------
+       root_dir
+           The root directory to start the search from.
+       file_names_store
+           The directory to store the path of modified files.
+           If not specified, the account of modified files will not be stored.
+       """
+    for subdir, _, files in os.walk(root_dir):
+        for file in files:
+            if file.endswith(".py"):
+                file_path = os.path.join(subdir, file)
+                with open(file_path, encoding="utf-8") as f:
+                    content = f.read()
+                new_content = content.replace(
+                    "import quantify_scheduler", "import quantify"
+                )
+                new_content = new_content.replace(
+                    "from quantify_scheduler", "from quantify"
+                )
+                new_content = new_content.replace(
+                    "import quantify_core", "import quantify"
+                )
+                new_content = new_content.replace("from quantify_core", "from quantify")
+                if new_content != content:
+                    if file_names_store:
+                        with open(file_names_store, "a", encoding="utf-8") as store_file:
+                            store_file.write(f"{file_path}\n")
+                    with open(file_path, "w", encoding="utf-8") as f:
+                        f.write(new_content)
