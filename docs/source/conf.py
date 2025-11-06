@@ -38,36 +38,28 @@ master_doc = "index"
 
 # Sphinx extensions
 extensions = [
-    # "myst_parser",
-    "nbsphinx",
+    # --- Core documentation + notebooks ---
+    "myst_nb",  # Markdown + notebooks support
+    "nbsphinx",  # Jupyter notebook support
+    "jupyter_sphinx",  # Inline Jupyter cells
+    # --- Sphinx built-ins ---
     "sphinx.ext.autodoc",
-    "sphinx_autodoc_typehints",
-    "sphinx.ext.viewcode",
-    "sphinx.ext.napoleon",
-    "sphinx.ext.intersphinx",
-    "sphinx.ext.autosectionlabel",
-    "myst_nb",
-    "sphinx.ext.autodoc",  # auto document docstrings
-    "sphinx.ext.napoleon",  # autodoc understands numpy docstrings
-    # load after napoleon, improved compatibility with type hints annotations
-    "sphinx_autodoc_typehints",
+    "sphinx.ext.napoleon",  # Google/Numpy docstring style
+    "sphinx_autodoc_typehints",  # Inline type hints
     "sphinx.ext.viewcode",
     "sphinx.ext.intersphinx",
     "sphinx.ext.autosectionlabel",
-    "sphinx-jsonschema",
     "sphinx.ext.mathjax",
-    "sphinx_togglebutton",
-    "jupyter_sphinx",
-    # fancy type hints in docs and
-    # solves the same issue as "sphinx_automodapi.smart_resolver"
-    # however the smart_resolver seems to fail for external packages like `zhinst`
-    "scanpydoc.elegant_typehints",
-    "sphinxcontrib.bibtex",
-    # documents parameters that are defined in the __init__ of `Instrument`s as
-    # instance attributes
-    "qcodes.sphinx_extensions.parse_parameter_attr",
-    "sphinx_design",
-    "autoapi.extension",
+    # --- Enhancements and integrations ---
+    "scanpydoc.elegant_typehints",  # Nicer typehints, external compat
+    "sphinxcontrib.bibtex",  # Bibliography
+    "sphinx_togglebutton",  # Collapsible sections
+    "sphinx_design",  # Cards, grids, tabs, etc.
+    "sphinx-jsonschema",  # Render JSON schemas
+    "qcodes.sphinx_extensions.parse_parameter_attr",  # For QCoDeS params
+    "autoapi.extension",  # Auto API docs
+    # --- Mermaid diagrams ---
+    "sphinxcontrib.mermaid",
 ]
 
 # automatically link section references
