@@ -106,6 +106,7 @@ code conventions, and get some idea about our future plans and proposed features
 user/index
 tutorials/index
 howto/index
+reference/index
 dev/index
 API reference <autoapi/quantify/index.rst>
 ```
