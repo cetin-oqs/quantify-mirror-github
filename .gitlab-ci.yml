@@ -2,7 +2,11 @@ workflow:
   rules:
     - if: $CI_COMMIT_MESSAGE =~ /\[(skip ci|ci skip)\]/i
       when: never
-    - when: always
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH
 
 stages:
   - Build
@@ -287,13 +291,28 @@ pytest-macos:
     - python -m pip install dist/*.whl
     - python -m pip install ".[docs]"
 
+docs:preview:
+  stage: Docs
+  extends: .docs-base
+  artifacts:
+    paths:
+      - public
+    expose_as: "Docs MR preview"
+    when: always
+    expire_in: 1 week
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - git fetch origin docs-metadata 2>/dev/null || true
+    - git show origin/docs-metadata:switcher.json > docs/source/_static/switcher.json 2>/dev/null || echo '[{"name":"dev","version":"dev","url":"'${CI_PAGES_URL}'"}]' > docs/source/_static/switcher.json
+    - sphinx-build -b html --keep-going docs/source public
+
 pages:
+  stage: Docs
   extends: .docs-base
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
   script:
     # Fetch switcher.json from docs-metadata branch
