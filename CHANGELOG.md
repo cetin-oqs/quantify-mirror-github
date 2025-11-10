@@ -1,6 +1,6 @@
 # Changelog
-
-## Release v1.0.0b5 (2025-10-31)
+## dev
+## Release v1.0.0b7 (2025-10-31)
 
 ### 🚀 Features
 
