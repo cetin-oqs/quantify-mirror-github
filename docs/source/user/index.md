@@ -7,6 +7,7 @@
 
 about
 installation
+migration_guide
 ```
 
 ```{toctree}

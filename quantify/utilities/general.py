@@ -394,6 +394,10 @@ def replace_imports(root_dir: str | pathlib.Path, file_names_store: str = "") ->
         "quantify_scheduler.helpers.qblox_dummy_instrument",
         "quantify_scheduler.instrument_coordinator.components.qblox",
         "quantify_scheduler.instrument_coordinator.components.zhinst",
+        "quantify_core.visualization.instrument_monitor",
+        "quantify_core.visualization.pyqt_plotmon",
+        "quantify_core.visualization.pyqt_plotmon_remote",
+        "quantify_core.visualization.ins_mon_widget",
     ]
     for subdir, _, files in os.walk(root_dir):
         for file in files:
