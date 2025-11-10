@@ -1,10 +1,14 @@
+# Migration guide
+
 This migration guide provides instructions for transitioning from quantify-scheduler and quantify-core to the new quantify package. In here, we explain the overlap between the three packages, the steps to migrate to quantify from quantify-scheduler and quantify-core.
 
-Quantify package contains all functionalities in the existing quantify-core and quantify-scheduler packages. This package consolidates both quantify-core and quantify-scheduler under one package whilst ensuring all the functionalities are hardware independent. Quantify provides the way to write experiments in a hardware agnostic way which can then be used with a *quantify backend* to connect to the instruments. The following {numref}`quantify-repos` explains the overlap and modules that are present within quantify-scheduler and absent in quantify.
+Quantify package contains all functionalities in the existing quantify-core and quantify-scheduler packages. This package consolidates both quantify-core and quantify-scheduler under one package whilst ensuring all the functionalities are hardware independent. Quantify provides the way to write experiments in a hardware agnostic way which can then be used with a *quantify backend* to connect to the instruments. The following figure explains the overlap and modules that are present within quantify-scheduler and absent in quantify.
 
+```{figure} /images/quantify_repos.svg
+:align: center
 :name: quantify-repos
-:width: 800
-
+:width: 300
+```
 Instruments specific modules excluded in quantify:
 
 quantify_scheduler.backends.qblox,
@@ -20,6 +24,8 @@ quantify_core.visualization.instrument_monitor,
 quantify_core.visualization.pyqt_plotmon,
 quantify_core.visualization.pyqt_plotmon_remote,
 quantify_core.visualization.ins_mon_widget,
+
+## Steps to migrate
 
 To migrate, we need to do two steps:
 
