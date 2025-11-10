@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 from random import random
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import xarray as xr
@@ -45,7 +45,9 @@ from quantify.instrument_coordinator.utility import (
 from quantify.operations.acquisition_library import SSBIntegrationComplex, Trace
 from quantify.schedules.schedule import CompiledSchedule, Schedule
 from quantify.structure.model import DataStructure
-from quantify.structure.types import NDArray
+
+if TYPE_CHECKING:
+    from quantify.structure.types import NDArray
 
 
 class MockReadoutModule:
@@ -92,7 +94,7 @@ class MockReadoutModule:
             elif "ACQ" in instruction:
                 hardware_acq_location = int(instruction.split("_")[2])
                 self.data[hardware_acq_location] = []
-                self.data[hardware_acq_location] = random()
+                self.data[hardware_acq_location] = random()  # nosec B311
             else:
                 raise NotImplementedError(f"Instruction {instruction} not supported")
 
@@ -213,7 +215,8 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
             raise RuntimeError(
                 "Attempting to retrieve acquisition from an instrument coordinator"
                 " component that was not prepared. Execute"
-                " MockROMInstrumentCoordinatorComponent.prepare(mock_rom_settings) first."
+                " MockROMInstrumentCoordinatorComponent.prepare(mock_rom_settings) "
+                "first."
             )
         for (
             acq_channel,
@@ -281,7 +284,6 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
 
     def get_hardware_log(self, compiled_schedule: CompiledSchedule) -> None:
         """Return the hardware log."""
-        pass
 
 
 def hardware_compile(  # noqa: PLR0915
@@ -402,7 +404,7 @@ def hardware_compile(  # noqa: PLR0915
 class MockROMDescription(HardwareDescription):
     """Description of the mock readout module."""
 
-    instrument_type: Literal["Mock readout module"] = "Mock readout module"
+    instrument_type: Literal["Mock readout module"] = "Mock readout module"  # type: ignore
     sampling_rate: float
 
 
@@ -424,8 +426,8 @@ class MockROMHardwareCompilationConfig(HardwareCompilationConfig):
     :class:`~quantify_scheduler.backends.types.common.HardwareCompilationConfig`
     DataStructure for the Mock ROM backend.
     """
-    hardware_description: dict[str, MockROMDescription]
-    hardware_options: MockROMHardwareOptions
+    hardware_description: dict[str, MockROMDescription]  # type: ignore
+    hardware_options: MockROMHardwareOptions  # type: ignore
     compilation_passes: list[SimpleNodeConfig] = [
         SimpleNodeConfig(
             name="mock_rom_hardware_compile",
