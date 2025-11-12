@@ -311,45 +311,50 @@ pages:
   stage: Docs
   extends: .docs-base
   rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
 
   script:
-    # Fetch switcher.json from docs-metadata branch
-    - git fetch origin docs-metadata 2>/dev/null || true
-    - git show origin/docs-metadata:switcher.json > docs/source/_static/switcher.json 2>/dev/null || echo '[{"name":"dev","version":"dev","url":"'${CI_PAGES_URL}'"}]' > docs/source/_static/switcher.json
-    # Build documentation
-    - sphinx-build -b html --keep-going docs/source public
+    # Create switcher.json file with default entry
+    - echo '[{"name":"dev","version":"dev","url":"'${CI_PAGES_URL}'"}]' > docs/source/_static/switcher.json
+
     # Update switcher.json for tagged versions
     - |
       if [ -n "$CI_COMMIT_TAG" ]; then
-        python3 -c "
-      import json, os
-      tag, base = os.environ['CI_COMMIT_TAG'], os.environ['CI_PAGES_URL'].rstrip('/') + '/'
-      with open('docs/source/_static/switcher.json') as f: versions = json.load(f)
+        echo "import json, os, pathlib
+      tag = os.environ['CI_COMMIT_TAG']
+      base = os.environ['CI_PAGES_URL'].rstrip('/') + '/'
+      path = pathlib.Path('docs/source/_static/switcher.json')
+      versions = json.loads(path.read_text())
       if not any(v['version'] == tag for v in versions):
           idx = next((i for i, v in enumerate(versions) if v['version'] == 'dev'), 0)
-          versions.insert(idx + 1, {'name': tag, 'version': tag, 'url': f'{base}{tag}/'})
-          with open('switcher.json', 'w') as f: json.dump(versions, f, indent=2)
-          print(f'Added {tag}')
-        "
-        if [ -f switcher.json ]; then
-          git config --global user.email "gitlab-ci@noreply.gitlab.com"
-          git config --global user.name "GitLab CI"
-          git fetch origin docs-metadata && git checkout docs-metadata
-          mv switcher.json switcher.json.new && mv switcher.json.new switcher.json
-          git add switcher.json
-          git commit -m "Add version ${CI_COMMIT_TAG}" || true
-          git push "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" docs-metadata || true
-        fi
+          versions.insert(idx+1, {'name': tag, 'version': tag, 'url': f'{base}{tag}/'})
+          path.write_text(json.dumps(versions, indent=2))
+          print(f'Added {tag}')" > update_switcher.py
+          python3 update_switcher.py
       fi
+
+    # Build documentation
+    - sphinx-build -b html --keep-going docs/source public
+
+    # Commit updated switcher.json back to docs-metadata branch
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        git config --global user.email "gitlab-ci@noreply.gitlab.com"
+        git config --global user.name "GitLab CI"
+        git fetch origin docs-metadata
+        git checkout docs-metadata
+        git add docs/source/_static/switcher.json
+        git commit -m "Add version ${CI_COMMIT_TAG}" || true
+        git push "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" docs-metadata || true
+      fi
+
   artifacts:
     paths:
       - public
+
   environment:
     name: production
     url: $CI_PAGES_URL
-
 
 release_testpypi:
   stage: Release
