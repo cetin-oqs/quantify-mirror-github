@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 import bz2
+import datetime
 import gzip
 import json
 import lzma
+import os
 import pathlib
 from collections.abc import Callable, Iterator, MutableMapping
 from typing import IO, Any, Literal, TypeVar
@@ -367,3 +369,64 @@ def get_subclasses(base: type[T], include_base: bool = False) -> Iterator[type[T
 
     if include_base:
         yield base
+
+
+def replace_imports(root_dir: str | pathlib.Path, file_names_store: str = "") -> None:
+    """Replaces imports of quantify_scheduler and quantify_core with quantify.
+    All .py files under given root_dir are scoured.
+
+    Parameters
+    ----------
+    root_dir
+        The root directory to start the search from.
+    file_names_store
+        The directory to store the path of modified files.
+        If not specified, the account of modified files will not be stored.
+
+    """
+    modules_excluded = [
+        "quantify_scheduler.backends.qblox",
+        "quantify_scheduler.backends.zhinst",
+        "quantify_scheduler.backends.types.qblox",
+        "quantify_scheduler.backends.types.zhinst",
+        "quantify_scheduler.backends.qblox_backend",
+        "quantify_scheduler.backends.zhinst_backend",
+        "quantify_scheduler.helpers.qblox_dummy_instrument",
+        "quantify_scheduler.instrument_coordinator.components.qblox",
+        "quantify_scheduler.instrument_coordinator.components.zhinst",
+        "quantify_core.visualization.instrument_monitor",
+        "quantify_core.visualization.pyqt_plotmon",
+        "quantify_core.visualization.pyqt_plotmon_remote",
+        "quantify_core.visualization.ins_mon_widget",
+    ]
+    for subdir, _, files in os.walk(root_dir):
+        for file in files:
+            if file.endswith(".py"):
+                file_path = os.path.join(subdir, file)
+                with open(file_path, encoding="utf-8") as f:
+                    lines = f.readlines()
+                modified = False
+                for i, line in enumerate(lines):
+                    if (
+                        "quantify_scheduler" in line or "quantify_core" in line
+                    ) and not any(
+                        excluded_module in line for excluded_module in modules_excluded
+                    ):
+                        lines[i] = line.replace(
+                            "quantify_scheduler", "quantify"
+                        ).replace("quantify_core", "quantify")
+                        modified = True
+                if modified:
+                    with open(file_path, "w", encoding="utf-8") as f:
+                        f.writelines(lines)
+                    if file_names_store:
+                        with open(
+                            os.path.join(file_names_store, "modified_files.txt"),
+                            "a",
+                            encoding="utf-8",
+                        ) as f:
+                            timestamp = datetime.datetime.now().strftime(
+                                "%Y-%m-%d %H:%M:%S"
+                            )
+                            f.write(f"[{timestamp}]\n")
+                            f.write(f"{file_path}\n")
