@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import tempfile
 import time
 import warnings
-from pathlib import Path
 
 import pyqtgraph.multiprocess as pgmp
 from qcodes import Instrument, Parameter  # type: ignore
@@ -19,7 +19,6 @@ from quantify.data.handling import get_datadir
 _DATASET_LOCKS_DIR = Path(tempfile.gettempdir())
 
 
-# pylint: disable=invalid-name
 class PlotMonitor_pyqt(Instrument):  # noqa: N801
     """
     Pyqtgraph based plot monitor instrument.
@@ -168,7 +167,7 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
         """
         self._remote_plotmon.queue.put(("tuids_append", (tuid, get_datadir())))
 
-    def _set_tuids_max_num(self, val) -> None:  # noqa: ANN001
+    def _set_tuids_max_num(self, val) -> None:
         self._remote_plotmon.queue.put(("_set_tuids_max_num", (val,)))
 
     def _set_tuids(self, tuids: list) -> None:
@@ -180,28 +179,28 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
     # Blocking calls
     # For this ones we wait to get the return
 
-    def _get_tuids_max_num(self):  # noqa: ANN202
+    def _get_tuids_max_num(self):
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_tuids_max_num()
 
-    def _get_tuids(self):  # noqa: ANN202
+    def _get_tuids(self):
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_tuids()
 
-    def _get_tuids_extra(self):  # noqa: ANN202
+    def _get_tuids_extra(self):
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_tuids_extra()
 
     # Workaround for test due to pickling issues of certain objects
-    def _get_curves_config(self):  # noqa: ANN202
+    def _get_curves_config(self):
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_curves_config()
 
-    def _get_traces_config(self, which: str = "main_QtPlot"):  # noqa: ANN202
+    def _get_traces_config(self, which: str = "main_QtPlot"):
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         return self._remote_plotmon._get_traces_config(which)
@@ -235,7 +234,7 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
         self.remove_instance(self)
 
     # pylint: disable=invalid-name
-    def setGeometry_main(self, x: int, y: int, w: int, h: int):  # noqa N802
+    def setGeometry_main(self, x: int, y: int, w: int, h: int):
         """
         Set the geometry of the main plotmon.
 
@@ -256,9 +255,7 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
         self._remote_plotmon._set_qt_plot_geometry(x, y, w, h, which="main_QtPlot")
 
     # pylint: disable=invalid-name
-    def setGeometry_secondary(  # noqa: N802
-        self, x: int, y: int, w: int, h: int
-    ) -> None:  # noqa N802
+    def setGeometry_secondary(self, x: int, y: int, w: int, h: int) -> None:
         """
         Set the geometry of the secondary plotmon.
 
@@ -283,12 +280,12 @@ class PlotMonitor_pyqt(Instrument):  # noqa: N801
 class QtPlotObjForJupyter:
     """A wrapper to be able to display a QtPlot window in Jupyter notebooks."""
 
-    def __init__(self, remote_plotmon, attr_name) -> None:  # noqa: ANN001, D107
+    def __init__(self, remote_plotmon, attr_name) -> None:
         # Save reference of the remote object
         self._remote_plotmon = remote_plotmon
         self.attr_name = attr_name
 
-    def _repr_png_(self):  # noqa: ANN202
+    def _repr_png_(self):
         # wait to finish the queue
         self._remote_plotmon._exec_queue()
         # always get the remote object, avoid keeping object references

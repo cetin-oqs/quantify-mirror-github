@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-import warnings
 from copy import copy
 from typing import TYPE_CHECKING, Any
+import warnings
 
 import numpy as np
 

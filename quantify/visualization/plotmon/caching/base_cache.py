@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Abstract base class for caching mechanisms in Plotmon."""
 
 from abc import ABC

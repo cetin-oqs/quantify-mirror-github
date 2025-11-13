@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Tree component for the instrument monitor UI."""
 
 from __future__ import annotations

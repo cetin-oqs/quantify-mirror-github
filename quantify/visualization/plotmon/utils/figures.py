@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Configuration models for different types of figures used in Plotmon."""
 
 from enum import Enum

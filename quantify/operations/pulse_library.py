@@ -30,7 +30,7 @@ class ReferenceMagnitude:
     unit: Literal["V", "dBm", "A"]
 
     @classmethod
-    def from_parameter(cls, parameter: InstrumentChannel):  # noqa: ANN206, ANN102
+    def from_parameter(cls, parameter: InstrumentChannel):
         """Initialize from ReferenceMagnitude QCoDeS InstrumentChannel values."""
         value, unit = parameter.get_val_unit()
         if np.isnan(value):
@@ -40,7 +40,7 @@ class ReferenceMagnitude:
 
         return cls(value, unit)
 
-    def __hash__(self):  # noqa: ANN204, D105
+    def __hash__(self):
         return hash((self.value, self.unit))
 
 
@@ -62,7 +62,7 @@ class ShiftClockPhase(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         phase_shift: float,
         clock: str,
@@ -81,7 +81,7 @@ class ShiftClockPhase(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -97,7 +97,7 @@ class ResetClockPhase(Operation):
 
     """
 
-    def __init__(self, clock: str, t0: float = 0) -> None:  # noqa: D107
+    def __init__(self, clock: str, t0: float = 0) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -111,7 +111,7 @@ class ResetClockPhase(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -135,9 +135,7 @@ class SetClockFrequency(Operation):
 
     """
 
-    def __init__(  # noqa: D107
-        self, clock: str, clock_freq_new: float | None, t0: float = 0
-    ) -> None:
+    def __init__(self, clock: str, clock_freq_new: float | None, t0: float = 0) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -153,7 +151,7 @@ class SetClockFrequency(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -182,10 +180,10 @@ class VoltageOffset(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
-        offset_path_I: float,  # noqa: N803
-        offset_path_Q: float,  # noqa: N803
+        offset_path_I: float,
+        offset_path_Q: float,
         port: str,
         clock: str = BasebandClockResource.IDENTITY,
         t0: float = 0,
@@ -206,7 +204,7 @@ class VoltageOffset(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -222,7 +220,7 @@ class IdlePulse(Operation):
 
     """
 
-    def __init__(self, duration: float) -> None:  # noqa: D107
+    def __init__(self, duration: float) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
             {
@@ -235,7 +233,7 @@ class IdlePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -275,7 +273,7 @@ class RampPulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         amp: float,
         duration: float,
@@ -300,7 +298,7 @@ class RampPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -335,7 +333,7 @@ class StaircasePulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         start_amp: float,
         final_amp: float,
@@ -362,7 +360,7 @@ class StaircasePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -388,7 +386,7 @@ class MarkerPulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         duration: float,
         port: str,
@@ -409,7 +407,7 @@ class MarkerPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -438,7 +436,7 @@ class SquarePulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         amp: complex,
         duration: float,
@@ -461,7 +459,7 @@ class SquarePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         # Some pulse infos do not have amps in them, we need to select the correct
         # pulse info.
         pulse_info = [d for d in self.data["pulse_info"] if "amp" in d][0]
@@ -506,11 +504,11 @@ class SuddenNetZeroPulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
-        amp_A: float,  # noqa: N803
-        amp_B: float,  # noqa: N803
-        net_zero_A_scale: float,  # noqa: N803
+        amp_A: float,
+        amp_B: float,
+        net_zero_A_scale: float,
         t_pulse: float,
         t_phi: float,
         t_integral_correction: float,
@@ -541,7 +539,7 @@ class SuddenNetZeroPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -619,7 +617,7 @@ class SoftSquarePulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         amp: float,
         duration: float,
@@ -642,7 +640,7 @@ class SoftSquarePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -674,7 +672,7 @@ class ChirpPulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         amp: float,
         duration: float,
@@ -701,7 +699,7 @@ class ChirpPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -745,10 +743,10 @@ class DRAGPulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
-        G_amp: float,  # noqa: N803
-        D_amp: float,  # noqa: N803
+        G_amp: float,
+        D_amp: float,
         phase: float,
         duration: float,
         port: str,
@@ -775,7 +773,7 @@ class DRAGPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -814,9 +812,9 @@ class GaussPulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
-        G_amp: float,  # noqa: N803
+        G_amp: float,
         phase: float,
         duration: float,
         port: str,
@@ -843,7 +841,7 @@ class GaussPulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -967,7 +965,7 @@ class WindowOperation(Operation):
     The :class:`~WindowOperation` has a starting time and duration.
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         window_name: str,
         duration: float,
@@ -990,7 +988,7 @@ class WindowOperation(Operation):
         """Return the window name of this operation."""
         return self.data["pulse_info"][0]["window_name"]
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -1028,7 +1026,7 @@ class NumericalPulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         samples: NDArray[np.float64] | list[float],
         t_samples: NDArray[np.float64] | list[float],
@@ -1099,7 +1097,7 @@ class SkewedHermitePulse(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         duration: float,
         amplitude: float,
@@ -1126,7 +1124,7 @@ class SkewedHermitePulse(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)
 
@@ -1153,7 +1151,7 @@ class Timestamp(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         port: str,
         t0: float = 0,
@@ -1172,6 +1170,6 @@ class Timestamp(Operation):
         ]
         self._update()
 
-    def __str__(self) -> str:  # noqa: D105
+    def __str__(self) -> str:
         pulse_info = self.data["pulse_info"][0]
         return self._get_signature(pulse_info)

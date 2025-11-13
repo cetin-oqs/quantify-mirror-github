@@ -5,10 +5,10 @@
 
 import warnings
 
+from lmfit.parameter import Parameter
 import matplotlib.pyplot as plt
 import numpy as np
 import uncertainties
-from lmfit.parameter import Parameter
 
 from quantify.visualization.SI_utilities import (
     SafeFormatter,
@@ -36,7 +36,7 @@ def test_si_scale_factors() -> None:
     assert unit == post_unit
 
     scale_factor, post_unit = SI_prefix_and_scale_factor(val=5000, unit=unit)
-    assert scale_factor, 1 == 1000  # noqa: PLR0133
+    assert scale_factor, 1 == 1000
     assert "k" + unit == post_unit
 
     scale_factor, post_unit = SI_prefix_and_scale_factor(val=0.05, unit=unit)
@@ -129,7 +129,7 @@ def test_set_xlabel_auto_scale() -> None:
     assert ax.get_ylabel() == "Amplitude [mV]"
 
 
-def test_adjust_adjust_axeslabels_SI() -> None:  # noqa: N802
+def test_adjust_adjust_axeslabels_SI() -> None:
     """
     This test creates a dummy plot and checks if the tick labels are
     rescaled correctly
@@ -148,7 +148,7 @@ def test_adjust_adjust_axeslabels_SI() -> None:  # noqa: N802
     assert ylab == "Amplitude [μV]"
 
 
-def test_adjust_adjust_axeslabels_SI_no_unit() -> None:  # noqa: N802
+def test_adjust_adjust_axeslabels_SI_no_unit() -> None:
     """
     This test creates a dummy plot and checks if the tick labels are
     rescaled correctly

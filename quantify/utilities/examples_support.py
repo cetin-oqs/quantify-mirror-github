@@ -10,19 +10,19 @@ from time import sleep
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import xarray as xr
 from qcodes.instrument import Instrument
 from qcodes.parameters import ManualParameter
+import xarray as xr
 
+from quantify.analysis.fitting_models import cos_func
 import quantify.data.dataset_attrs as dd
 import quantify.data.handling as dh
-from quantify.analysis.fitting_models import cos_func
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    import xarray as xr
     from numpy.typing import NDArray
+    import xarray as xr
 
     from quantify.data.types import TUID
 
@@ -72,7 +72,7 @@ def mk_cosine_instrument() -> Instrument:
         "acq_delay", initial_value=0.02, unit="s", parameter_class=ManualParameter
     )
 
-    def cosine_model():  # noqa: ANN202
+    def cosine_model():
         sleep(instr.acq_delay())  # simulates the acquisition delay of an instrument
         return (
             cos_func(instr.t(), instr.freq(), instr.amp(), phase=instr.phi(), offset=0)
@@ -92,7 +92,7 @@ def mk_cosine_instrument() -> Instrument:
 # ######################################################################################
 
 
-def mk_iq_shots(  # noqa: D417
+def mk_iq_shots(
     num_shots: int = 128,
     sigmas: tuple[float, float] | NDArray[np.float64] = (0.1, 0.1),
     centers: tuple[complex, complex] | NDArray[np.complex128] = (

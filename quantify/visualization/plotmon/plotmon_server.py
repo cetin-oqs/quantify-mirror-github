@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 The module sets up and runs a Bokeh server for the Plotmon application,
  handling incoming messages via ZMQ.

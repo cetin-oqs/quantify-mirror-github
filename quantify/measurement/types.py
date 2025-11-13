@@ -24,7 +24,7 @@ class Settable:
     __slots__ = ()  # avoid unnecessary overheads
     schema = load_json_schema(__file__, "Settable.json")
 
-    def __new__(cls, obj: Any) -> Any:  # noqa: ANN401, D102
+    def __new__(cls, obj: Any) -> Any:
         return _validate_schema(cls, obj)
 
 
@@ -41,11 +41,11 @@ class Gettable:
     __slots__ = ()  # avoid unnecessary overheads
     schema = load_json_schema(__file__, "Gettable.json")
 
-    def __new__(cls, obj: Any) -> Any:  # noqa: ANN401, D102
+    def __new__(cls, obj: Any) -> Any:
         return _validate_schema(cls, obj)
 
 
-def _validate_schema(cls: Any, obj: Any) -> Any:  # noqa: ANN401
+def _validate_schema(cls: Any, obj: Any) -> Any:
     for attr_type in ("attrs", "methods"):
         attr_names = cls.schema[attr_type]["properties"].keys()
         new_validator = validator.evolve(schema=cls.schema[attr_type])
@@ -62,11 +62,7 @@ def _validate_schema(cls: Any, obj: Any) -> Any:  # noqa: ANN401
     return obj
 
 
-def is_object_or_function(
-    checker: Callable,  # noqa: ARG001
-    instance: Any,  # noqa: ANN401, ARG001
-) -> bool:
-    # pylint: disable=unused-argument
+def is_object_or_function(checker: Callable, instance: Any) -> bool:  # noqa: ARG001
     """
     Checks if an instance is an object/function.
 
@@ -85,7 +81,7 @@ ObjectValidator = extend(Draft7Validator, type_checker=type_checker)
 validator = ObjectValidator(schema={"type": "number"})
 
 
-def is_batched(obj: Any) -> bool:  # noqa: ANN401
+def is_batched(obj: Any) -> bool:
     """
     Returns
     -------

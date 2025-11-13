@@ -11,8 +11,8 @@ the flux sensitivity and interaction strengths and qubit frequencies.
 
 from __future__ import annotations
 
-import warnings
 from typing import TYPE_CHECKING, Literal
+import warnings
 
 import numpy as np
 from scipy import interpolate
@@ -179,8 +179,8 @@ def chirp(
 
 def drag(
     t: np.ndarray,
-    G_amp: float,  # noqa: N803
-    D_amp: float,  # noqa: N803
+    G_amp: float,
+    D_amp: float,
     duration: float,
     nr_sigma: float,
     sigma: float | int | None = None,
@@ -281,9 +281,9 @@ def drag(
 
 def sudden_net_zero(
     t: np.ndarray,
-    amp_A: float,  # noqa: N803
-    amp_B: float,  # noqa: N803
-    net_zero_A_scale: float,  # noqa: N803
+    amp_A: float,
+    amp_B: float,
+    net_zero_A_scale: float,
     t_pulse: float,
     t_phi: float,
     t_integral_correction: float,
@@ -552,7 +552,7 @@ def skewed_hermite(
     h_t = (1 - hermite_factor * normalized_time**2) * np.exp(-(normalized_time**2))
 
     # I and Q components
-    I = amplitude * h_t  # noqa: E741 ambiguous rules about ambiguousness
+    I = amplitude * h_t
     Q = (
         amplitude
         * (skewness / np.pi)

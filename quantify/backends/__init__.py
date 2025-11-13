@@ -7,6 +7,6 @@ This module contains the following class:
     - :class:`.SerialCompiler`.
 """
 
-from .graph_compilation import SerialCompiler
+from quantify.backends.graph_compilation import SerialCompiler
 
 __all__ = ["SerialCompiler"]

@@ -33,7 +33,7 @@ class AnalysisSettings(UserDict):
             for key, value in settings.items():
                 super().__setitem__(key, value)
 
-    def __setitem__(self, key, value) -> None:  # noqa: ANN001
+    def __setitem__(self, key, value) -> None:
         """Items are validated before assigning."""
         validate({key: value}, self.schema_individual)
         super().__setitem__(key, value)

@@ -83,7 +83,7 @@ class BaseTable:
         if data_hash == self._last_hash:
             return False
         # ColumnDataSource.data expects DataDictLike; cast to Any for pyright
-        self.source.data = cast(Any, data)  # noqa: TC006
+        self.source.data = cast("Any", data)
         self._last_hash = data_hash
         return True
 

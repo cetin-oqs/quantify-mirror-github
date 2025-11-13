@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
-import inspect
-import logging
 from collections import UserDict
 from collections.abc import Iterable, Sequence
 from copy import deepcopy
 from enum import Enum
+import inspect
+import logging
 from pydoc import locate
 
 from quantify.helpers.collections import make_hash
@@ -63,7 +63,7 @@ class Operation(JSONSchemaValMixin, UserDict):
     schema_filename = "operation.json"
     _class_signature = None
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str) -> None:
         super().__init__()
 
         # ensure keys exist
@@ -74,7 +74,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         self.data["logic_info"] = {}
         self._duration: float = 0
 
-    def __eq__(self, other) -> bool:  # noqa: ANN001
+    def __eq__(self, other) -> bool:
         """
         Returns the equality of two instances based on its hash.
 
@@ -102,13 +102,13 @@ class Operation(JSONSchemaValMixin, UserDict):
         """
         return f"{self.__class__.__name__}(name='{self.name}')"
 
-    def __getstate__(self):  # noqa: ANN204, D105
+    def __getstate__(self):
         return {
             "deserialization_type": export_python_object_to_path_string(self.__class__),
             "data": self.data,
         }
 
-    def __setstate__(self, state):  # noqa: ANN001, ANN204, D105
+    def __setstate__(self, state):
         self.data = state["data"]
         data = state["data"]
         # This is to make sure we can be backwards compatible
@@ -125,13 +125,13 @@ class Operation(JSONSchemaValMixin, UserDict):
         self.data = data
         self._update()
 
-    def __hash__(self) -> int:  # noqa: D105
+    def __hash__(self) -> int:
         return make_hash(self.data)
 
     def _update(self) -> None:
         """Update the Operation's internals."""
 
-        def _get_operation_end(info) -> float:  # noqa: ANN001
+        def _get_operation_end(info) -> float:
             """Return the operation end in seconds."""
             return info["t0"] + info["duration"]
 
@@ -191,7 +191,7 @@ class Operation(JSONSchemaValMixin, UserDict):
             cls._class_signature = inspect.signature(cls)
         signature = cls._class_signature
 
-        def to_kwarg(key) -> str:  # noqa: ANN001
+        def to_kwarg(key) -> str:
             """
             Returns a key-value pair in string format of a keyword argument.
 
@@ -270,7 +270,7 @@ class Operation(JSONSchemaValMixin, UserDict):
         self._update()
 
     @classmethod
-    def is_valid(cls, object_to_be_validated) -> bool:  # noqa: ANN001
+    def is_valid(cls, object_to_be_validated) -> bool:
         """
         Validates the object's contents against the schema.
 

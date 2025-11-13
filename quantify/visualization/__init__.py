@@ -10,17 +10,17 @@ Provides the comprehensive entry point for all visualization tools.
 from typing import Any
 
 __all__ = [
-    "mpl_plotting",
-    "PlotMonitor_pyqt",
-    "SI_utilities",
-    "color_utilities",
-    "plot_interpolation",
-    "launch_instrument_monitor",
-    "MonitorHandle",
-    "PlotmonApp",
-    "process_messages",
-    "Message",
-    "InMemoryCache",
+    "mpl_plotting",  # pyright: ignore
+    "PlotMonitor_pyqt",  # pyright: ignore
+    "SI_utilities",  # pyright: ignore
+    "color_utilities",  # pyright: ignore
+    "plot_interpolation",  # pyright: ignore
+    "launch_instrument_monitor",  # pyright: ignore
+    "MonitorHandle",  # pyright: ignore
+    "PlotmonApp",  # pyright: ignore
+    "process_messages",  # pyright: ignore
+    "Message",  # pyright: ignore
+    "InMemoryCache",  # pyright: ignore
 ]
 
 
@@ -39,7 +39,7 @@ _import_map = {
 }
 
 
-def __getattr__(name: str) -> Any:  # noqa: ANN401
+def __getattr__(name: str) -> Any:
     if name in _import_map:
         mod_path = _import_map[name]
         try:

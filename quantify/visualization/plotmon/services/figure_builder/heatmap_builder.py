@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 2D Heatmap figure builder for Plotmon: provides configuration and
 rendering of 2D heatmaps using Bokeh.
@@ -5,7 +7,6 @@ rendering of 2D heatmaps using Bokeh.
 
 import logging
 
-import numpy as np
 from bokeh.models import (
     ColorBar,
     ColumnDataSource,
@@ -16,6 +17,7 @@ from bokeh.models import (
     Title,
 )
 from bokeh.plotting import figure
+import numpy as np
 
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,

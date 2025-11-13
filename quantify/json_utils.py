@@ -4,13 +4,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from enum import Enum
 import functools
 import json
 import os
 import pathlib
 import sys
-from datetime import datetime, timezone
-from enum import Enum
 from types import ModuleType
 from typing import TYPE_CHECKING, Any
 
@@ -167,7 +167,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
     modules : list[ModuleType], *optional*
         A list of custom modules containing serializable classes, by default []
 
-    """  # noqa: D416
+    """
 
     _classes: dict[str, type[Any]]
 
@@ -321,7 +321,7 @@ class SchedulerJSONEncoder(json.JSONEncoder):
     string.
     """
 
-    def default(self, o: object) -> object:  # noqa: PLR0911
+    def default(self, o: object) -> object:
         """
         Overloads the json.JSONEncoder default method that returns a serializable
         object. It will try 3 different serialization methods which are, in order,
@@ -453,7 +453,9 @@ class JSONSerializable:
             single_qubit_device.to_json_file()
             single_qubit_device.close()
 
-            single_qubit_device = QuantumDevice.from_json_file("/tmp/single_qubit_device_2024-11-14_13-36-59_UTC.json")
+            single_qubit_device = QuantumDevice.from_json_file(
+                "/tmp/single_qubit_device_2024-11-14_13-36-59_UTC.json"
+            )
 
 
         Parameters
@@ -476,7 +478,7 @@ class JSONSerializable:
         if path is None:
             path = get_datadir()
 
-        name = getattr(self, "name")  # noqa: B009 This is to shut up the linter about self.name
+        name = self.name  # pyright: ignore
 
         if add_timestamp:
             timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")
@@ -519,7 +521,9 @@ class JSONSerializable:
 
             from quantify.device_under_test.quantum_device import QuantumDevice
 
-            single_qubit_device = QuantumDevice.from_json_file("/tmp/single_qubit_device_2024-11-14_13-36-59_UTC.json")
+            single_qubit_device = QuantumDevice.from_json_file(
+                "/tmp/single_qubit_device_2024-11-14_13-36-59_UTC.json"
+            )
 
         Parameters
         ----------
@@ -531,7 +535,7 @@ class JSONSerializable:
         :
             The deserialized object.
 
-        """  # noqa: E501
+        """
         with open(filename) as file:
             deserialized_obj = cls.from_json(file.read())
         return deserialized_obj

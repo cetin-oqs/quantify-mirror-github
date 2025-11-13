@@ -5,13 +5,13 @@
 from __future__ import annotations
 
 import bz2
+from collections.abc import Callable, Iterator, MutableMapping
 import datetime
 import gzip
 import json
 import lzma
 import os
 import pathlib
-from collections.abc import Callable, Iterator, MutableMapping
 from typing import IO, Any, Literal, TypeVar
 
 from qcodes.utils.json_utils import NumpyJSONEncoder
@@ -48,7 +48,7 @@ def delete_keys_from_dict(dictionary: MutableMapping, keys: set) -> dict:
     return modified_dict
 
 
-def traverse_dict(obj: dict, convert_to_string: bool = True):  # noqa: ANN201
+def traverse_dict(obj: dict, convert_to_string: bool = True):
     """
     Traversal implementation which recursively visits each node in a dict.
     We modify this function so that at the lowest hierarchy,
@@ -69,7 +69,7 @@ def traverse_dict(obj: dict, convert_to_string: bool = True):  # noqa: ANN201
     return str(return_obj)
 
 
-def get_keys_containing(obj: dict | Any, key) -> set:  # noqa: ANN001, ANN401
+def get_keys_containing(obj: dict | Any, key) -> set:
     """
     Returns a set with the keys that contain `key`.
 
@@ -78,6 +78,7 @@ def get_keys_containing(obj: dict | Any, key) -> set:  # noqa: ANN001, ANN401
     .. code-block:: python
 
         from quantify.utilities.general import get_keys_containing
+
         dict_obj = {"x0": [1, 2, 3], "y0": [4, 5, 6], "other_key": 79}
         get_keys_containing(dict_obj, "x")
 
@@ -252,7 +253,7 @@ def load_json(full_path: pathlib.Path) -> JSONType:
     raise FileNotFoundError(
         f"File not found in any format:\n"
         f"  {full_path}\n"
-        + "\n".join(f"  {str(full_path)}{suffix}" for suffix in compression_handlers)
+        + "\n".join(f"  {full_path!s}{suffix}" for suffix in compression_handlers)
     )
 
 
@@ -282,7 +283,7 @@ def load_json_safe(full_path: pathlib.Path) -> JSONType | None:
         return None
 
 
-def load_json_schema(relative_to: str | pathlib.Path, filename: str):  # noqa ANN201
+def load_json_schema(relative_to: str | pathlib.Path, filename: str):
     """
     Load a JSON schema from file. Expects a 'schemas' directory in the same directory
     as `relative_to`.
@@ -310,7 +311,7 @@ def load_json_schema(relative_to: str | pathlib.Path, filename: str):  # noqa AN
         return json.load(file)
 
 
-def without(dict_in: dict, keys: list):  # noqa: ANN201
+def without(dict_in: dict, keys: list):
     """Utility that copies a dictionary excluding a specific list of keys."""
     if not isinstance(keys, list):
         keys = [keys]
@@ -320,7 +321,7 @@ def without(dict_in: dict, keys: list):  # noqa: ANN201
     return new_d
 
 
-def call_if_has_method(obj: Any, method: str) -> None:  # noqa: ANN401
+def call_if_has_method(obj: Any, method: str) -> None:
     """Calls the `method` of the `obj` if it has it."""
     prepare_method = getattr(obj, method, lambda: None)
     prepare_method()

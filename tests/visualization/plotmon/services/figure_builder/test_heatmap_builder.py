@@ -1,7 +1,7 @@
-import numpy as np
-import pytest
 from bokeh.models import ColumnDataSource, DataRange1d, Title
 from bokeh.plotting import figure
+import numpy as np
+import pytest
 
 from quantify.visualization.plotmon.services.figure_builder.heatmap_builder import (
     HeatmapConfig,

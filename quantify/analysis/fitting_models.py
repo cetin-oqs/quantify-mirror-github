@@ -1,6 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-# ruff: noqa: ARG001, ARG002
 
 """Models and fit functions to be used with the lmfit fitting framework."""
 
@@ -106,12 +105,12 @@ def mk_seealso(
 
 # pylint: disable=too-many-arguments
 # pylint: disable=invalid-name
-def hanger_func_complex_SI(  # noqa: N802
+def hanger_func_complex_SI(
     f: float,
     fr: float,
-    Ql: float,  # noqa: N803
-    Qe: float,  # noqa: N803
-    A: float,  # noqa: N803
+    Ql: float,
+    Qe: float,
+    A: float,
     theta: float,
     phi_v: float,
     phi_0: float,
@@ -286,7 +285,7 @@ def exp_decay_func(
     return amplitude * np.exp(-((t / tau) ** n_factor)) + offset
 
 
-def exp_damp_osc_func(  # noqa: D417
+def exp_damp_osc_func(
     t: float,
     tau: float,
     n_factor: float,
@@ -342,7 +341,7 @@ class LorentzianModel(lmfit.model.Model):
     # pylint: disable=empty-docstring
     # pylint: disable=abstract-method
     # pylint: disable=too-few-public-methods
-    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
+    def __init__(self, *args, **kwargs) -> None:
         # pass in the defining equation so the user doesn't have to later.
         super().__init__(lorentzian_func, *args, **kwargs)
 
@@ -404,7 +403,7 @@ class CosineModel(lmfit.model.Model):
         your needs out of the box.
     """
 
-    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
+    def __init__(self, *args, **kwargs) -> None:
         # pass in the model's equation
         super().__init__(cos_func, *args, **kwargs)
 
@@ -416,7 +415,6 @@ class CosineModel(lmfit.model.Model):
             "phase", vary=True, min=-np.pi, max=np.pi
         )  # enforce phase range
 
-    # pylint: disable=missing-function-docstring
     def guess(self, data: NDArray, x: NDArray, **kws) -> lmfit.parameter.Parameters:
         """
         Guess parameters based on the data.
@@ -461,7 +459,7 @@ class ResonatorModel(lmfit.model.Model):
 
     # pylint: disable=empty-docstring
     # pylint: disable=abstract-method
-    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
+    def __init__(self, *args, **kwargs) -> None:
         # pass in the defining equation so the user doesn't have to later.
         super().__init__(hanger_func_complex_SI, *args, **kwargs)
         self.set_param_hint("Ql", min=0)  # Enforce Q is positive
@@ -471,11 +469,7 @@ class ResonatorModel(lmfit.model.Model):
         self.set_param_hint("Qi", expr="1./(1./Ql-1./Qe*cos(theta))", vary=False)
         self.set_param_hint("Qc", expr="Qe/cos(theta)", vary=False)
 
-    # pylint: disable=too-many-locals
-    # pylint: disable=missing-function-docstring
-    def guess(
-        self, data: NDArray, x: NDArray | None = None, **kws
-    ) -> lmfit.parameter.Parameters | None:
+    def guess(self, data: NDArray, **kws) -> lmfit.parameter.Parameters | None:  # pyright: ignore
         """
         Guess parameters based on the data.
 
@@ -483,8 +477,6 @@ class ResonatorModel(lmfit.model.Model):
         ----------
         data: np.ndarray
             Data to fit to
-        x: np.ndarray
-            Independet variable
         kws
             Additional fit parameters
 
@@ -536,7 +528,7 @@ class ExpDecayModel(lmfit.model.Model):
     # pylint: disable=abstract-method
     # pylint: disable=too-few-public-methods
 
-    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
+    def __init__(self, *args, **kwargs) -> None:
         # pass in the defining equation so the user doesn't have to later.
 
         super().__init__(exp_decay_func, *args, **kwargs)
@@ -546,10 +538,7 @@ class ExpDecayModel(lmfit.model.Model):
         self.set_param_hint("offset", vary=True)
         self.set_param_hint("n_factor", expr="1", vary=False)
 
-    # pylint: disable=missing-function-docstring
-    def guess(
-        self, data: NDArray, x: NDArray | None = None, **kws
-    ) -> lmfit.parameter.Parameters | None:
+    def guess(self, data: NDArray, **kws) -> lmfit.parameter.Parameters | None:  # pyright: ignore
         """Guess parameters for the model."""
         delay = kws.get("delay")
 
@@ -585,7 +574,7 @@ class RabiModel(lmfit.model.Model):
     # pylint: disable=abstract-method
     # pylint: disable=too-few-public-methods
 
-    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
+    def __init__(self, *args, **kwargs) -> None:
         # pass in the defining equation so the user doesn't have to later.
         super().__init__(cos_func, *args, **kwargs)
 
@@ -598,10 +587,7 @@ class RabiModel(lmfit.model.Model):
         # Pi-pulse amplitude can be derived from the oscillation frequency
         self.set_param_hint("amp180", expr="1/(2*frequency)", vary=False)
 
-    # pylint: disable=missing-function-docstring
-    def guess(
-        self, data: NDArray, x: NDArray | None = None, **kws
-    ) -> lmfit.parameter.Parameters:
+    def guess(self, data: NDArray, **kws) -> lmfit.parameter.Parameters | None:  # pyright: ignore
         """Guess parameters for the model."""
         drive_amp = kws.get("drive_amp")
         if drive_amp is None:
@@ -636,7 +622,7 @@ class DecayOscillationModel(lmfit.model.Model):
     # pylint: disable=abstract-method
     # pylint: disable=too-few-public-methods
 
-    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
+    def __init__(self, *args, **kwargs) -> None:
         # pass in the defining equation so the user doesn't have to later.
         super().__init__(exp_damp_osc_func, *args, **kwargs)
 
@@ -650,10 +636,7 @@ class DecayOscillationModel(lmfit.model.Model):
         # Fix the n_factor at 1
         self.set_param_hint("n_factor", expr="1", vary=False)
 
-    # pylint: disable=missing-function-docstring
-    def guess(
-        self, data: NDArray, x: NDArray | None = None, **kws
-    ) -> lmfit.parameter.Parameters:
+    def guess(self, data: NDArray, **kws) -> lmfit.parameter.Parameters | None:  # pyright: ignore
         """Guess parameters for the model."""
         t = kws.get("t")
         if t is None:

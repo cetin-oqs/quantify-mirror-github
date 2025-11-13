@@ -8,7 +8,7 @@ from typing import Any
 
 def import_python_object_from_string(
     function_string: str,
-) -> Any:  # noqa: ANN401 (can return Any object)
+) -> Any:
     """
     Import a python object from a string.
 
@@ -28,7 +28,7 @@ def import_python_object_from_string(
 
 
 def export_python_object_to_path_string(
-    obj: Any,  # noqa: ANN401 (object can't be a builtin type)
+    obj: Any,
 ) -> str:
     """
     Get the absolute path (dot-separated) to a python object.

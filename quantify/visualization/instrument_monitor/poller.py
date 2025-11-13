@@ -7,12 +7,11 @@ This module separates the polling orchestration from discovery/state logic.
 
 from __future__ import annotations
 
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import threading
 import time
-from collections import deque
-from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 from quantify.visualization.instrument_monitor.callbacks import (
@@ -22,6 +21,8 @@ from quantify.visualization.instrument_monitor.config import IngestionConfig
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from quantify.visualization.instrument_monitor.discovery import InstrumentDiscovery
     from quantify.visualization.instrument_monitor.models import Reading
 
@@ -97,7 +98,7 @@ class SnapshotPoller:
             try:
                 self._tick_once()
             except Exception as e:
-                logger.error("Error in polling loop: %s", str(e), exc_info=True)
+                logger.exception("Error in polling loop: %s", str(e))
 
             # Sleep in small increments to allow quick shutdown
             sleep_time = 0.0

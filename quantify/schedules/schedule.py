@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-import dataclasses
 from abc import ABC
 from collections import UserDict
 from collections.abc import Hashable, MutableMapping
 from copy import copy
+import dataclasses
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
@@ -33,9 +33,9 @@ from quantify.operations.operation import Operation
 from quantify.resources import Resource
 
 if TYPE_CHECKING:
-    import plotly.graph_objects as go
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
+    import plotly.graph_objects as go
 
 DictOrdered = dict
 """
@@ -1100,7 +1100,7 @@ class CompiledSchedule(ScheduleBase):
         return self["compiled_instructions"]
 
     @classmethod
-    def is_valid(cls, object_to_be_validated: Any) -> bool:  # noqa: ANN401
+    def is_valid(cls, object_to_be_validated: Any) -> bool:
         """
         Check if the contents of the object_to_be_validated are valid.
 

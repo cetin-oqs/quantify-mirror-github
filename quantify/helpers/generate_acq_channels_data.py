@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
-import warnings
 from functools import reduce
 from operator import mul
 from typing import TYPE_CHECKING, Any
+import warnings
 
 from quantify.enums import BinMode
 from quantify.helpers.schedule import (

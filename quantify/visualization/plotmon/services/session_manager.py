@@ -1,12 +1,14 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 SessionManager module for managing Bokeh documents and
 their associated data sources per session.
 Ensures thread-safe, isolated data for each Bokeh session in Plotmon applications.
 """
 
+from collections.abc import ItemsView
 import copy
 import logging
-from collections.abc import ItemsView
 
 from bokeh.core.types import ID
 from bokeh.document import Document

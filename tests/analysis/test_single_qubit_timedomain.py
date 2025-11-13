@@ -4,9 +4,9 @@
 # pylint: disable=redefined-outer-name  # in order to keep the fixture in the same file
 import numpy as np
 import pytest
-import xarray as xr
 from pytest import approx
 from uncertainties.core import AffineScalarFunc, Variable
+import xarray as xr
 
 from quantify.analysis.single_qubit_timedomain import (
     AllXYAnalysis,
@@ -384,7 +384,7 @@ def test_allxy_analysis_invalid_data(caplog, tmp_test_data_dir):
     assert (
         'Exception was raised while executing analysis step 1 ("<bound method '
         "AllXYAnalysis.process_data of "
-        f"{repr(analysis)}" in record.msg
+        f"{analysis!r}" in record.msg
     )
     exception = record.exc_info[1]
     assert isinstance(exception, ValueError)

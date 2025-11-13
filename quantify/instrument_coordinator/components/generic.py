@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Any
 
 from qcodes.instrument.base import InstrumentBase
 
-import quantify.instrument_coordinator.utility as util
 from quantify.instrument_coordinator.components import base
+import quantify.instrument_coordinator.utility as util
 
 if TYPE_CHECKING:
     from xarray import Dataset
@@ -85,11 +85,9 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
 
     def start(self) -> None:
         """Start the instrument."""
-        pass
 
     def stop(self) -> None:
         """Stop the instrument."""
-        pass
 
     # Parameter name is different from base class. We ignore it because it is legacy
     # code.
@@ -105,12 +103,14 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
         .. code-block:: python
 
             params_config = {
-                             "lo_mw_q0.frequency": 6e9,
-                             "lo_mw_q0.power": 13, "lo_mw_q0.status": True,
-                             "lo_ro_q0.frequency": 8.3e9, "lo_ro_q0.power": 16,
-                             "lo_ro_q0.status": True,
-                             "lo_spec_q0.status": False,
-                            }
+                "lo_mw_q0.frequency": 6e9,
+                "lo_mw_q0.power": 13,
+                "lo_mw_q0.status": True,
+                "lo_ro_q0.frequency": 8.3e9,
+                "lo_ro_q0.power": 16,
+                "lo_ro_q0.status": True,
+                "lo_spec_q0.status": False,
+            }
 
         """
         self._set_params_to_devices(params_config=params_config)
@@ -154,7 +154,6 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
 
     def retrieve_acquisition(self) -> Dataset | None:
         """Retrieve acquisition."""
-        pass
 
     def get_hardware_log(
         self,

@@ -24,15 +24,15 @@ class TUID(str):
 
     __slots__ = ()  # avoid unnecessary overheads
 
-    def __new__(cls: type[TUID], value: str) -> TUID:  # noqa: D102
+    def __new__(cls: type[TUID], value: str) -> TUID:
         assert cls.is_valid(value)
         # NB instead of creating an instance of this class we just return the object
         # This avoids nasty type conversion issues when saving a dataset using the
         # `h5netcdf` engine (which we need to support complex numbers)
-        return cast(TUID, value)  # noqa: TC006
+        return cast("TUID", value)
 
     @classmethod
-    def datetime(cls, tuid: str) -> datetime.datetime:  # noqa: ANN102
+    def datetime(cls, tuid: str) -> datetime.datetime:
         """
         Returns
         -------
@@ -47,7 +47,7 @@ class TUID(str):
         return datetime.datetime.strptime(tuid[:19], "%Y%m%d-%H%M%S-%f")
 
     @classmethod
-    def datetime_seconds(cls, tuid: str) -> datetime.datetime:  # noqa: ANN102
+    def datetime_seconds(cls, tuid: str) -> datetime.datetime:
         """
         Returns
         -------
@@ -60,7 +60,7 @@ class TUID(str):
         return datetime.datetime.strptime(tuid[:15], "%Y%m%d-%H%M%S")
 
     @classmethod
-    def uuid(cls, tuid: str) -> str:  # noqa: ANN102
+    def uuid(cls, tuid: str) -> str:
         """
         Returns
         -------
@@ -72,7 +72,7 @@ class TUID(str):
         return tuid[20:]
 
     @classmethod
-    def is_valid(cls, tuid: str) -> bool:  # noqa: ANN102
+    def is_valid(cls, tuid: str) -> bool:
         """
         Test if tuid is valid.
         A valid tuid is a string formatted as ``YYYYmmDD-HHMMSS-sss-******``.
@@ -106,7 +106,8 @@ class TUID(str):
 
         if tuid[8] != "-" or tuid[15] != "-" or tuid[19] != "-":
             raise ValueError(
-                "Invalid TUID format: seperator at positions 8, 15 and 19 should be '-'."  # noqa: E501
+                "Invalid TUID format: seperator at positions "
+                "8, 15 and 19 should be '-'."
             )
 
         return True

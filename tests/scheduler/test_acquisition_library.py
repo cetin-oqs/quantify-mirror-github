@@ -2,8 +2,8 @@
 # Licensed according to the LICENSE file on the main branch
 """Unit tests acquisition protocols for use with the quantify."""
 
-import json
 from copy import deepcopy
+import json
 from unittest import TestCase
 
 import numpy as np

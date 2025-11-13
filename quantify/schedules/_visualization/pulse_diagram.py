@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
-import logging
 from collections import defaultdict
 from dataclasses import dataclass
 from itertools import chain
+import logging
 from typing import TYPE_CHECKING, Any, Literal
 
 import matplotlib as mpl
@@ -17,7 +17,6 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-import quantify.operations.pulse_library as pl
 from quantify.helpers.waveforms import (
     exec_waveform_function,
     modulate_waveform,
@@ -27,6 +26,7 @@ from quantify.operations.control_flow_library import (
     ConditionalOperation,
     LoopOperation,
 )
+import quantify.operations.pulse_library as pl
 from quantify.schedules.schedule import ScheduleBase
 from quantify.visualization.SI_utilities import set_xlabel, set_ylabel
 from quantify.waveforms import interpolated_complex_waveform

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Factory class to get the appropriate figure builder based on plot type."""
 
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (

@@ -1,5 +1,5 @@
-import random
 from operator import itemgetter
+import random
 
 import pytest
 

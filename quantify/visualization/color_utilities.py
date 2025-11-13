@@ -54,7 +54,7 @@ def set_hlsa(
 
     """
 
-    def clip(x):  # noqa: ANN001, ANN202
+    def clip(x):
         return np.clip(x, 0, 1)
 
     rgb = mplc.to_rgb(color)
@@ -70,7 +70,7 @@ def set_hlsa(
     return col
 
 
-def make_fadded_colors(  # noqa: D103
+def make_fadded_colors(
     num: int = 5,
     color: ColorType = "#1f77b4",
     min_alpha: float = 0.3,

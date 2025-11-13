@@ -1,13 +1,15 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 plotmon_app module: Bokeh application handler for Plotmon,
 managing documents and data sources.
 """
 
+from collections.abc import Callable, Sequence
 import datetime
+from functools import partial
 import logging
 import queue
-from collections.abc import Callable, Sequence
-from functools import partial
 from typing import Any
 
 from bokeh.application.application import SessionContext
@@ -311,7 +313,7 @@ class PlotmonApp(Handler):
             logging.info("Reloading all documents due to graph config change.")
             if isinstance(reload_holder, PreText):
                 doc.add_next_tick_callback(
-                    partial(reload_holder.update, **{"text": "Refresh Me"})
+                    partial(reload_holder.update, text="Refresh Me")
                 )
         self.session_manager.clear_docs()
 
@@ -657,5 +659,5 @@ class PlotmonApp(Handler):
             logging.info("Reloading all documents due to history selection.")
             if isinstance(reload_holder, PreText):
                 doc.add_next_tick_callback(
-                    partial(reload_holder.update, **{"text": "Refresh Me"})
+                    partial(reload_holder.update, text="Refresh Me")
                 )

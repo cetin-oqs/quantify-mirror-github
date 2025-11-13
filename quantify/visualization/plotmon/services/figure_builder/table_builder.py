@@ -1,11 +1,13 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 Module for building table figures in Plotmon.
 Provides functionality to create and update tables listing TUIDs,
 with selection capabilities to highlight related graphs.
 """
 
-import logging
 from collections.abc import Callable
+import logging
 
 from bokeh.models import ColumnDataSource, DataTable, FlexBox, TableColumn
 
@@ -94,7 +96,7 @@ def create_table(
         table_source.update(data=data)
 
     def on_table_select(_: str, old: list[int], new: list[int]) -> None:
-        logging.info(f"Table selection changed from {old} to {new}")
+        logging.info("Table selection changed from %s to %s", old, new)
         if tuid_data.active_tuid != "":
             return
         selected_indices = new
