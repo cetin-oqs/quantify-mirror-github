@@ -2,7 +2,7 @@
 
 ## dev
 
-## Release v1.0.0b9 (2025-11-13)
+## Release v1.0.0b8 (2025-11-13)
 
 ### 🐛 Bug Fixes and Closed Issues
 
