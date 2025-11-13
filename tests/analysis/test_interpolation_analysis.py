@@ -7,8 +7,8 @@ from collections.abc import Iterable
 
 import pytest
 
-import quantify.data.handling as dh
 from quantify.analysis import interpolation_analysis as ia
+import quantify.data.handling as dh
 from quantify.data.types import TUID
 from tests.fixtures.data import *  # noqa: F403
 

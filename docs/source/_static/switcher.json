@@ -2,6 +2,17 @@
   {
     "name": "dev (latest)",
     "version": "dev",
-    "url": "https://quantify-os.gitlab.io/quantify/"
+    "url": "https://quantify-os.gitlab.io/quantify/",
+    "_comment": "NOTE: For now, this file is manually maintained. Update on each new tag. This will be automated in the future."
+  },
+  {
+    "name": "v0.0.6",
+    "version": "v0.0.6",
+    "url": "https://quantify-os.gitlab.io/quantify/v0.0.6/"
+  },
+  {
+    "name": "v0.0.5",
+    "version": "v0.0.5",
+    "url": "https://quantify-os.gitlab.io/quantify/v0.0.5/"
   }
 ]

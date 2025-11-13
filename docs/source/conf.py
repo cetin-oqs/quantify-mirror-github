@@ -6,10 +6,12 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+from datetime import datetime
 import os
 import re
 import sys
-from datetime import datetime
+
+import quantify
 
 # -- Path setup --------------------------------------------------------------
 
@@ -17,9 +19,7 @@ from datetime import datetime
 package_path = os.path.abspath("..")
 sys.path.insert(0, package_path)
 
-import quantify  # noqa: E402
-
-release = quantify.__version__  # type: ignore
+release = quantify.__version__
 version = release.split("+", 1)[0]
 
 # -- Project information -----------------------------------------------------
@@ -209,3 +209,7 @@ elif (
     and branch == default_branch
 ):
     html_theme_options["switcher"]["version_match"] = "dev"
+
+# Prefer an explicit override from environment if provided
+if docs_ver := os.environ.get("DOCS_VERSION"):
+    html_theme_options["switcher"]["version_match"] = docs_ver

@@ -3,9 +3,6 @@
 Ensures test helpers are discovered and test data is copied into a temp directory.
 """
 
-# pylint: disable=missing-class-docstring
-# pylint: disable=missing-function-docstring
-
 import os
 from pathlib import Path
 

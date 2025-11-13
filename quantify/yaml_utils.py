@@ -4,15 +4,15 @@
 
 from __future__ import annotations
 
-import os
 from datetime import datetime, timezone
 from enum import Enum
+import os
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import ruamel.yaml as ry
 from qcodes.instrument import Instrument
 from qcodes.instrument.instrument_meta import InstrumentMeta
+import ruamel.yaml as ry
 from typing_extensions import Self
 
 from quantify.data.handling import get_datadir
@@ -83,7 +83,7 @@ class YAMLSerializableMeta(InstrumentMeta):
     Needs to inherit from ``InstrumentMeta`` due to metaclass conflict.
     """
 
-    def __init__(cls, name, bases, dct) -> None:  # noqa: ANN001, N805
+    def __init__(cls, name, bases, dct) -> None:  # noqa: N805
         """
         Register the class with the YAML parser so that (de)serialization can happen
         automatically.
@@ -130,7 +130,7 @@ class YAMLSerializable(metaclass=YAMLSerializableMeta):
         if path is None:
             path = get_datadir()
 
-        name = getattr(self, "name")  # noqa: B009 This is to shut up the linter about self.name
+        name = self.name  # pyright: ignore
 
         if add_timestamp:
             timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")

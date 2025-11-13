@@ -13,9 +13,9 @@ isolation, and makes `InstrumentDiscovery` stateless w.r.t. readings.
 
 from __future__ import annotations
 
-import threading
 from collections import deque
 from datetime import datetime, timezone
+import threading
 
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
 from quantify.visualization.instrument_monitor.models import ChangeEvent, Reading

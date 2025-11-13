@@ -10,8 +10,8 @@ from quantify.visualization.instrument_monitor.streaming import (
 )
 
 __all__ = [
-    "launch_instrument_monitor",
-    "MonitorHandle",
-    "start_instrument_monitor_stream",
     "InstrumentMonitorStreamHandle",
+    "MonitorHandle",
+    "launch_instrument_monitor",
+    "start_instrument_monitor_stream",
 ]

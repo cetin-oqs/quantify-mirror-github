@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-import warnings
 from typing import TYPE_CHECKING, Any, Literal
+import warnings
 
-import numpy as np
 from deepdiff import DeepDiff  # type: ignore
+import numpy as np
 from qcodes.instrument import Instrument, InstrumentBase, InstrumentChannel
 from qcodes.parameters import Parameter
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 
 # pylint: disable=broad-except
-def load_settings_onto_instrument(  # noqa PLR0915
+def load_settings_onto_instrument(
     instrument: Instrument | InstrumentChannel,
     tuid: TUID | None = None,
     datadir: str | None = None,
@@ -65,8 +65,8 @@ def load_settings_onto_instrument(  # noqa PLR0915
     def _try_to_set_par_safe(
         instr_mod: Instrument | InstrumentChannel,
         parname: str,
-        value: Any,  # noqa: ANN401
-        value_np: Any,  # noqa: ANN401
+        value: Any,
+        value_np: Any,
         metadata: dict[str, Any] | None = None,
     ) -> None:
         """Tries to set a parameter and emits a warning if not successful."""

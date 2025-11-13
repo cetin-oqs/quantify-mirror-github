@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-import quantify.data.handling as dh
 from quantify.analysis import fitting_models as fm
+import quantify.data.handling as dh
 from tests.fixtures.data import *  # noqa: F403
 
 

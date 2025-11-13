@@ -4,23 +4,23 @@
 
 from __future__ import annotations
 
-import sys
-import warnings
 from dataclasses import dataclass
+import sys
 from typing import (
     TYPE_CHECKING,
     Any,
     Literal,
 )
+import warnings
 
 if sys.version_info < (3, 11):
     from typing_extensions import Self
 else:
     from typing import Self
 
+from matplotlib.patches import Rectangle
 import matplotlib.pyplot as plt
 import networkx as nx
-from matplotlib.patches import Rectangle
 from pydantic import (
     ConfigDict,
     Field,
@@ -28,6 +28,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from quantify_scheduler.backends.qblox import constants
 
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.structure.model import (
@@ -35,16 +36,15 @@ from quantify.structure.model import (
     deserialize_class,
 )
 from quantify.structure.types import (
-    Graph,  # noqa: TC001, TC004 - required at runtime for Pydantic forward refs
-    NDArray,  # noqa: TC001, TC004 - required at runtime for Pydantic forward refs
+    Graph,  # noqa: TC001
+    NDArray,  # noqa: TC001
 )
-from quantify_scheduler.backends.qblox import constants
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
     from quantify.backends.graph_compilation import (
-        SimpleNodeConfig,  # noqa: TC004 (causes circular import otherwise)
+        SimpleNodeConfig,
     )
     from quantify.enums import TriggerCondition
 

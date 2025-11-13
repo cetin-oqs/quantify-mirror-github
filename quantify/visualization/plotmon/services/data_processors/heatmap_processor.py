@@ -1,7 +1,9 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Heatmap data processor for Plotmon: processes heatmap data for visualization."""
 
-import logging
 from collections.abc import Sequence
+import logging
 from typing import Any
 
 import numpy as np

@@ -5,9 +5,9 @@
 # pylint: disable=too-many-instance-attributes
 from __future__ import annotations
 
-import json
 from abc import abstractmethod
 from copy import deepcopy
+import json
 from typing import TYPE_CHECKING, Any
 
 import xarray as xr

@@ -10,8 +10,8 @@ and use that to create an instance of the operation itself.
 from __future__ import annotations
 
 import math
-import warnings
 from typing import TYPE_CHECKING, Literal
+import warnings
 
 import numpy as np
 
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from collections.abc import Hashable
 
 
-def _dispersive_measurement(  # noqa: PLR0915
+def _dispersive_measurement(
     pulse_amp: float,
     pulse_duration: float,
     port: str,

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Types for instrument monitor streaming updates."""
 
 from __future__ import annotations

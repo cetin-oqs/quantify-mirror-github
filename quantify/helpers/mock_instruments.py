@@ -18,7 +18,7 @@ class MockLocalOscillator(Instrument):
 
     """
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str) -> None:
         super().__init__(name)
         self._add_qcodes_parameters_dummy()
 

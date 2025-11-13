@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from collections.abc import Hashable
 from random import random
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
-import xarray as xr
 from pydantic import Field
 from qcodes.instrument.base import InstrumentBase
+import xarray as xr
 
 from quantify.backends.graph_compilation import (
     CompilationConfig,
@@ -25,6 +25,7 @@ from quantify.backends.types.common import (
     HardwareCompilationConfig,
     HardwareDescription,
     HardwareOptions,
+    NDArray,
 )
 from quantify.enums import BinMode
 from quantify.helpers.generate_acq_channels_data import (
@@ -187,7 +188,7 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
         """Return whether the instrument coordinator component is running."""
         return True
 
-    def prepare(self, program: MockROMSettings) -> None:  # noqa: ANN401
+    def prepare(self, program: Any) -> None:
         """Upload the settings to the ROM."""
         self._rom.upload_waveforms(program.waveforms)
         self._rom.upload_instructions(program.instructions)
@@ -286,9 +287,7 @@ class MockROMInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
         """Return the hardware log."""
 
 
-def hardware_compile(  # noqa: PLR0915
-    schedule: Schedule, config: CompilationConfig
-) -> Schedule:
+def hardware_compile(schedule: Schedule, config: CompilationConfig) -> Schedule:
     """Compile the schedule to the mock ROM."""
     # Type checks and initialization
     if not isinstance(
@@ -329,10 +328,9 @@ def hardware_compile(  # noqa: PLR0915
                 raise ValueError(
                     "Modulation frequencies must be specified for the Mock ROM backend."
                 )
-            else:
-                pc_mod_freqs = hardware_options.modulation_frequencies.get(
-                    f"{port}-{clock}"
-                )
+            pc_mod_freqs = hardware_options.modulation_frequencies.get(
+                f"{port}-{clock}"
+            )
             assert pc_mod_freqs is not None
             assert pc_mod_freqs.interm_freq is not None
             envelope = exec_waveform_function(

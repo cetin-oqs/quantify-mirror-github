@@ -345,7 +345,7 @@ class BasicSpinElement(DeviceElement):
 
     #  TODO replace those submodules with proper parameters,
     #   and set the kwargs parameter type to `Unpack[InstrumentBaseKWArgs]`
-    def __init__(self, name: str, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init__(self, name: str, **kwargs: Any) -> None:
         """Initialize BasicSpinElement.
 
         Parameters
@@ -560,7 +560,7 @@ class ChargeSensor(DeviceElement):
 
     """
 
-    def __init__(self, name: str, **kwargs: Any) -> None:  # noqa: ANN401
+    def __init__(self, name: str, **kwargs: Any) -> None:
         """Initialize ChargeSensor.
 
         Parameters

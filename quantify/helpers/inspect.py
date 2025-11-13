@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import inspect
 import os
+from pathlib import Path
 import subprocess as sp  # nosec B404
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:

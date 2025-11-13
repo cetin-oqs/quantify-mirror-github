@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-import math
 from copy import deepcopy
 from dataclasses import dataclass
+import math
 from typing import TYPE_CHECKING, overload
 
 from quantify.compilation import _determine_absolute_timing

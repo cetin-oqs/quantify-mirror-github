@@ -5,16 +5,16 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from importlib.metadata import distribution
+from importlib.metadata import version as get_version
 import json
 import os
 import sys
 import traceback
-import zipfile
-from datetime import datetime, timezone
-from importlib.metadata import distribution
-from importlib.metadata import version as get_version
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
+import zipfile
 
 import numpy as np
 from packaging.requirements import Requirement
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from quantify.schedules.schedule import CompiledSchedule, Schedule
 
 
-def _generate_diagnostics_report(  # noqa: PLR0915
+def _generate_diagnostics_report(
     quantum_device: QuantumDevice,
     gettable_config: dict[str, Any],
     schedule: Schedule,

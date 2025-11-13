@@ -2,8 +2,8 @@
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
 
-import pytest
 from jsonschema import ValidationError
+import pytest
 
 from quantify.analysis.types import AnalysisSettings
 

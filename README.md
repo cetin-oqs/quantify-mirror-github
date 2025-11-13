@@ -21,8 +21,8 @@ They are built on top of [QCoDeS](https://qcodes.github.io/Qcodes/) and are a sp
 successor of [PycQED](https://github.com/DiCarloLab-Delft/PycQED_py3).
 
 Take a look at the latest documentation for
-[quantify-core](https://quantify-quantify-core.readthedocs-hosted.com/) and
-[quantify-scheduler](https://quantify-quantify-scheduler.readthedocs-hosted.com/)
+[quantify-core](https://quantify-os.org/docs/quantify-core/v0.8.3/) and
+[quantify-scheduler](https://quantify-os.org/docs/quantify-scheduler/v0.26.0/)
 for the usage instructions.
 
 ## Overview and Community

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """A module defining message models for Plotmon communication using Pydantic."""
 
 from typing import Annotated, Literal

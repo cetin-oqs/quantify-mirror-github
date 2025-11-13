@@ -1,12 +1,14 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """ZMQ message handler for Plotmon application."""
 
+from collections.abc import Callable
 import json
 import logging
 import threading
-from collections.abc import Callable
 
-import zmq
 from pydantic import ValidationError
+import zmq
 
 from quantify.visualization.plotmon.utils.communication import (
     Message,

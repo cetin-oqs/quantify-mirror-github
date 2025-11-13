@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 A module defining the TuidData class for
 managing TUID-related data in the Plotmon application.

@@ -16,7 +16,7 @@ def get_test_data_dir() -> pathlib.PosixPath | pathlib.WindowsPath:
     return pathlib.Path(__file__).parent.parent.parent.resolve() / "tests" / "test_data"  # type: ignore
 
 
-def rmdir_recursive(root_path) -> None:  # noqa: ANN001
+def rmdir_recursive(root_path) -> None:
     """
     Recursively removes the directory defined by 'root_path' and all the
     contents inside the directory.
@@ -31,7 +31,7 @@ def rmdir_recursive(root_path) -> None:  # noqa: ANN001
         shutil.rmtree(root_path)
 
 
-def remove_target_then_copy_from(source, target) -> None:  # noqa: ANN001
+def remove_target_then_copy_from(source, target) -> None:
     """
     Removes the target directory before copying the entire
     content of the source directory to the target.

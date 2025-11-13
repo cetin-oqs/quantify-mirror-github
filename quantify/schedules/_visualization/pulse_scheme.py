@@ -87,7 +87,7 @@ def new_pulse_subplot(fig: Figure, *args, **kwargs) -> Axes:
     return ax
 
 
-def mw_pulse(  # noqa: D417
+def mw_pulse(
     ax: Axes,
     pos: float,
     y_offs: float = 0.0,
@@ -146,7 +146,7 @@ def mw_pulse(  # noqa: D417
     elif modulation == "high":
         mod = envPos * np.sin(5 * np.pi * 3 / width * x + phase)
     else:
-        raise ValueError()
+        raise ValueError
 
     ax.plot(x, envPos + y_offs, "--", color=color, **plot_kws)
     ax.plot(x, envNeg + y_offs, "--", color=color, **plot_kws)
@@ -164,7 +164,7 @@ def mw_pulse(  # noqa: D417
     return pos + width
 
 
-def flux_pulse(  # noqa: D417
+def flux_pulse(
     ax: Axes,
     pos: float,
     y_offs: float = 0.0,
@@ -234,7 +234,7 @@ def flux_pulse(  # noqa: D417
     return pos + width
 
 
-def ram_Z_pulse(  # noqa: N802
+def ram_Z_pulse(
     ax: Axes,
     pos: float,
     y_offs: float = 0.0,
@@ -294,7 +294,7 @@ def ram_Z_pulse(  # noqa: N802
     return pos + width
 
 
-def interval(  # noqa: D417
+def interval(
     ax: Axes,
     start: float,
     stop: float,
@@ -363,7 +363,7 @@ def interval(  # noqa: D417
         ).set_clip_on(True)
 
 
-def meter(  # noqa: D417
+def meter(
     ax: Axes,
     x0: float,
     y0: float,
@@ -438,7 +438,7 @@ def meter(  # noqa: D417
     )
 
 
-def box_text(  # noqa: D417
+def box_text(
     ax: Axes,
     x0: float,
     y0: float,

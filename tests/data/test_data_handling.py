@@ -1,24 +1,24 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
+from datetime import datetime
 import gc
 import json
 import os
+from pathlib import Path
 import shutil
 import tempfile
-from datetime import datetime
-from pathlib import Path
 
 import dateutil
 import numpy as np
 import pytest
-import uncertainties
-import xarray as xr
 from qcodes import Instrument, InstrumentChannel, ManualParameter
 from qcodes.utils.helpers import NumpyJSONEncoder
+import uncertainties
+import xarray as xr
 
-import quantify.data.handling as dh
 from quantify.analysis.base_analysis import BasicAnalysis
+import quantify.data.handling as dh
 from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl
 from tests.fixtures.data import *  # noqa: F403
@@ -458,16 +458,20 @@ def test_snapshot_list(tmp_test_data_dir):
 
 
 def test_snapshot_dead_instruments():
-    """Ensure that the snapshot does not attempt to access dead instruments."""
-    instrument_a = Instrument("a")  # noqa: F841
-    instrument_b = Instrument("b")  # noqa: F841
-    instrument_a = 123  # noqa: F841
+    """Ensure that the snapshot does not include closed (dead) instruments."""
+    instrument_a = Instrument("a")
+    instrument_b = Instrument("b")
+
+    # Close 'a' so it becomes a dead instrument and should not appear in the snapshot
+    instrument_a.close()
     gc.collect()
 
-    snap = dh.snapshot()  # noqa: F841
+    snap = dh.snapshot()
 
-    assert "a" not in dh.snapshot()["instruments"]
-    assert dh.snapshot()["instruments"].keys() == {"b"}
+    assert "a" not in snap["instruments"]
+    assert set(snap["instruments"].keys()) == {"b"}
+
+    instrument_b.close()
 
 
 def test_dynamic_dataset():

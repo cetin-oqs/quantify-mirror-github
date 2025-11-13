@@ -9,10 +9,12 @@ and use that to create an instance of the operation itself.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from quantify.operations import pulse_library
-from quantify.schedules import Schedule
+
+if TYPE_CHECKING:
+    from quantify.schedules.schedule import Schedule
 
 
 def rxy_drag_pulse(
@@ -402,6 +404,9 @@ def spin_init_pulse(
     child_ramp_rate: float,
 ) -> Schedule:
     """Device compilation of the spin init operation."""
+    # Import Schedule here to avoid circular import
+    from quantify.schedules.schedule import Schedule  # noqa: PLC0415
+
     spin_init_schedule = Schedule("spin_init")
 
     spin_init_schedule.add(

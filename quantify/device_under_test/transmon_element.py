@@ -638,8 +638,10 @@ class BasicTransmonElement(DeviceElement):
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.01",
                         "duration": self.rxy.duration(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
-                            self.rxy.reference_magnitude
+                        "reference_magnitude": (
+                            pulse_library.ReferenceMagnitude.from_parameter(
+                                self.rxy.reference_magnitude
+                            )
                         ),
                     },
                     gate_info_factory_kwargs=[
@@ -667,7 +669,9 @@ class BasicTransmonElement(DeviceElement):
                     factory_kwargs={
                         "port": self.ports.microwave(),
                         "clock": f"{self.name}.01",
-                        "max_compensation_amp": self.pulse_compensation.max_compensation_amp(),  # noqa: E501
+                        "max_compensation_amp": (
+                            self.pulse_compensation.max_compensation_amp()
+                        ),
                         "time_grid": self.pulse_compensation.time_grid(),
                         "sampling_rate": self.pulse_compensation.sampling_rate(),
                     },
@@ -687,12 +691,16 @@ class BasicTransmonElement(DeviceElement):
                         "acq_channel": self.measure.acq_channel(),
                         "acq_protocol_default": "SSBIntegrationComplex",
                         "reset_clock_phase": self.measure.reset_clock_phase(),
-                        "reference_magnitude": pulse_library.ReferenceMagnitude.from_parameter(  # noqa: E501
-                            self.measure.reference_magnitude
+                        "reference_magnitude": (
+                            pulse_library.ReferenceMagnitude.from_parameter(
+                                self.measure.reference_magnitude
+                            )
                         ),
                         "acq_weights_a": self.measure.acq_weights_a(),
                         "acq_weights_b": self.measure.acq_weights_b(),
-                        "acq_weights_sampling_rate": self.measure.acq_weights_sampling_rate(),  # noqa: E501
+                        "acq_weights_sampling_rate": (
+                            self.measure.acq_weights_sampling_rate()
+                        ),
                         "acq_rotation": self.measure.acq_rotation(),
                         "acq_threshold": self.measure.acq_threshold(),
                         "num_points": self.measure.num_points(),

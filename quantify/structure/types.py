@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 #  The last version that supported Python 3.9 is 3.2.1, which however has a different
 #  function signature for `node_data_link()`. For this reason, we must pass different
 #  parameters to the serialization function depending on the package version.
-if pkg_version("networkx") < "3.3":  # noqa: SIM108
+if pkg_version("networkx") < "3.3":
     NODE_LINK_DATA_KWARGS = {"link": "links"}
 else:
     NODE_LINK_DATA_KWARGS = {"edges": "links"}
@@ -45,13 +45,13 @@ class NDArray(np.ndarray):
     :meth:`.from_dict`. Data array is encoded in Base64.
     """
 
-    def __new__(cls: type[NDArray], array_like: ArrayLike) -> NDArray:  # noqa: D102
+    def __new__(cls: type[NDArray], array_like: ArrayLike) -> NDArray:
         return np.asarray(array_like).view(cls)
 
     @classmethod
     def __get_pydantic_core_schema__(
         cls: type[NDArray],
-        _source_type: Any,  # noqa: ANN401
+        _source_type: Any,
         _handler: Callable[[Any], core_schema.CoreSchema],
     ) -> core_schema.CoreSchema:
         """Get the Pydantic core schema for the array."""
@@ -101,7 +101,7 @@ class NDArray(np.ndarray):
         )
 
     @classmethod
-    def validate(cls: type[NDArray], v: Any) -> NDArray:  # noqa: ANN401
+    def validate(cls: type[NDArray], v: Any) -> NDArray:
         """Validate the data and cast from all known representations."""
         if isinstance(v, Mapping):
             return cls.from_dict(v)  # type: ignore
@@ -112,14 +112,14 @@ class Graph(nx.Graph):
     """Pydantic-compatible version of :class:`networkx.Graph`."""
 
     # Avoid showing inherited init docstring (which leads to cross-reference issues)
-    def __init__(self, incoming_graph_data=None, **attr) -> None:  # noqa: ANN001
+    def __init__(self, incoming_graph_data=None, **attr) -> None:
         """Create a new graph instance."""
         super().__init__(incoming_graph_data, **attr)
 
     @classmethod
     def __get_pydantic_core_schema__(
         cls: type[Graph],
-        _source_type: Any,  # noqa: ANN401
+        _source_type: Any,
         _handler: Callable[[Any], core_schema.CoreSchema],
     ) -> core_schema.CoreSchema:
         """Get the Pydantic core schema for the graph."""
@@ -132,7 +132,7 @@ class Graph(nx.Graph):
         )
 
     @classmethod
-    def validate(cls: type[Graph], v: Any) -> Graph:  # noqa: ANN401
+    def validate(cls: type[Graph], v: Any) -> Graph:
         """Validate the data and cast from all known representations."""
         if isinstance(v, dict):
             return cls(nx.node_link_graph(v))

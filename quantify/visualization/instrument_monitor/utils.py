@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Utility functions for the instrument monitor."""
 
 import contextlib
@@ -38,7 +40,7 @@ def safe_value_format(value: object) -> str:
         return f"<{type(value).__name__}>"
 
 
-def values_equal(val1: Any, val2: Any) -> bool:  # noqa: ANN401
+def values_equal(val1: Any, val2: Any) -> bool:
     """Compare two values for equality."""
     result = False
 

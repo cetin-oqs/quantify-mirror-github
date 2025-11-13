@@ -65,7 +65,7 @@ class InstrumentCoordinatorComponentBase(Instrument):
     def __init__(
         self,
         instrument: InstrumentBase,
-        **kwargs: Any,  # noqa: ANN401 (complicated subclass overrides)
+        **kwargs: Any,
     ) -> None:
         """
         Initialize the InstrumentCoordinatorComponentBase.
@@ -138,7 +138,7 @@ class InstrumentCoordinatorComponentBase(Instrument):
         """Stops the InstrumentCoordinator Component."""
 
     @abstractmethod
-    def prepare(self, program: Any) -> None:  # noqa: ANN401 (complicated subclass overrides)
+    def prepare(self, program: Any) -> None:
         """Initializes the InstrumentCoordinator Component with parameters."""
 
     @abstractmethod

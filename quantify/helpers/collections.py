@@ -209,5 +209,4 @@ def find_port_clock_path(hardware_config: dict, port: str, clock: str) -> list:
             f"The combination of {port=} and {clock=} could not be found in "
             f"{hardware_config=}."
         )
-    else:
-        return port_clock_path
+    return port_clock_path

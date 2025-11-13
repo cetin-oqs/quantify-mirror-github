@@ -2,10 +2,10 @@
 
 from unittest import mock
 
-import pytest
 from bokeh.models import Column, ColumnDataSource, DataRange1d, Row
 from bokeh.models.widgets import DataTable
 from bokeh.plotting import figure
+import pytest
 
 from quantify.visualization.plotmon.services import graph_builder
 from quantify.visualization.plotmon.utils.communication import PlotmonConfig

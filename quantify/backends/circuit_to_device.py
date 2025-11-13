@@ -4,14 +4,15 @@
 
 from __future__ import annotations
 
-import inspect
-import logging
-import warnings
 from copy import deepcopy
+import inspect
 from itertools import permutations
+import logging
 from typing import TYPE_CHECKING, overload
+import warnings
 
 import numpy as np
+from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 
 from quantify.backends.graph_compilation import (
     CompilationConfig,
@@ -25,7 +26,6 @@ from quantify.operations.pulse_compensation_library import (
 )
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedulable, Schedule, ScheduleBase
-from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -89,7 +89,7 @@ def _compile_circuit_to_device(
     device_cfg: DeviceCompilationConfig,
     device_overrides: dict,
 ) -> Operation | Schedule: ...
-def _compile_circuit_to_device(  # noqa: PLR0911
+def _compile_circuit_to_device(
     operation,
     device_cfg,
     device_overrides,

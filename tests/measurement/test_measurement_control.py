@@ -4,20 +4,20 @@
 # pylint: disable=redefined-outer-name
 # pylint: disable=too-many-lines
 # pylint: disable=invalid-name
+from collections.abc import Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 import random
 import signal
 import time
-from collections.abc import Iterable, Sequence
-from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import adaptive
 import numpy as np
 import pytest
-import xarray as xr
 from qcodes.instrument import ChannelTuple, Instrument
 from qcodes.parameters import ManualParameter, Parameter
+import xarray as xr
 
 try:
     from qcodes.instrument_drivers.mock_instruments import DummyChannel, DummyInstrument
@@ -30,8 +30,8 @@ from qcodes.utils import validators as vals
 from scipy import optimize
 from xarray import Dataset
 
-import quantify.data.handling as dh
 from quantify import __version__ as _quantify_version
+import quantify.data.handling as dh
 from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl, grid_setpoints
 from quantify.utilities.experiment_helpers import load_settings_onto_instrument
@@ -1711,7 +1711,7 @@ def test_run_in_thread(meas_ctrl, parameters):
         future.result()  # This re-raises the exception
 
 
-@pytest.fixture()
+@pytest.fixture
 def myhandler(mocker):
     h = mocker.Mock()
     prev = signal.signal(signal.SIGINT, h)
