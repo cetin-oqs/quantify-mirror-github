@@ -14,8 +14,8 @@ from quantify.visualization.instrument_monitor.components.tree import SnapshotTr
 
 __all__ = [
     "STYLES",
-    "create_header",
     "BaseTable",
     "CurrentStateTable",
     "SnapshotTree",
+    "create_header",
 ]

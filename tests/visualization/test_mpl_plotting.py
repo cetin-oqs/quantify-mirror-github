@@ -8,8 +8,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
-import quantify.data.handling as dh
 from quantify.analysis.fitting_models import CosineModel
+import quantify.data.handling as dh
 from quantify.visualization.mpl_plotting import plot_fit, set_cyclic_colormap
 
 dh.set_datadir(tempfile.TemporaryDirectory().name)

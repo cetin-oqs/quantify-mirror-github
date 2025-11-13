@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 Module for processing and transforming data for heatmap and other plot types
 in the quantify plotting monitor service.
@@ -6,8 +8,8 @@ Provides functions to reshape, interpolate, and prepare data for visualization,
 including support for uniform grids, uniform settables, and interpolation.
 """
 
-import logging
 from collections.abc import Sequence
+import logging
 from typing import Any
 
 from quantify.visualization.plotmon.services.data_processors.heatmap_processor import (

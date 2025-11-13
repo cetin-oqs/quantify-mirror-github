@@ -7,8 +7,8 @@ from collections.abc import Iterable
 import pytest
 from pytest import approx
 
-import quantify.data.handling as dh
 from quantify.analysis import optimization_analysis as oa
+import quantify.data.handling as dh
 from quantify.data.types import TUID
 from tests.fixtures.data import *  # noqa: F403
 

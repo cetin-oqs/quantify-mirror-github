@@ -5,11 +5,13 @@
 from __future__ import annotations
 
 import bz2
+from collections.abc import Callable, Iterator, MutableMapping
+import datetime
 import gzip
 import json
 import lzma
+import os
 import pathlib
-from collections.abc import Callable, Iterator, MutableMapping
 from typing import IO, Any, Literal, TypeVar
 
 from qcodes.utils.json_utils import NumpyJSONEncoder
@@ -46,7 +48,7 @@ def delete_keys_from_dict(dictionary: MutableMapping, keys: set) -> dict:
     return modified_dict
 
 
-def traverse_dict(obj: dict, convert_to_string: bool = True):  # noqa: ANN201
+def traverse_dict(obj: dict, convert_to_string: bool = True):
     """
     Traversal implementation which recursively visits each node in a dict.
     We modify this function so that at the lowest hierarchy,
@@ -67,7 +69,7 @@ def traverse_dict(obj: dict, convert_to_string: bool = True):  # noqa: ANN201
     return str(return_obj)
 
 
-def get_keys_containing(obj: dict | Any, key) -> set:  # noqa: ANN001, ANN401
+def get_keys_containing(obj: dict | Any, key) -> set:
     """
     Returns a set with the keys that contain `key`.
 
@@ -76,6 +78,7 @@ def get_keys_containing(obj: dict | Any, key) -> set:  # noqa: ANN001, ANN401
     .. code-block:: python
 
         from quantify.utilities.general import get_keys_containing
+
         dict_obj = {"x0": [1, 2, 3], "y0": [4, 5, 6], "other_key": 79}
         get_keys_containing(dict_obj, "x")
 
@@ -250,7 +253,7 @@ def load_json(full_path: pathlib.Path) -> JSONType:
     raise FileNotFoundError(
         f"File not found in any format:\n"
         f"  {full_path}\n"
-        + "\n".join(f"  {str(full_path)}{suffix}" for suffix in compression_handlers)
+        + "\n".join(f"  {full_path!s}{suffix}" for suffix in compression_handlers)
     )
 
 
@@ -280,7 +283,7 @@ def load_json_safe(full_path: pathlib.Path) -> JSONType | None:
         return None
 
 
-def load_json_schema(relative_to: str | pathlib.Path, filename: str):  # noqa ANN201
+def load_json_schema(relative_to: str | pathlib.Path, filename: str):
     """
     Load a JSON schema from file. Expects a 'schemas' directory in the same directory
     as `relative_to`.
@@ -308,7 +311,7 @@ def load_json_schema(relative_to: str | pathlib.Path, filename: str):  # noqa AN
         return json.load(file)
 
 
-def without(dict_in: dict, keys: list):  # noqa: ANN201
+def without(dict_in: dict, keys: list):
     """Utility that copies a dictionary excluding a specific list of keys."""
     if not isinstance(keys, list):
         keys = [keys]
@@ -318,7 +321,7 @@ def without(dict_in: dict, keys: list):  # noqa: ANN201
     return new_d
 
 
-def call_if_has_method(obj: Any, method: str) -> None:  # noqa: ANN401
+def call_if_has_method(obj: Any, method: str) -> None:
     """Calls the `method` of the `obj` if it has it."""
     prepare_method = getattr(obj, method, lambda: None)
     prepare_method()
@@ -367,3 +370,64 @@ def get_subclasses(base: type[T], include_base: bool = False) -> Iterator[type[T
 
     if include_base:
         yield base
+
+
+def replace_imports(root_dir: str | pathlib.Path, file_names_store: str = "") -> None:
+    """Replaces imports of quantify_scheduler and quantify_core with quantify.
+    All .py files under given root_dir are scoured.
+
+    Parameters
+    ----------
+    root_dir
+        The root directory to start the search from.
+    file_names_store
+        The directory to store the path of modified files.
+        If not specified, the account of modified files will not be stored.
+
+    """
+    modules_excluded = [
+        "quantify_scheduler.backends.qblox",
+        "quantify_scheduler.backends.zhinst",
+        "quantify_scheduler.backends.types.qblox",
+        "quantify_scheduler.backends.types.zhinst",
+        "quantify_scheduler.backends.qblox_backend",
+        "quantify_scheduler.backends.zhinst_backend",
+        "quantify_scheduler.helpers.qblox_dummy_instrument",
+        "quantify_scheduler.instrument_coordinator.components.qblox",
+        "quantify_scheduler.instrument_coordinator.components.zhinst",
+        "quantify_core.visualization.instrument_monitor",
+        "quantify_core.visualization.pyqt_plotmon",
+        "quantify_core.visualization.pyqt_plotmon_remote",
+        "quantify_core.visualization.ins_mon_widget",
+    ]
+    for subdir, _, files in os.walk(root_dir):
+        for file in files:
+            if file.endswith(".py"):
+                file_path = os.path.join(subdir, file)
+                with open(file_path, encoding="utf-8") as f:
+                    lines = f.readlines()
+                modified = False
+                for i, line in enumerate(lines):
+                    if (
+                        "quantify_scheduler" in line or "quantify_core" in line
+                    ) and not any(
+                        excluded_module in line for excluded_module in modules_excluded
+                    ):
+                        lines[i] = line.replace(
+                            "quantify_scheduler", "quantify"
+                        ).replace("quantify_core", "quantify")
+                        modified = True
+                if modified:
+                    with open(file_path, "w", encoding="utf-8") as f:
+                        f.writelines(lines)
+                    if file_names_store:
+                        with open(
+                            os.path.join(file_names_store, "modified_files.txt"),
+                            "a",
+                            encoding="utf-8",
+                        ) as f:
+                            timestamp = datetime.datetime.now().strftime(
+                                "%Y-%m-%d %H:%M:%S"
+                            )
+                            f.write(f"[{timestamp}]\n")
+                            f.write(f"{file_path}\n")

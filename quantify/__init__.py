@@ -52,6 +52,8 @@ except Exception:
     __version__ = "unknown"
 
 # Expose measurement and analysis submodules for Sphinx
+from typing import TYPE_CHECKING
+
 from quantify import analysis, measurement
 from quantify.analysis.base_analysis import BaseAnalysis
 from quantify.backends import SerialCompiler
@@ -71,26 +73,42 @@ from quantify.resources import (
 )
 from quantify.schedules import Schedule
 
+if TYPE_CHECKING:
+    from quantify.visualization.color_utilities import color_utilities
+    from quantify.visualization.instrument_monitor import (
+        MonitorHandle,
+        launch_instrument_monitor,
+    )
+    from quantify.visualization.mpl_plotting import mpl_plotting
+    from quantify.visualization.plot_interpolation import plot_interpolation
+    from quantify.visualization.plotmon.caching.in_memory_cache import InMemoryCache
+    from quantify.visualization.plotmon.plotmon_app import PlotmonApp
+    from quantify.visualization.plotmon.plotmon_server import process_messages
+    from quantify.visualization.plotmon.utils.communication import Message
+    from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
+    from quantify.visualization.SI_utilities import SI_utilities
+
+
 __all__ = [
+    "BaseAnalysis",
+    "BasebandClockResource",
+    "BasicTransmonElement",
+    "ClockResource",
+    "DigitalClockResource",
+    "GenericInstrumentCoordinatorComponent",
+    "InstrumentCoordinator",
+    "MeasurementControl",
+    "Operation",
+    "QuantumDevice",
+    "Resource",
+    "Schedule",
+    "SerialCompiler",
+    "Settable",
+    "__version__",
+    "analysis",
+    # Measurement & analysis
+    "measurement",
     # Core modules
     "structure",
     "waveforms",
-    "__version__",
-    "SerialCompiler",
-    "BasicTransmonElement",
-    "QuantumDevice",
-    "InstrumentCoordinator",
-    "GenericInstrumentCoordinatorComponent",
-    "Operation",
-    "BasebandClockResource",
-    "ClockResource",
-    "DigitalClockResource",
-    "Resource",
-    "Schedule",
-    # Measurement & analysis
-    "measurement",
-    "analysis",
-    "MeasurementControl",
-    "Settable",
-    "BaseAnalysis",
 ]

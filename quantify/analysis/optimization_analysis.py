@@ -22,7 +22,7 @@ class OptimizationAnalysis(ba.BaseAnalysis):
 
     # Override the run method so that we can add the new optional arguments
     # pylint: disable=attribute-defined-outside-init, arguments-differ
-    def run(self, minimize: bool = True):  # noqa: ANN201
+    def run(self, minimize: bool = True):
         """
         Parameters
         ----------
@@ -102,7 +102,7 @@ class OptimizationAnalysis(ba.BaseAnalysis):
         self.axs_mpl.update(axs)  # type: ignore
 
 
-def iteration_plots(dataset, quantities_of_interest):  # noqa: ANN001, ANN201
+def iteration_plots(dataset, quantities_of_interest):
     """
     For every x and y variable, plot a graph of that variable vs
     the iteration index.

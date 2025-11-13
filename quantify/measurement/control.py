@@ -4,18 +4,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Hashable, Iterable, Sequence
+from functools import reduce
 import itertools
+from itertools import chain
 import logging
 import math
+from pathlib import Path
 import signal
 import tempfile
 import threading
 import time
 import types
-from collections.abc import Callable, Hashable, Iterable, Sequence
-from functools import reduce
-from itertools import chain
-from pathlib import Path
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -26,14 +26,14 @@ from typing import (
 )
 
 import adaptive
-import numpy as np
-import xarray as xr
 from filelock import FileLock
+import numpy as np
 from qcodes import validators as vals
 from qcodes.instrument import Instrument, InstrumentChannel
 from qcodes.parameters import InstrumentRefParameter, ManualParameter
 from tqdm.auto import tqdm
 from typing_extensions import Self
+import xarray as xr
 
 from quantify import __version__ as _quantify_version
 from quantify.data.experiment import QuantifyExperiment
@@ -82,7 +82,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             meas_ctrl.settables(mw_source1.freq)
             meas_ctrl.setpoints(np.arange(5e9, 5.2e9, 100e3))
             meas_ctrl.gettables(pulsar_QRM.signal)
-            dataset = meas_ctrl.run(name='Frequency sweep')
+            dataset = meas_ctrl.run(name="Frequency sweep")
 
 
     MC exists to enforce structure on experiments. Enforcing this structure allows:
@@ -105,7 +105,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
     """
 
-    def __init__(self, name: str) -> None:  # noqa: D107
+    def __init__(self, name: str) -> None:
         super().__init__(name=name)
 
         # Parameters are attributes included in logging and which the user can change.
@@ -203,7 +203,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         # properly handling KeyboardInterrupts
         self._interrupt_manager = _KeyboardInterruptManager()
 
-    def __repr__full__(self):  # noqa: ANN204, D105
+    def __repr__full__(self):
         str_out = super().__repr__() + "\n"
 
         # hasattr is necessary in case the instrument was closed
@@ -244,7 +244,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         """
         return self.__repr__full__()
 
-    def get_idn(self) -> dict[str, str | None]:  # noqa: D102
+    def get_idn(self) -> dict[str, str | None]:
         return {
             "vendor": "Quantify",
             "model": f"{self.__module__}.{self.__class__.__name__}",
@@ -339,8 +339,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         )
 
     @classmethod
-    def _process_acquired_data(  # noqa: PLR0912
-        cls,  # noqa: ANN102
+    def _process_acquired_data(
+        cls,
         acquired_data: Dataset,
         batched: bool,
         real_imag: bool,
@@ -442,7 +442,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     # Methods used to control the measurements #
     ############################################
 
-    def _reset(self, save_data=True) -> None:  # noqa: ANN001
+    def _reset(self, save_data=True) -> None:
         """Resets all experiment specific variables for a new run."""
         self._nr_acquired_values = 0
         self._loop_count = 0
@@ -465,7 +465,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self.pbar.close()
             del self.pbar
 
-    def _init(self, name) -> None:  # noqa: ANN001
+    def _init(self, name) -> None:
         """Initializes MC, such as creating the Dataset, experiment folder and such."""
         # needs to be calculated here because we need the settables' `.batched`
         if self._setpoints is None:
@@ -558,9 +558,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
     def run_adaptive(
         self,
-        name,  # noqa: ANN001
-        params,  # noqa: ANN001
-        lazy_set: bool | None = None,  # noqa: ANN001
+        name,
+        params,
+        lazy_set: bool | None = None,
     ) -> xr.Dataset:
         """
         Starts a data acquisition loop using an adaptive function.
@@ -586,7 +586,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         """
         lazy_set = lazy_set if lazy_set is not None else self.lazy_set()
 
-        def measure(vec) -> float:  # noqa: ANN001
+        def measure(vec) -> float:
             """
             This function executes the measurement and is passed to the adaptive
             function (often a minimization algorithm) to be evaluated many times.
@@ -594,7 +594,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             Although the measure function acquires (and stores) all gettable parameters,
             only the first value is returned to match the function signature for a valid
             measurement function.
-            """  # noqa: D404
+            """
             if len(self._dataset["y0"]) == self._nr_acquired_values:
                 self._dataset = grow_dataset(self._dataset)
 
@@ -750,7 +750,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._update()
             self._interrupt_manager.raise_if_interrupted()
 
-    def _build_data(self, new_data, old_data):  # noqa: ANN001, ANN202
+    def _build_data(self, new_data, old_data):
         if self._soft_avg == 1:
             return old_data + new_data
 
@@ -867,23 +867,23 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         for par in self._gettable_pars + self._settable_pars:
             call_if_has_method(par, "finish")
 
-    def _get_batched_mask(self):  # noqa: ANN202
+    def _get_batched_mask(self):
         return tuple(is_batched(spar) for spar in self._settable_pars)
 
-    def _get_where_batched(self):  # noqa: ANN202
+    def _get_where_batched(self):
         # Indices to select correct entries in results data
         return np.where(self._get_batched_mask())[0]
 
-    def _get_where_iterative(self):  # noqa: ANN202
+    def _get_where_iterative(self):
         return np.where(tuple(not m for m in self._get_batched_mask()))[0]
 
-    def _get_iterative_settables(self):  # noqa: ANN202
+    def _get_iterative_settables(self):
         return tuple(spar for spar in self._settable_pars if not is_batched(spar))
 
-    def _get_batched_settables(self):  # noqa: ANN202
+    def _get_batched_settables(self):
         return tuple(spar for spar in self._settable_pars if is_batched(spar))
 
-    def _get_batch_size(self):  # noqa: ANN202
+    def _get_batch_size(self):
         # np.inf is not supported by the JSON schema, but we keep the code robust
         min_with_inf = min(
             getattr(par, "batch_size", np.inf)
@@ -1000,7 +1000,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     # Non-parameter get/set functions  #
     ####################################
 
-    def settables(self, settable_pars) -> None:  # noqa: ANN001
+    def settables(self, settable_pars) -> None:
         """
         Define the settable parameters for the acquisition loop.
 
@@ -1083,7 +1083,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             )
             self._plot_info["grid_2d_uniformly_spaced"] = is_uniform
 
-    def gettables(self, gettable_pars) -> None:  # noqa: ANN001
+    def gettables(self, gettable_pars) -> None:
         """
         Define the parameters to be acquired during the acquisition loop.
 
@@ -1199,9 +1199,9 @@ def grid_setpoints(
 class _SupportsMul(Protocol):
     """A type that supports multiplication (*)."""
 
-    def __mul__(self, other): ...  # noqa: ANN001, ANN204
+    def __mul__(self, other): ...
 
-    def __rmul__(self, other): ...  # noqa: ANN001, ANN204
+    def __rmul__(self, other): ...
 
 
 T = TypeVar("T", bound=_SupportsMul)

@@ -3,8 +3,8 @@
 import datetime
 import importlib.util
 import os
-import pprint
 from pathlib import Path
+import pprint
 
 import pytest
 

@@ -1,8 +1,8 @@
-#Contributor Code of Conduct
+# Contributor Code of Conduct
 
 As contributors and maintainers of the Quantify project, we pledge to foster an open, welcoming, inclusive, and respectful community.​ We pledge to make participation in our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
 
-##Our Standards
+## Our Standards
 
 We are committed to providing a friendly, safe, and inspiring environment for all. Examples of behavior that contributes to a positive environment include:
 
@@ -16,7 +16,6 @@ We are committed to providing a friendly, safe, and inspiring environment for al
 
     Showing empathy towards other community members​
 
-
 Unacceptable behaviors include:
 
     The use of sexualized language or imagery and unwelcome sexual attention or advances
@@ -29,7 +28,7 @@ Unacceptable behaviors include:
 
     Other conduct which could reasonably be considered inappropriate in a professional setting​
 
-##Our Responsibilities
+## Our Responsibilities
 
 Project maintainers are responsible for clarifying the standards of acceptable behavior and are expected to take appropriate and fair corrective action in response to any instances of unacceptable behavior.
 Scope
@@ -42,6 +41,6 @@ Attribution
 
 This Code of Conduct is adapted from the Contributor Covenant, version 2.1.
 
-For more details on contributing, please refer to our (contributing)[https://gitlab.com/quantify-os/quantify/-/main/CONTRIBUTING.md] guide
+For more details on contributing, please refer to our [contributing](https://gitlab.com/quantify-os/quantify/-/main/CONTRIBUTING.md) guide
 
 If you need assistance joining the Slack workspace or have questions about community participation, feel free to ask.

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Helpers for streaming instrument monitor updates to external consumers."""
 
 from __future__ import annotations
@@ -55,7 +57,7 @@ class InstrumentMonitorStreamHandle(BaseModel):
         """Start streaming updates."""
         return self
 
-    def __exit__(self, exc_type, exc, tb) -> None:  # noqa: ANN001
+    def __exit__(self, exc_type, exc, tb) -> None:
         """Stop streaming updates."""
         self.stop()
 

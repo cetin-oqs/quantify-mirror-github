@@ -66,7 +66,7 @@ class InstrumentDiscovery:
             if station is None:
                 return
 
-            for _name, comp in station.components.items():
+            for comp in station.components.values():
                 if not isinstance(comp, Instrument) or not Instrument.is_valid(comp):
                     continue
 
@@ -84,7 +84,7 @@ class InstrumentDiscovery:
                 # Broad exception handling: instances() may fail, accessing
                 # attributes on closed/invalid instruments may raise AttributeError,
                 # and custom instrument implementations may have unexpected behavior
-                for inst in getattr(subcls, "instances", lambda: [])():
+                for inst in getattr(subcls, "instances", list)():
                     if not isinstance(inst, Instrument) or not Instrument.is_valid(
                         inst
                     ):
@@ -98,13 +98,12 @@ class InstrumentDiscovery:
                     )
                     discovered[root_inst.name] = root_inst
             except Exception as e:
-                logger.debug(
+                logger.exception(
                     "Subclass instance discovery error",
                     extra={
                         "subclass": getattr(subcls, "__name__", str(subcls)),
                         "error": str(e),
                     },
-                    exc_info=True,
                 )
                 continue
 
@@ -123,12 +122,8 @@ class InstrumentDiscovery:
                         else obj
                     )
                     discovered[name] = inst
-                except Exception as e:
-                    logger.debug(
-                        "GC discovery object error",
-                        extra={"error": str(e)},
-                        exc_info=True,
-                    )
+                except Exception:
+                    logger.exception("GC discovery object error")
                     continue
 
     def _log_instrument_changes(self, current_names: set[str]) -> None:
@@ -160,8 +155,8 @@ class InstrumentDiscovery:
         """Get a snapshot of an instrument."""
         try:
             return instrument.snapshot()
-        except Exception as e:
-            logger.warning(f"Snapshot failed for {instrument.name}: {e}")
+        except Exception:
+            logger.exception("Snapshot failed for {instrument.name}")
             return {}
 
     def process_snapshot(
@@ -170,8 +165,8 @@ class InstrumentDiscovery:
         """Process a snapshot of an instrument."""
         try:
             return parse_snapshot(instrument, snapshot)
-        except Exception as e:
-            logger.warning(f"Snapshot processing failed for {instrument.name}: {e}")
+        except Exception:
+            logger.exception("Snapshot processing failed for {instrument.name}")
             return []
 
     def update_readings(self, new_readings: list[Reading]) -> list[ChangeEvent]:
@@ -224,9 +219,5 @@ class InstrumentDiscovery:
         for listener in list(self._listeners):
             try:
                 listener(update)
-            except Exception as exc:
-                logger.warning(
-                    "Instrument monitor listener failed",
-                    extra={"error": str(exc)},
-                    exc_info=True,
-                )
+            except Exception:
+                logger.exception("Instrument monitor listener failed")

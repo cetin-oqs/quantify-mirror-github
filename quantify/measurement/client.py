@@ -1,7 +1,9 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Measurement client module for handling experiment communication and data updates."""
 
-import logging
 from datetime import datetime
+import logging
 from typing import TYPE_CHECKING
 
 from quantify.measurement.services.experiments import (

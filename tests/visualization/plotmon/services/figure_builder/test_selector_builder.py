@@ -2,8 +2,8 @@
 Unit tests for selector_builder.py
 """
 
-import pytest
 from bokeh.models import Column, Dropdown
+import pytest
 
 from quantify.visualization.plotmon.services.figure_builder import selector_builder
 from quantify.visualization.plotmon.utils.tuid_data import TuidData

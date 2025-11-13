@@ -4,8 +4,8 @@
 
 import numpy as np
 import pytest
-import xarray as xr
 from qcodes import ManualParameter
+import xarray as xr
 
 from quantify.data import handling as dh
 from quantify.data.experiment import QuantifyExperiment

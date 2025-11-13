@@ -1,6 +1,6 @@
-import pytest
 from bokeh.models import ColumnDataSource, DataRange1d, PanTool
 from bokeh.plotting import figure
+import pytest
 
 from quantify.visualization.plotmon.services.figure_builder.one_d_figure_builder import (  # noqa: E501
     OneDFigureBuilder,

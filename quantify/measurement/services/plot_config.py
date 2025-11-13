@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Services for generating Plotmon configurations from measurement data."""
 
 from collections.abc import Hashable

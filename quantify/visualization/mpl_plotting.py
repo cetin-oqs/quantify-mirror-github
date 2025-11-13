@@ -11,11 +11,11 @@ from __future__ import annotations
 # pylint: disable=too-many-arguments, too-many-locals
 from typing import TYPE_CHECKING, Literal
 
-import matplotlib.pyplot as plt
-import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
+import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import make_axes_locatable
+import numpy as np
 
 from quantify.visualization.SI_utilities import (
     set_cbarlabel,
@@ -24,13 +24,13 @@ from quantify.visualization.SI_utilities import (
 )
 
 if TYPE_CHECKING:
-    import xarray as xr
     from matplotlib.collections import Collection, QuadMesh
     from matplotlib.colorbar import Colorbar
     from matplotlib.figure import Figure, SubFigure
     from matplotlib.image import AxesImage
     from matplotlib.text import Text
     from numpy.typing import NDArray
+    import xarray as xr
 
 
 def plot_complex_points(
@@ -222,7 +222,7 @@ def plot_xr_complex(
 
 
 # pylint: disable=invalid-name
-def plot_xr_complex_on_plane(  # noqa D417
+def plot_xr_complex_on_plane(
     var: xr.DataArray,
     marker: str = "o",
     label: str = "Data on imaginary plane",
@@ -343,7 +343,7 @@ def set_cyclic_colormap(
         image_or_collection.set_cmap(cmap[shifted])
 
 
-def plot_textbox(ax: Axes, text: str, **kw) -> Text:  # noqa D417
+def plot_textbox(ax: Axes, text: str, **kw) -> Text:
     """
     Plot a textbox with sensible defaults using :obj:`~matplotlib.axes.Axes.text`.
 
@@ -377,8 +377,8 @@ def plot_textbox(ax: Axes, text: str, **kw) -> Text:  # noqa D417
 
 
 def plot_fit(
-    ax,  # noqa D417
-    fit_res,  # noqa D417
+    ax,
+    fit_res,
     plot_init: bool = True,
     plot_numpoints: int = 1000,
     range_casting: Literal["abs", "angle", "real", "imag"] = "real",
@@ -457,8 +457,8 @@ def plot_fit(
 
 
 def plot_fit_complex_plane(
-    ax,  # noqa D417
-    fit_res,  # noqa D417
+    ax,
+    fit_res,
     plot_init: bool = True,
     plot_numpoints: int = 1000,
 ) -> None:

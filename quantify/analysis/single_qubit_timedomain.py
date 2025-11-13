@@ -111,7 +111,7 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
 
         self.dataset_processed = self.dataset_processed.swap_dims({"dim_0": "x0"})
 
-    def _choose_data_for_fit(self):  # noqa: ANN202
+    def _choose_data_for_fit(self):
         if self.calibration_points:
             # the last two data points are omitted from the fit as these are cal points
             y_data = self.dataset_processed.pop_exc.values[:-2]
@@ -128,7 +128,7 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
 class _DecayFigMixin:
     """A mixin for common analysis logic."""
 
-    def _create_decay_figure(self, fig_id: str):  # noqa: ANN202
+    def _create_decay_figure(self, fig_id: str):
         """Creates a figure ready for plotting a fit."""
         fig, ax = plt.subplots()
         self.figs_mpl[fig_id] = fig  # type: ignore
@@ -313,7 +313,7 @@ class RamseyAnalysis(SingleQubitTimedomainAnalysis, _DecayFigMixin):
 
     # Override the run method so that we can add the new optional arguments
     # pylint: disable=attribute-defined-outside-init, arguments-differ
-    def run(  # noqa: ANN201 # type: ignore
+    def run(  # type: ignore
         self,
         artificial_detuning: float = 0,
         qubit_frequency: float | None = None,
@@ -461,7 +461,7 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
     """
 
     # pylint: disable=arguments-differ
-    def run(self):  # noqa: ANN201 # type: ignore
+    def run(self):  # type: ignore
         """
         Executes the analysis using specific datapoints as calibration points.
 
@@ -490,7 +490,7 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
         # use the values measured for II and XI as reference values.
         super()._rotate_to_calibrated_axis(ref_idx_0=0, ref_idx_1=ref_idx_1)
 
-    def process_data(self) -> None:  # noqa: D102
+    def process_data(self) -> None:
         if not isinstance(self.dataset, xr.Dataset):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
@@ -526,7 +526,7 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
         deviation = np.mean(np.abs(self.dataset_processed.pop_exc - ideal_data)).item()
         self.quantities_of_interest["deviation"] = deviation
 
-    def create_figures(self) -> None:  # noqa: D102
+    def create_figures(self) -> None:
         fig, ax = plt.subplots()
         fig_id = "AllXY"
         self.figs_mpl[fig_id] = fig  # type: ignore
@@ -596,7 +596,7 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
     axis with the best SNR.
     """
 
-    def run(self, calibration_points: bool = True):  # noqa: ANN201 # type: ignore
+    def run(self, calibration_points: bool = True):  # type: ignore
         """
         Parameters
         ----------
@@ -649,7 +649,7 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
             "Rotated transmission $S_{21}^R$"
         )
 
-    def _choose_data_for_fit(self):  # noqa: ANN202
+    def _choose_data_for_fit(self):
         if self.calibration_points:
             y_data = self.dataset_processed.S21_rot.real.values
             x_data = self.dataset_processed.x0.values

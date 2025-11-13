@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, cast
 
 import matplotlib
 
-import quantify.schedules._visualization.pulse_scheme as ps
 from quantify.compilation import _determine_absolute_timing
 from quantify.helpers.importers import import_python_object_from_string
 from quantify.operations.control_flow_library import (
@@ -20,6 +19,7 @@ from quantify.operations.control_flow_library import (
 )
 from quantify.operations.operation import Operation
 from quantify.schedules._visualization import constants
+import quantify.schedules._visualization.pulse_scheme as ps
 from quantify.schedules.schedule import Schedule, ScheduleBase
 
 if TYPE_CHECKING:
@@ -142,7 +142,7 @@ def meter(
     time: float,
     device_element_idxs: list[int],
     text: str,  # noqa: ARG001
-    **kw,  # noqa: ARG001
+    **kw,
 ) -> None:
     """
     A simple meter to depict a measurement.
@@ -179,7 +179,7 @@ def acq_meter(
     time: float,
     device_element_idxs: list[int],
     text: str,  # noqa: ARG001
-    **kw,  # noqa: ARG001
+    **kw,
 ) -> None:
     """
     Variation of the meter to depict a acquisition.
@@ -306,7 +306,11 @@ def cz(
 
 
 def reset(
-    ax: Axes, time: float, device_element_idxs: list[int], text: str, **kw
+    ax: Axes,
+    time: float,
+    device_element_idxs: list[int],
+    text: str,
+    **kw,
 ) -> None:
     """
     A broken line to denote qubit initialization.
@@ -496,7 +500,10 @@ def _draw_loop(
                 arrowstyle="-",
                 linewidth=constants.CTRL_FLOW_ARROW_LINEWIDTH,
                 facecolor=constants.COLOR_DARK_MODE_LINE,
-                connectionstyle=f"bar,fraction={fraction / (top_device_element - bottom_device_element + 1)}",  # noqa: E501
+                connectionstyle=(
+                    "bar,fraction="
+                    f"{fraction / (top_device_element - bottom_device_element + 1)}"
+                ),
             ),
         )
         ax.annotate(
@@ -507,7 +514,10 @@ def _draw_loop(
                 arrowstyle="-",
                 linewidth=constants.CTRL_FLOW_ARROW_LINEWIDTH,
                 facecolor=constants.COLOR_DARK_MODE_LINE,
-                connectionstyle=f"bar,fraction=-{fraction / (top_device_element - bottom_device_element + 1)}",  # noqa: E501
+                connectionstyle=(
+                    "bar,fraction=-"
+                    f"{fraction / (top_device_element - bottom_device_element + 1)}"
+                ),
             ),
         )
         ax.text(x_end + 0.1, y_top + 0.05, f"x{reps}")
@@ -647,7 +657,8 @@ def _get_device_element_and_port_map_from_schedule(
 def _get_feedback_label_and_device_element_idx(
     operation: Operation, port_map: dict[str, int], device_element_map: dict[str, int]
 ) -> tuple[str, int] | None:
-    """Check if the operation is an acquisition/measure gate with a feedback trigger label."""  # noqa: E501
+    """Check if the operation is an acquisition/measure gate
+    with a feedback trigger label."""
     if (
         len(operation["acquisition_info"])
         and (
@@ -726,7 +737,7 @@ def circuit_diagram_matplotlib(
                 draw_time = abs_time
             if (
                 feedback_label_and_device_element_idx
-                := _get_feedback_label_and_device_element_idx(  # noqa: E501
+                := _get_feedback_label_and_device_element_idx(
                     operation, port_map, device_element_map
                 )
             ) is not None:

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Services for handling experiment-related commands and data."""
 
 from collections.abc import Generator, Hashable
@@ -115,7 +117,7 @@ def _generate_heatmap_messages(
         z_values = gettable_array.values
 
         data = Data(
-            sequence_ids=list(range(0, len(z_values))),
+            sequence_ids=list(range(len(z_values))),
             tuid=[tuid] * (len(z_values)),
             **{
                 x_key: x_values.tolist(),

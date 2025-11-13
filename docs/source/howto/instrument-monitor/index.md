@@ -1,3 +1,4 @@
+(instrument-monitor)=
 # Instrument Monitor
 
 Live monitoring dashboard for QCoDeS instruments and parameters.

@@ -5,8 +5,8 @@
 from collections.abc import Callable
 from typing import Any
 
-import ruamel.yaml as ry
 from pydantic import BaseModel, ConfigDict
+import ruamel.yaml as ry
 
 from quantify.helpers.importers import (
     import_python_object_from_string,

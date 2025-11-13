@@ -47,7 +47,7 @@ class PulseCompensation(Operation):
 
     """
 
-    def __init__(  # noqa: D107
+    def __init__(
         self,
         body: Operation | Schedule,
         qubits: str | Iterable[str] | None = None,

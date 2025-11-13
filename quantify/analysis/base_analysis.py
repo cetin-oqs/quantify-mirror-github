@@ -5,30 +5,30 @@
 
 from __future__ import annotations
 
-import json
-import logging
-import os
-import warnings
 from abc import ABCMeta
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import Enum
 from functools import wraps
+import json
+import logging
+import os
 from pathlib import Path
 from textwrap import wrap
 from typing import TYPE_CHECKING, overload
+import warnings
 
+from IPython.display import display
 import lmfit
 import matplotlib
-import matplotlib.pyplot as plt
-import numpy as np
-import xarray as xr
-from IPython.display import display
 from matplotlib.collections import QuadMesh
+import matplotlib.pyplot as plt
 from methodtools import lru_cache
+import numpy as np
 from qcodes.utils import NumpyJSONEncoder
 from typing_extensions import Self
 from uncertainties import ufloat
+import xarray as xr
 
 from quantify.data.handling import (
     DATASET_NAME,
@@ -56,7 +56,7 @@ FIGURES_LRU_CACHE_SIZE = 8
 
 @dataclass
 class _FiguresMplCache:
-    __slots__ = ["figs", "axes", "initialized"]
+    __slots__ = ["axes", "figs", "initialized"]
     figs: dict[str, matplotlib.figure.Figure]  # type: ignore
     axes: dict[str, matplotlib.axes.Axes]  # type: ignore
     initialized: bool
@@ -137,7 +137,7 @@ class AnalysisMeta(ABCMeta):
     and preserve reverse compatibility with present code.
     """
 
-    def __new__(  # noqa: D102
+    def __new__(
         cls, name: str, bases: tuple[type, ...], namespace: dict, /, **kwargs
     ) -> AnalysisMeta:
         if "create_figures" in namespace:
@@ -145,22 +145,22 @@ class AnalysisMeta(ABCMeta):
             create_figures_orig = namespace.pop("create_figures")
 
             @wraps(create_figures_orig)
-            def create_figures_patched(self, *args, **kwargs) -> None:  # noqa: ANN001
+            def create_figures_patched(self, *args, **kwargs) -> None:
                 self._analyses_figures_cache().initialized = True
                 self._creating_figures = True
                 create_figures_orig(self, *args, **kwargs)
                 self._creating_figures = False
 
-            def _figs_axs_mpl(self):  # noqa: ANN001, ANN202
+            def _figs_axs_mpl(self):
                 cache = self._analyses_figures_cache()
                 if not cache.initialized and not self._creating_figures:
                     create_figures_patched(self)
                 return cache
 
-            def figs_mpl(self):  # noqa: ANN001, ANN202
+            def figs_mpl(self):
                 return self._figs_axs_mpl.figs
 
-            def axs_mpl(self):  # noqa: ANN001, ANN202
+            def axs_mpl(self):
                 return self._figs_axs_mpl.axes
 
             namespace["_creating_figures"] = False
@@ -404,7 +404,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         return results_dir
 
     @lru_cache(maxsize=FIGURES_LRU_CACHE_SIZE)
-    def _analyses_figures_cache(self):  # noqa: ANN202
+    def _analyses_figures_cache(self):
         return _FiguresMplCache({}, {}, False)
 
     @property
@@ -443,6 +443,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
 
                 from quantify.analysis.base_analysis import BaseAnalysis
                 from typing_extensions import Self
+
 
                 class MyAnalysis(BaseAnalysis):
                     def run(self, optional_argument_one: float = 3.5e9):
@@ -855,7 +856,7 @@ class Basic1DAnalysis(BasicAnalysis):
     for backwards compatibility.
     """
 
-    def run(self) -> BaseAnalysis:  # noqa: D102
+    def run(self) -> BaseAnalysis:
         warnings.warn("Use `BasicAnalysis`", category=FutureWarning)
         return super().run()
 
@@ -866,7 +867,7 @@ class Basic2DAnalysis(BaseAnalysis):
     and plots and stores the data in the experiment container.
     """
 
-    def create_figures(self) -> None:  # noqa: D102
+    def create_figures(self) -> None:
         gridded_dataset = to_gridded_dataset(self.dataset)  # type: ignore
 
         # plot heatmaps of the data
@@ -926,7 +927,7 @@ class Basic2DAnalysis(BaseAnalysis):
             self.axs_mpl[fig_id] = ax  # type: ignore
 
 
-def flatten_lmfit_modelresult(model):  # noqa: ANN001, ANN201
+def flatten_lmfit_modelresult(model):
     """
     Flatten an lmfit model result to a dictionary in order to be able to save
     it to disk.
@@ -949,11 +950,11 @@ def flatten_lmfit_modelresult(model):  # noqa: ANN001, ANN201
         for k in param.__dict__:
             if not k.startswith("_") and k not in ["from_internal"]:
                 dic["params"][param_name][k] = getattr(param, k)
-        dic["params"][param_name]["value"] = getattr(param, "value")
+        dic["params"][param_name]["value"] = param.value
     return dic
 
 
-def lmfit_par_to_ufloat(param: lmfit.parameter.Parameter):  # noqa: ANN201
+def lmfit_par_to_ufloat(param: lmfit.parameter.Parameter):
     """
     Safe conversion of an :class:`lmfit.parameter.Parameter` to
     :code:`uncertainties.ufloat(value, std_dev)`.

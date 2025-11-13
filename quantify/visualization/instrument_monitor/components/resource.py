@@ -6,23 +6,24 @@ from __future__ import annotations
 
 import contextlib
 import logging
-from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, cast
 
-import psutil
 from bokeh.layouts import column
 from bokeh.models import ColumnDataSource, Div, HoverTool, Range1d, Span
 from bokeh.plotting import figure
+import psutil
 
 from quantify.visualization.instrument_monitor.components.theme import create_header
 
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from bokeh.document import Document
 
 
-def _sparkline(*, width: int = 320, height: int = 48, y_end: int = 100) -> Any:  # noqa: ANN401
+def _sparkline(*, width: int = 320, height: int = 48, y_end: int = 100) -> Any:
     """Create a minimal sparkline figure for KPI display."""
     p = figure(
         width=width,
@@ -180,10 +181,8 @@ class ResourcePanel:
         # Host CPU
         try:
             host_cpu = psutil.cpu_percent()
-        except Exception as e:
-            logger.error(
-                "Failed to get host CPU percent", exc_info=True, extra={"error": str(e)}
-            )
+        except Exception:
+            logger.exception("Failed to get host CPU percent")
             host_cpu = None
         self.host_cpu.push(host_cpu, warn=70, crit=90)
 
@@ -227,4 +226,4 @@ class ResourcePanel:
         try:
             doc.add_periodic_callback(self.update_from_system, period_ms)
         except Exception:
-            logger.warning("Failed to start resource panel auto update", exc_info=True)
+            logger.exception("Failed to start resource panel auto update")

@@ -1,23 +1,20 @@
 ---
-engines:
-  ruff:
-    enabled: true
-    configuration:
-      config: "pyproject.toml"
+exclude_paths:
+  - "build/**"
+  - "dist/**"
+  - "docs/**"
+  - "tests/**"
+  - "**/__pycache__/**"
+  - "**/*.ipynb"
+  - "**/*.json"
+  - "**/*.md"
+  - "**/*.pyc"
+  - "**/*.yaml"
+  - "**/*.yml"
+
+include_paths:
+  - "quantify/**"
 
 languages:
   python:
     enabled: true
-
-exclude_paths:
-  - "tests/**"
-  - "docs/**"
-  - "**/__pycache__/**"
-  - "**/*.ipynb"
-  - "**/*.md"
-  - "**/*.json"
-  - "**/*.yml"
-  - "**/migrations/**"
-
-include_paths:
-  - "quantify/**"

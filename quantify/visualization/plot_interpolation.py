@@ -14,14 +14,14 @@ if TYPE_CHECKING:
     from numpy.typing import ArrayLike, NDArray
 
 
-def areas(ip: LinearNDInterpolator) -> NDArray:  # noqa: D103
+def areas(ip: LinearNDInterpolator) -> NDArray:
     p = ip.tri.points[ip.tri.simplices]
     q = p[:, :-1, :] - p[:, -1, None, :]
     areas = abs(q[:, 0, 0] * q[:, 1, 1] - q[:, 0, 1] * q[:, 1, 0]) / 2
     return areas
 
 
-def scale(  # noqa: D103
+def scale(
     points: ArrayLike,
     xy_mean: tuple[np.floating[Any], np.floating[Any]],
     xy_scale: tuple[np.floating[Any], np.floating[Any]],
@@ -30,7 +30,7 @@ def scale(  # noqa: D103
     return (points - xy_mean) / xy_scale
 
 
-def unscale(  # noqa: D103
+def unscale(
     points: ArrayLike,
     xy_mean: tuple[np.floating[Any], np.floating[Any]],
     xy_scale: tuple[np.floating[Any], np.floating[Any]],

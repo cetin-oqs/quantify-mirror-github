@@ -1,7 +1,9 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """UI tool service for handling UI updates during measurements."""
 
-import threading
 from abc import ABC, abstractmethod
+import threading
 
 from bokeh.application import Application
 from bokeh.server.server import Server

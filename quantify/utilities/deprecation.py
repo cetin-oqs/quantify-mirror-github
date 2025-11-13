@@ -2,12 +2,12 @@
 # Licensed according to the LICENSE file on the main branch
 """Utilities used to maintain deprecation and reverse-compatibility of the code."""
 
+from collections.abc import Callable
 import functools
 import inspect
 import os
-import warnings
-from collections.abc import Callable
 from typing import ParamSpec, TypeVar
+import warnings
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -91,7 +91,7 @@ def deprecated(
 
             @functools.wraps(orig_init)
             def _wrapped_init(
-                self,  # noqa: ANN001
+                self,
                 *args: object,
                 **kwargs: object,
             ) -> None:

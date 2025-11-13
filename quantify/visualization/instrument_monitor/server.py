@@ -8,18 +8,13 @@ import contextlib
 import queue
 import socket
 import threading
+
+# Self is not available in typing for Python 3.10; import from typing_extensions
+from typing import Any, Literal, TypeAlias
 import webbrowser
 
-# Self is not available in Python 3.10. We have tests including Python 3.10
-try:
-    from typing import Any, Literal, Self, TypeAlias
-except ImportError:
-    from typing import Any, Literal, TypeAlias
-
-    from typing_extensions import Self
-
-
 from bokeh.server.server import Server
+from typing_extensions import Self
 
 from quantify.visualization.instrument_monitor.app import create_instrument_monitor_app
 from quantify.visualization.instrument_monitor.config import (
@@ -58,7 +53,7 @@ def _create_server(
     This consolidates the common logic used by instrument monitor server creation.
     """
     actual_port = port or find_free_port()
-    logger.info(f"Using port {actual_port}")
+    logger.info("Using port %s", actual_port)
 
     # Create configuration - only override defaults if specified
     config_overrides = {
@@ -182,7 +177,7 @@ class MonitorHandle:
         """Enter the context manager."""
         return self
 
-    def __exit__(self, exc_type, exc, tb) -> None:  # noqa: ANN001, D401
+    def __exit__(self, exc_type, exc, tb) -> None:
         """Exit the context manager."""
         self.stop()
 
@@ -193,7 +188,7 @@ def launch_instrument_monitor(
     host: str = "localhost",
     open_browser: bool = True,
     log_level: str = "INFO",
-    **kwargs: Any,  # noqa: ANN401
+    **kwargs: Any,
 ) -> MonitorHandle:
     """Launch the instrument monitor in a background thread and return a handle.
 
@@ -228,7 +223,7 @@ def launch_instrument_monitor(
             finally:
                 logger.info("IOLoop exited (background)")
         except Exception as e:
-            logger.error(f"Background server failed to start: {e}", exc_info=True)
+            logger.exception("Background server failed to start: %s", e)
             with contextlib.suppress(Exception):
                 q.put(("error", e))
 
@@ -257,5 +252,5 @@ def launch_instrument_monitor(
     handle = MonitorHandle(
         host=host, port=actual_port, url=url, _server=server, _thread=thread
     )
-    logger.info(f"🚀 Instrument Monitor running at {url}")
+    logger.info("🚀 Instrument Monitor running at %s", url)
     return handle

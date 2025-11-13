@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
+from functools import partial
 import inspect
 import math
-from functools import partial
 from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np

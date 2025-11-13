@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 selector_builder module: Provides a builder for
 Bokeh dropdown selectors for Plotmon applications.

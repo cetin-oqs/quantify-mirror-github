@@ -55,7 +55,7 @@ class QuantifyExperiment:
             self.dataset = None
         self.tuid = TUID(self.tuid)
 
-    def __repr__(self) -> str:  # noqa: D105
+    def __repr__(self) -> str:
         classname = ".".join([self.__module__, self.__class__.__qualname__])
         idx = f"{id(self)}x"
         return f"<{classname} at %x{idx}>: TUID {self.tuid}"

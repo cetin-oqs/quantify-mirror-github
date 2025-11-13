@@ -8,8 +8,8 @@ import logging
 from typing import TYPE_CHECKING
 
 import numpy as np
-import xarray
 from qcodes.parameters.parameter import Parameter
+import xarray
 from xarray import DataArray
 
 if TYPE_CHECKING:
@@ -37,46 +37,33 @@ def search_settable_param(
 
     Returns
     -------
-    Parameter:
-
+    Parameter
     """
-    root_param = instrument
-    split_params = nested_parameter_name.split(".")
+    root_obj: object = instrument
+    parts = nested_parameter_name.split(".")
 
-    def _search_next_level(
-        child_parameter_name: str | Parameter, root_attr_dicts_list: list
-    ) -> Parameter | None:
-        if callable(child_parameter_name):
-            return child_parameter_name
-        for root_attr_dict in root_attr_dicts_list:
-            if child_parameter_name in root_attr_dict:
-                return root_attr_dict.get(child_parameter_name)
+    for part in parts:
+        found = False
+        for attr_name in ("parameters", "submodules", "functions"):
+            attr = getattr(root_obj, attr_name, None)
+            if isinstance(attr, dict) and part in attr:
+                root_obj = attr[part]
+                found = True
+                break
+        if not found:
+            raise ValueError(
+                f'Could not find settable parameter "{nested_parameter_name}" '
+                f'in instrument "{instrument}"'
+            )
 
-        return
+    if isinstance(root_obj, Parameter):
+        return root_obj
 
-    # Search for the parameter within the parameter, function
-    # or submodule delegate_attrs_dict of the instrument
-    for child_parameter_name in split_params:
-        # On the types: _search_next_level returns either None or an object that has the
-        # parameters below. Types are omitted because of their complexity.
-        root_attr_dicts_list = [
-            root_param.parameters,  # type: ignore
-            root_param.submodules,  # type: ignore
-            root_param.functions,  # type: ignore
-        ]
-        root_param = _search_next_level(child_parameter_name, root_attr_dicts_list)
-        if root_param is None:
-            break
-
-    if not (isinstance(root_param, Parameter) or callable(root_param)):
-        raise ValueError(
-            f"Could not find settable parameter "
-            f'"{nested_parameter_name}" in instrument "{instrument}"'
-        )
-
-    # If the return type is not a Parameter, then we assume it is a structural subtype
-    # (duck typing) of a Parameter.
-    return root_param  # type: ignore
+    # We only return a Parameter. If the resolved object is not a Parameter
+    # (e.g., a callable), raise and let the caller handle it.
+    raise ValueError(
+        f'"{nested_parameter_name}" in instrument "{instrument}" is not a Parameter'
+    )
 
 
 def parameter_value_same_as_cache(

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 One-dimensional figure builder for Plotmon: provides configuration and
 rendering of 1D experiment plots using Bokeh.

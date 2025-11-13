@@ -3,13 +3,13 @@
 # pylint: disable=missing-function-docstring
 # pylint: disable=redefined-outer-name  # in order to keep the fixture in the same file
 # pylint: disable=invalid-name
-import warnings
 from pathlib import Path
+import warnings
 
 import pytest
 
-import quantify.data.handling as dh
 from quantify.analysis.spectroscopy_analysis import QubitFluxSpectroscopyAnalysis
+import quantify.data.handling as dh
 from tests.fixtures.data import *  # noqa: F403
 
 

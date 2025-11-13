@@ -9,9 +9,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
-import quantify.data.handling as dh
 from quantify.analysis import base_analysis as ba
 from quantify.analysis import fitting_models as fm
+import quantify.data.handling as dh
 from quantify.visualization import mpl_plotting as qpl
 from quantify.visualization.SI_utilities import format_value_string
 
@@ -41,10 +41,6 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
             )
 
     """  # noqa: E501
-
-    # pylint: disable=invalid-name
-    # pylint: disable=no-member
-    # pylint: arguments-differ
 
     def process_data(self) -> None:
         """Process the data so that the analysis can make assumptions on the format."""

@@ -2,10 +2,10 @@
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
 # pylint: disable=redefined-outer-name  # in order to keep the fixture in the same file
-import sys  # noqa: F401
-import tempfile
 from pathlib import Path
 from shutil import copytree
+import sys
+import tempfile
 
 import numpy as np
 import pytest

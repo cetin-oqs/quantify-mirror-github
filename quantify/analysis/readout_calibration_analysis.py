@@ -7,11 +7,11 @@ from __future__ import annotations
 import lmfit
 import matplotlib.pyplot as plt
 import numpy as np
-import xarray as xr
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+import xarray as xr
 
-import quantify.data.handling as dh
 from quantify.analysis import base_analysis as ba
+import quantify.data.handling as dh
 from quantify.visualization import mpl_plotting as qpl
 from quantify.visualization.SI_utilities import format_value_string
 

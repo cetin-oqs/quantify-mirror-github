@@ -192,7 +192,7 @@ def heterodyne_spec_sched_nco(
         Output port on the device where the pulse should be applied. If `None`, then use
         the same as `port`.
 
-    """  # noqa: E501 Line too long
+    """  # noqa: E501
     sched = Schedule("Fast heterodyne spectroscopy (NCO sweep)", repetitions)
     sched.add_resource(ClockResource(name=clock, freq=frequencies.flat[0]))
 

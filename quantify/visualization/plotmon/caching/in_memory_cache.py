@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """in_memory_cache module: In-memory cache implementation for Plotmon."""
 
 import json

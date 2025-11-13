@@ -3,15 +3,15 @@
 # pylint: disable=missing-function-docstring
 # pylint: disable=redefined-outer-name  # in order to keep the fixture in the same file
 # pylint: disable=invalid-name  # to allow fr, Ql and Qe names
-import warnings
 from pathlib import Path
+import warnings
 
 import pytest
 from pytest import approx
 from uncertainties.core import Variable
 
-import quantify.data.handling as dh
 from quantify.analysis import spectroscopy_analysis as sa
+import quantify.data.handling as dh
 
 
 @pytest.fixture(

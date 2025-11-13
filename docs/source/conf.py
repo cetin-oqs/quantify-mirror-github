@@ -6,10 +6,12 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+from datetime import datetime
 import os
 import re
 import sys
-from datetime import datetime
+
+import quantify
 
 # -- Path setup --------------------------------------------------------------
 
@@ -17,9 +19,7 @@ from datetime import datetime
 package_path = os.path.abspath("..")
 sys.path.insert(0, package_path)
 
-import quantify  # noqa: E402
-
-release = quantify.__version__  # type: ignore
+release = quantify.__version__
 version = release.split("+", 1)[0]
 
 # -- Project information -----------------------------------------------------
@@ -38,36 +38,28 @@ master_doc = "index"
 
 # Sphinx extensions
 extensions = [
-    # "myst_parser",
-    "nbsphinx",
+    # --- Core documentation + notebooks ---
+    "myst_nb",  # Markdown + notebooks support
+    "nbsphinx",  # Jupyter notebook support
+    "jupyter_sphinx",  # Inline Jupyter cells
+    # --- Sphinx built-ins ---
     "sphinx.ext.autodoc",
-    "sphinx_autodoc_typehints",
-    "sphinx.ext.viewcode",
-    "sphinx.ext.napoleon",
-    "sphinx.ext.intersphinx",
-    "sphinx.ext.autosectionlabel",
-    "myst_nb",
-    "sphinx.ext.autodoc",  # auto document docstrings
-    "sphinx.ext.napoleon",  # autodoc understands numpy docstrings
-    # load after napoleon, improved compatibility with type hints annotations
-    "sphinx_autodoc_typehints",
+    "sphinx.ext.napoleon",  # Google/Numpy docstring style
+    "sphinx_autodoc_typehints",  # Inline type hints
     "sphinx.ext.viewcode",
     "sphinx.ext.intersphinx",
     "sphinx.ext.autosectionlabel",
-    "sphinx-jsonschema",
     "sphinx.ext.mathjax",
-    "sphinx_togglebutton",
-    "jupyter_sphinx",
-    # fancy type hints in docs and
-    # solves the same issue as "sphinx_automodapi.smart_resolver"
-    # however the smart_resolver seems to fail for external packages like `zhinst`
-    "scanpydoc.elegant_typehints",
-    "sphinxcontrib.bibtex",
-    # documents parameters that are defined in the __init__ of `Instrument`s as
-    # instance attributes
-    "qcodes.sphinx_extensions.parse_parameter_attr",
-    "sphinx_design",
-    "autoapi.extension",
+    # --- Enhancements and integrations ---
+    "scanpydoc.elegant_typehints",  # Nicer typehints, external compat
+    "sphinxcontrib.bibtex",  # Bibliography
+    "sphinx_togglebutton",  # Collapsible sections
+    "sphinx_design",  # Cards, grids, tabs, etc.
+    "sphinx-jsonschema",  # Render JSON schemas
+    "qcodes.sphinx_extensions.parse_parameter_attr",  # For QCoDeS params
+    "autoapi.extension",  # Auto API docs
+    # --- Mermaid diagrams ---
+    "sphinxcontrib.mermaid",
 ]
 
 # automatically link section references
@@ -136,7 +128,7 @@ html_theme_options = {
     "navbar_align": "left",
     "navbar_center": ["version-switcher", "navbar-nav"],
     "switcher": {
-        "json_url": "https://gitlab.com/quantify-os/quantify/-/raw/docs-metadata/switcher.json",
+        "json_url": "_static/switcher.json",
         "version_match": "dev",
     },
 }
@@ -217,3 +209,7 @@ elif (
     and branch == default_branch
 ):
     html_theme_options["switcher"]["version_match"] = "dev"
+
+# Prefer an explicit override from environment if provided
+if docs_ver := os.environ.get("DOCS_VERSION"):
+    html_theme_options["switcher"]["version_match"] = docs_ver

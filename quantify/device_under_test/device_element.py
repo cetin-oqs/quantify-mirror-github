@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import ruamel.yaml as ry
 from qcodes.instrument.base import Instrument
+import ruamel.yaml as ry
 
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.json_utils import JSONSerializable

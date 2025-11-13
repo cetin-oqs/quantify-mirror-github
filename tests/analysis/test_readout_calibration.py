@@ -5,10 +5,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import quantify.data.handling as dh
 from quantify.analysis.readout_calibration_analysis import (
     ReadoutCalibrationAnalysis,
 )
+import quantify.data.handling as dh
 from tests.fixtures.data import *  # noqa: F403
 
 

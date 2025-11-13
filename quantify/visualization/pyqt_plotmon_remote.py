@@ -4,19 +4,19 @@
 
 from __future__ import annotations
 
-import itertools
-import os
-import warnings
 from collections import deque
+import itertools
 from multiprocessing import Event, Queue
+import os
 from typing import TYPE_CHECKING, Any
+import warnings
 
-import numpy as np
-import xarray as xr
 from filelock import FileLock
+import numpy as np
 from pyqtgraph.Qt import QtCore
 from qcodes_loop.plots.colors import color_cycle
 from qcodes_loop.plots.pyqtgraph import QtPlot, TransformState
+import xarray as xr
 
 from quantify.data.handling import (
     DATASET_NAME,
@@ -60,7 +60,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
     color_map = "viridis"
     """The color_map to use for the secondary plot."""
 
-    def __init__(self, instr_name: str, dataset_locks_dir: str) -> None:  # noqa: D107
+    def __init__(self, instr_name: str, dataset_locks_dir: str) -> None:
         # Used to mirror the name of the instrument in the windows titles
         self.instr_name = instr_name
 
@@ -195,10 +195,10 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self._dsets.pop(tuid, None)
         self._last_modified.pop(tuid, None)
 
-    def _get_tuids_max_num(self):  # noqa: ANN202
+    def _get_tuids_max_num(self):
         return self._tuids_max_num
 
-    def _set_tuids_max_num(self, val) -> None:  # noqa: ANN001
+    def _set_tuids_max_num(self, val) -> None:
         """Used only to update relevant variables."""
         init = len(self._tuids) > val
         self._pop_old_dsets(val)
@@ -207,7 +207,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
             self._initialize_plot_monitor()
         self._tuids_max_num = val
 
-    def _pop_old_dsets(self, max_tuids) -> None:  # noqa: ANN001
+    def _pop_old_dsets(self, max_tuids) -> None:
         while len(self._tuids) > max_tuids:
             discard_tuid = self._tuids.pop()
             if discard_tuid not in self._tuids_extra:
@@ -259,7 +259,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self._initialize_plot_monitor()
         return True
 
-    def _get_tuids(self):  # noqa: ANN202
+    def _get_tuids(self):
         return list(self._tuids)
 
     def _set_tuids(self, tuids: Iterable, datadir: str) -> bool:
@@ -293,7 +293,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self._initialize_plot_monitor()
         return True
 
-    def _get_tuids_extra(self):  # noqa: ANN202
+    def _get_tuids_extra(self):
         """Set cmd for tuids_extra."""
         return self._tuids_extra
 
@@ -358,7 +358,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         )
 
     # pylint: disable=too-many-statements, too-many-locals, too-many-branches
-    def _initialize_plot_monitor(self) -> None:  # noqa: PLR0915
+    def _initialize_plot_monitor(self) -> None:
         """
         Clears data in plot monitors and sets it up with the data from
         the dataset.
@@ -575,9 +575,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         self.secondary_QtPlot.update_plot()
 
     # pylint: disable=too-many-locals
-    def update(  # noqa: PLR0915
-        self, tuid: str | None = None, datadir: str | None = None
-    ) -> None:
+    def update(self, tuid: str | None = None, datadir: str | None = None) -> None:
         """Updates the plots to reflect the latest data."""
         if tuid is not None and tuid not in self._dsets:
             # makes it easy to directly add a dataset and monitor it
@@ -699,7 +697,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         self.secondary_QtPlot.update_plot()
 
-    def _get_curves_config(self):  # noqa: ANN202
+    def _get_curves_config(self):
         """For testing purposes only, some objects cannot be pickled to be retrieved."""
         curves_dict = {}
         if not isinstance(self.curves, dict):
@@ -713,7 +711,7 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
 
         return curves_dict
 
-    def _get_traces_config(self, which: str = "main_QtPlot"):  # noqa: ANN202
+    def _get_traces_config(self, which: str = "main_QtPlot"):
         """For testing purposes only, some objects cannot be pickled to be sent."""
         traces = [{"config": trace["config"]} for trace in getattr(self, which).traces]
 
@@ -739,13 +737,13 @@ class RemotePlotmon:  # pylint: disable=too-many-instance-attributes
         return win.x(), win.y(), win.width(), win.height()
 
 
-def _last_modified(tuid) -> float:  # noqa: ANN001
+def _last_modified(tuid) -> float:
     return last_modified(
         _locate_experiment_file(tuid)  # type: ignore
     )  # type: igmore
 
 
-def _safe_load_dataset(tuid, dataset_locks_dir) -> xr.Dataset | None:  # noqa: ANN001
+def _safe_load_dataset(tuid, dataset_locks_dir) -> xr.Dataset | None:
     """
     Attempts to safely load a dataset. Uses FileLock and exception
     handling for common exceptions that should not crash the remote process.

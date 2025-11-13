@@ -26,13 +26,11 @@ class ControlFlowOperation(Operation, metaclass=ABCMeta):
     @abstractmethod
     def body(self) -> Operation | Schedule:
         """Body of a control flow."""
-        pass
 
     @body.setter
     @abstractmethod
     def body(self, value: Operation | Schedule) -> None:
         """Body of a control flow."""
-        pass
 
     def __str__(self) -> str:
         """
@@ -221,7 +219,6 @@ class ControlFlowSpec(metaclass=ABCMeta):
     @abstractmethod
     def create_operation(self, body: Operation | Schedule) -> Operation | Schedule:
         """Transform the control flow specification to an operation or schedule."""
-        pass
 
 
 class Loop(ControlFlowSpec):

@@ -1,6 +1,6 @@
+from deepdiff import DeepDiff
 import numpy as np
 import pytest
-from deepdiff import DeepDiff
 from qcodes.instrument import Instrument, InstrumentChannel, ManualParameter
 from qcodes.utils import validators
 

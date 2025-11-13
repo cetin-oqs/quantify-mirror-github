@@ -82,9 +82,7 @@ class ProfiledInstrumentCoordinator(InstrumentCoordinator):
         )
 
         profiled_gettable.initialize()
-        profiled_ic = (
-            profiled_gettable.quantum_device.instr_instrument_coordinator.get_instr()
-        )
+        profiled_ic = profiled_gettable.quantum_device.instr_instrument_coordinator.get_instr()
 
     Parameters
     ----------
@@ -93,25 +91,23 @@ class ProfiledInstrumentCoordinator(InstrumentCoordinator):
     parent_ic: InstrumentCoordinator
         Original :class:`~.InstrumentCoordinator`.
 
-    """
+    """  # noqa: E501
 
-    def __init__(  # noqa: D107
-        self, name: str, parent_ic: InstrumentCoordinator
-    ) -> None:
+    def __init__(self, name: str, parent_ic: InstrumentCoordinator) -> None:
         self.profile = {"schedule": []}
         super().__init__(name, add_default_generic_icc=False)
         self.parent_ic = parent_ic
         self.plot = None
 
     @profiler
-    def add_component(  # noqa: D102
+    def add_component(
         self,
         component: InstrumentCoordinatorComponentBase,
     ) -> None:
         self.parent_ic.add_component(component)
 
     @profiler
-    def prepare(  # noqa: D102
+    def prepare(
         self,
         compiled_schedule: CompiledSchedule,
     ) -> None:
@@ -119,19 +115,19 @@ class ProfiledInstrumentCoordinator(InstrumentCoordinator):
         self.parent_ic.prepare(compiled_schedule)
 
     @profiler
-    def start(self) -> None:  # noqa: D102
+    def start(self) -> None:
         self.parent_ic.start()
 
     @profiler
-    def stop(self, allow_failure: bool = False) -> None:  # noqa: ARG002, D102
+    def stop(self, allow_failure: bool = False) -> None:  # noqa: ARG002
         self.parent_ic.stop()
 
     @profiler
-    def retrieve_acquisition(self) -> Dataset:  # noqa: D102
+    def retrieve_acquisition(self) -> Dataset:
         return self.parent_ic.retrieve_acquisition()
 
     @profiler
-    def wait_done(self, timeout_sec: int = 10) -> None:  # noqa: D102
+    def wait_done(self, timeout_sec: int = 10) -> None:
         self.parent_ic.wait_done(timeout_sec)
 
 
@@ -142,7 +138,7 @@ class ProfiledScheduleGettable(ScheduleGettable):
     via :func:`plot_profile`.
     """
 
-    def __init__(self, *args, **kwargs) -> None:  # noqa: D107
+    def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
 
         self.profile = {}

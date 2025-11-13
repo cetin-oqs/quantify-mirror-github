@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """
 graph_builder module: Provides utilities for building Bokeh graph layouts for
 Plotmon applications.
@@ -5,9 +7,9 @@ Plotmon applications.
 
 from collections.abc import Callable
 
-import numpy as np
 from bokeh.models import ColumnDataSource, DataRange1d, Div, FlexBox, Row
 from bokeh.plotting import column, figure, row
+import numpy as np
 
 from quantify.visualization.plotmon.services.figure_builder import (
     selector_builder,

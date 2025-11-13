@@ -8,14 +8,17 @@ swapped in the future without touching the rest of the pipeline.
 
 from __future__ import annotations
 
-import threading
-from collections.abc import Callable
 from datetime import datetime, timezone
+import threading
+from typing import TYPE_CHECKING
 
 from qcodes.parameters import ParameterBase
 
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
 from quantify.visualization.instrument_monitor.models import Reading
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 logger = get_logger(__name__)
 
