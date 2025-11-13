@@ -2,6 +2,25 @@
 
 ## dev
 
+## Release v1.0.0b9 (2025-11-13)
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Instrument Monitor: prevent collapse in embedded hosts via Bokeh sizing.
+
+### 📚 Documentation
+
+- Add Migration Guide.
+- Add Reference guide to index and expand Reference section.
+- Fix version number in the navbar and use a local `switcher.json`.
+- Add acquisition documentation from quantify-scheduler.
+- General markdown cleanups.
+
+### 🔧 Other
+
+- CI/CD: refactor and harden pipelines; add Python 3.13 and 3.14; fix pyright and pre-commit; update ruff ignore rules; pin quantify-scheduler commit enabling Python 3.14.
+- Docs CI: split MR docs preview from Pages deploy to avoid duplicate pipelines; enable Mermaid; build docs on Merge Requests.
+
 ## Release v1.0.0b7 (2025-10-31)
 
 ### 🚀 Features
@@ -30,7 +49,6 @@
 
 - **Align Units Notation with SCQT** — Updated physical-units notation to be compatible with `superconducting-qubit-tools` (SCQT), improving interoperability between Quantify and SCQT and avoiding unit-interpretation mismatches.
   ([!88](https://gitlab.com/quantify-os/quantify/-/merge_requests/88) by [@Olga Lebiga](https://gitlab.com/olga.lebiga) and [@Mahmut Cetin](https://gitlab.com/cetin-oqs))
-
 
 ## Release v1.0.0b4 (2025-10-23)
 
@@ -151,6 +169,8 @@ Introduced **Plotmon**, a comprehensive live data visualization tool for quantum
 - Introduced use of a static template for generating compilation files: moved generation logic to `device_element`, enabled child-class template overrides and extensions, improved `transmon_element` to reuse base logic from quantify ([!53](https://gitlab.com/quantify-os/quantify/-/merge_requests/53) by [@Dianto Bosman](https://gitlab.com/DiantoBosman)).
 - Integrated Quantify-Core changes for ongoing compatibility: ported Merge Requests 566 and 568 into the `quantify` repository ([!56](https://gitlab.com/quantify-os/quantify/-/merge_requests/56), [!57](https://gitlab.com/quantify-os/quantify/-/merge_requests/57) by [@Mahmut Cetin](https://gitlab.com/cetin-oqs)).
 - Expanded CI testing to support Python 3.10, 3.11, and 3.12; added parallel testing, Qt GUI support with ‘screen use’, pip and apt caching strategies ([!51](https://gitlab.com/quantify-os/quantify/-/merge_requests/51) by [@Mahmut Cetin](https://gitlab.com/cetin-oqs)).
+
+---
 
 ### 🔧 Other
 
