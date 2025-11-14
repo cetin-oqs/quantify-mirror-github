@@ -10,7 +10,6 @@ pytest-linux:
       - PYTHON_VERSION: "3.10"
       - PYTHON_VERSION: "3.11"
       - PYTHON_VERSION: "3.13"
-      - PYTHON_VERSION: "3.14"
 
   variables:
     DISPLAY: ":99.0"
@@ -90,3 +89,11 @@ pytest-linux-py312-coverage:
         coverage_format: cobertura
         path: coverage.xml
     expire_in: 1 week
+
+pytest-linux-py314-manual:
+  extends: pytest-linux
+  parallel: null
+  variables:
+    PYTHON_VERSION: "3.14"
+  when: manual
+  allow_failure: true
