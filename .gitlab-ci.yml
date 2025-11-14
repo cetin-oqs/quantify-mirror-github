@@ -2,6 +2,8 @@ workflow:
   rules:
     - if: $CI_COMMIT_MESSAGE =~ /\[(skip ci|ci skip)\]/i
       when: never
+    # Pipelines for tags
+    - if: $CI_COMMIT_TAG
     # Prefer MR pipelines when an MR exists
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     # When pushing to a branch that already has an open MR, skip the branch pipeline
