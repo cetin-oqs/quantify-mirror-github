@@ -16,7 +16,7 @@ release_testpypi:
         exit 1
       fi
     - |
-      twine upload --repository testpypi dist/* || {
+      twine upload --verbose --skip-existing --repository testpypi dist/* || {
         echo "Twine upload failed. Check credentials or permissions.";
         exit 1;
       }
@@ -46,7 +46,7 @@ release_pypi:
       fi
     - |
       ls -la dist/  # optional for debugging
-      twine upload --repository pypi dist/* || {
+      twine upload --verbose --repository pypi dist/* || {
         echo "Twine upload failed. Check credentials or permissions.";
         exit 1;
       }
