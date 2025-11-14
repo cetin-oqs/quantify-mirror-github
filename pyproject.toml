@@ -111,7 +111,7 @@ test = [
 ]
 
 [project.urls]
-"Documentation" = "https://quantify-os.org/quantify"
+"Documentation" = "https://quantify-os.gitlab.io/quantify"
 "Website" = "https://quantify-os.org"
 "Source" = "https://gitlab.com/quantify-os/quantify"
 "Issue tracker" = "https://gitlab.com/quantify-os/quantify/-/issues"
@@ -129,7 +129,7 @@ exclude = ["*.git*", "logs*", "rr-cache*"]
 quantify = ["py.typed", "**/schemas/*.json"]
 
 [tool.setuptools.dynamic]
-readme = {file = ["README.md"]}
+readme = {file = ["README.md"], content-type = "text/markdown"}
 
 [tool.setuptools_scm]
 
