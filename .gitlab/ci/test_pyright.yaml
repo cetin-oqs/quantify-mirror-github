@@ -7,15 +7,21 @@ pyright:
     - job: build-package
       artifacts: true
   rules:
+    # Release tags
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
+      when: on_success
+
+    # Default branch
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: on_success
+
+    # MRs (conditional, only when relevant files change)
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - "**/*.py"
         - "**/*.pyi"
         - "pyproject.toml"
         - "pyrightconfig.json"
-        - "pyrightconfig.jsonc"
   variables:
     PYRIGHT_PYTHON_FORCE_NODEENV: "0"
   before_script:
