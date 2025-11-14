@@ -59,7 +59,7 @@ dependencies = [
     "pyqtgraph>=0.13.7",
     "qcodes>=0.52.0,<0.53.0",
     "qcodes-loop>=0.1.3",
-    "quantify_scheduler @ git+https://gitlab.com/quantify-os/quantify-scheduler.git@d4f90ae8c1495dd50329dae494e6063b48778158",
+    "quantify_scheduler @ git+https://gitlab.com/quantify-os/quantify-scheduler.git@main",
     "rich[jupyter]>=14.2.0",
     "scikit-learn>=1.7.2",
     "scipy>=1.15.3",
