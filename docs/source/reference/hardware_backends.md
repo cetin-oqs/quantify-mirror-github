@@ -605,10 +605,10 @@ The data the user receives is a 1 dimensional `xarray.DataArray` for each acquis
 First let's understand what {func}`~.helpers.generate_acq_channels_data.generate_acq_channels_data` returns.
 
 ```{code-cell} ipython3
-from quantify_scheduler.schedules.schedule import Schedule
-from quantify_scheduler.operations.acquisition_library import SSBIntegrationComplex
-from quantify_scheduler.helpers.generate_acq_channels_data import generate_acq_channels_data
-from quantify_scheduler.compilation import _determine_absolute_timing
+from quantify.schedules.schedule import Schedule
+from quantify.operations.acquisition_library import SSBIntegrationComplex
+from quantify.helpers.generate_acq_channels_data import generate_acq_channels_data
+from quantify.compilation import _determine_absolute_timing
 
 schedule = Schedule("example")
 
@@ -644,12 +644,12 @@ Our mock hardware does binned acquisition with the `"ACQ_input0_0"` instruction 
 ---
 tags: [hide-output]
 ---
-from quantify_scheduler.schedules.schedule import Schedule
-from quantify_scheduler.operations.acquisition_library import SSBIntegrationComplex, Trace
-from quantify_scheduler.compilation import _determine_absolute_timing
-from quantify_scheduler.backends.mock.mock_rom import hardware_compile
-from quantify_scheduler.resources import ClockResource
-from quantify_scheduler.operations.pulse_library import SquarePulse
+from quantify.schedules.schedule import Schedule
+from quantify.operations.acquisition_library import SSBIntegrationComplex, Trace
+from quantify.compilation import _determine_absolute_timing
+from quantify.backends.mock.mock_rom import hardware_compile
+from quantify.resources import ClockResource
+from quantify.operations.pulse_library import SquarePulse
 
 schedule = Schedule("example")
 
