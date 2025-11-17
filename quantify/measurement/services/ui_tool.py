@@ -3,6 +3,7 @@
 """UI tool service for handling UI updates during measurements."""
 
 from abc import ABC, abstractmethod
+import contextlib
 import threading
 
 from bokeh.application import Application
@@ -82,8 +83,12 @@ class QuantifyUI(UITool):
         # start server in a separate thread
         def _start() -> None:
             self.server.start()
+            with contextlib.suppress(Exception):
+                self.server.io_loop.start()
 
-        self.process = threading.Thread(target=_start)
+        self.process = threading.Thread(
+            target=_start, daemon=True, name="PlotmonServerThread"
+        )
         self.process.start()
 
         print(

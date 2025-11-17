@@ -36,7 +36,7 @@ class PlotmonApp(Handler):
     Manages multiple documents and their data sources, ensuring thread-safe updates.
     """
 
-    UPDATE_RATE_MS: int = 1000 // 120
+    UPDATE_RATE_MS: int = 1000 // 4
     MAX_QUEUE_ITEMS: int = 100
 
     def __init__(
@@ -169,15 +169,14 @@ class PlotmonApp(Handler):
             layout,
         )
 
-        if self._update_callback is None:
-            self._update_callback = doc.add_next_tick_callback(
-                lambda d=doc: self.check_for_update(d)
-            )
-
         if layout is None:
             self.session_manager.set_layout(doc, new_layout)
             doc.add_root(new_layout)
             doc.title = self.config.title
+
+            doc.add_periodic_callback(
+                lambda: self.check_for_update(), self.UPDATE_RATE_MS
+            )
             logging.info("Document root replaced")
         else:
             logging.info("Document layout updated")
@@ -204,15 +203,11 @@ class PlotmonApp(Handler):
                     data = data_processor.process(plot_type, data, config)
                     source.data = data  # type: ignore[assignment]
 
-    def check_for_update(self, document: Document) -> None:
+    def check_for_update(self) -> None:
         """
         Check the data queue for new data and update plots accordingly.
         This method is called periodically in the Bokeh event loop.
         """
-        # TODO: if initial window is closed check_for_update loop is cancelled,
-        # put this in a thread loop
-        self._update_callback = None
-
         if self.data_queue.qsize() > self.MAX_QUEUE_ITEMS:
             logging.info(
                 "Data queue size exceeded %d items."
@@ -246,10 +241,6 @@ class PlotmonApp(Handler):
             logging.info("Task left in queue: %d", self.data_queue.qsize())
         # If there are more than MAX_QUEUE_ITEMS items in the queue,
         # empty the queue and load the sources from cache
-
-        self._update_callback = document.add_next_tick_callback(
-            lambda d=document: self.check_for_update(d)
-        )
 
     def start_experiment(self, tuid: str, timestamp: str) -> None:
         """
@@ -315,7 +306,6 @@ class PlotmonApp(Handler):
                 doc.add_next_tick_callback(
                     partial(reload_holder.update, text="Refresh Me")
                 )
-        self.session_manager.clear_docs()
 
     def _re_render(self) -> None:
         for identifier, doc in self.session_manager.all_sessions():
