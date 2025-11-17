@@ -9,6 +9,7 @@ import sys
 from typing import (
     TYPE_CHECKING,
     Any,
+    ClassVar,
     Literal,
 )
 import warnings
@@ -300,7 +301,7 @@ class LocalOscillatorDescription(DataStructure):
     :class:`~.CompilationConfig`.
     """
 
-    GENERIC_IC_COMPONENT_NAME = "generic"
+    GENERIC_IC_COMPONENT_NAME: ClassVar[str] = "generic"
 
     instrument_type: Literal["LocalOscillator"]
     """The field discriminator for this HardwareDescription datastructure."""
