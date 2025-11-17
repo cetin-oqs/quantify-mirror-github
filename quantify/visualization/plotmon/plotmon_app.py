@@ -174,9 +174,7 @@ class PlotmonApp(Handler):
             doc.add_root(new_layout)
             doc.title = self.config.title
 
-            doc.add_periodic_callback(
-                lambda: self.check_for_update(), self.UPDATE_RATE_MS
-            )
+            doc.add_periodic_callback(self.check_for_update, self.UPDATE_RATE_MS)
             logging.info("Document root replaced")
         else:
             logging.info("Document layout updated")
