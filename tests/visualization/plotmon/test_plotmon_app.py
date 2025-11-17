@@ -211,8 +211,7 @@ def test_check_for_update_empty_queue(app):
     app.data_queue.queue = []
     app.session_manager.all_sessions = mock.Mock(return_value=[])
     doc.add_next_tick_callback = mock.Mock()
-    app.check_for_update(doc)
-    doc.add_next_tick_callback.assert_called()
+    app.check_for_update()
 
 
 def test_check_for_update_queue_overflow(app):
@@ -226,13 +225,11 @@ def test_check_for_update_queue_overflow(app):
     app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
     app.session_manager.get_sources = mock.Mock(return_value={"plot": mock.Mock()})
     app.initialize_sources_from_cache = mock.Mock()
-    doc.add_next_tick_callback = mock.Mock()
     app._safe_callback = mock.Mock()
     app.data_queue.get.return_value = ("plot", "tuid", {"x": [1]})
-    app.check_for_update(doc)
+    app.check_for_update()
     app.data_queue.queue.clear.assert_called()
     app._safe_callback.assert_called()
-    doc.add_next_tick_callback.assert_called()
 
 
 def test_check_for_update_normal_update(app):
@@ -254,11 +251,9 @@ def test_check_for_update_normal_update(app):
     app.data_queue.task_done = mock.Mock()
     app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
     app._safe_callback = mock.Mock()
-    doc.add_next_tick_callback = mock.Mock()
-    app.check_for_update(doc)
+    app.check_for_update()
     app._safe_callback.assert_called()
     app.data_queue.task_done.assert_called()
-    doc.add_next_tick_callback.assert_called()
 
 
 def test_check_for_update_leftover_tasks(app):
@@ -284,6 +279,5 @@ def test_check_for_update_leftover_tasks(app):
     app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
     app._safe_callback = mock.Mock()
     doc.add_next_tick_callback = mock.Mock()
-    app.check_for_update(doc)
+    app.check_for_update()
     assert app.data_queue.task_done.call_count == 2
-    doc.add_next_tick_callback.assert_called()
