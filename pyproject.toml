@@ -64,6 +64,7 @@ dependencies = [
     "scipy>=1.15.3",
     "typing-extensions>=4.15.0",
     "uncertainties>=3.2.2",
+    "pydantic",
     "xxhash>=3.6.0",
 ]
 
