@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING, overload
 import warnings
 
 import numpy as np
-from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 
 from quantify.backends.graph_compilation import (
     CompilationConfig,
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
+from quantify.backends.inline_q1asm import InlineQ1ASM
 from quantify.operations.control_flow_library import ControlFlowOperation
 from quantify.operations.pulse_compensation_library import (
     Port,
@@ -119,7 +119,7 @@ def _compile_circuit_to_device(
             operation, device_cfg, device_overrides
         )
 
-    elif isinstance(operation, InlineQ1ASM):  # TODO move InlineQ1ASM to quantify
+    elif isinstance(operation, InlineQ1ASM):
         # Inline assembly Operations are already compiled, by definition.
         return operation
 

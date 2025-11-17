@@ -416,12 +416,12 @@ class MockROMHardwareCompilationConfig(HardwareCompilationConfig):
     """Compilation config for the mock readout module."""
 
     config_type: type[MockROMHardwareCompilationConfig] = Field(  # type: ignore
-        default="quantify_scheduler.backends.mock.mock_rom.MockROMHardwareCompilationConfig",
+        default="quantify.backends.mock.mock_rom.MockROMHardwareCompilationConfig",
         validate_default=True,
     )
     """
     A reference to the
-    :class:`~quantify_scheduler.backends.types.common.HardwareCompilationConfig`
+    :class:`~quantify.backends.types.common.HardwareCompilationConfig`
     DataStructure for the Mock ROM backend.
     """
     hardware_description: dict[str, MockROMDescription]  # type: ignore

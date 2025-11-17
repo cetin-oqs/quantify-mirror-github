@@ -8,8 +8,8 @@ import logging
 from typing import TYPE_CHECKING, Literal, overload
 
 import networkx as nx
-from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 
+from quantify.backends.inline_q1asm import InlineQ1ASM
 from quantify.enums import SchedulingStrategy
 from quantify.json_utils import load_json_schema, validate_json
 from quantify.operations.control_flow_library import (
