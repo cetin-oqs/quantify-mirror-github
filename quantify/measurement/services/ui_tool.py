@@ -3,6 +3,8 @@
 """UI tool service for handling UI updates during measurements."""
 
 from abc import ABC, abstractmethod
+import contextlib
+import queue
 import threading
 
 from bokeh.application import Application
@@ -69,26 +71,56 @@ class QuantifyUI(UITool):
             data_source_name=self._name,
         )
 
-        application = Application(plotmon_app)
-        # Port 0 will pick a free port
-        self.server = Server(
-            {"/": application},
-            port=0,
-            address="localhost",
-            show=True,
-            allow_websocket_origin=["*"],
-        )
+        q: queue.Queue = queue.Queue(maxsize=1)
 
         # start server in a separate thread
         def _start() -> None:
-            self.server.start()
+            try:
+                application = Application(plotmon_app)
+                # Port 0 will pick a free port
 
-        self.process = threading.Thread(target=_start)
+                server = Server(
+                    {"/": application},
+                    port=0,
+                    address="localhost",
+                    num_procs=1,
+                    show=True,
+                    allow_websocket_origin=["*"],
+                )
+                server.start()
+                # Signal readiness to the main thread before entering the IOLoop
+                q.put(("ok", server.address, server.port))
+                try:
+                    server.io_loop.start()
+                finally:
+                    print("IOLoop exited (background)")
+            except Exception as e:
+                print(f"Background server failed to start: {e}")
+                with contextlib.suppress(Exception):
+                    q.put(("error", e))
+
+        self.process = threading.Thread(
+            target=_start,
+            name="PlotmonServerThread",
+            daemon=True,
+        )
         self.process.start()
 
-        print(
-            f"Plotmon server started at http://{self.server.address}:{self.server.port}"
-        )
+        # Wait for server to report readiness or error
+        try:
+            msg = q.get(timeout=10.0)
+        except queue.Empty as e:
+            raise RuntimeError("Plotmon server did not start within 10 seconds") from e
+
+        if msg[0] == "error":
+            err = msg[1]
+            with contextlib.suppress(Exception):
+                self.process.join(timeout=1.0)
+            raise RuntimeError("Plotmon server failed to start") from err
+
+        # Success tuple shape: ("ok", address, port)
+        _, self.address, self.port = msg
+        print(f"Plotmon server started at http://{self.address}:{self.port}")
 
         return plotmon_app
 
@@ -99,6 +131,6 @@ class QuantifyUI(UITool):
             str: The address of the Plotmon server in the format 'address:port'.
 
         """
-        if not self.server:
+        if not self.address or not self.port:
             raise ValueError("Server not started yet.")
-        return f"http://{self.server.address}:{self.server.port}"
+        return f"http://{self.address}:{self.port}"
