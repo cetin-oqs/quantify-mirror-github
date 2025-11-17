@@ -5,9 +5,13 @@
     - job: build-package
       artifacts: true
     - job: pre-commit
+      optional: true
     - job: pyright
+      optional: true
     - job: pytest-linux
+      optional: true
     - job: pytest-linux-py312-coverage
+      optional: true
   image: $CI_IMAGE
   before_script:
     - git config --add --global safe.directory "$CI_PROJECT_DIR"
