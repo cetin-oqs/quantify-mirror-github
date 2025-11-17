@@ -65,7 +65,8 @@ dependencies = [
     "typing-extensions>=4.15.0",
     "uncertainties>=3.2.2",
     "pydantic",
-    "lmfit",
+    "lmfit >=1.0.3",
+    "pyqt5 >5.15.2",
     "xxhash>=3.6.0",
 ]
 
