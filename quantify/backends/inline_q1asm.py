@@ -10,7 +10,7 @@ import inspect
 
 from dataclasses_json import DataClassJsonMixin
 
-from quantify.backends import q1asm_instructions
+from quantify.backends import q1asm_instructions_qblox
 from quantify.helpers.collections import make_hash
 from quantify.operations.operation import Operation
 
@@ -226,7 +226,10 @@ class OpInfo(DataClassJsonMixin):
         Return ``True`` if the operation is a parameter update, corresponding to the
         Q1ASM instruction ``upd_param``.
         """
-        return self.data.get("instruction", "") == q1asm_instructions.UPDATE_PARAMETERS
+        return (
+            self.data.get("instruction", "")
+            == q1asm_instructions_qblox.UPDATE_PARAMETERS
+        )
 
     @property
     def is_loop(self) -> bool:
