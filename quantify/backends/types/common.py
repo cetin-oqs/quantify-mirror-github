@@ -9,6 +9,7 @@ import sys
 from typing import (
     TYPE_CHECKING,
     Any,
+    ClassVar,
     Literal,
 )
 import warnings
@@ -28,7 +29,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from quantify_scheduler.backends.qblox import constants
 
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.structure.model import (
@@ -301,6 +301,8 @@ class LocalOscillatorDescription(DataStructure):
     :class:`~.CompilationConfig`.
     """
 
+    GENERIC_IC_COMPONENT_NAME: ClassVar[str] = "generic"
+
     instrument_type: Literal["LocalOscillator"]
     """The field discriminator for this HardwareDescription datastructure."""
     instrument_name: str | None = None
@@ -320,13 +322,12 @@ class LocalOscillatorDescription(DataStructure):
     def _only_default_generic_icc_name(cls, generic_icc_name: str | None) -> str | None:
         if (
             generic_icc_name is not None
-            and generic_icc_name != constants.GENERIC_IC_COMPONENT_NAME
+            and generic_icc_name != cls.GENERIC_IC_COMPONENT_NAME
         ):
             raise NotImplementedError(
                 f"Specified name '{generic_icc_name}' as a generic instrument "
-                f"coordinator component"
-                f"supports using the default name "
-                f"'{constants.GENERIC_IC_COMPONENT_NAME}'"
+                f"coordinator component; only the default name "
+                f"'{cls.GENERIC_IC_COMPONENT_NAME}' is supported."
             )
         return generic_icc_name
 

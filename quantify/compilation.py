@@ -8,7 +8,6 @@ import logging
 from typing import TYPE_CHECKING, Literal, overload
 
 import networkx as nx
-from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 
 from quantify.enums import SchedulingStrategy
 from quantify.json_utils import load_json_schema, validate_json
@@ -145,8 +144,6 @@ def _determine_absolute_timing_schedule(
             time_unit == "physical"
             and not schedule.operations[op_key].valid_pulse  # type: ignore
             and not schedule.operations[op_key].valid_acquisition  # type: ignore
-            # TODO move InlineQ1ASM to quantify .
-            and not isinstance(schedule.operations[op_key], InlineQ1ASM)
         ):
             # Gates do not have a defined duration, so only ideal timing is defined
             raise RuntimeError(

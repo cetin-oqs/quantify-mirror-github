@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, overload
 import warnings
 
 import numpy as np
-from quantify_scheduler.backends.qblox.operations.inline_q1asm import InlineQ1ASM
 
 from quantify.backends.graph_compilation import (
     CompilationConfig,
@@ -118,10 +117,6 @@ def _compile_circuit_to_device(
         return _compile_circuit_to_device_pulse_compensation(
             operation, device_cfg, device_overrides
         )
-
-    elif isinstance(operation, InlineQ1ASM):  # TODO move InlineQ1ASM to quantify
-        # Inline assembly Operations are already compiled, by definition.
-        return operation
 
     elif not (operation.valid_pulse or operation.valid_acquisition):
         # If operation is a valid pulse or acquisition it will not attempt to
@@ -258,11 +253,8 @@ def _extract_clock_freqs(
 
 
 def _extract_clocks_used(operation: Operation) -> set[str]:
-    if isinstance(operation, InlineQ1ASM):
-        clocks_used = {operation.clock}
-    else:
-        operation_info = operation["pulse_info"] + operation["acquisition_info"]
-        clocks_used = set([info["clock"] for info in operation_info])
+    operation_info = operation["pulse_info"] + operation["acquisition_info"]
+    clocks_used = set([info["clock"] for info in operation_info])
     return clocks_used
 
 
@@ -469,7 +461,6 @@ def _assert_operation_valid_device_level(operation: Operation) -> None:
         operation.valid_pulse
         or operation.valid_acquisition
         or operation.has_voltage_offset
-        or isinstance(operation, InlineQ1ASM)
     ):
         raise RuntimeError(
             f"Operation '{operation}' is a gate-level operation and must be "
