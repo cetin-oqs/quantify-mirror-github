@@ -2,6 +2,22 @@
 
 ## Development
 
+## Release v0.0.7 (2025-11-20)
+
+🐛 Bug Fixes and Closed Issues
+
+Plot Monitor (Plotmon): Fixed an issue where the live update mechanism could get stuck, ensuring plots refresh correctly during acquisition.
+
+📚 Documentation
+
+Updated all tutorials to use the new Plot Monitor (Plotmon) and removed references to the deprecated plotmon.
+
+🔧 Other
+
+Removed the dependency on quantify-scheduler by eliminating inline Q1ASM functionality.
+
+CI/CD: Simplified the GitLab CI/CD configuration and added clear onboarding documentation for new developers.
+
 ## Release v1.0.0b8 (2025-11-13)
 
 ### 🐛 Bug Fixes and Closed Issues
