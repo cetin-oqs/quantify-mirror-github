@@ -20,7 +20,6 @@
         "nbsphinx>=0.9.7" \
         "plotly>=6.4.0" \
         "pydata-sphinx-theme>=0.16.1" \
-        "quantify_scheduler[zhinst]>=0.25.0" \
         "scanpydoc>=0.15.4" \
         "sphinx>=8.1.3" \
         "sphinx-autoapi>=3.6.1" \
@@ -112,13 +111,16 @@ deploy-documentation:
         git worktree remove "$WORKTREE_DIR" --force
       done
 
-      # Create GitLab Pages redirects file so root always goes to stable or dev
+      # Create GitLab Pages redirects file so project root always goes to stable or dev
+      # For project Pages under namespace.gitlab.io/project, GitLab requires paths to be
+      # prefixed with the project path (see https://docs.gitlab.com/user/project/pages/redirects/).
       REDIRECTS_FILE="public/_redirects"
       : > "$REDIRECTS_FILE"
+      PROJECT_PATH="/${CI_PROJECT_NAME}"
       if [ -n "${STABLE_TAG:-}" ]; then
-        echo "/ /$STABLE_TAG/ 302" >> "$REDIRECTS_FILE"
+        echo "${PROJECT_PATH}/ ${PROJECT_PATH}/$STABLE_TAG/ 302" >> "$REDIRECTS_FILE"
       else
-        echo "/ /dev/ 302" >> "$REDIRECTS_FILE"
+        echo "${PROJECT_PATH}/ ${PROJECT_PATH}/dev/ 302" >> "$REDIRECTS_FILE"
       fi
 
       # Export tag data for switcher.json generation
