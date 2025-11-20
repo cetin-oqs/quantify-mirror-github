@@ -3,6 +3,7 @@
 ## Development
 
 ## Release v0.0.7 (2025-11-20)
+
 🐛 Bug Fixes and Closed Issues
 
 Plot Monitor (Plotmon): Fixed an issue where the live update mechanism could get stuck, ensuring plots refresh correctly during acquisition.
