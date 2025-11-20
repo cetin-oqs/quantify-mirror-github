@@ -78,12 +78,16 @@ deploy-documentation:
 
       mkdir -p public tmp
 
-      # Determine all release tags (newest first) and select the last 3
+      # Determine all version tags (newest first), then filter to stable (no rc/a/b suffix)
       ALL_TAGS=$(git tag --list "v[0-9]*.[0-9]*.[0-9]*" --sort=-v:refname || true)
-      echo "All release tags (newest first):"
+      echo "All version tags (newest first):"
       echo "$ALL_TAGS"
 
-      TAGS_TO_BUILD=$(echo "$ALL_TAGS" | head -n 3 | tr '\n' ' ' | sed 's/ *$//')
+      STABLE_TAGS=$(echo "$ALL_TAGS" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+      echo "Stable release tags (newest first):"
+      echo "$STABLE_TAGS"
+
+      TAGS_TO_BUILD=$(echo "$STABLE_TAGS" | head -n 3 | tr '\n' ' ' | sed 's/ *$//')
       echo "Tags selected for docs: $TAGS_TO_BUILD"
 
       # Stable tag is the newest one, if any
