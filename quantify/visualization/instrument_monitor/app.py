@@ -76,7 +76,7 @@ class InstrumentMonitorApp:
 
     def create_document(self, doc: Document) -> None:
         """Create and configure the Bokeh document."""
-        logger.info("Creating instrument monitor document")
+        logger.debug("Creating instrument monitor document")
 
         self.doc = doc
         doc.title = "Quantify Instrument Monitor"
@@ -112,9 +112,11 @@ class InstrumentMonitorApp:
         doc.add_periodic_callback(self._periodic_update, period_milliseconds=333)
 
         # Session cleanup
-        doc.on_session_destroyed(lambda _: logger.info("Session ended"))
+        doc.on_session_destroyed(
+            lambda _: logger.debug("Session for instrument monitor ended")
+        )
 
-        logger.info("Instrument monitor document created successfully")
+        logger.debug("Instrument monitor document created successfully")
 
     def _ensure_poller_started(self) -> None:
         """Start background polling only once per server lifetime."""

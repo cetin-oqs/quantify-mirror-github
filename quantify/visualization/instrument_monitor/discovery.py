@@ -132,7 +132,7 @@ class InstrumentDiscovery:
             removed_instruments = self._known_instruments - current_names
 
             if new_instruments:
-                logger.info(
+                logger.debug(
                     "New root instruments",
                     extra={
                         "count": len(new_instruments),
@@ -140,7 +140,7 @@ class InstrumentDiscovery:
                     },
                 )
             if removed_instruments:
-                logger.info(
+                logger.debug(
                     "Removed root instruments",
                     extra={
                         "count": len(removed_instruments),

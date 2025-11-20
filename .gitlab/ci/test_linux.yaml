@@ -9,7 +9,9 @@ pytest-linux:
     matrix:
       - PYTHON_VERSION: "3.10"
       - PYTHON_VERSION: "3.11"
+      - PYTHON_VERSION: "3.12"
       - PYTHON_VERSION: "3.13"
+      - PYTHON_VERSION: "3.14"
 
   variables:
     DISPLAY: ":99.0"
@@ -29,7 +31,7 @@ pytest-linux:
     - set -ex
     - python -m venv .venv
     - source .venv/bin/activate
-    - python -m pip install -U "pip==25.3" "setuptools==80.9.0" "wheel==0.45.1"
+    - python -m pip install "pip>=25.3" "setuptools>=80.9.0" "wheel>=0.45.1"
     # Install GUI dependencies
     - |
       echo 'APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache
@@ -68,32 +70,3 @@ pytest-linux:
     reports:
       junit: pytest-junit.xml
     expire_in: 1 week
-
-pytest-linux-py312-coverage:
-  extends: pytest-linux
-  parallel: null
-  variables:
-    PYTHON_VERSION: "3.12"
-  script:
-    - |
-      xvfb-run -a -s "-screen 0 1280x1024x24" \
-        pytest --disable-warnings -n auto \
-        --junitxml=pytest-junit.xml \
-        --cov=quantify --cov-report=xml:coverage.xml \
-        --cov-report=term-missing
-  artifacts:
-    when: always
-    reports:
-      junit: pytest-junit.xml
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage.xml
-    expire_in: 1 week
-
-pytest-linux-py314-manual:
-  extends: pytest-linux
-  parallel: null
-  variables:
-    PYTHON_VERSION: "3.14"
-  when: manual
-  allow_failure: true

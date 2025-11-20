@@ -72,7 +72,7 @@ class SnapshotPoller:
         self._subscriber_mgr.start()
         self._poll_thread = threading.Thread(target=self._poll_loop, daemon=True)
         self._poll_thread.start()
-        logger.info(
+        logger.debug(
             "Started snapshot polling", extra={"poll_interval": self.poll_interval}
         )
 
@@ -90,7 +90,7 @@ class SnapshotPoller:
                 extra={"error": str(e)},
                 exc_info=True,
             )
-        logger.info("Stopped snapshot polling")
+        logger.debug("Stopped snapshot polling")
 
     def _poll_loop(self) -> None:
         """Main polling loop."""
@@ -134,7 +134,7 @@ class SnapshotPoller:
 
             if self._warmup_done_passes >= self._warmup_total_passes:
                 self._warmup_complete = True
-                logger.info("Warmup complete - switching to callback-only mode")
+                logger.debug("Warmup complete - switching to callback-only mode")
 
     def _get_readings_for_instrument(self, instrument: object) -> list[Reading]:
         """Get readings for single instrument."""

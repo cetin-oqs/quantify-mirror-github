@@ -47,7 +47,7 @@ class InstrumentMonitorStreamHandle(BaseModel):
             self.poller.stop()
         finally:
             self.discovery.unregister_listener(self.dispatcher)
-            logger.info("Instrument monitor stream stopped")
+            logger.debug("Instrument monitor stream stopped")
 
     def running(self) -> bool:
         """Return whether streaming is still active."""
@@ -117,7 +117,7 @@ def start_instrument_monitor_stream(
     discovery.register_listener(dispatcher)
 
     poller.start()
-    logger.info("Instrument monitor stream started")
+    logger.debug("Instrument monitor stream started")
 
     return InstrumentMonitorStreamHandle(
         discovery=discovery,

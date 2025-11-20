@@ -4,15 +4,11 @@
     - job: build-ci-image
     - job: build-package
       artifacts: true
-    - job: pre-commit
-    - job: pyright
-    - job: pytest-linux
-    - job: pytest-linux-py312-coverage
   image: $CI_IMAGE
   before_script:
     - git config --add --global safe.directory "$CI_PROJECT_DIR"
     - git fetch --tags
-    - python -m pip install -U "pip==25.3" "setuptools==80.9.0" "wheel==0.45.1"
+    - python -m pip install "pip>=25.3" "setuptools>=80.9.0" "wheel>=0.45.1"
     - python -m pip install dist/*.whl
     - |
       python -m pip install \
@@ -44,15 +40,16 @@
     policy: pull-push
     when: on_success
 
-build-documentation:
+
+# Build docs as an artifact for all branches and merge requests (no Pages deploy)
+preview-documentation:
   extends: .docs-base
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: never
     - if: '$CI_COMMIT_TAG'
       when: never
+    - when: on_success
   script:
     - |
       OUT_DIR="docs/_build/html"
@@ -63,7 +60,11 @@ build-documentation:
     paths:
       - docs/_build/html
 
-pages:
+
+# Publish docs to GitLab Pages for the main branch and version tags
+deploy-documentation:
+  stage: Deploy
+  pages: true
   extends: .docs-base
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
@@ -81,7 +82,6 @@ pages:
       echo "Building docs to: $OUT_DIR (DOCS_VERSION=$DOCS_VERSION)"
       sphinx-build -b html --keep-going -d docs/_build/doctrees docs/source "$OUT_DIR"
   artifacts:
-    expose_as: "Documentation"
     paths:
       - public
   environment:

@@ -3,6 +3,7 @@
 ```{toctree}
 :maxdepth: 2
 
-guide
 design/index
+guide
+cicd-overview
 ```
