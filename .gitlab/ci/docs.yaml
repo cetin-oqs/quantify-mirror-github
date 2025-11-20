@@ -70,17 +70,89 @@ deploy-documentation:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
   script:
-    # Build documentation (tagged releases go under /<tag>/)
+    # Build multi-version documentation for GitLab Pages: dev + last 3 tags
     - |
-      if [ -n "$CI_COMMIT_TAG" ]; then
-        export DOCS_VERSION="$CI_COMMIT_TAG"
-        OUT_DIR="public/$CI_COMMIT_TAG"
+      set -euo pipefail
+
+      echo "Building multi-version documentation for GitLab Pages"
+
+      mkdir -p public tmp
+
+      # Determine all release tags (newest first) and select the last 3
+      ALL_TAGS=$(git tag --list "v[0-9]*.[0-9]*.[0-9]*" --sort=-v:refname || true)
+      echo "All release tags (newest first):"
+      echo "$ALL_TAGS"
+
+      TAGS_TO_BUILD=$(echo "$ALL_TAGS" | head -n 3 | tr '\n' ' ' | sed 's/ *$//')
+      echo "Tags selected for docs: $TAGS_TO_BUILD"
+
+      # Stable tag is the newest one, if any
+      STABLE_TAG=$(echo "$TAGS_TO_BUILD" | awk '{print $1}' || true)
+      echo "Stable tag: ${STABLE_TAG:-<none>}"
+
+      # Always build dev docs from the current checkout
+      export DOCS_VERSION="dev"
+      sphinx-build -b html --keep-going -d docs/_build/doctrees docs/source "public/dev"
+
+      # Build docs for each selected tag in its own worktree
+      for TAG in $TAGS_TO_BUILD; do
+        echo "Building docs for tag $TAG"
+        WORKTREE_DIR="tmp/docs-$TAG"
+        rm -rf "$WORKTREE_DIR"
+        git worktree add "$WORKTREE_DIR" "$TAG"
+        (
+          cd "$WORKTREE_DIR"
+          export DOCS_VERSION="$TAG"
+          sphinx-build -b html --keep-going -d docs/_build/doctrees docs/source "$CI_PROJECT_DIR/public/$TAG"
+        )
+        git worktree remove "$WORKTREE_DIR" --force
+      done
+
+      # Create GitLab Pages redirects file so root always goes to stable or dev
+      REDIRECTS_FILE="public/_redirects"
+      : > "$REDIRECTS_FILE"
+      if [ -n "${STABLE_TAG:-}" ]; then
+        echo "/ /$STABLE_TAG/ 302" >> "$REDIRECTS_FILE"
       else
-        export DOCS_VERSION="dev"
-        OUT_DIR="public"
+        echo "/ /dev/ 302" >> "$REDIRECTS_FILE"
       fi
-      echo "Building docs to: $OUT_DIR (DOCS_VERSION=$DOCS_VERSION)"
-      sphinx-build -b html --keep-going -d docs/_build/doctrees docs/source "$OUT_DIR"
+
+      # Export tag data for switcher.json generation
+      export DOCS_TAGS="$TAGS_TO_BUILD"
+      export DOCS_STABLE_TAG="$STABLE_TAG"
+
+      python - << 'PY'
+      import json
+      import os
+      from pathlib import Path
+
+      base_url = os.environ.get("CI_PAGES_URL", "").rstrip("/") or "https://quantify-os.gitlab.io/quantify"
+      tags = [t for t in os.environ.get("DOCS_TAGS", "").split() if t]
+      stable = os.environ.get("DOCS_STABLE_TAG") or None
+
+      entries = [
+          {
+              "name": "dev (latest)",
+              "version": "dev",
+              "url": f"{base_url}/dev/",
+          }
+      ]
+
+      for tag in tags:
+          name = tag
+          if stable and tag == stable:
+              name = f"{tag} (stable)"
+          entries.append(
+              {
+                  "name": name,
+                  "version": tag,
+                  "url": f"{base_url}/{tag}/",
+              }
+          )
+
+      out_path = Path("public") / "switcher.json"
+      out_path.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+      PY
   artifacts:
     paths:
       - public

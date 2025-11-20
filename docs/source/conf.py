@@ -128,7 +128,10 @@ html_theme_options = {
     "navbar_align": "left",
     "navbar_center": ["version-switcher", "navbar-nav"],
     "switcher": {
-        "json_url": "_static/switcher.json",
+        "json_url": os.environ.get(
+            "DOCS_SWITCHER_JSON_URL",
+            "https://quantify-os.gitlab.io/quantify/switcher.json",
+        ),
         "version_match": "dev",
     },
 }
