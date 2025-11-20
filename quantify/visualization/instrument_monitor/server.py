@@ -53,7 +53,7 @@ def _create_server(
     This consolidates the common logic used by instrument monitor server creation.
     """
     actual_port = port or find_free_port()
-    logger.info("Using port %s", actual_port)
+    logger.debug("Using port %s", actual_port)
 
     # Create configuration - only override defaults if specified
     config_overrides = {
@@ -84,7 +84,7 @@ def _create_server(
         },
     }
 
-    logger.info("Starting server", extra=server_config)
+    logger.debug("Starting server", extra=server_config)
 
     server = Server(
         {"/": app},
@@ -197,7 +197,7 @@ def launch_instrument_monitor(
     call :meth:`MonitorHandle.wait` on the returned handle.
     """
     setup_logging(log_level)
-    logger.info("Launching instrument monitor (background)")
+    logger.debug("Launching instrument monitor (background)")
 
     # Use a small handoff queue to pass the Server instance back to the caller
     q: queue.Queue[Msg] = queue.Queue(maxsize=1)
@@ -217,11 +217,11 @@ def launch_instrument_monitor(
             q.put(("ok", server, actual_port, url))
 
             # Always run the Tornado IOLoop in the background thread
-            logger.info("Starting Tornado IOLoop (background)")
+            logger.debug("Starting Tornado IOLoop (background)")
             try:
                 server.io_loop.start()
             finally:
-                logger.info("IOLoop exited (background)")
+                logger.debug("IOLoop exited (background)")
         except Exception as e:
             logger.exception("Background server failed to start: %s", e)
             with contextlib.suppress(Exception):

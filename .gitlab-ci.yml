@@ -16,24 +16,26 @@ stages:
   - Build
   - Test
   - Docs
+  - Deploy
   - Release
 
 include:
+  # Shared defaults
   - local: .gitlab/ci/defaults.yaml
 
   # Build
   - local: .gitlab/ci/build_image.yaml
   - local: .gitlab/ci/build_package.yaml
 
-  # Lint
+  # Quality & tests
   - local: .gitlab/ci/test_precommit.yaml
   - local: .gitlab/ci/test_pyright.yaml
-
-  # Tests by OS
   - local: .gitlab/ci/test_linux.yaml
   - local: .gitlab/ci/test_macos.yaml
   - local: .gitlab/ci/test_windows.yaml
 
-  # Docs & Release
+  # Docs build and deploy
   - local: .gitlab/ci/docs.yaml
+
+  # Release
   - local: .gitlab/ci/release.yaml

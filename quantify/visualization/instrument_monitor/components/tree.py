@@ -329,7 +329,7 @@ class SnapshotTree:
                     expanded_before = node_id in self._expanded  # type: ignore[attr-defined]
                 except Exception:
                     expanded_before = False
-                logger.info(
+                logger.debug(
                     "Tree toggle requested",
                     extra={"node_id": node_id, "expanded_before": expanded_before},
                 )
@@ -338,7 +338,7 @@ class SnapshotTree:
                     expanded_after = node_id in self._expanded  # type: ignore[attr-defined]
                 except Exception:
                     expanded_after = False
-                logger.info(
+                logger.debug(
                     "Tree toggle applied",
                     extra={"node_id": node_id, "expanded_after": expanded_after},
                 )

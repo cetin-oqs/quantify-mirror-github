@@ -1,5 +1,6 @@
 pre-commit:
-  extends: .pip_cache_template
+  extends:
+    - .pip_cache_template
   stage: Test
   image: $CI_IMAGE
   needs:
@@ -8,7 +9,7 @@ pre-commit:
       artifacts: true
   before_script:
     - mkdir -p .cache/pip
-    - python -m pip install -U "pip==25.3" "setuptools==80.9.0" "wheel==0.45.1"
+    - python -m pip install "pip>=25.3" "setuptools>=80.9.0" "wheel>=0.45.1"
     - python -m pip install dist/*.whl
     - python -m pip install pre-commit
   script:

@@ -1,10 +1,10 @@
-release_testpypi:
+release-testpypi:
   stage: Release
   image: $CI_IMAGE
   needs:
     - job: build-package
       artifacts: true
-    - job: pages
+    - job: deploy-documentation
   before_script:
     - python -m pip install "pip==25.3" "twine==6.2.0"
     - export TWINE_USERNAME="__token__"
@@ -27,13 +27,13 @@ release_testpypi:
       when: on_success
     - when: never
 
-release_pypi:
+release-pypi:
   stage: Release
   image: $CI_IMAGE
   needs:
     - job: build-package
       artifacts: true
-    - job: release_testpypi
+    - job: release-testpypi
   before_script:
     - python -m pip install "pip==25.3" "twine==6.2.0"
     - export TWINE_USERNAME="__token__"

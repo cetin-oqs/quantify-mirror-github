@@ -21,7 +21,7 @@ pytest-windows:
     MPLBACKEND: "Agg"
     UV_CACHE_DIR: "$CI_PROJECT_DIR\\.uv\\cache"
     UV_PYTHON_INSTALL_DIR: "$CI_PROJECT_DIR\\.uv\\py"
-    RUST_LOG: "warn"
+    RUST_LOG: "error"
 
   cache:
     key: "pytest-win-py$PYTHON_VERSION"
@@ -63,7 +63,7 @@ pytest-windows:
       if (-not $Wheel) { Write-Error "No matching wheel found for Python $env:PYTHON_VERSION (tried cp$env:PY_TAG, py3-none-any). Found: $($wheels.Name -join ', ')"; exit 1 }
       Write-Output "Chosen wheel: $($Wheel.Name)"
     - Write-Output "Installing $($Wheel.FullName)"
-    - uv -q pip install -p $env:PYTHON_VERSION "$( $Wheel.FullName )" diff-cover pytest pytest-cov pytest-mock pytest-mpl pytest-xdist
+    - uv pip install --python $env:PYTHON_VERSION "$( $Wheel.FullName )" diff-cover pytest pytest-cov pytest-mock pytest-mpl pytest-xdist
     - uv run -p $env:PYTHON_VERSION -- pytest --disable-warnings -n auto --junitxml=pytest-junit.xml
 
   artifacts:

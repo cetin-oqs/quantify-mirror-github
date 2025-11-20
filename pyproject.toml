@@ -318,3 +318,8 @@ filterwarnings = [
     'ignore:.*Schedule contains an operation, for which distortion correction is not implemented.*',
 ]
 addopts = "-ra -q --maxfail=1 --durations=10 --strict-markers --tb=short --color=yes"
+
+[tool.uv]
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]

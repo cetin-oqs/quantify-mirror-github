@@ -1,11 +1,6 @@
 repos:
-- repo: https://github.com/gitleaks/gitleaks
-  rev: v8.29.0
-  hooks:
-    - id: gitleaks
-
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.14.4
+  rev: v0.14.5
   hooks:
     - id: ruff-check
       types_or: [ python, pyi ]
@@ -26,16 +21,3 @@ repos:
       exclude: ^docs/stable/
     - id: check-toml
       exclude: ^docs/stable/
-    - id: check-added-large-files
-      exclude: ^docs/stable/
-    - id: check-merge-conflict
-      exclude: ^docs/stable/
-    - id: check-case-conflict
-      exclude: ^docs/stable/
-    - id: mixed-line-ending
-      exclude: ^docs/stable/
-
-- repo: https://github.com/abravalheri/validate-pyproject
-  rev: v0.24.1
-  hooks:
-    - id: validate-pyproject

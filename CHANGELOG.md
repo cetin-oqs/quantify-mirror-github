@@ -1,6 +1,6 @@
 # Changelog
 
-## dev
+## Development
 
 ## Release v1.0.0b8 (2025-11-13)
 
