@@ -17,7 +17,6 @@ Removed the dependency on quantify-scheduler by eliminating inline Q1ASM functio
 
 CI/CD: Simplified the GitLab CI/CD configuration and added clear onboarding documentation for new developers.
 
-
 ## Release v1.0.0b8 (2025-11-13)
 
 ### 🐛 Bug Fixes and Closed Issues
