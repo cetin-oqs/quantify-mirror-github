@@ -56,7 +56,7 @@ dependencies = [
     "pandas[output_formatting]>=2.2.3",
     "plotly>=6.4.0",
     "psutil>=7.1.3",
-    "pydantic>=2.12.4",
+    "pydantic>=2.11.10",
     "pydantic-core>=2.41.5",
     "pyqt5>5.15.2",
     "pyqtgraph>=0.13.7",
