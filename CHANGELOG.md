@@ -1,6 +1,11 @@
 # Changelog
 
-## Development
+## Release v0.0.8 (2025-11-28)
+
+### 🔧 Other
+
+- **Dependency Updates:** Updated package versions (pydantic, and others) to ensure compatibility with proprietary packages and resolve pip dependency resolution issues.
+- **CI/CD:** Automated multi-version documentation build with version switcher dropdown. The docs site now hosts `dev` (latest from main) plus the last 3 stable release tags, with the newest marked as "(stable)". Simplified GitLab Pages redirects to always point to dev docs.
 
 ## Release v0.0.7 (2025-11-20)
 
