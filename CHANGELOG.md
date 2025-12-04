@@ -1,5 +1,9 @@
 # Changelog
 
+🐛 Bug Fixes and Closed Issues
+
+- Compilation: Removed erroneous instance checked (!110).
+
 ## Unreleased
 
 ### 🔧 Other

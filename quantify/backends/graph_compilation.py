@@ -473,12 +473,8 @@ class QuantifyCompiler(CompilationNode):
         ):
             schedule = deepcopy(schedule)
         # Reset schedule compiled instructions
-        if isinstance(schedule, dict):
-            schedule["compiled_instructions"] = {}
-        result = self._compilation_func(schedule=schedule, config=config)
-        if isinstance(result, CompiledSchedule):
-            return result
-        raise TypeError(f"Expected CompiledSchedule, got {type(result)}")
+        schedule["compiled_instructions"] = {}
+        return self._compilation_func(schedule=schedule, config=config)
 
     @property
     def input_node(self) -> SimpleNode | None:
