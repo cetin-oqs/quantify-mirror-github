@@ -1,14 +1,16 @@
 # Changelog
 
-🐛 Bug Fixes and Closed Issues
-
-- Compilation: Removed erroneous instance checked (!110).
-
 ## Unreleased
+
+## Release v0.0.9 (2025-12-04)
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Compilation: Removed erroneous instance check from graph compilation ([!110](https://gitlab.com/quantify-os/quantify/-/merge_requests/110)).
 
 ### 🔧 Other
 
-- CI: Pin Python 3.14 to 3.14.0 to avoid CPython dataclasses regression in 3.14.1 ([python/cpython#142214](https://github.com/python/cpython/issues/142214)).
+- CI: Pin Python 3.14 to 3.14.0 to avoid CPython dataclasses regression in 3.14.1 ([python/cpython#142214](https://github.com/python/cpython/issues/142214), [!112](https://gitlab.com/quantify-os/quantify/-/merge_requests/112)).
 
 ## Release v0.0.8 (2025-11-28)
 
