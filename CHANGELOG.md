@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🔧 Other
+
+- CI: Pin Python 3.14 to 3.14.0 to avoid CPython dataclasses regression in 3.14.1 ([python/cpython#142214](https://github.com/python/cpython/issues/142214)).
+
 ## Release v0.0.8 (2025-11-28)
 
 ### 🔧 Other
