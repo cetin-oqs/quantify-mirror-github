@@ -29,7 +29,7 @@ from quantify.operations.gate_library import (
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import SquarePulse
 from quantify.resources import BasebandClockResource, ClockResource, Resource
-from quantify.schedules.schedule import Schedule, ScheduleBase
+from quantify.schedules.schedule import CompiledSchedule, Schedule, ScheduleBase
 
 from .fixtures.mock_setup import *  # noqa: F403
 from .fixtures.schedule import *  # noqa: F403
@@ -180,6 +180,20 @@ def test_compile_transmon_program(mock_setup_basic_transmon_with_standard_params
             "quantum_device"
         ].generate_compilation_config(),
     )
+
+
+def test_compiled_schedule_returns_compiled_schedule_type(
+    device_compile_config_basic_transmon,
+):
+    """Regression test for !110: compilation must return a CompiledSchedule."""
+
+    sched = Schedule("test")
+    sched.add(Rxy(90, 0, qubit="q0"))
+
+    compiler = SerialCompiler(name="compiler")
+    result = compiler.compile(sched, config=device_compile_config_basic_transmon)
+
+    assert isinstance(result, CompiledSchedule)
 
 
 def test_compile_gates_to_subschedule(mock_setup_basic_transmon_with_standard_params):
