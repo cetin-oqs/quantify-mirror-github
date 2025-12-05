@@ -12,7 +12,6 @@ from typing import (
     ClassVar,
     Literal,
 )
-import warnings
 
 if sys.version_info < (3, 11):
     from typing_extensions import Self
@@ -132,59 +131,6 @@ class SoftwareDistortionCorrection(DataStructure):
                 f"clipping_values: {clipping_values}"
             )
         return clipping_values
-
-
-# @deprecated does not work with pydantic models.
-class DistortionCorrection(DataStructure):
-    """
-    Software distortion correction information for a port-clock combination.
-
-    Note: deprecated and to be removed after 0.23.0. Please use
-    ``SoftwareDistortionCorrection`` instead.
-
-    .. admonition:: Example
-        :class: dropdown
-
-        .. jupyter-execute::
-
-            from quantify.backends.types.common import (
-                SoftwareDistortionCorrection
-            )
-
-            distortion_corrections = {
-                "q0:fl-cl0.baseband": SoftwareDistortionCorrection(
-                    filter_func="scipy.signal.lfilter",
-                    input_var_name="x",
-                    kwargs={
-                        "b": [0, 0.25, 0.5],
-                        "a": [1]
-                    },
-                    clipping_values=[-2.5, 2.5]
-                )
-            }
-    """
-
-    def __init__(self, **data) -> None:
-        """Initialize the DistortionCorrection object."""
-        super().__init__(**data)
-        warnings.warn(
-            "DistortionCorrection is deprecated and will be removed from "
-            "quantify-scheduler after 0.23.0. "
-            "Please use SoftwareDistortionCorrection instead.",
-            FutureWarning,
-        )
-
-    filter_func: str
-    """The function applied to the waveforms."""
-    input_var_name: str
-    """The argument to which the waveforms will be passed in the filter_func."""
-    kwargs: dict[str, list | NDArray]
-    """The keyword arguments that are passed to the filter_func."""
-    clipping_values: list | None = None
-    """
-    The optional boundaries to which the corrected pulses will be clipped,
-    upon exceeding."""
-    sampling_rate: float = 1e9
 
 
 class HardwareDistortionCorrection(DataStructure):

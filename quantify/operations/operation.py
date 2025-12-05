@@ -1,6 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-"""Module containing the core concepts of the scheduler."""
+"""Module containing the Operation concept."""
 
 from __future__ import annotations
 

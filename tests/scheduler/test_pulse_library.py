@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from quantify.backends import SerialCompiler
-from quantify.json_utils import SchedulerJSONDecoder, SchedulerJSONEncoder
+from quantify.json_utils import QuantifyJSONDecoder, QuantifyJSONEncoder
 from quantify.operations import Operation
 from quantify.operations.gate_library import X90, X
 from quantify.operations.pulse_library import (
@@ -209,10 +209,10 @@ def test_operation_duration_composite_pulse() -> None:
 class TestPulseLevelOperation:
     def test__repr__(self, operation: Operation) -> None:
         # Arrange
-        operation_state: str = json.dumps(operation, cls=SchedulerJSONEncoder)
+        operation_state: str = json.dumps(operation, cls=QuantifyJSONEncoder)
 
         # Act
-        obj = json.loads(operation_state, cls=SchedulerJSONDecoder)
+        obj = json.loads(operation_state, cls=QuantifyJSONDecoder)
         assert obj == operation
 
     def test__str__(self, operation: Operation) -> None:
@@ -248,20 +248,20 @@ class TestPulseLevelOperation:
 
     def test_deserialize(self, operation: Operation) -> None:
         # Arrange
-        operation_state: str = json.dumps(operation, cls=SchedulerJSONEncoder)
+        operation_state: str = json.dumps(operation, cls=QuantifyJSONEncoder)
 
         # Act
-        obj = json.loads(operation_state, cls=SchedulerJSONDecoder)
+        obj = json.loads(operation_state, cls=QuantifyJSONDecoder)
 
         # Assert
         TestCase().assertDictEqual(obj.data, operation.data)
 
     def test__repr__modify_not_equal(self, operation: Operation) -> None:
         # Arrange
-        operation_state: str = json.dumps(operation, cls=SchedulerJSONEncoder)
+        operation_state: str = json.dumps(operation, cls=QuantifyJSONEncoder)
 
         # Act
-        obj = json.loads(operation_state, cls=SchedulerJSONDecoder)
+        obj = json.loads(operation_state, cls=QuantifyJSONDecoder)
         assert obj == operation
 
         # Act

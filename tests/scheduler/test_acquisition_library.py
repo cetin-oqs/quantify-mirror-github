@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from quantify.enums import BinMode, TriggerCondition
-from quantify.json_utils import SchedulerJSONDecoder, SchedulerJSONEncoder
+from quantify.json_utils import QuantifyJSONDecoder, QuantifyJSONEncoder
 from quantify.operations.acquisition_library import (
     NumericalSeparatedWeightedIntegration,
     NumericalWeightedIntegration,
@@ -316,10 +316,10 @@ def test_weighted_acquisition():
 @pytest.mark.parametrize("operation", ALL_ACQUISITION_PROTOCOLS)
 def test__repr__(operation: Operation):
     # Arrange
-    operation_state: str = json.dumps(operation, cls=SchedulerJSONEncoder)
+    operation_state: str = json.dumps(operation, cls=QuantifyJSONEncoder)
 
     # Act
-    obj = json.loads(operation_state, cls=SchedulerJSONDecoder)
+    obj = json.loads(operation_state, cls=QuantifyJSONDecoder)
     assert obj == operation
 
 
@@ -340,10 +340,10 @@ def test_str_does_not_modify():
 @pytest.mark.parametrize("operation", ALL_ACQUISITION_PROTOCOLS)
 def test_deserialize(operation: Operation):
     # Arrange
-    operation_state: str = json.dumps(operation, cls=SchedulerJSONEncoder)
+    operation_state: str = json.dumps(operation, cls=QuantifyJSONEncoder)
 
     # Act
-    obj = json.loads(operation_state, cls=SchedulerJSONDecoder)
+    obj = json.loads(operation_state, cls=QuantifyJSONDecoder)
 
     # Assert
     if isinstance(
@@ -377,10 +377,10 @@ def test_deserialize(operation: Operation):
 @pytest.mark.parametrize("operation", ALL_ACQUISITION_PROTOCOLS)
 def test__repr__modify_not_equal(operation: Operation):
     # Arrange
-    operation_state: str = json.dumps(operation, cls=SchedulerJSONEncoder)
+    operation_state: str = json.dumps(operation, cls=QuantifyJSONEncoder)
 
     # Act
-    obj = json.loads(operation_state, cls=SchedulerJSONDecoder)
+    obj = json.loads(operation_state, cls=QuantifyJSONDecoder)
     assert obj == operation
 
     # Act

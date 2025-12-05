@@ -12,7 +12,7 @@ from quantify.compilation import (
     _populate_references_graph,
     _validate_schedulable_references,
 )
-from quantify.json_utils import SchedulerJSONDecoder, SchedulerJSONEncoder
+from quantify.json_utils import QuantifyJSONDecoder, QuantifyJSONEncoder
 from quantify.operations.gate_library import (
     CNOT,
     CZ,
@@ -169,10 +169,10 @@ class TestGateLevelOperation:
         itself.
         """
         # Arrange
-        operation_state: str = json.dumps(operation, cls=SchedulerJSONEncoder)
+        operation_state: str = json.dumps(operation, cls=QuantifyJSONEncoder)
 
         # Act
-        obj = json.loads(operation_state, cls=SchedulerJSONDecoder)
+        obj = json.loads(operation_state, cls=QuantifyJSONDecoder)
         assert obj == operation
 
     def test__str__(self, operation: Operation) -> None:
@@ -184,10 +184,10 @@ class TestGateLevelOperation:
 
     def test_deserialize(self, operation: Operation) -> None:
         # Arrange
-        operation_state: str = json.dumps(operation, cls=SchedulerJSONEncoder)
+        operation_state: str = json.dumps(operation, cls=QuantifyJSONEncoder)
 
         # Act
-        obj = json.loads(operation_state, cls=SchedulerJSONDecoder)
+        obj = json.loads(operation_state, cls=QuantifyJSONDecoder)
 
         # Assert
         if (

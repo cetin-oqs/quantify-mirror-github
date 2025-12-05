@@ -97,7 +97,7 @@ class CompositeSquareEdge(Edge):
         Generate valid device config.
 
         Fills in the edges information to produce a valid device config for the
-        quantify-scheduler making use of the
+        quantify making use of the
         :func:`~.circuit_to_device.compile_circuit_to_device_with_config_validation`
         function.
         """

@@ -3,14 +3,6 @@
 r"""
 Module containing :class:`quantify.measurement.types.Gettable`\s for use with
 quantify.
-
-.. warning::
-
-    The gettable module is expected to change significantly as the
-    acquisition protocols (#36 and #80) get fully supported by the scheduler.
-    Currently different Gettables are required for different acquisition modes.
-    The intent is to have one generic ``ScheduleGettable``.
-    Expect breaking changes.
 """
 
 from __future__ import annotations

@@ -27,7 +27,7 @@ from quantify.helpers.importers import (
 )
 from quantify.json_utils import (
     JSONSerializable,
-    SchedulerJSONDecoder,
+    QuantifyJSONDecoder,
 )
 from quantify.yaml_utils import YAMLSerializable
 
@@ -192,7 +192,7 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
                 )
             else:
                 self._instrument_references[element_name] = json.loads(
-                    serialized_element, cls=SchedulerJSONDecoder
+                    serialized_element, cls=QuantifyJSONDecoder
                 )
             self.add_element(self._instrument_references[element_name])
 
@@ -203,7 +203,7 @@ class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
                 self._instrument_references[edge_name] = Edge.from_dict(serialized_edge)
             else:
                 self._instrument_references[edge_name] = json.loads(
-                    serialized_edge, cls=SchedulerJSONDecoder
+                    serialized_edge, cls=QuantifyJSONDecoder
                 )
             self.add_edge(self._instrument_references[edge_name])
 

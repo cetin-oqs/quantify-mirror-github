@@ -540,7 +540,7 @@ def test_negative_absolute_timing_is_normalized_with_subschedule():
     TODO: This test is currently marked as xfail because normalization of
     absolute timing in subschedules is not yet supported. When implementing
     this feature, please remove the xfail marker. See
-    https://gitlab.com/quantify-os/quantify-scheduler/-/issues/489
+    https://gitlab.com/quantify-os/quantify/-/issues/62
     """
     schedule = Schedule("test")
     subschedule = Schedule("subschedule")

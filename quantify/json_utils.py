@@ -141,11 +141,11 @@ class JSONSchemaValMixin:
         return True  # if no exception was raised during validation
 
 
-class SchedulerJSONDecoder(json.JSONDecoder):
+class QuantifyJSONDecoder(json.JSONDecoder):
     """
-    The Quantify Scheduler JSONDecoder.
+    The Quantify JSONDecoder.
 
-    The SchedulerJSONDecoder is used to convert a string with JSON content into
+    The QuantifyJSONDecoder is used to convert a string with JSON content into
     instances of classes in quantify.
 
     For a few types, :data:`~.DEFAULT_TYPES` contains the mapping from type name to the
@@ -172,7 +172,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
     _classes: dict[str, type[Any]]
 
     def __init__(self, *args, **kwargs) -> None:
-        """Initialize the SchedulerJSONDecoder.
+        """Initialize the QuantifyJSONDecoder.
 
         Parameters
         ----------
@@ -186,7 +186,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         )
         if invalid_modules:
             raise ValueError(
-                f"Attempting to create a Schedule decoder class SchedulerJSONDecoder. "
+                f"Attempting to create a Schedule decoder class QuantifyJSONDecoder. "
                 f"The following modules provided are not an instance of the ModuleType:"
                 f" {invalid_modules} ."
             )
@@ -280,7 +280,7 @@ class SchedulerJSONDecoder(json.JSONDecoder):
                 passed to this class' initializer.
             2. Try to import the type. This works only if ``deserialization_type`` is
                 formatted as a dot-separated path to the type. E.g.
-                ``quantify.json_utils.SchedulerJSONDecoder``.
+                ``quantify.json_utils.QuantifyJSONDecoder``.
             3. (deprecated) Try to find the class by its ``__name__`` in a predefined
                 selection of types present in ``quantify``.
 
@@ -315,9 +315,9 @@ class SchedulerJSONDecoder(json.JSONDecoder):
         )
 
 
-class SchedulerJSONEncoder(json.JSONEncoder):
+class QuantifyJSONEncoder(json.JSONEncoder):
     """
-    Custom JSONEncoder which encodes a Quantify Scheduler object into a JSON file format
+    Custom JSONEncoder which encodes a Quantify object into a JSON file format
     string.
     """
 
@@ -389,7 +389,7 @@ class SchedulerJSONEncoder(json.JSONEncoder):
 class JSONSerializable:
     """
     Mixin to allow de/serialization of arbitrary objects using
-    :class:`~SchedulerJSONEncoder` and :class:`~SchedulerJSONDecoder`.
+    :class:`~QuantifyJSONEncoder` and :class:`~QuantifyJSONDecoder`.
     """
 
     def to_dict(self) -> dict[str, Any]:
@@ -418,7 +418,7 @@ class JSONSerializable:
             The deserialized object.
 
         """
-        return json.loads(json.dumps(data), cls=SchedulerJSONDecoder)
+        return json.loads(json.dumps(data), cls=QuantifyJSONDecoder)
 
     def to_json(self) -> str:
         """
@@ -430,7 +430,7 @@ class JSONSerializable:
             The json string containing the serialized object.
 
         """
-        return json.dumps(self, cls=SchedulerJSONEncoder)
+        return json.dumps(self, cls=QuantifyJSONEncoder)
 
     def to_json_file(
         self,
@@ -507,7 +507,7 @@ class JSONSerializable:
             The deserialized object.
 
         """
-        return json.loads(data, cls=SchedulerJSONDecoder)
+        return json.loads(data, cls=QuantifyJSONDecoder)
 
     @classmethod
     def from_json_file(cls, filename: str) -> Self:

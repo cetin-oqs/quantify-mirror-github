@@ -313,7 +313,7 @@ Acquisition index appears in the return data, and this is automatically generate
 # Compilation
 
 Different compilation steps are required to go from a high-level description of a schedule to something that can be executed on hardware.
-The scheduler supports multiple compilation steps, the most important ones are the step from the quantum-circuit layer (gates) to the quantum-device layer (pulses), and the one from the quantum-device layer into instructions suitable for execution on physical hardware.
+The quantify supports multiple compilation steps, the most important ones are the step from the quantum-circuit layer (gates) to the quantum-device layer (pulses), and the one from the quantum-device layer into instructions suitable for execution on physical hardware.
 The compilation is performed by a {class}`~.QuantifyCompiler`, which is configured through the {class}`~.CompilationConfig`:
 
 ```{eval-rst}
