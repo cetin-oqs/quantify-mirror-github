@@ -8,7 +8,7 @@ kernelspec:
 
 # Sweepable Gate Parameters
 
-Quantify Scheduler offers the option to sweep gate parameters (amplitude, frequency, etc) within the schedule. This is an alternative to changing/sweeping such parameters at the pulse level.
+Quantify offers the option to sweep gate parameters (amplitude, frequency, etc) within the schedule. This is an alternative to changing/sweeping such parameters at the pulse level.
 
 For example, please have a look at the Measure gate parameters in an experiment where we sweep both frequency and the amplitude in the readout line:
 

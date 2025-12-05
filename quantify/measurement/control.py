@@ -372,7 +372,6 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         return_data = []
         # We sort acquisition channels so that the user
         # has control over the order of the return data.
-        # https://gitlab.com/quantify-os/quantify-scheduler/-/issues/466
         sorted_acq_channels: list[Hashable] = sorted(acquired_data.data_vars)
         for idx, acq_channel in enumerate(sorted_acq_channels):
             acq_channel_data = acquired_data[acq_channel]

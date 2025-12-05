@@ -1,6 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-"""Pulse compensation operations for use with the scheduler of quantify."""
+"""Pulse compensation operations."""
 
 from __future__ import annotations
 

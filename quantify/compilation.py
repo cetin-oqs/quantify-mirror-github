@@ -401,8 +401,6 @@ def _normalize_absolute_timing(
     config: CompilationConfig | None = None,  # noqa: ARG001
 ) -> Schedule:
     # TODO: Support normalization of absolute timing in subschedules
-    # See test_negative_absolute_timing_is_normalized_with_subschedule
-    # in test_compilation.py and https://gitlab.com/quantify-os/quantify-scheduler/-/issues/489
     min_time = min(
         schedulable["abs_time"] for schedulable in schedule.schedulables.values()
     )

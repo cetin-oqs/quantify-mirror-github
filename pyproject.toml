@@ -315,7 +315,7 @@ markers = [
     "needs_zhinst",
 ]
 filterwarnings = [
-    'error:.*quantify-(scheduler|core).*:FutureWarning',
+    'error:.*quantify.*:FutureWarning',
     'ignore::pytest.PytestDeprecationWarning',
     'ignore:.*starts before the previous ends.*:RuntimeWarning',
     'ignore::pytest_mock.PytestMockWarning',

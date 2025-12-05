@@ -324,9 +324,6 @@ class CompilationNode:
         # a Schedule class but for more advanced compilers, a graph might want to do
         # several steps in parallel. For this reason the base class supports a more
         # relaxed Union of types as the type hint.
-        # How this Datastructure is allowed to look like depends
-        # on https://gitlab.com/quantify-os/quantify-scheduler/-/issues/311
-
         raise NotImplementedError
 
     def compile(
@@ -648,9 +645,6 @@ class SerialCompiler(QuantifyCompiler):
             )
 
         # mark the schedule as "Compiled" before returning at the final step.
-        # in the future CompiledSchedule will likely become an attribute of a
-        # single Schedule class, see
-        # also https://gitlab.com/quantify-os/quantify-scheduler/-/issues/311
         if isinstance(schedule, CompiledSchedule):
             return schedule
         return CompiledSchedule(schedule)  # type: ignore
