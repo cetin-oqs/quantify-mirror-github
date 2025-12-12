@@ -4,17 +4,17 @@
 
 import tempfile
 
-import pytest
 import matplotlib.pyplot as plt
 import numpy as np
+import pytest
 import xarray as xr
 
 from quantify.analysis.fitting_models import CosineModel
 import quantify.data.handling as dh
 from quantify.visualization.mpl_plotting import (
+    flex_colormesh_plot_vs_xy,
     plot_fit,
     set_cyclic_colormap,
-    flex_colormesh_plot_vs_xy,
 )
 
 dh.set_datadir(tempfile.TemporaryDirectory().name)
