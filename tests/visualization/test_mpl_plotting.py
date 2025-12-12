@@ -140,18 +140,15 @@ def test_plot_fit() -> None:
 
 @pytest.mark.parametrize("xlen", [1, 11])
 @pytest.mark.parametrize("ylen", [21, 1])
-def test_flex_colormesh_plot_vs_xy_1d(xlen: int, ylen: int) -> None:
-    """
-    Test the plotting of a flex colormesh, but with when either the x or the y axis have
-    only a single datapoint.
-    """
-    # Generate some test data
-    x = np.linspace(0, 10, xlen)
-    y = np.linspace(0, 5, ylen)
+def test_flex_colormesh_plot_vs_xy(xlen: int, ylen: int) -> None:
+    """Test the plotting of a flex colormesh."""
+    # Generate some test dat
+    x = np.linspace(-2, 10, xlen)
+    y = np.linspace(3, 5, ylen)
     X, Y = np.meshgrid(x, y)
     Z = np.sin(X) * np.cos(Y)
 
     # Plotting should succeed
-    fig, ax = plt.subplots()
-    mesh = flex_colormesh_plot_vs_xy(X, Y, Z, ax=ax)
-    assert mesh.get_array().shape == (xlen * ylen,)
+    _, ax = plt.subplots()
+    mesh = flex_colormesh_plot_vs_xy(x, y, Z, ax=ax)
+    assert mesh.get_array().shape == (ylen, xlen)
