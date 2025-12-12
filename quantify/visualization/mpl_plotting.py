@@ -559,16 +559,24 @@ def flex_colormesh_plot_vs_xy(
     # calculate coordinates for corners of color blocks
     # x coordinates
     xvertices = np.zeros(np.array(xvals.shape) + 1)
-    xvertices[1:-1] = (xvals[:-1] + xvals[1:]) / 2.0
-    xvertices[0] = xvals[0] - (xvals[1] - xvals[0]) / 2
-    xvertices[-1] = xvals[-1] + (xvals[-1] - xvals[-2]) / 2
+    if xvals.shape == ():
+        xvertices = np.array([xvals] * 2)
+    else:
+        xvertices[1:-1] = (xvals[:-1] + xvals[1:]) / 2.0
+        xvertices[0] = xvals[0] - (xvals[1] - xvals[0]) / 2
+        xvertices[-1] = xvals[-1] + (xvals[-1] - xvals[-2]) / 2
+
     # y coordinates
     yvertices = np.zeros(np.array(yvals.shape) + 1)
-    yvertices[1:-1] = (yvals[:-1] + yvals[1:]) / 2.0
-    yvertices[0] = yvals[0] - (yvals[1] - yvals[0]) / 2
-    yvertices[-1] = yvals[-1] + (yvals[-1] - yvals[-2]) / 2
+    if yvals.shape == ():
+        yvertices = np.array([yvals] * 2)
+    else:
+        yvertices[1:-1] = (yvals[:-1] + yvals[1:]) / 2.0
+        yvertices[0] = yvals[0] - (yvals[1] - yvals[0]) / 2
+        yvertices[-1] = yvals[-1] + (yvals[-1] - yvals[-2]) / 2
 
     xgrid, ygrid = np.meshgrid(xvertices, yvertices)
+    print(xgrid, ygrid)
 
     # normalized plot
     if normalize:
