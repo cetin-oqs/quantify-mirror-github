@@ -4,13 +4,18 @@
 
 import tempfile
 
+import pytest
 import matplotlib.pyplot as plt
 import numpy as np
 import xarray as xr
 
 from quantify.analysis.fitting_models import CosineModel
 import quantify.data.handling as dh
-from quantify.visualization.mpl_plotting import plot_fit, set_cyclic_colormap
+from quantify.visualization.mpl_plotting import (
+    plot_fit,
+    set_cyclic_colormap,
+    flex_colormesh_plot_vs_xy,
+)
 
 dh.set_datadir(tempfile.TemporaryDirectory().name)
 
@@ -131,3 +136,22 @@ def test_plot_fit() -> None:
     handles, labels = ax_custom.get_legend_handles_labels()
     assert handles == [cos_fit_custom, sin_guess_custom]
     assert labels == ["cos result", "sin guess"]
+
+
+@pytest.mark.parametrize("xlen", [1, 11])
+@pytest.mark.parametrize("ylen", [21, 1])
+def test_flex_colormesh_plot_vs_xy_1d(xlen: int, ylen: int) -> None:
+    """
+    Test the plotting of a flex colormesh, but with when either the x or the y axis have
+    only a single datapoint.
+    """
+    # Generate some test data
+    x = np.linspace(0, 10, xlen)
+    y = np.linspace(0, 5, ylen)
+    X, Y = np.meshgrid(x, y)
+    Z = np.sin(X) * np.cos(Y)
+
+    # Plotting should succeed
+    fig, ax = plt.subplots()
+    mesh = flex_colormesh_plot_vs_xy(X, Y, Z, ax=ax)
+    assert mesh.get_array().shape == (xlen * ylen,)
