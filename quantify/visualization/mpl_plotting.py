@@ -597,6 +597,15 @@ def _get_colormesh_vertices(
     """
     Calculate the vertices for a colormesh given the center values.
 
+    The returned vertices are determined based on the values of `vals`:
+    - If `vals` is a 1D array, the vertices are calculated as the midpoints between
+      consecutive values in `vals`. The first and last vertices are extrapolated based
+      on the spacing of the first two and last two values, respectively.
+    - If `vals` is a 0D array (i.e., a single value) with nonzero value, the vertices are
+      calculated by applying the `margin` to create a range around the single value.
+    - If `vals` is a 0D array with a value of zero, the vertices are set to
+      `[-abs_margin / 2, abs_margin / 2]` to avoid degenerate vertices.
+
     The returned vertices will always have one more element than `vals`, and represent the
     coordinates at the edge of a single colored 'block' in a color plot. When `vals` is a
     0D array (i.e., a single value), an array of two elements is returned, calculated
@@ -620,7 +629,11 @@ def _get_colormesh_vertices(
     """
     vertices = np.zeros(np.array(vals.shape) + 1)
     if np.shape(vals) == ():
-        vertices = np.array([(1 - margin) * vals, (1 + margin) * vals])
+        # If vals is 0.0, the vertices will be degenerate, resulting in no colors showing
+        if vals != 0.0:
+            vertices = np.array([(1 - margin) * vals, (1 + margin) * vals])
+        else:
+            vertices = np.array([-margin / 2, margin / 2])
     else:
         vertices[1:-1] = (vals[:-1] + vals[1:]) / 2.0
         vertices[0] = vals[0] - (vals[1] - vals[0]) / 2
