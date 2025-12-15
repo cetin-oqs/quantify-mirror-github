@@ -1,5 +1,6 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
+# pyright: reportGeneralTypeIssues=false
 """Services for handling experiment-related commands and data."""
 
 from collections.abc import Generator, Hashable
