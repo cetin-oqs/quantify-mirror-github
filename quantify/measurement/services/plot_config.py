@@ -106,8 +106,8 @@ def get_config_from_dataset(
 
     graph_configs: list[list[Any]] = [
         _create_one_d_figures(
-            gettable_key,
-            gettable_array,  # pyright: ignore
+            gettable_key,  # pyright: ignore
+            gettable_array,
             settables,
         )
         for gettable_key, gettable_array in gettables
