@@ -104,7 +104,7 @@ def get_config_from_dataset(
     settables = list(dataset.coords.items())  # List of (coord_name, DataArray)
     gettables = list(dataset.data_vars.items())  # List of (var_name, DataArray)
 
-    graph_configs: list[list[Any]] = [
+    graph_configs: list[list[Any]] = [  # pyright: ignore
         _create_one_d_figures(gettable_key, gettable_array, settables)
         for gettable_key, gettable_array in gettables
     ]
@@ -114,7 +114,7 @@ def get_config_from_dataset(
         grid_2d_uniformly_spaced = dataset.grid_2d_uniformly_spaced
         settables_uniformly_spaced = dataset.attrs["1d_2_settables_uniformly_spaced"]
         graph_configs.append(
-            _create_heatmap_figures(
+            _create_heatmap_figures(  # pyright: ignore
                 gettables,
                 settables,
                 grid_2d,
