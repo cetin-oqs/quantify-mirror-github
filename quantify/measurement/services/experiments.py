@@ -1,6 +1,5 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
-# pyright: ignore
 """Services for handling experiment-related commands and data."""
 
 from collections.abc import Generator, Hashable
@@ -161,11 +160,19 @@ def update_experiment(
 
     # 1D updates
     yield from _generate_update_messages(
-        settables, gettables, tuid, data_source_name, nr_aquired_values, batch_size_last
+        settables,  # pyright: ignore
+        gettables,  # pyright: ignore
+        tuid,
+        data_source_name,
+        nr_aquired_values,
+        batch_size_last,
     )
 
     # 2D heatmap updates (only if there are exactly two coordinates)
     if len(settables) == 2:
         yield from _generate_heatmap_messages(
-            settables, gettables, tuid, data_source_name
+            settables,  # pyright: ignore
+            gettables,  # pyright: ignore
+            tuid,
+            data_source_name,
         )
