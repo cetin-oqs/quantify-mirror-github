@@ -830,7 +830,7 @@ class BasicAnalysis(BaseAnalysis):
         for idx, xi in enumerate(plot_against):
             for yi, yvals in dataset.data_vars.items():
                 # for compatibility with older datasets, do not plot "x0" vs "x0"
-                if yi.startswith("y"):
+                if isinstance(yi, str) and yi.startswith("y"):
                     fig, ax = plt.subplots()
 
                     fig_id = f"Line plot x{idx}-{yi}"
