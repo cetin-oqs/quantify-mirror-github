@@ -6,11 +6,16 @@ import tempfile
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pytest
 import xarray as xr
 
 from quantify.analysis.fitting_models import CosineModel
 import quantify.data.handling as dh
-from quantify.visualization.mpl_plotting import plot_fit, set_cyclic_colormap
+from quantify.visualization.mpl_plotting import (
+    flex_colormesh_plot_vs_xy,
+    plot_fit,
+    set_cyclic_colormap,
+)
 
 dh.set_datadir(tempfile.TemporaryDirectory().name)
 
@@ -131,3 +136,19 @@ def test_plot_fit() -> None:
     handles, labels = ax_custom.get_legend_handles_labels()
     assert handles == [cos_fit_custom, sin_guess_custom]
     assert labels == ["cos result", "sin guess"]
+
+
+@pytest.mark.parametrize("xlen", [1, 11])
+@pytest.mark.parametrize("ylen", [21, 1])
+def test_flex_colormesh_plot_vs_xy(xlen: int, ylen: int) -> None:
+    """Test the plotting of a flex colormesh."""
+    # Generate some test dat
+    x = np.linspace(-2, 10, xlen)
+    y = np.linspace(3, 5, ylen)
+    X, Y = np.meshgrid(x, y)
+    Z = np.sin(X) * np.cos(Y)
+
+    # Plotting should succeed
+    _, ax = plt.subplots()
+    mesh = flex_colormesh_plot_vs_xy(x, y, Z, ax=ax)
+    assert mesh.get_array().shape == (ylen, xlen)

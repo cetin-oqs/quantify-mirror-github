@@ -540,6 +540,9 @@ def flex_colormesh_plot_vs_xy(
         (such as a 2D histogram from numpy).
 
     """
+    if not isinstance(ax, Axes):
+        raise TypeError(f"ax must be of type Axes but is {type(ax)}")
+
     xvals = np.array(xvals)
     yvals = np.array(yvals)
 
@@ -557,17 +560,9 @@ def flex_colormesh_plot_vs_xy(
     yvals = np.squeeze(np.array(yvals))
 
     # calculate coordinates for corners of color blocks
-    # x coordinates
-    xvertices = np.zeros(np.array(xvals.shape) + 1)
-    xvertices[1:-1] = (xvals[:-1] + xvals[1:]) / 2.0
-    xvertices[0] = xvals[0] - (xvals[1] - xvals[0]) / 2
-    xvertices[-1] = xvals[-1] + (xvals[-1] - xvals[-2]) / 2
-    # y coordinates
-    yvertices = np.zeros(np.array(yvals.shape) + 1)
-    yvertices[1:-1] = (yvals[:-1] + yvals[1:]) / 2.0
-    yvertices[0] = yvals[0] - (yvals[1] - yvals[0]) / 2
-    yvertices[-1] = yvals[-1] + (yvals[-1] - yvals[-2]) / 2
-
+    xmargin, ymargin = ax.margins()
+    xvertices = _get_colormesh_vertices(xvals, margin=xmargin)
+    yvertices = _get_colormesh_vertices(yvals, margin=ymargin)
     xgrid, ygrid = np.meshgrid(xvertices, yvertices)
 
     # normalized plot
@@ -579,8 +574,6 @@ def flex_colormesh_plot_vs_xy(
             zvals[xx] = np.log(zvals[xx]) / np.log(10)
 
     # add blocks to plot
-    if not isinstance(ax, Axes):
-        raise TypeError(f"ax must be of type Axes but is {type(ax)}")
     if transpose:
         colormap = ax.pcolormesh(
             ygrid.transpose(),
@@ -596,6 +589,56 @@ def flex_colormesh_plot_vs_xy(
         )
 
     return colormap
+
+
+def _get_colormesh_vertices(
+    vals: np.ndarray | float, margin: float = 0.05
+) -> np.ndarray:
+    """
+    Calculate the vertices for a colormesh given the center values.
+
+    The returned vertices are determined based on the values of `vals`:
+    - If `vals` is a 1D array, the vertices are calculated as the midpoints between
+      consecutive values in `vals`. The first and last vertices are extrapolated based
+      on the spacing of the first two and last two values, respectively.
+    - If `vals` is a 0D array (i.e., a single value) with nonzero value, the vertices
+      are calculated by applying the `margin` to create a range around the single value.
+    - If `vals` is a 0D array with a value of zero, the vertices are set to
+      `[-abs_margin / 2, abs_margin / 2]` to avoid degenerate vertices.
+
+    The returned vertices will always have one more element than `vals`, and represent
+    the at the edge of a single colored 'block' in a color plot. When `vals` is a
+    0D array (i.e., a single value), an array of two elements is returned, calculated
+    using the provided `margin`.
+
+    Parameters
+    ----------
+    vals
+        0D or 1D array of center values, or single value.
+    margin
+        Margin to use when vals is a 0D array (e.g., a single value).  In this case
+
+    Returns
+    -------
+    :
+        1D array of vertices.
+
+    See also
+    --------
+    flex_colormesh_plot_vs_xy
+    """
+    vertices = np.zeros(np.array(vals.shape) + 1)
+    if np.shape(vals) == ():
+        # If vals is 0.0, the vertices are degenerate and no colors will show
+        if vals != 0.0:
+            vertices = np.array([(1 - margin) * vals, (1 + margin) * vals])
+        else:
+            vertices = np.array([-margin / 2, margin / 2])
+    else:
+        vertices[1:-1] = (vals[:-1] + vals[1:]) / 2.0
+        vertices[0] = vals[0] - (vals[1] - vals[0]) / 2
+        vertices[-1] = vals[-1] + (vals[-1] - vals[-2]) / 2
+    return vertices
 
 
 # pylint: disable=invalid-name
