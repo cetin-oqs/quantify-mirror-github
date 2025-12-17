@@ -68,11 +68,15 @@ def process_heatmap_data(
     )
 
     def extract_array(key: str) -> np.ndarray:
-        return np.array(data.get(key, [np.nan]))
+        return np.asarray(data.get(key, [np.nan]), dtype=float)
 
     x = extract_array(keys.x_key)
     y = extract_array(keys.y_key)
     z = extract_array(keys.image_key)
+
+    if len(x) == 0 or len(y) == 0:
+        logging.warning("Heatmap axes are empty. Returning a placeholder image.")
+        return _get_placeholder_image(keys)
 
     xlen, ylen = np.unique(x).shape[0], np.unique(y).shape[0]
     uniform_grid = config.grid_2d_uniformly_spaced
@@ -97,8 +101,8 @@ def process_heatmap_data(
         len(y),
         len(z),
     )
-    placeholder_image = np.full((1, 1), np.nan)
-    return _build_result(placeholder_image, x, y, keys)
+
+    return _get_placeholder_image(keys)
 
 
 def _build_result(
@@ -145,3 +149,15 @@ def _process_interpolated_heatmap(
 ) -> dict[str, Sequence[Any]]:
     x_grid, y_grid, z_grid = interpolate_heatmap(x=x, y=y, z=z, interp_method="linear")
     return _build_result(z_grid, x_grid, y_grid, keys)
+
+
+def _get_placeholder_image(heatmap_keys: HeatmapKeys) -> dict[str, Sequence[Any]]:
+    """Generate a placeholder image for empty or invalid heatmap data.
+
+    Parameters
+    ----------
+    heatmap_keys : HeatmapKeys
+        The keys used for heatmap data processing.
+    """
+    placeholder = np.full((1, 1), np.nan)
+    return _build_result(placeholder, np.array([0]), np.array([0]), heatmap_keys)
