@@ -40,6 +40,10 @@ experiments.
       - :class:`!quantify.MockLocalOscillator`
 """
 
+# to avoid RuntimeError we ned to import this in correct order
+import h5netcdf
+import netCDF4
+
 # Core modules
 from quantify import structure, waveforms
 
