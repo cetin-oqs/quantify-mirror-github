@@ -73,6 +73,7 @@ dependencies = [
     "uncertainties >= 3.2.2",
     "xarray>=2022.6.0",
     "xxhash >= 3.5.0",
+    "h5py > 3.11",
 ]
 
 [project.optional-dependencies]
