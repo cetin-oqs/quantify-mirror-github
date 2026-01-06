@@ -232,9 +232,9 @@ class ConditionalOscillationAnalysis(ba.BaseAnalysis):
 
         # Interpolate with the model for nice curve
         interp_x = np.arange(
-            start=self.dataset_processed.phi.data.min(),
-            stop=self.dataset_processed.phi.data.max(),
-            step=np.diff(self.dataset_processed.phi.data)[0] / 2.0,
+            float(self.dataset_processed.phi.data.min()),
+            float(self.dataset_processed.phi.data.max()),
+            float(np.diff(self.dataset_processed.phi.data)[0]) / 2.0,
         )
 
         for var in ("on", "off"):

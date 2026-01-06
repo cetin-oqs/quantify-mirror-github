@@ -182,12 +182,12 @@ def hanger_func_complex_SI(
 
 
 def cos_func(
-    x: float,
+    x: float | NDArray[np.floating],
     frequency: float,
     amplitude: float,
     offset: float,
     phase: float = 0,
-) -> float:
+) -> float | NDArray[np.floating]:
     r"""
     An oscillating cosine function.
 
