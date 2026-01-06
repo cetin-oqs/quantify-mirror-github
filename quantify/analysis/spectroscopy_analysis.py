@@ -167,9 +167,9 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
         if self.quantities_of_interest["fit_success"]:
             # Interpolate with the model for nice curve
             interp_offsets = np.arange(
-                start=self.dataset_processed.Offset.data.min(),
-                stop=self.dataset_processed.Offset.data.max(),
-                step=np.diff(self.dataset_processed.Offset)[0] / 2.0,
+                float(self.dataset_processed.Offset.data.min()),
+                float(self.dataset_processed.Offset.data.max()),
+                float(np.diff(self.dataset_processed.Offset)[0]) / 2.0,
             )
 
             a = self.quantities_of_interest["a"]
@@ -707,9 +707,9 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
         if self.quantities_of_interest["fit_success"]:
             # Interpolate with the model for nice curve
             interp_offsets = np.arange(
-                start=self.dataset_processed.Offset.data.min(),
-                stop=self.dataset_processed.Offset.data.max(),
-                step=np.diff(self.dataset_processed.Offset)[0] / 2.0,
+                float(self.dataset_processed.Offset.data.min()),
+                float(self.dataset_processed.Offset.data.max()),
+                float(np.diff(self.dataset_processed.Offset)[0]) / 2.0,
             )
 
             # Plot model interpolation
