@@ -28,6 +28,9 @@ def analysis_and_ref(tmp_test_data_dir, request):
     tuid, frequency_0 = request.param
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        warnings.filterwarnings(
+            "ignore", category=FutureWarning, module="uncertainties"
+        )
         analysis = QubitSpectroscopyAnalysis(
             tuid=tuid, dataset=dh.load_dataset(tuid)
         ).run()

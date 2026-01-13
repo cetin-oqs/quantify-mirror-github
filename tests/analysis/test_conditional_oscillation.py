@@ -34,6 +34,9 @@ def analysis_and_ref(tmp_test_data_dir, request):
     tuid, leakage, phi = request.param
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        warnings.filterwarnings(
+            "ignore", category=FutureWarning, module="uncertainties"
+        )
         analysis = ConditionalOscillationAnalysis(
             tuid=tuid, dataset=dh.load_dataset(tuid)
         ).run()
@@ -73,6 +76,10 @@ def test_processed_dataset(analysis_and_ref, tmp_test_data_dir):
 # pylint: disable=invalid-name
 def test_quantities_of_interest(analysis_and_ref):
     analysis, (leakage, phi) = analysis_and_ref
+
+    assert analysis.quantities_of_interest["fit_success"], (
+        f"Fit failed: {analysis.quantities_of_interest.get('fit_msg', 'Unknown error')}"
+    )
 
     fitted_leakage = analysis.quantities_of_interest["leak"]
     fitted_phi = analysis.quantities_of_interest["phi_2q_deg"]

@@ -50,6 +50,10 @@ def analysis_and_ref(tmp_test_data_dir, request):
     tuid, fr, Ql, Qe = request.param
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        warnings.filterwarnings(
+            "ignore", category=FutureWarning, module="uncertainties"
+        )
+        warnings.filterwarnings("ignore", category=UserWarning, module="uncertainties")
         analysis = sa.ResonatorSpectroscopyAnalysis(tuid=tuid).run()
 
     return analysis, (fr, Ql, Qe)
