@@ -1,24 +1,43 @@
 # Getting Started
 
-Plotmon can be launched in two main ways, depending on your workflow and integration needs. This guide explains both approaches: launching Plotmon directly from Measurement Control, and running Plotmon as a standalone server.
-
----
-
-## 1. Launching Plotmon via Measurement Control
-
-If you are using the Quantify Measurement Control framework, you can start Plotmon directly by calling `.attach_plotmon()` to your instance of `MeasurementControl` object.
+The **MeasurementControl** class can be extended with live data visualization and monitoring by calling its `attach_plotmon` method. This enables live data extraction for visualization in **Plotmon** without changing your experimental workflow.
 
 **Example:**
 
 ```python
-from qunatify.app.measurnment_control import MeasurementControl
+from pathlib import Path
 
+import matplotlib.pyplot as plt
+import numpy as np
+import xarray as xr
+from qcodes import ManualParameter, Parameter
+
+import quantify.data.handling as dh
+from quantify.measurement.control import MeasurementControl
+
+dh.set_datadir(Path.home() / "quantify-data")
 meas_ctrl = MeasurementControl("meas_ctrl")
-meas_ctrl.attach_plotmon()
+meas_ctrl.attach_plotmon()  # Enable live Plotmon visualization
+
+par0 = ManualParameter(name="x0", label="X0", unit="s")
+par1 = ManualParameter(name="x1", label="X1", unit="s")
+par3 = ManualParameter(name="x3", label="X3", unit="s")
+sig = Parameter(name="sig", label="Signal", unit="V", get_cmd=lambda: np.exp(par0()))
+
+meas_ctrl.settables([par0, par1, par2])
+meas_ctrl.setpoints_grid([
+    np.linspace(0, 1, 4),
+    np.linspace(1, 2, 5),
+    np.linspace(2, 3, 6),
+])
+meas_ctrl.gettables(sig)
+meas_ctrl.run("demo")
+
 ```
 
-- This will give you a link that leads to the Plotmon browser page.
-- The dashboard will update in real time as your experiment progresses.
+
+After starting your experiment, the console will display the address where [Plotmon](plotmon/intro) is serving the visualization. Open the provided link in your browser to view live data. Note that the port number may vary:
+
 
 ---
 
