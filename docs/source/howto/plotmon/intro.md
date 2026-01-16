@@ -9,8 +9,3 @@ Plotmon was implemented for the following usecases:
 - **Seamless integration:** Works with any data provider that can send simple JSON packets, making it easy to add live plotting to new or existing experiments.
 
 For more details on how Plotmon communicates with experiments, see the [commands](communication.md) section. To learn about available plot types and layouts, see [graphs](graphs) and [layout](layouts).
-
-```{figure} /images/plotmon/simple-plotmon-overview.svg
-:name: plotmon-overview
-:width: 850
-```
