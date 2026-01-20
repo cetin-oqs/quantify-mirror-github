@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### 🔧 Other
+
+- Allow compression in saving metadata and text via `QuantifyExperiment` ([!119](https://gitlab.com/quantify-os/quantify/-/merge_requests/119)).
+
+
 ## Release v0.0.9 (2025-12-04)
 
 ### 🐛 Bug Fixes and Closed Issues
