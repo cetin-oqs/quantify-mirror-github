@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from quantify.data.handling import (
     DATASET_NAME,
@@ -17,7 +17,12 @@ from quantify.data.handling import (
 )
 from quantify.data.handling import snapshot as create_snapshot
 from quantify.data.types import TUID
-from quantify.utilities.general import load_json, save_json
+from quantify.utilities.general import (
+    compression_openers,
+    compression_suffixes,
+    load_json,
+    save_json,
+)
 
 if TYPE_CHECKING:
     import xarray as xr
@@ -160,7 +165,7 @@ class QuantifyExperiment:
     def save_snapshot(
         self,
         snapshot: dict[str, Any] | None = None,
-        compression: str | None = None,
+        compression: Literal[None, "none", "bz2", "gzip", "lzma"] = None,
     ) -> None:
         """
         Writes the snapshot to disk as specified by
@@ -171,7 +176,8 @@ class QuantifyExperiment:
         snapshot
             The snapshot to be written to the directory
         compression
-            The compression type to use. Can be one of 'gzip', 'bz2', 'lzma'.
+            The compression type to use. Can be one of 'gzip', 'bz2', 'lzma',
+            'none' (no compression).
             Defaults to None, which means no compression.
 
         """
@@ -207,7 +213,11 @@ class QuantifyExperiment:
             )
         return metadata
 
-    def save_metadata(self, metadata: dict[str, Any] | None = None) -> None:
+    def save_metadata(
+        self,
+        metadata: dict[str, Any] | None = None,
+        compression: Literal[None, "none", "bz2", "gzip", "lzma"] = "none",
+    ) -> None:
         """
         Writes the metadata to disk as specified by
         `~.experiment_directory`.
@@ -216,12 +226,15 @@ class QuantifyExperiment:
         ----------
         metadata
             The metadata to be written to the directory
+        compression
+            Compression to be used. For details see `~.save_json`.
 
         """
         save_json(
             directory=self._get_or_create_experiment_directory(),
             filename=METADATA_FILENAME,
             data=metadata,
+            compression=compression,
         )
 
     def load_text(self, rel_path: str) -> str:
@@ -247,10 +260,28 @@ class QuantifyExperiment:
 
         """
         file_path = self.experiment_directory / rel_path
-        text = file_path.read_text(encoding="utf-8")
-        return text
 
-    def save_text(self, text: str, rel_path: str) -> None:
+        for compression, opener in compression_openers.items():
+            compressed_path = Path(str(file_path) + compression_suffixes[compression])
+            if compressed_path.exists():
+                with opener(compressed_path, "rt", encoding="utf-8") as file:
+                    text = file.read()
+                return text
+
+        raise FileNotFoundError(
+            "File not found in any format:\n"
+            + "\n".join(
+                f"  {file_path!s}{compression_suffixes[compression]}"
+                for compression in compression_openers
+            )
+        )
+
+    def save_text(
+        self,
+        text: str,
+        rel_path: str,
+        compression: Literal[None, "none", "bz2", "gzip", "lzma"],
+    ) -> None:
         """
         Saves a string to a text file in the path specified by
         `~.experiment_directory` / rel_path.
@@ -262,9 +293,20 @@ class QuantifyExperiment:
         rel_path
             path relative to the base directory of the experiment,
             e.g. "data.json" or "my_folder/data.txt"
+        compression
+            Compression to be used. For details see `~.save_json`.
 
         """
+        if compression is None:
+            compression = "none"
+
         directory = (self._get_or_create_experiment_directory() / rel_path).parent
         os.makedirs(directory, exist_ok=True)
-        file_path = self.experiment_directory / rel_path
-        file_path.write_text(text, encoding="utf-8")
+        file_path = self.experiment_directory / (
+            rel_path + compression_suffixes[compression]
+        )
+
+        with compression_openers[compression](
+            file_path, "wt", encoding="utf-8"
+        ) as file:
+            file.write(text)

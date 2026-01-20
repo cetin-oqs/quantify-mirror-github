@@ -18,6 +18,21 @@ from qcodes.utils.json_utils import NumpyJSONEncoder
 
 JSONType = dict[str, Any] | list[Any] | str | int | float | bool | None
 
+# we rely on the ordering of dict to check uncompressed (e.g. 'none') first
+compression_openers = {
+    "none": open,
+    "bz2": bz2.open,
+    "gzip": gzip.open,
+    "lzma": lzma.open,
+}
+
+compression_suffixes = {
+    "none": "",
+    "bz2": ".bz2",
+    "gzip": ".gz",
+    "lzma": ".xz",
+}
+
 
 def delete_keys_from_dict(dictionary: MutableMapping, keys: set) -> dict:
     """
@@ -105,7 +120,7 @@ def save_json(
     directory: pathlib.Path,
     filename: str,
     data: dict | list | None,
-    compression: Literal[None, "bz2", "gzip", "lzma"] = None,
+    compression: Literal[None, "none", "bz2", "gzip", "lzma"] = None,
 ) -> None:
     """
     Utility function to save serializable data to disk, optionally with compression.
@@ -141,34 +156,24 @@ def save_json(
     if not isinstance(filename, str):
         raise ValueError("Filename must be a string")
 
-    if compression and compression not in ("bz2", "gzip", "lzma"):
+    if compression is None:
+        compression = "none"
+
+    if compression not in tuple(compression_openers):
+        compression_types = ", ".join("'" + c + "'" for c in compression_openers)
         raise ValueError(
             f"Unsupported compression type '{compression}'. "
-            "Supported types are 'bz2', 'gzip', 'lzma'."
+            f"Supported types are {compression_types}."
         )
 
     full_path = directory / filename
 
-    if compression:
-        compression_openers = {
-            "bz2": bz2.open,
-            "gzip": gzip.open,
-            "lzma": lzma.open,
-        }
-
-        compression_suffixes = {
-            "bz2": ".bz2",
-            "gzip": ".gz",
-            "lzma": ".xz",
-        }
-
-        with compression_openers[compression](
-            str(full_path) + compression_suffixes[compression], "wt"
-        ) as file:
-            json.dump(data, file, cls=NumpyJSONEncoder, indent=4)
-    else:
-        with open(full_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, cls=NumpyJSONEncoder, indent=4)
+    with compression_openers[compression](
+        str(full_path) + compression_suffixes[compression],
+        "wt",
+        encoding="utf-8",
+    ) as file:
+        json.dump(data, file, cls=NumpyJSONEncoder, indent=4)
 
 
 def load_json(full_path: pathlib.Path) -> JSONType:
@@ -230,30 +235,24 @@ def load_json(full_path: pathlib.Path) -> JSONType:
             raise type(e)(str(e)) from e
 
     full_path = pathlib.Path(full_path)
-    compression_handlers = {
-        ".bz2": bz2.open,
-        ".gz": gzip.open,
-        ".xz": lzma.open,
-    }
 
-    for suffix, opener in compression_handlers.items():
-        if str(full_path).endswith(suffix):
+    for compression, opener in compression_openers.items():
+        suffix = compression_suffixes[compression]
+        if suffix and str(full_path).endswith(suffix):
             if not full_path.exists():
                 raise FileNotFoundError(f"File not found: {full_path}")
             return read_json(full_path, opener)
 
-    if full_path.exists():
-        return read_json(full_path, open)
-
-    for suffix, opener in compression_handlers.items():
-        compressed_path = pathlib.Path(str(full_path) + suffix)
+    for compression, opener in compression_openers.items():
+        compressed_path = pathlib.Path(
+            str(full_path) + compression_suffixes[compression]
+        )
         if compressed_path.exists():
             return read_json(compressed_path, opener)
 
     raise FileNotFoundError(
-        f"File not found in any format:\n"
-        f"  {full_path}\n"
-        + "\n".join(f"  {full_path!s}{suffix}" for suffix in compression_handlers)
+        "File not found in any format:\n"
+        + "\n".join(f"  {full_path!s}{suffix}" for suffix in compression_openers)
     )
 
 

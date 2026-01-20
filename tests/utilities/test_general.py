@@ -209,7 +209,7 @@ def test_save_json_invalid_compression(tmp_test_data_dir) -> None:
         )
     assert str(exc_info.value) == (
         f"Unsupported compression type '{compression_type}'. "
-        "Supported types are 'bz2', 'gzip', 'lzma'."
+        "Supported types are 'none', 'bz2', 'gzip', 'lzma'."
     )
 
 

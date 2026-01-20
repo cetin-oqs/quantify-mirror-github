@@ -50,9 +50,9 @@ def test_quantify_experiment_load_and_save_text(tmp_test_data_dir):
     text = "text to be saved"
     rel_path = "directory/file.txt"
 
-    experiment.save_text(text, rel_path)
-
-    assert experiment.load_text(rel_path) == text
+    for compression in ["none", "gzip", "lzma"]:
+        experiment.save_text(text, rel_path, compression=compression)
+        assert experiment.load_text(rel_path) == text
 
 
 def test_quantify_experiment_no_name(tmp_test_data_dir):
@@ -84,6 +84,9 @@ def test_quantify_experiment_load_and_save_metadata(tmp_test_data_dir):
     dictionary = {"key": "entry to be saved"}
     experiment.save_metadata(dictionary)
     assert experiment.load_metadata() == dictionary
+    for compression in ["none", "gzip"]:
+        experiment.save_metadata(dictionary, compression=compression)
+        assert experiment.load_metadata() == dictionary
 
 
 def test_quantify_experiment_save_and_load_dataset(tmp_test_data_dir):
