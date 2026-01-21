@@ -40,7 +40,23 @@ experiments.
       - :class:`!quantify.MockLocalOscillator`
 """
 
-# to avoid RuntimeError we ned to import this in correct order
+import sys
+import warnings
+
+_PY310_DEPRECATION_MESSAGE = (
+    "Quantify will drop support for Python 3.10 on 2026-04-01. "
+    "Please upgrade your environment to Python 3.11 or newer."
+)
+
+
+def _should_warn_py310() -> bool:
+    return sys.version_info < (3, 11)
+
+
+if _should_warn_py310():
+    warnings.warn(_PY310_DEPRECATION_MESSAGE, UserWarning, stacklevel=2)
+
+# these imports are required in this order to avoid RuntimeError issues
 import h5netcdf
 import netCDF4
 
