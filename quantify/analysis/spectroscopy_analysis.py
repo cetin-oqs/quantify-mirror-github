@@ -23,8 +23,7 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     .. admonition:: Example
 
-        .. jupyter-execute::
-            :no-execute:
+        .. code-block:: python
 
             from quantify.analysis.spectroscopy_analysis import QubitFluxSpectroscopyAnalysis
             import quantify.data.handling as dh
@@ -521,8 +520,7 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
     .. admonition:: Example
 
-        .. jupyter-execute::
-            :no-execute:
+        .. code-block:: python
 
             from quantify.analysis.spectroscopy_analysis import (
                 ResonatorFluxSpectroscopyAnalysis

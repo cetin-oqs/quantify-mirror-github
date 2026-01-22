@@ -17,8 +17,8 @@ class Settable:
     satisfies the following:
     This class does not wrap the passed in object but simply verifies and returns it.
 
-    .. jsonschema:: schemas/Settable.json#/attrs
-    .. jsonschema:: schemas/Settable.json#/methods
+    .. jsonschema:: https://gitlab.com/quantify-os/quantify/-/raw/main/quantify/measurement/schemas/Settable.json#/attrs
+    .. jsonschema:: https://gitlab.com/quantify-os/quantify/-/raw/main/quantify/measurement/schemas/Settable.json#/methods
     """
 
     __slots__ = ()  # avoid unnecessary overheads
@@ -34,8 +34,8 @@ class Gettable:
     satisfies the following:
     This class does not wrap the passed in object but simply verifies and returns it.
 
-    .. jsonschema:: schemas/Gettable.json#/attrs
-    .. jsonschema:: schemas/Gettable.json#/methods
+    .. jsonschema:: https://gitlab.com/quantify-os/quantify/-/raw/main/quantify/measurement/schemas/Gettable.json#/attrs
+    .. jsonschema:: https://gitlab.com/quantify-os/quantify/-/raw/main/quantify/measurement/schemas/Gettable.json#/methods
     """
 
     __slots__ = ()  # avoid unnecessary overheads

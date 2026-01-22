@@ -15,6 +15,9 @@ from quantify.visualization.plotmon.utils.figures import HeatmapConfig
 
 class HeatmapKeys(BaseModel):
     """
+    .. py:class:: HeatmapKeys
+    :no-index:
+
     A container class for constant keys used in heatmap data processing.
 
     Attributes:
@@ -115,11 +118,13 @@ def _build_result(
         keys.dw_key: [np.max(x) - np.min(x)],
         keys.dh_key: [np.max(y) - np.min(y)],
         keys.tuid_key: [
-            keys.tuid
-            if isinstance(keys.tuid, str)
-            else keys.tuid[0]
-            if keys.tuid
-            else ""
+            (
+                keys.tuid
+                if isinstance(keys.tuid, str)
+                else keys.tuid[0]
+                if keys.tuid
+                else ""
+            )
         ],
     }
 

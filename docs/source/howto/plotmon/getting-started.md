@@ -45,5 +45,3 @@ After starting your experiment, the console will display the address where [Plot
 
 - For details on configuring plots and layouts, see [Customizing Graphs](graphs) and [Layouts](layouts).
 - To learn about the command protocol, see [Commands](communication.md).
-
----

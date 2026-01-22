@@ -351,7 +351,7 @@ def nv_spec_pulse_mw(
     Returns
     -------
     pulse_library.SquarePulse | pulse_library.SkewedHermitePulse |
-    pulse_library.GaussPulse
+        pulse_library.GaussPulse
         The generated pulse operation based on the specified shape and parameters.
 
     """

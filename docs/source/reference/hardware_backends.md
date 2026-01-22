@@ -519,8 +519,8 @@ This is mainly a validation step. If we did everything correctly, no new develop
 Example of a `MeasurementControl` that sweeps the pulse amplitude in the trace `ScheduleGettable`:
 
 ```{code-cell} ipython3
-from quantify_core.measurement.control import MeasurementControl
-from quantify_core.data.handling import set_datadir, to_gridded_dataset
+from quantify.measurement.control import MeasurementControl
+from quantify.data.handling import set_datadir, to_gridded_dataset
 
 set_datadir()
 

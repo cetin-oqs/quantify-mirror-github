@@ -2,7 +2,7 @@
 file_format: mystnb
 kernelspec:
     name: python3
-
+    display_name: Python 3
 ---
 
 ```{code-cell} ipython3
@@ -59,7 +59,7 @@ def bell_schedule(angles, q0:str, q1:str, repetitions: int):
         # Here we use a timing constraint to explicitly schedule the second gate to start
         # simultaneously with the first gate.
         sched.add(X90(qubit=q1), ref_pt="start", rel_time=0)
-        sched.add(CZ(qC=q0, qT=q1))
+        sched.add(CZ(qc=q0, qt=q1))
         sched.add(Rxy(theta=angle, phi=0, qubit=q0) )
         sched.add(Measure(q0))  # denote where to store the data
         sched.add(Measure(q1), ref_pt="start")

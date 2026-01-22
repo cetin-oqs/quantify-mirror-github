@@ -18,7 +18,7 @@ class AnalysisSettings(UserDict):
     """
     Analysis settings with built-in schema validations.
 
-    .. jsonschema:: schemas/AnalysisSettings.json#/configurations
+    .. jsonschema::https://gitlab.com/quantify-os/quantify/-/raw/main/quantify/analysis/schemas/AnalysisSettings.json#/configurations
     """
 
     schema = load_json_schema(__file__, "AnalysisSettings.json")["configurations"]

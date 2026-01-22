@@ -3,7 +3,6 @@
 """
 .. list-table::
     :header-rows: 1
-    :widths: auto.
 
     * - Import alias
       - Maps to

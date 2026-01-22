@@ -138,7 +138,6 @@ class ConditionalOperation(ControlFlowOperation):
 
     A conditional reset can be implemented as follows:
 
-
     .. jupyter-execute::
 
         # relevant imports
@@ -152,14 +151,6 @@ class ConditionalOperation(ControlFlowOperation):
             ConditionalOperation(body=X("q0"), qubit_name="q0"),
             rel_time=364e-9,
         )
-
-    .. versionadded:: 0.22.0
-
-        For some hardware specific implementations, a ``hardware_buffer_time``
-        might be required to ensure the correct timing of the operations. This will
-        be added to the duration of the ``body`` to prevent overlap with other
-        operations.
-
     """
 
     def __init__(

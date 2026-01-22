@@ -242,8 +242,9 @@ def echo_sched(
     echo-dephasing time :math:`T_2^{E}`.
 
     Schedule sequence
-        .. centered:: Reset -- pi/2 -- Idle(tau/2) -- pi -- Idle(tau/2) --
-        pi/2 -- Measure
+
+        .. centered::
+            Reset -- pi/2 -- Idle(tau/2) -- pi -- Idle(tau/2) -- pi/2 -- Measure
 
     See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation
     of the Bloch-Redfield model of decoherence and the echo experiment.
@@ -293,10 +294,14 @@ def cpmg_sched(
     the qubit dephasing time :math:`T_2^{CPMG}` with dynamical decoupling.
 
     Schedule sequence
-        .. centered:: Reset -- pi/2 -- [Idle(tau/(2n)) -- pi -- Idle(tau/2n)]*n
-        -- pi/2 -- Measure
-        .. Idle time includes the pi pulse duration!
 
+        .. centered::
+            Reset -- pi/2 --
+            [Idle(tau/(2n)) -- pi -- Idle(tau/(2n))]*n --
+            pi/2 -- Measure
+
+        .. note::
+            Idle time includes the pi pulse duration!
 
     Parameters
     ----------

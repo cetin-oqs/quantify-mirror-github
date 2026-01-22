@@ -11,7 +11,7 @@ pyright:
     PYRIGHT_PYTHON_FORCE_NODEENV: "0"
   before_script:
     - mkdir -p .cache/pip
-    - python -m pip install "pip>=25.3" "setuptools>=80.9.0" "wheel>=0.45.1"
+    - python -m pip install "pip>=25.3" "setuptools>=80.10.1" "wheel>=0.46.3"
     - python -m pip install dist/*.whl
     - python -m pip install "pyright>=1.1.407"
   script:

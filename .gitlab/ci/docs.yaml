@@ -8,37 +8,16 @@
   before_script:
     - git config --add --global safe.directory "$CI_PROJECT_DIR"
     - git fetch --tags
-    - python -m pip install "pip>=25.3" "setuptools>=80.9.0" "wheel>=0.45.1"
-    - python -m pip install dist/*.whl
-    - |
-      python -m pip install \
-        "jupyter-sphinx>=0.5.3" \
-        "jupytext>=1.18.1" \
-        "linkify-it-py>=2.0.3" \
-        "myst-nb>=1.3.0" \
-        "myst-parser>=4.0.1" \
-        "nbsphinx>=0.9.7" \
-        "plotly>=6.4.0" \
-        "pydata-sphinx-theme>=0.16.1" \
-        "scanpydoc>=0.15.4" \
-        "sphinx>=8.1.3" \
-        "sphinx-autoapi>=3.6.0" \
-        "sphinx-autobuild>=2025.8.25" \
-        "sphinx-autodoc-typehints>=3.0.1, <= 3.5.2" \
-        "sphinx-copybutton>=0.5.2" \
-        "sphinx-design>=0.6.1" \
-        "sphinx-jsonschema>=1.19.1" \
-        "sphinx-rtd-theme>=3.0.2" \
-        "sphinx-togglebutton>=0.3.2" \
-        "sphinxcontrib-bibtex>=2.6.5" \
-        "sphinxcontrib-mermaid>=1.2.3"
+    - python -m pip install "pip>=25.3" "setuptools>=80.10.1" "wheel>=0.46.3"
+    - WHEEL=$(ls dist/*.whl | head -n 1)
+    - echo "Installing wheel $WHEEL"
+    - python -m pip install "quantify[docs] @ file://${CI_PROJECT_DIR}/${WHEEL}"
   cache:
     key: "sphinx-doctrees"
     paths:
       - docs/_build/doctrees/
     policy: pull-push
     when: on_success
-
 
 # Build docs as an artifact for all branches and merge requests (no Pages deploy)
 preview-documentation:
