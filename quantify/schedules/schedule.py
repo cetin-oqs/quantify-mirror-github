@@ -87,7 +87,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
 
     **JSON schema of a valid Schedule**
 
-    .. jsonschema:: schemas/schedule.json
+    .. jsonschema:: https://gitlab.com/quantify-os/quantify/-/raw/main/quantify/schemas/schedule.json
 
     """
 

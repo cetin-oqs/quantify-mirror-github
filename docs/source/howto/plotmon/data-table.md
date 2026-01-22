@@ -41,5 +41,3 @@ When you start a new experiment, it appears in the data table:
 
 - Clicking the checkbox next to `tuid_456` will highlight all plots for that experiment.
 - When `tuid_456` is finished, the end date is filled in, and it becomes the selected experiment.
-
----

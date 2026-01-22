@@ -13,18 +13,23 @@ from bokeh.models import Dropdown, FlexBox
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
-def get_prev_selector_from_layout(current_layout: FlexBox | None) -> Dropdown | None:
+def get_prev_selector_from_layout(
+    current_layout: FlexBox | None,
+) -> Dropdown | None:
     """
     Extract the previous selector from the current layout if it exists.
-    Parameters.
+
+    Parameters
     ----------
-    current_layout : Column | None
+    current_layout : FlexBox | None
         The current Bokeh layout of the application.
-    Returns.
+
+    Returns
     -------
     Dropdown | None
         The previous Dropdown selector if found, else None.
     """
+
     if not (current_layout and current_layout.document):
         return None
     select = current_layout.document.get_model_by_name("experiment_select")
@@ -44,11 +49,25 @@ def build_selector(
 ) -> Dropdown:
     """
     Build or update the dropdown selector.
-    Parameters.
+
+    Parameters
     ----------
     tuids : TuidData
         TUID related data for the application.
+    on_select_callback : Callable, optional
+        Callback to execute when a selection is made. Default prints the selection.
+    titles : dict[int, str] | None, optional
+        Optional dictionary of title labels for the dropdown options. If None, an empty
+        dict is used.
+    selector : Dropdown | None, optional
+        An existing Dropdown selector to update; if None, a new one is created.
+
+    Returns
+    -------
+    Dropdown
+        The built or updated Dropdown selector.
     """
+
     if titles is None:
         titles = {}
     disabled = tuids.active_tuid != ""

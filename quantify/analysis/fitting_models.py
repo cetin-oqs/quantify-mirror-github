@@ -22,10 +22,9 @@ def get_model_common_doc() -> str:
     .. admonition:: Usage example for a custom fitting model
         :class: dropdown, tip
 
-        See the usage example at the end of the :class:`~ResonatorModel` source-code:
-
-        .. literalinclude:: ../../../quantify/analysis/fitting_models.py
-            :pyobject: ResonatorModel
+        See the usage example at the end of the
+        :class:`~quantify.analysis.fitting_models.ResonatorModel`
+        source code.
     """
     return (
         lmfit.models.COMMON_INIT_DOC.replace(
@@ -48,10 +47,9 @@ def get_guess_common_doc() -> str:
     .. admonition:: Usage example for a custom fitting model
         :class: dropdown, tip
 
-        See the usage example at the end of the :class:`~ResonatorModel` source-code:
-
-        .. literalinclude:: ../../../quantify/analysis/fitting_models.py
-            :pyobject: ResonatorModel
+        See the usage example at the end of the
+        :class:`~quantify.analysis.fitting_models.ResonatorModel`
+        source code.
     """
     return (
         lmfit.models.COMMON_GUESS_DOC.replace(
@@ -77,10 +75,9 @@ def mk_seealso(
     .. admonition:: Usage example for a custom fitting model
         :class: dropdown, tip
 
-        See the usage example at the end of the :class:`~ResonatorModel` source-code:
-
-        .. literalinclude:: ../../../quantify/analysis/fitting_models.py
-            :pyobject: ResonatorModel
+        See the usage example at the end of the
+        :class:`~quantify.analysis.fitting_models.ResonatorModel`
+        source code.
 
     Parameters
     ----------

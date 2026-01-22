@@ -232,7 +232,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
 
         .. rubric:: Settings schema:
 
-        .. jsonschema:: schemas/AnalysisSettings.json#/configurations
+        .. jsonschema:: https://gitlab.com/quantify-os/quantify/-/raw/main/quantify/analysis/schemas/AnalysisSettings.json#/configurations
 
         Parameters
         ----------

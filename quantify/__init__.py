@@ -6,7 +6,6 @@ experiments.
 
 .. list-table::
     :header-rows: 1
-    :widths: auto
 
     * - Import alias
       - Target

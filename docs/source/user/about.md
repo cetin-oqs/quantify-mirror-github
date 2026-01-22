@@ -21,7 +21,7 @@ Quantify is maintained by the Orange Quantum Systems.
 &nbsp;
 &nbsp;
 &nbsp;
-[<img src="https://gitlab.com/quantify-os/quantify-scheduler/-/raw/main/docs/source/images/OQS_logo_with_text.svg" alt="Orange Quantum Systems logo" width=200px/>](https://orangeqs.com)
+[<img src="https://gitlab.com/quantify-os/quantify-scheduler/-/raw/main/docs/source/images/OQS_logo_with_text.svg" alt="Orange Quantum Systems logo" width=200px>](https://orangeqs.com)
 
 &nbsp;
 

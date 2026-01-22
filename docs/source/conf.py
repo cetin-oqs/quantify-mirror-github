@@ -16,8 +16,10 @@ import quantify
 # -- Path setup --------------------------------------------------------------
 
 # add project root (quantify/) to sys.path so autodoc can find your modules
-package_path = os.path.abspath("..")
-sys.path.insert(0, package_path)
+# package_path = os.path.abspath("..")
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
+sys.path.insert(0, project_root)
+
 
 release = quantify.__version__
 version = release.split("+", 1)[0]
@@ -40,7 +42,7 @@ master_doc = "index"
 extensions = [
     # --- Core documentation + notebooks ---
     "myst_nb",  # Markdown + notebooks support
-    "nbsphinx",  # Jupyter notebook support
+    # "nbsphinx",
     "jupyter_sphinx",  # Inline Jupyter cells
     # --- Sphinx built-ins ---
     "sphinx.ext.autodoc",
@@ -63,7 +65,8 @@ extensions = [
 ]
 
 # automatically link section references
-autosectionlabel_prefix_document = False
+# autosectionlabel_prefix_document = False
+autosectionlabel_prefix_document = True
 
 # paths that contain templates
 templates_path = ["_templates"]
@@ -171,6 +174,12 @@ myst_enable_extensions = [
 ]
 myst_heading_anchors = 3
 
+# # -- myst-nb execution -------------------------------------------------------
+nb_execution_mode = "cache"
+nb_execution_raise_on_error = True
+nb_execution_timeout = 120
+myst_nb_execution_show_tb = True
+myst_nb_execution_raise_on_error = True
 
 # -- auto-api ----------------------------------------------------------------
 
@@ -180,7 +189,7 @@ autoapi_template_dir = "_templates"
 
 autoapi_type = "python"
 autoapi_generate_api_docs = True
-autoapi_dirs = ["../../quantify"]
+autoapi_dirs = [os.path.join(project_root, "quantify")]
 ignore_module_all = True
 autoapi_add_toctree_entry = False
 autoapi_options = [
@@ -190,6 +199,15 @@ autoapi_options = [
     "show-inheritance",
     "show-module-summary",
     "imported-members",
+    "noindex",
+]
+suppress_warnings = [
+    "app.add_directive",
+    "autosectionlabel.*",
+    "mystnb.unknown_mime_type",
+    "mystnb.mime_priority",
+    "autodoc.RemovedInSphinx80Warning",
+    "ref.python",  # suppress more than one target found warnings. TODO: fix
 ]
 # displays docstrings inside __init__
 autoapi_python_class_content = "class"
