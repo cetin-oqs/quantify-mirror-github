@@ -472,7 +472,7 @@ class SuddenNetZeroPulse(Operation):
     elements.
 
     The sudden net-zero (SNZ) pulse is defined in
-    :cite:t:`negirneac_high_fidelity_2021`.
+    :cite:t:`PhysRevLett.126.220502`.
 
     Parameters
     ----------
@@ -712,8 +712,8 @@ class DRAGPulse(Operation):
 
     The DRAG pulse is intended for single qubit gates in transmon based systems.
     It can be calibrated to reduce unwanted excitations of the
-    :math:`|1\rangle - |2\rangle` transition (:cite:t:`motzoi_simple_2009` and
-    :cite:t:`gambetta_analytic_2011`).
+    :math:`|1\rangle - |2\rangle` transition (:cite:t:`PhysRevLett.103.110501` and
+    :cite:t:`Gambetta_2011`).
 
     The waveform is generated using :func:`.waveforms.drag` .
 

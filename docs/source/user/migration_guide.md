@@ -9,6 +9,7 @@ Quantify package contains all functionalities in the existing quantify-core and 
 :name: quantify-repos
 :width: 300
 ```
+
 Instruments specific modules excluded in quantify:
 
 quantify_scheduler.backends.qblox,
@@ -35,7 +36,6 @@ To migrate, we need to do two steps:
 A user can manually replace all relevant imports or they can call a quantify-provided utility function to scour their environment and replace the imports with quantify. Below we demonstrate how to use the utility function provided by quantify.
 
 NOTE: This utility function only looks at .py files. Other files such as .md or .ipynb files using quantify-scheduler and quantify-core imports will NOT be replaced.
-
 
 ```python
 root_dir = "path/to/your/codebase" # Specify the root directory of your codebase

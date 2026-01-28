@@ -50,7 +50,7 @@ def chevron_cz_sched(
         gate, distortions should be corrected for by modelling and
         subsequently inverting the transfer function of the
         flux-control line.
-        See e.g. :cite:t:`Jerger2019` or :cite:t:`Rol2020`
+        See e.g. :cite:t:`PhysRevLett.123.150501` or :cite:t:`10.1063/1.5133894`
         for more information.
 
     Parameters

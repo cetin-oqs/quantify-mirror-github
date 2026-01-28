@@ -1,3 +1,8 @@
+.. _howto-structure-data-structure:
+
+DataStructure examples
+======================
+
 Initializing a custom data structure:
 
 

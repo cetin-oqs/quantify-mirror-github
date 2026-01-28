@@ -67,7 +67,7 @@ pytest-linux:
       xvfb-run -a -s "-screen 0 1280x1024x24" \
         pytest --disable-warnings -n auto \
         --junitxml=pytest-junit.xml \
-        --cov=quantify --cov-report=term
+        --cov=quantify --cov-report=term --cov-report=html:coverage-html
 
   coverage: '/TOTAL.*? (100(?:\.0+)?%|[1-9]?\d(?:\.\d+)?%)$/'
 
@@ -75,4 +75,11 @@ pytest-linux:
     when: always
     reports:
       junit: pytest-junit.xml
+    expose_as: "Coverage report"
+    paths:
+      - coverage-html
     expire_in: 1 week
+
+  environment:
+    name: coverage/$CI_COMMIT_REF_SLUG
+    url: https://quantify-os.gitlab.io/-/quantify/-/jobs/$CI_JOB_ID/artifacts/coverage-html/index.html

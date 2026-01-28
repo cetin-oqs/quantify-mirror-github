@@ -114,7 +114,7 @@ class ClockFrequencies(InstrumentModule):
         )
         """Microwave frequency to resonantly drive the electron spin state of a
         negatively charged diamond NV center from the 0-state to 1-state
-        :cite:t:`DOHERTY20131`.
+        :cite:t:`Doherty_2013`.
         """
 
         self.spec = ManualParameter(

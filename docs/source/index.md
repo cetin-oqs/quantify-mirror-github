@@ -110,7 +110,8 @@ reference/index
 dev/index
 API reference <autoapi/quantify/index.rst>
 ```
-# Indices and tables
+
+## Indices and tables
 
 - {ref}`genindex`
 - {ref}`modindex`

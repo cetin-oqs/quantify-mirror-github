@@ -1,6 +1,6 @@
 repos:
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.14.11
+  rev: v0.14.14
   hooks:
     - id: ruff-check
       types_or: [ python, pyi ]
@@ -12,12 +12,9 @@ repos:
   rev: v6.0.0
   hooks:
     - id: trailing-whitespace
-      exclude: ^docs/stable/
     - id: end-of-file-fixer
-      exclude: ^docs/stable/
     - id: check-yaml
-      exclude: ^docs/stable/
     - id: check-json
-      exclude: ^docs/stable/
     - id: check-toml
-      exclude: ^docs/stable/
+
+exclude: "^docs/stable/"

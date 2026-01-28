@@ -12,16 +12,18 @@ kernelspec:
 ---
 
 (sec-hardware-backends)=
+
 # Hardware backends
 
 The compiler for a hardware backend for Quantify takes a {class}`~.Schedule` defined on the {ref}`sec-user-guide-quantum-device` and a {class}`~.HardwareCompilationConfig`. The `InstrumentCoordinatorComponent` for the hardware runs the operations within the schedule and can return the acquired data via the {class}`~.InstrumentCoordinator` method {meth}`~.InstrumentCoordinator.retrieve_acquisition`. To that end, it generally consists of the following components:
+
 1. {class}`~.CompilationNode`s that generate the compiled {class}`Schedule` from the device-level {class}`~.Schedule` and a {class}`~.HardwareCompilationConfig`. This compiled {class}`Schedule` generally consists of (1) the hardware level instructions that should be executed and (2) instrument settings that should be applied on the hardware.
 
 2. A backend-specific `HardwareCompilationConfig` that contains the information that is used to compile from the quantum-device layer to the control-hardware layer (see {ref}`sec-compilation`). This generally consists of:
-    - A {class}`~.backends.types.common.HardwareDescription` (e.g., the available channels, IP addresses, etc.).
-    - The {class}`~.backends.types.common.Connectivity` between the quantum-device ports and the control-hardware ports.
-    - The {class}`~.backends.types.common.HardwareOptions` that includes the specific settings that are supported by the backend (e.g., the gain on an output port).
-    - A list of {class}`~.backends.graph_compilation.SimpleNodeConfig`s, which specifies the {class}`~.backends.graph_compilation.CompilationNode`s that should be executed to compile the {class}`~.Schedule` to the hardware-specific instructions.
+   - A {class}`~.backends.types.common.HardwareDescription` (e.g., the available channels, IP addresses, etc.).
+   - The {class}`~.backends.types.common.Connectivity` between the quantum-device ports and the control-hardware ports.
+   - The {class}`~.backends.types.common.HardwareOptions` that includes the specific settings that are supported by the backend (e.g., the gain on an output port).
+   - A list of {class}`~.backends.graph_compilation.SimpleNodeConfig`s, which specifies the {class}`~.backends.graph_compilation.CompilationNode`s that should be executed to compile the {class}`~.Schedule` to the hardware-specific instructions.
 3. `InstrumentCoordinatorComponent`s that send compiled instructions to the instruments, retrieve data, and convert the acquired data into a standardized, backend independent dataset (see {ref}`sec-acquisition-protocols`).
 
 ## Architecture overview
@@ -118,7 +120,6 @@ To develop a new backend, the following approach is recommended:
 
 5. **Optionally**, test the full setup using the `MeasurementControl` to validate end-to-end integration.
 
-
 ### Mock device
 
 To illustrate how to do this, let's consider a basic example of an interface with a mock hardware device for which we would like to create a corresponding Quantify hardware backend. Our mock device resembles a readout module that can play and simultaneously acquire waveforms through the "TRACE" instruction. It is described by the following class:
@@ -128,6 +129,7 @@ To illustrate how to do this, let's consider a basic example of an interface wit
     :noindex:
 
 ```
+
 The device has three methods, `execute`, `upload_waveforms`, and `upload_instructions`, and a property `sampling_rate`.
 
 In our endeavor to create a backend between Quantify and the mock device we start by creating a mock readout module so we can show its functionality:
@@ -502,6 +504,7 @@ schedule_gettable = ScheduleGettable(
 )
 I, Q = schedule_gettable.get()
 ```
+
 We can now plot the acquired data:
 
 ```{code-cell} ipython3
@@ -584,13 +587,17 @@ phase_data.plot()
 Above, we implemented the trace acquisition protocol in our mock backend.
 In this section we implement a binned acquisition.
 Binned acquisitions are more complicated, because
+
 1. multiple operations can use the same acquisition channel, for example
+
 ```{code-block} ipython3
 schedule = Schedule("example")
 schedule.add(SSBIntegrationComplex(acq_channel="ch_0", coords={"freq": 100}))
 schedule.add(SSBIntegrationComplex(acq_channel="ch_0", coords={"freq": 200}))
 ```
+
 2. the same operation can be used for multiple acquisitions, for example when the exact same operation is added to the schedule as different schedulables,
+
 ```{code-block} ipython3
 schedule = Schedule("example")
 

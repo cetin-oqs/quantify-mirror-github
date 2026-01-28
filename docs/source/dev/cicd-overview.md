@@ -12,7 +12,7 @@ The goal is to help new developers understand **what happens where**.
 
 There are three main layers:
 
-```mermaid
+```{mermaid}
 graph TD
   A[Your local machine] --> P[GitLab CI pipeline]
 
@@ -37,7 +37,7 @@ graph TD
 
 - **Local**: you run pre-commit hooks and tests before pushing.
 - **CI**: GitLab runs a pipeline on every push or merge request.
-- **Docs**: CI builds documentation and, on main/tags, publishes it to GitLab Pages.
+- **Docs**: CI builds documentation and publishes it to GitLab Pages for main, the latest released tag, and the previous released tag.
 - **Release**: on tags, CI can publish wheels to TestPyPI (automatically) and PyPI (with a manual step).
 
 ---
@@ -69,7 +69,7 @@ Roughly:
 
 ### 2.1 High-level pipeline flow
 
-```mermaid
+```{mermaid}
 graph LR
   subgraph Build
     BI[build-ci-image]
@@ -144,16 +144,16 @@ Summary of this pipeline flow:
 
 Quick reference table:
 
-| Scenario                        | What triggers it                          | Key jobs / behavior |
-|--------------------------------|-------------------------------------------|----------------------|
-| Branch push (no MR yet)       | Push to a non-default branch              | Build, tests/linters, preview-documentation artifact |
-| Merge request                  | Open/update a merge request               | Same jobs as branch pipeline (build, tests/linters, preview-documentation), runs as MR pipeline; branch pipeline skipped when MR exists. |
-| Default branch main         | Push/merge to main                      | Build, tests/linters, deploy-documentation to GitLab Pages |
-| Tag vX.Y.Z                   | Push a version tag like v1.2.3          | Versioned docs via deploy-documentation, release-testpypi (auto), release-pypi (manual) |
+| Scenario | What triggers it | Key jobs / behavior |
+| --- | --- | --- |
+| Branch push (no MR yet) | Push to a non-default branch | Build, tests/linters, preview-documentation artifact |
+| Merge request | Open/update a merge request | Same jobs as branch pipeline (build, tests/linters, preview-documentation), runs as MR pipeline; branch pipeline skipped when MR exists. |
+| Default branch main | Push/merge to main | Build, tests/linters, deploy-documentation to GitLab Pages |
+| Tag vX.Y.Z | Push a version tag like v1.2.3 | Versioned docs via deploy-documentation, release-testpypi (auto), release-pypi (manual) |
 
 ---
 
-```mermaid
+```{mermaid}
 graph TD
   C[New commit pushed];
 

@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Any
 from qcodes.parameters import Parameter
 
 from quantify.helpers.diagnostics_report import _generate_diagnostics_report
-from quantify.measurement.control import MeasurementControl
 from quantify.schedules.schedule import CompiledSchedule
 
 if TYPE_CHECKING:
@@ -244,6 +243,9 @@ class ScheduleGettable:
         # Return xarray similar to Instrument coordinator
         if self._return_xarray:
             return acquired_data
+
+        # import here to avoid circular import during docs builds
+        from quantify.measurement.control import MeasurementControl  # noqa: PLC0415
 
         # Use Adapter for the old interface
         return MeasurementControl._process_acquired_data(

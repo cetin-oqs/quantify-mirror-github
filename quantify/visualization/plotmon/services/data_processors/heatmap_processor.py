@@ -15,20 +15,7 @@ from quantify.visualization.plotmon.utils.figures import HeatmapConfig
 
 class HeatmapKeys(BaseModel):
     """
-    .. py:class:: HeatmapKeys
-    :no-index:
-
     A container class for constant keys used in heatmap data processing.
-
-    Attributes:
-        image_key (str): Key for the heatmap image data.
-        x_key (str): Key for the x-axis values.
-        y_key (str): Key for the y-axis values.
-        dw_key (str): Key for the width delta.
-        dh_key (str): Key for the height delta.
-        tuid_key (str): Key for the unique identifier.
-        tuid (str): Value for the unique identifier (default is an empty string).
-
     """
 
     image_key: str = "image"

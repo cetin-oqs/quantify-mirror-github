@@ -32,7 +32,7 @@ class DataStructure(BaseModel):
     .. admonition:: Examples
         :class: dropdown
 
-        See the example in :doc:`howto/structure.DataStructure`.
+        See the example in :doc:`/howto/structure.DataStructure`.
     """
 
     model_config = ConfigDict(

@@ -35,9 +35,7 @@ meas_ctrl.run("demo")
 
 ```
 
-
-After starting your experiment, the console will display the address where [Plotmon](plotmon/intro) is serving the visualization. Open the provided link in your browser to view live data. Note that the port number may vary:
-
+After starting your experiment, the console will display the address where [Plotmon](intro) is serving the visualization. Open the provided link in your browser to view live data. Note that the port number may vary:
 
 ---
 

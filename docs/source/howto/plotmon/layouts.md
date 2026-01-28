@@ -11,6 +11,7 @@ Plotmon layouts are defined using a simple nested array (list) structure in JSON
 - **The outer array** (`[ [...], [...] ]`) stacks these rows vertically, forming columns.
 
 **In summary:**
+
 - Plots in the same inner array appear in the same row (horizontally).
 - Each inner array is a new row (stacked vertically).
 
@@ -56,7 +57,7 @@ Given this layout:
 
 The dashboard will look like:
 
-```
+```text
 | Plot A | Plot B |
 |      Plot C     |
 ```
@@ -65,7 +66,7 @@ The dashboard will look like:
 
 ## Notes
 
-- **When a `GRAPH_CONFIG` command is sent, the previous layout will be completely overwritten.**   Any existing plots and their arrangement will be replaced by the new configuration you provide.
+- **When a `GRAPH_CONFIG` command is sent, the previous layout will be completely overwritten.** Any existing plots and their arrangement will be replaced by the new configuration you provide.
 - The order of plots and rows in the arrays determines their position on the dashboard.
 - You can have any number of rows and any number of plots per row.
 

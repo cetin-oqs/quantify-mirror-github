@@ -54,8 +54,8 @@ class Trace(Acquisition):
     .. important::
 
         The exact duration of this operation, and the possible bin modes may depend on
-        the control hardware. Please consult your hardware vendor's :ref:`Reference
-        guide` for more information.
+        the control hardware. Please consult your hardware vendor's
+        :ref:`reference-guide` for more information.
 
     Parameters
     ----------
@@ -890,8 +890,8 @@ class TriggerCount(Acquisition):
     .. important::
 
         The exact duration of this operation, and the possible bin modes may depend on
-        the control hardware. Please consult your hardware vendor's :ref:`Reference
-        guide` for more information.
+        the control hardware. Please consult your hardware vendor's
+        :ref:`reference-guide` for more information.
 
     Parameters
     ----------
@@ -1012,8 +1012,8 @@ class TimetagTrace(Acquisition):
     .. important::
 
         The exact duration of this operation, and the possible bin modes may depend on
-        the control hardware. Please consult your hardware vendor's :ref:`Reference
-        guide` for more information.
+        the control hardware. Please consult your hardware vendor's
+        :ref:`reference-guide` for more information.
 
     Parameters
     ----------
@@ -1147,8 +1147,8 @@ class Timetag(Acquisition):
     .. important::
 
         The exact duration of this operation, and the possible bin modes may depend on
-        the control hardware. Please consult your hardware vendor's :ref:`Reference
-        guide` for more information.
+        the control hardware. Please consult your hardware vendor's
+        :ref:`reference-guide` for more information.
 
     Parameters
     ----------
@@ -1296,7 +1296,7 @@ class ThresholdedTriggerCount(Acquisition):
 
         The exact duration of this operation, and the possible bin modes may
         depend on the control hardware. Please consult your hardware vendor's
-        :ref:`Reference guide` for more information.
+        :ref:`reference-guide` for more information.
 
     Parameters
     ----------
@@ -1431,7 +1431,7 @@ class DualThresholdedTriggerCount(Acquisition):
 
         The exact duration of this operation, and the possible bin modes may
         depend on the control hardware. Please consult your hardware vendor's
-        :ref:`Reference guide` for more information.
+        :ref:`reference-guide` for more information.
 
     Parameters
     ----------

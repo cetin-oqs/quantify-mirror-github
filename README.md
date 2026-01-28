@@ -31,12 +31,6 @@ For a general overview of Quantify and connecting to its open-source community,
 see [quantify-os.org](https://quantify-os.org/).
 Quantify is maintained by the Orange Quantum Systems.
 
-&nbsp;
-&nbsp;
-&nbsp;
-&nbsp;
-[<img src="https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/OQS_logo_with_text.svg" alt="Orange Quantum Systems logo" width=200px/>](https://orangeqs.com)
-
-&nbsp;
+[![Orange Quantum Systems logo](https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/OQS_logo_with_text.svg)](https://orangeqs.com)
 
 The software is licensed under a [BSD 3-clause license](https://gitlab.com/quantify-os/quantify/-/raw/main/LICENSE).

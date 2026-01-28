@@ -4,6 +4,7 @@ kernelspec:
     name: python3
 
 ---
+
 ```{seealso}
 This notebook can be downloaded {nb-download}`here <serialization.ipynb>`
 ```

@@ -23,6 +23,7 @@ Each command is sent as a JSON message with a specific structure, including a ti
 Define or update the layout and configuration of all plots (graphs) in Plotmon.
 
 **How it works:**
+
 - The message contains a `graph_configs` field, which is a nested list describing the layout (see [Layouts documentation](layouts)).
 - When received, Plotmon **resets** its dashboard to match the new configuration.
 
@@ -68,6 +69,7 @@ Define or update the layout and configuration of all plots (graphs) in Plotmon.
 Register the start of a new experiment, identified by a unique TUID.
 
 **How it works:**
+
 - The message includes the `data_source_name` and the new `tuid`.
 - Plotmon adds the experiment to the data table and prepares data sources for it.
 
@@ -92,6 +94,7 @@ Register the start of a new experiment, identified by a unique TUID.
 Send new data points for a specific plot in a specific experiment.
 
 **How it works:**
+
 - The message specifies the `plot_name`, `tuid`, and a list of data points.
 - Each data point includes a `sequence_id` (for ordering) and any required fields for the plot (e.g., `x`, `y`, or `image`).
 - Plotmon updates the relevant plot with the new data.
@@ -127,6 +130,7 @@ Send new data points for a specific plot in a specific experiment.
 ---
 
 **Example: Update heatmap**
+
 ```json
 {
   "event": {
@@ -161,6 +165,7 @@ Send new data points for a specific plot in a specific experiment.
 Mark an experiment as finished.
 
 **How it works:**
+
 - The message includes the `data_source_name` and the `tuid` to stop.
 - Plotmon updates the data table, marks the experiment as finished, and highlights it.
 

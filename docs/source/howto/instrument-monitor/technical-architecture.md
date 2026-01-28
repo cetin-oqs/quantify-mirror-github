@@ -10,7 +10,7 @@ Instrument Monitor uses a clean separation of concerns with three main layers:
 2. **State Layer**: Thread-safe storage and change detection
 3. **UI Layer**: Bokeh-based web interface
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │                         Browser                              │
 │                  (Bokeh Document / UI)                       │

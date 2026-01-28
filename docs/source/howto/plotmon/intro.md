@@ -3,6 +3,7 @@
 **Plotmon** (Plotting Monitor) is a live data visualization tool designed for experiments. It enables users to monitor and explore experimental results in real time, directly in their web browser.
 
 Plotmon was implemented for the following usecases:
+
 - **Live monitoring:** Instantly see experiment progress and results as data is collected.
 - **Experiment overview:** Quickly switch between ongoing and past experiments.
 - **Customizable visualization:** Choose from a variety of plot types and layouts to best represent your data.

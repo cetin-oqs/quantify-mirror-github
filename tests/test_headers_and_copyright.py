@@ -55,6 +55,9 @@ def test_header() -> None:
 
 
 def test_docs_copyright() -> None:
+    pytest.importorskip(
+        "sphinx", reason="Docs dependencies not installed during testing."
+    )
     # Path to conf.py
     conf_file = Path(__file__).resolve().parent.parent / "docs" / "source" / "conf.py"
 

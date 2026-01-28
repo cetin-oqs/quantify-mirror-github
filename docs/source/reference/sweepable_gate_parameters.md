@@ -4,6 +4,7 @@ kernelspec:
     name: python3
 
 ---
+
 (sec-gate-sweep-param-details)=
 
 # Sweepable Gate Parameters
@@ -35,6 +36,7 @@ def resonator_punchout_schedule(
             index += 1
     return sched
 ```
+
 This functionality is available for all gates outlined in `quantify.operations`.
 
 To know the list of parameters that can be swept for each gate, you can run the following
@@ -63,6 +65,7 @@ for gate, d in params.items():
     print(f"{gate}:")
     print("  Sweepable Parameters :", d["factory_kwargs"])
 ```
+
 This gives you the sweepable parameters for each gate for a transmon element for each gate.
 
 :::{warning}

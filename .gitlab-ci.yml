@@ -1,16 +1,19 @@
 workflow:
   rules:
-    - if: $CI_COMMIT_MESSAGE =~ /\[(skip ci|ci skip)\]/i
+    # Skip pipelines when explicitly requested
+    - if: "$CI_COMMIT_MESSAGE =~ /\\[(ci skip|skip ci)\\]/i"
       when: never
-    # Pipelines for tags
-    - if: $CI_COMMIT_TAG
-    # Prefer MR pipelines when an MR exists
+    # Always run for tags
+    - if: "$CI_COMMIT_TAG"
+    # Allow schedules
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    # Run for merge requests
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    # When pushing to a branch that already has an open MR, skip the branch pipeline
+    # Skip branch push when an MR exists
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"
       when: never
-    # Otherwise allow normal branch pipelines
-    - if: $CI_COMMIT_BRANCH
+    # Run for branch pushes (only when no MR is open)
+    - if: $CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"
 
 stages:
   - Build

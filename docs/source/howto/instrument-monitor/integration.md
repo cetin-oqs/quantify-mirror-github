@@ -126,7 +126,6 @@ monitor = launch_instrument_monitor()
 monitor.stop()
 ```
 
-
 ## Next Steps
 
 - [Learn about configuration](configuration.md)

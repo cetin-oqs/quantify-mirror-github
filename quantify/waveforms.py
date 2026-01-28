@@ -189,8 +189,8 @@ def drag(
 ) -> np.ndarray:
     r"""
     Generates a DRAG pulse consisting of a Gaussian :math:`G` as the I- and a
-    Derivative :math:`D` as the Q-component (:cite:t:`motzoi_simple_2009` and
-    :cite:t:`gambetta_analytic_2011`).
+    Derivative :math:`D` as the Q-component (:cite:t:`PhysRevLett.103.110501` and
+    :cite:t:`Gambetta_2011`).
 
     All inputs are in s and Hz.
     phases are in degree.
@@ -289,7 +289,7 @@ def sudden_net_zero(
     t_integral_correction: float,
 ) -> NDArray:
     """
-    Generates the sudden net zero waveform from :cite:t:`negirneac_high_fidelity_2021`.
+    Generates the sudden net zero waveform from :cite:t:`PhysRevLett.126.220502`.
 
     The waveform consists of a square pulse with a duration of half
     ``t_pulse`` and an amplitude of ``amp_A``, followed by an idling period (0
@@ -494,15 +494,15 @@ def skewed_hermite(
     Generates a skewed hermite pulse for single qubit rotations in NV centers.
 
     A Hermite pulse is a Gaussian multiplied by a second degree Hermite polynomial.
-    See :cite:t:`Beukers_MSc_2019`, Appendix A.2.
+    See :cite:t:`beukers2019improving`, Appendix A.2.
 
     The skew parameter is a first order amplitude correction to the hermite pulse. It
     increases the fidelity of the performed gates.
-    See :cite:t:`Beukers_MSc_2019`, section 4.2. To get a "standard" hermite
+    See :cite:t:`beukers2019improving`, section 4.2. To get a "standard" hermite
     pulse, use ``skewness=0``.
 
     The hermite factors are taken from equation 44 and 45 of
-    :cite:t:`Warren_NMR_pulse_shapes_1984`.
+    :cite:t:`10.1063/1.447644`.
 
     Parameters
     ----------
