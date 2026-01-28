@@ -35,7 +35,6 @@ ENV/
 .nox/
 .hatch/
 .pdm-build/
-pyre/
 
 # ====================================================================
 # 3. Tooling / test / CI / cache artifacts
@@ -48,6 +47,7 @@ htmlcov/
 .cache/
 .pytest_cache/
 .mypy_cache/
+.pyright/
 .ruff_cache/
 .pyre/
 

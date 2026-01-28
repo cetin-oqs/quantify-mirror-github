@@ -7,11 +7,25 @@ and intersphinx mappings.
 """
 
 from datetime import datetime
+from importlib.metadata import PackageNotFoundError, version
 import os
 import re
 import sys
+import warnings
 
-import quantify
+from sphinx.deprecation import RemovedInSphinx10Warning
+
+# -- Warning filters and environment ----------------------------------------
+# myst-nb triggers Sphinx deprecation warnings; filter them locally so we do not
+# need CI-level suppression.
+warnings.filterwarnings(
+    "ignore",
+    category=RemovedInSphinx10Warning,
+    module=r"myst_nb(\.|$)",
+)
+
+# Avoid noisy warnings during docs build (used by notebook kernels too).
+os.environ.setdefault("QUANTIFY_SUPPRESS_PY310_WARNING", "1")
 
 # -- Path setup --------------------------------------------------------------
 
@@ -20,8 +34,10 @@ import quantify
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
 sys.path.insert(0, project_root)
 
-
-release = quantify.__version__
+try:
+    release = version("quantify")
+except PackageNotFoundError:
+    release = "unknown"
 version = release.split("+", 1)[0]
 
 # -- Project information -----------------------------------------------------
@@ -65,7 +81,7 @@ extensions = [
 ]
 
 # automatically link section references
-# autosectionlabel_prefix_document = False
+# autosectionlabel_prefix_document = True
 autosectionlabel_prefix_document = True
 
 # paths that contain templates
@@ -73,6 +89,9 @@ templates_path = ["_templates"]
 
 # patterns to ignore
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+
+# Enable numbered figures/tables for :numref: usage.
+numfig = True
 
 # -- Options for autodoc -----------------------------------------------------
 
@@ -209,6 +228,7 @@ suppress_warnings = [
     "autodoc.RemovedInSphinx80Warning",
     "ref.python",  # suppress more than one target found warnings. TODO: fix
 ]
+
 # displays docstrings inside __init__
 autoapi_python_class_content = "class"
 autoapi_keep_files = False

@@ -16,7 +16,6 @@ from quantify.device_under_test.nv_element import BasicElectronicNVElement
 from quantify.device_under_test.quantum_device import QuantumDevice
 from quantify.device_under_test.transmon_element import BasicTransmonElement
 from quantify.instrument_coordinator import InstrumentCoordinator
-from quantify.measurement.control import MeasurementControl
 
 
 def set_up_mock_transmon_setup() -> dict:
@@ -34,6 +33,9 @@ def set_up_mock_transmon_setup() -> dict:
     Returns a dictionary containing the instruments that are instantiated as part of
     this setup. The keys corresponds to the names of the instruments.
     """
+    # Import here to avoid circular import during documentation build
+    from quantify.measurement.control import MeasurementControl  # noqa: PLC0415
+
     meas_ctrl = MeasurementControl("meas_ctrl")
     instrument_coordinator = InstrumentCoordinator(
         name="instrument_coordinator", add_default_generic_icc=False
@@ -176,6 +178,9 @@ def set_up_mock_basic_nv_setup() -> dict:
         "meas_ctrl" and "instrument_coordinator".
 
     """
+    # Import here to avoid circular import during documentation build
+    from quantify.measurement.control import MeasurementControl  # noqa: PLC0415
+
     meas_ctrl = MeasurementControl("meas_ctrl")
     instrument_coordinator = InstrumentCoordinator(
         name="instrument_coordinator", add_default_generic_icc=False

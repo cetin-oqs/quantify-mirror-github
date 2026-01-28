@@ -38,7 +38,7 @@ A lightweight Bokeh-based dashboard for live monitoring of QCoDeS instruments an
 
 The following mermaid diagram shows the high-level execution flow of the instrument monitor.
 
-```mermaid
+```{mermaid}
 flowchart LR
   subgraph Browser
     Doc["Bokeh Document<br/>InstrumentMonitorUI"]

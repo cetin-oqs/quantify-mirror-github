@@ -39,6 +39,8 @@ experiments.
       - :class:`!quantify.MockLocalOscillator`
 """
 
+from importlib import import_module
+import os
 import sys
 import warnings
 
@@ -49,6 +51,8 @@ _PY310_DEPRECATION_MESSAGE = (
 
 
 def _should_warn_py310() -> bool:
+    if os.environ.get("QUANTIFY_SUPPRESS_PY310_WARNING") == "1":
+        return False
     return sys.version_info < (3, 11)
 
 
@@ -70,10 +74,11 @@ try:
 except Exception:
     __version__ = "unknown"
 
-# Expose measurement and analysis submodules for Sphinx
 from typing import TYPE_CHECKING
 
-from quantify import analysis, measurement
+# Lazy-load modules to avoid import cycles during docs builds.
+_LAZY_MODULES = {"analysis", "measurement"}
+_LAZY_OBJECTS = {"MeasurementControl": "quantify.measurement.control"}
 from quantify.analysis.base_analysis import BaseAnalysis
 from quantify.backends import SerialCompiler
 from quantify.device_under_test import BasicTransmonElement, QuantumDevice
@@ -81,7 +86,6 @@ from quantify.instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
 )
 from quantify.instrument_coordinator.instrument_coordinator import InstrumentCoordinator
-from quantify.measurement.control import MeasurementControl
 from quantify.measurement.types import Settable
 from quantify.operations import Operation
 from quantify.resources import (
@@ -93,6 +97,8 @@ from quantify.resources import (
 from quantify.schedules import Schedule
 
 if TYPE_CHECKING:
+    from quantify import analysis, measurement
+    from quantify.measurement.control import MeasurementControl
     from quantify.visualization.color_utilities import color_utilities
     from quantify.visualization.instrument_monitor import (
         MonitorHandle,
@@ -125,9 +131,21 @@ __all__ = [
     "Settable",
     "__version__",
     "analysis",
-    # Measurement & analysis
     "measurement",
     # Core modules
     "structure",
     "waveforms",
 ]
+
+
+def __getattr__(name: str):
+    if name in _LAZY_MODULES:
+        module = import_module(f"quantify.{name}")
+        globals()[name] = module
+        return module
+    if name in _LAZY_OBJECTS:
+        module = import_module(_LAZY_OBJECTS[name])
+        value = getattr(module, name)
+        globals()[name] = value
+        return value
+    raise AttributeError(f"module '{__name__}' has no attribute '{name}'")

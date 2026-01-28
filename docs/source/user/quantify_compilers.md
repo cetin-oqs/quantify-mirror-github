@@ -15,6 +15,8 @@ from rich import pretty
 pretty.install()
 ```
 
+(compilers)=
+
 # Compilers
 
 In order to execute a {class}`~.Schedule` on physical hardware or a simulator one needs to compile the schedule.
@@ -80,9 +82,13 @@ comp_sched
 A compilation backend defines a graph of compilation steps.
 This makes it really easy to visualize the different steps in the compilation process by drawing the graph.
 
-Here we show the compilation structure for several commonly used compilers.
-To do this, we will use the example configuration files of the different compilers and then use the quantum device to generate the relevant {class}`~.CompilationConfig` s.
-Note that in the future we want to improve how the hardware compilation config is managed so one does not need to set a custom dictionary to the hardware config parameter of the ``quantum_device`` object.
+Here we show the compilation structure for the default device compiler and the mock
+backend included with quantify.
+To do this, we use the mock hardware configuration bundled with the code and then
+use the quantum device to generate the relevant {class}`~.CompilationConfig` s.
+Note that in the future we want to improve how the hardware compilation config is
+managed so one does not need to set a custom dictionary to the hardware config
+parameter of the ``quantum_device`` object.
 
 ```{code-cell} ipython3
 from quantify.schemas.examples import utils

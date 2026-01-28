@@ -5,6 +5,9 @@
 
 Contributions are welcome and greatly appreciated! Every little bit helps, and credit will always be given.
 
+In order to contribute to the documentation and/or code, see the
+{ref}`Setting up for local development <setting-up-for-local-development>` instructions.
+
 The [quantify](https://gitlab.com/quantify-os/quantify) repository uses the same contribution guidelines as the [quantify-core](https://gitlab.com/quantify-os/quantify-core) repository:
 please follow [these contribution guidelines](https://quantify-os.org/docs/quantify-core/dev/dev/guide.html) if you wish to contribute.
 
@@ -18,3 +21,57 @@ You are also welcome to join our public weekly developer's meeting for which the
 - [GitLab issues](https://gitlab.com/quantify-os/quantify/-/issues)
 - [GitLab merge requests](https://gitlab.com/quantify-os/quantify/-/merge_requests)
 - [Gitlab issue board](https://gitlab.com/groups/quantify-os/-/boards)
+
+## Types of contributions
+
+You can contribute in many ways:
+
+### Reporting bugs and defects
+
+A defect is any mismatch between expected and actual behavior (code or
+documentation). Please open an issue on the GitLab tracker and include steps to
+reproduce, expected behavior, and actual behavior. Use the most suitable issue
+template if one is available.
+
+### Features
+
+If you want to propose a new feature, please open an issue first so the scope
+and design can be discussed before implementation. This helps avoid work outside
+the project boundaries.
+
+### Documentation
+
+Quantify documentation is built with [Sphinx](https://www.sphinx-doc.org/) and
+written in the MyST Markdown flavor. Docstrings use the
+[NumPy docstring format](https://numpydoc.readthedocs.io/en/latest/format.html).
+Please describe parameter types via [type hints](https://docs.python.org/3/library/typing.html) rather than in docstrings.
+
+## Code style
+
+We use tools to keep code style and typing consistent. The exact settings live
+in `pyproject.toml`.
+
+- Linting and formatting: `uv run ruff check .` and `uv run ruff format .`.
+- Typing: `uv run pyright`.
+- Optional helpers: `uv run pre-commit install` and
+  `uv run pre-commit run --all-files`.
+
+## Working on issues
+
+We track work on the GitLab issue board. Maintainers use `State | <state>`
+labels to show whether an issue needs refinement, design, or implementation. If
+you want to work on an issue, leave a short comment and ask to be assigned so
+others can coordinate.
+
+(merge-request-guidelines)=
+
+## Merge request guidelines
+
+Please target merge requests to the `main` branch and keep each request focused
+on a single issue. Before submitting, make sure:
+
+1. Tests pass (`uv run pytest`).
+2. Linting/formatting and typing checks pass (`uv run ruff check .`,
+   `uv run ruff format .`, `uv run pyright`).
+3. Documentation is updated where needed (docs, docstrings, or examples).
+4. The CI pipeline is green for the merge request.

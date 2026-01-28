@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 📚 Documentation
+
+- Expanded developer guide sections (including profiling) and fixed many documentation-build warnings. ([!125](https://gitlab.com/quantify-os/quantify/-/merge_requests/125))
+
 ### 🔧 Other
 
 - Allow compression in saving metadata and text via `QuantifyExperiment` ([!119](https://gitlab.com/quantify-os/quantify/-/merge_requests/119)).

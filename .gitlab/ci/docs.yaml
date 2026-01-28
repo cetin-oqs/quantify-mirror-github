@@ -37,7 +37,9 @@ preview-documentation:
     expose_as: "Documentation preview"
     paths:
       - docs/_build/html
-
+  environment:
+    name: docs/$CI_COMMIT_REF_SLUG
+    url: https://quantify-os.gitlab.io/-/quantify/-/jobs/$CI_JOB_ID/artifacts/docs/_build/html/index.html
 
 # Publish docs to GitLab Pages for the main branch and version tags
 deploy-documentation:
@@ -48,7 +50,7 @@ deploy-documentation:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+((rc|a|b)[0-9]+)?$/'
   script:
-    # Build multi-version documentation for GitLab Pages: dev + last 3 tags
+    # Build multi-version documentation for GitLab Pages: dev + last 2 tags
     - |
       set -euo pipefail
 
@@ -65,7 +67,7 @@ deploy-documentation:
       echo "Stable release tags (newest first):"
       echo "$STABLE_TAGS"
 
-      TAGS_TO_BUILD=$(echo "$STABLE_TAGS" | head -n 3 | tr '\n' ' ' | sed 's/ *$//')
+      TAGS_TO_BUILD=$(echo "$STABLE_TAGS" | head -n 2 | tr '\n' ' ' | sed 's/ *$//')
       echo "Tags selected for docs: $TAGS_TO_BUILD"
 
       # Stable tag is the newest one, if any

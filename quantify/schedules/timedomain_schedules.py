@@ -129,7 +129,7 @@ def t1_sched(
     Schedule sequence
         .. centered:: Reset -- pi -- Idle(tau) -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation
+    See section III.B.2. of :cite:t:`Krantz_2019` for an explanation
     of the Bloch-Redfield model of decoherence and the :math:`T_1` experiment.
 
     Parameters
@@ -180,7 +180,7 @@ def ramsey_sched(
     Schedule sequence
         .. centered:: Reset -- pi/2 -- Idle(tau) -- pi/2 -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation
+    See section III.B.2. of :cite:t:`Krantz_2019` for an explanation
     of the Bloch-Redfield model of decoherence and the Ramsey experiment.
 
     Parameters
@@ -246,7 +246,7 @@ def echo_sched(
         .. centered::
             Reset -- pi/2 -- Idle(tau/2) -- pi -- Idle(tau/2) -- pi/2 -- Measure
 
-    See section III.B.2. of :cite:t:`krantz_quantum_2019` for an explanation
+    See section III.B.2. of :cite:t:`Krantz_2019` for an explanation
     of the Bloch-Redfield model of decoherence and the echo experiment.
 
     Parameters
@@ -412,9 +412,9 @@ def allxy_sched(
     for a specific set of combinations of x90, x180, y90, y180 and idle
     rotations.
 
-    See section 5.2.3 of :cite:t:`reed_entanglement_2013` for an explanation
-    of the AllXY experiment and it's applications in diagnosing errors in
-    single-qubit control pulses.
+    See section 5.2.3 of :cite:t:`reed2013entanglementquantumerrorcorrection`
+    for an explanation of the AllXY experiment and it's applications in
+    diagnosing errors in single-qubit control pulses.
 
     Parameters
     ----------
@@ -508,7 +508,8 @@ def readout_calibration_sched(
         The acquisition protocol used for the readout calibration. By default
         "SSBIntegrationComplex", but "ThresholdedAcquisition" can be used for
         verifying thresholded acquisition parameters with this function (see
-        :doc:`/tutorials/Conditional Reset`).
+        :ref:`Thresholded Acquisition
+        <sec-acquisition-protocols-thresholded-acquisition>`).
 
 
     Returns

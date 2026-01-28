@@ -1,3 +1,5 @@
+(reference-guide)=
+
 # Reference guide
 
 ```{toctree}

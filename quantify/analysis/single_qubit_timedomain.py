@@ -455,9 +455,9 @@ class AllXYAnalysis(SingleQubitTimedomainAnalysis):
     """
     Normalizes the data from an AllXY experiment and plots against an ideal curve.
 
-    See section 2.3.2 of :cite:t:`reed_entanglement_2013` for an explanation of
-    the AllXY experiment and it's applications in diagnosing errors in single-qubit
-    control pulses.
+    See section 2.3.2 of :cite:t:`reed2013entanglementquantumerrorcorrection`
+    for an explanation of the AllXY experiment and it's applications in diagnosing
+    errors in single-qubit control pulses.
     """
 
     # pylint: disable=arguments-differ

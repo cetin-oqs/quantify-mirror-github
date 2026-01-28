@@ -10,5 +10,5 @@ communication
 graphs
 layouts
 data-table
-measurement-control
+../measurement-control
 ```

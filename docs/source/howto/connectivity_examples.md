@@ -4,11 +4,15 @@ kernelspec:
     name: python3
 
 ---
+
 ```{seealso}
 This notebook can be downloaded {nb-download}`here <connectivity_examples.ipynb>`
 ```
+
 (sec-connectivity-examples)=
+
 # Connectivity examples
+
 As described in the {ref}`sec-connectivity` in the User guide, the {class}`~.backends.types.common.Connectivity` datastructure indicates how ports on the quantum device are connected to the control hardware. Here we show examples of the different ways of specifying connections in the connectivity graph.
 
 ## One-to-many, many-to-one, and many-to-many connections

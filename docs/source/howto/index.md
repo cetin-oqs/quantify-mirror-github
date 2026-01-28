@@ -12,11 +12,15 @@ with Quantify, want to solve a specific task quickly, and looking for a tip.
 
 measurement-control
 data-handling
+analysis
 instrument-monitor/index.md
+instrument_monitor
 plotmon/index.md
 connectivity_examples
 serialization
+structure.DataStructure
 utilities
+visualization
 
 
 ```

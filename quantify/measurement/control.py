@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Iterable, Sequence
 from functools import reduce
+from importlib.metadata import PackageNotFoundError, version
 import itertools
 from itertools import chain
 import logging
@@ -35,7 +36,6 @@ from tqdm.auto import tqdm
 from typing_extensions import Self
 import xarray as xr
 
-from quantify import __version__ as _quantify_version
 from quantify.data.experiment import QuantifyExperiment
 from quantify.data.handling import (
     DATASET_NAME,
@@ -58,6 +58,16 @@ if TYPE_CHECKING:
     from xarray import Dataset
 
 logger = logging.getLogger(__name__)
+
+
+def _get_quantify_version() -> str:
+    try:
+        return version("quantify")
+    except PackageNotFoundError:
+        return "unknown"
+
+
+_quantify_version = _get_quantify_version()
 
 
 # Intended for plotting monitors that run in separate processes

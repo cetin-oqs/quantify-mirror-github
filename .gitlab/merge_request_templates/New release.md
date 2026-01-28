@@ -4,7 +4,8 @@
 2. [ ] Review `@deprecated` and `FutureWarnings` that can be cleaned up now.
 
 3. [ ] Add compatibility info to `README.md`, extract the correct versions from `pyproject.toml`. e.g.:
-      ```
+
+      ```text
       ### Compatibility info
 
       - Python: `python>=x.x.x`
@@ -12,15 +13,15 @@
       ```
 
 4. CI pipeline:
-    - [ ] Ensure Changelog has been updated to reflect changes that are included in the release.
-    - [ ] Automated pipeline passes.
-    - [ ] All tests pass.
-
+   - [ ] Ensure Changelog has been updated to reflect changes that are included in the release.
+   - [ ] Automated pipeline passes.
+   - [ ] All tests pass.
+   - [ ] Manual tests: Pytest (both macOS and Windows) run locally and passed.
 
 5. [ ] Create tag for bumped version:
-    - Merge this MR into `main`.
-    - Switch to `main` branch.
-    - Create and push an **annotated** tag `vX.Y.Z` pointing to the merge commit:
+   - Merge this MR into `main`.
+   - Switch to `main` branch.
+   - Create and push an **annotated** tag `vX.Y.Z` pointing to the merge commit:
 
       ```bash
       echo $NEW_VERSION
@@ -31,14 +32,17 @@
       ```
 
 6. [ ] Push an empty commit to `main` with message `Start development of vX.Y.Z+1.dev`.
-7. [ ] **Create** and **push** (see steps above) an **annotated** tag `vX.Y.Z+1.dev` pointing to the commit above.  Commit annotation: `Start development of vX.Y.Z+1`.
+7. [ ] **Create** and **push** (see steps above) an **annotated** tag `vX.Y.Z+1.dev` pointing to the commit above. Commit annotation: `Start development of vX.Y.Z+1`.
 
 8. When `Release to test.pypi.org` job of the tag pipeline succeeds:
-    - [ ] Install package in (test) env and validate (e.g., run a quick notebook).
+   - [ ] Install package in (test) env and validate (e.g., run a quick notebook).
+
        ```bash
        pip install quantify-core==x.x.x --extra-index-url=https://test.pypi.org/simple/
        ```
-       - _(For creating test env)_
+
+     - _(For creating test env)_
+
          ```bash
          ENV_NAME=qtest # Adjust
          PY_VER=3.8
