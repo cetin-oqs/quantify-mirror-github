@@ -46,13 +46,12 @@ class InstrumentDiscovery:
         Preference order:
         1) Station.default components
         2) Aggregate instances from all Instrument subclasses via instances()
-        3) Fallback to GC scan as last resort
+        3) Fallback to GC scan as last resort (only if nothing was found)
         """
         discovered: dict[str, Instrument] = {}
 
         self._discover_from_station(discovered)
-        if not discovered:
-            self._discover_from_subclasses(discovered)
+        self._discover_from_subclasses(discovered)
         if not discovered:
             self._discover_from_gc(discovered)
 
