@@ -1,12 +1,8 @@
-pyright:
+.pyright-base:
   extends:
     - .pip_cache_template
   stage: Test
   image: $CI_IMAGE
-  needs:
-    - job: build-ci-image
-    - job: build-package
-      artifacts: true
   variables:
     PYRIGHT_PYTHON_FORCE_NODEENV: "0"
   before_script:

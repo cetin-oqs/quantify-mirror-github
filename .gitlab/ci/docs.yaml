@@ -1,9 +1,5 @@
 .docs-base:
   stage: Docs
-  needs:
-    - job: build-ci-image
-    - job: build-package
-      artifacts: true
   image: $CI_IMAGE
   before_script:
     - git config --add --global safe.directory "$CI_PROJECT_DIR"
@@ -11,7 +7,7 @@
     - python -m pip install "pip>=25.3" "setuptools>=80.10.1" "wheel>=0.46.3"
     - WHEEL=$(ls dist/*.whl | head -n 1)
     - echo "Installing wheel $WHEEL"
-    - python -m pip install "quantify[docs] @ file://${CI_PROJECT_DIR}/${WHEEL}"
+    - python -m pip install "${CI_PROJECT_NAME}[docs] @ file://${CI_PROJECT_DIR}/${WHEEL}"
   cache:
     key: "sphinx-doctrees"
     paths:
@@ -20,7 +16,7 @@
     when: on_success
 
 # Build docs as an artifact for all branches and merge requests (no Pages deploy)
-preview-documentation:
+.preview-documentation-base:
   extends: .docs-base
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
@@ -42,7 +38,7 @@ preview-documentation:
     url: https://quantify-os.gitlab.io/-/quantify/-/jobs/$CI_JOB_ID/artifacts/docs/_build/html/index.html
 
 # Publish docs to GitLab Pages for the main branch and version tags
-deploy-documentation:
+.deploy-documentation-base:
   stage: Deploy
   pages: true
   extends: .docs-base
