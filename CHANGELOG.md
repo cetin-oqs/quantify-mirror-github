@@ -10,6 +10,7 @@
 
 - Allow compression in saving metadata and text via `QuantifyExperiment` ([!119](https://gitlab.com/quantify-os/quantify/-/merge_requests/119)).
 - Warn on Python 3.10 deprecation ahead of the 2026-04-01 support drop. ([!123](https://gitlab.com/quantify-os/quantify/-/merge_requests/123))
+- Remove `needs` from gitlab job templates of pre-commit/pyright/docs ([!122](https://gitlab.com/quantify-os/quantify/-/merge_requests/122))
 
 ## Release v0.0.9 (2025-12-04)
 

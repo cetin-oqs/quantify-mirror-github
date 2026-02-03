@@ -42,3 +42,20 @@ include:
 
   # Release
   - local: .gitlab/ci/release.yaml
+
+.needs-build:
+  needs:
+    - job: build-package
+      artifacts: true
+
+pre-commit:
+  extends: [.pre-commit-base, .needs-build]
+
+pyright:
+  extends: [.pyright-base, .needs-build]
+
+preview-documentation:
+  extends: [.preview-documentation-base, .needs-build]
+
+deploy-documentation:
+  extends: [.deploy-documentation-base, .needs-build]
