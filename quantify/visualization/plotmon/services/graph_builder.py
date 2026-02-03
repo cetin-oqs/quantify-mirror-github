@@ -58,6 +58,7 @@ def _create_rows(
     for row_config, row_obj in zip(configs, current_rows):
         figures = []
         row_elements = [None] * len(row_config) if row_obj is None else row_obj.children
+        last_config = None
         for config, fig in zip(row_config, row_elements):
             ranges = {
                 "x_range": shared_ranges[config.x_key],
@@ -65,8 +66,13 @@ def _create_rows(
             }
             f = _build_figure(config, sources, tuid_data, ranges, fig)
             figures.append(f)
+            last_config = config
         rows.append(
-            row(*figures, styles={**_ROW_STYLE_NO_BORDER}, height=config.height)
+            row(
+                *figures,
+                styles={**_ROW_STYLE_NO_BORDER},
+                height=last_config.height if last_config else 0,
+            )
         )
     return rows
 
