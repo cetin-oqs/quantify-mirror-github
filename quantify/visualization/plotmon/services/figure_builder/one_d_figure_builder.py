@@ -44,18 +44,16 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 y_axis_label=f"{config.y_label} ({config.y_units})",
                 min_width=config.width,
                 min_height=config.height,
+                max_height=config.height,
+                max_width=config.width,
                 x_range=ranges["x_range"],
                 y_range=ranges["y_range"],
                 output_backend="webgl",
-                sizing_mode="stretch_width",
                 background_fill_color="#ffffff",
                 border_fill_color="#ffffff",
                 outline_line_color="#e1e5e9",
             )
-            p.legend.label_text_font_size = "12pt"
-            p.xaxis.axis_label_text_font_size = "15pt"
-            p.yaxis.axis_label_text_font_size = "15pt"
-            title = Title(text_font_size="20pt", align="center", text=config.title)
+            title = Title(align="center", text=config.title)
             p.title = title
         else:
             p = fig
