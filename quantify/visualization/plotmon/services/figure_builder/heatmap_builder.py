@@ -61,6 +61,8 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                 y_axis_label=f"{config.y_label} ({config.y_units})",
                 min_width=config.width,
                 min_height=config.height,
+                max_height=config.height,
+                max_width=config.width,
                 output_backend="webgl",
                 background_fill_color="#ffffff",
                 border_fill_color="#ffffff",
@@ -68,10 +70,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                 sizing_mode="stretch_width",
             )
 
-            fig.legend.label_text_font_size = "12pt"
-            fig.xaxis.axis_label_text_font_size = "15pt"
-            fig.yaxis.axis_label_text_font_size = "15pt"
-            title = Title(text_font_size="20pt", align="center", text=config.title)
+            title = Title(align="center", text=config.title)
             fig.title = title
         else:
             if fig.title is not None:

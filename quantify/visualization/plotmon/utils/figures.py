@@ -62,8 +62,8 @@ class HeatmapConfig(BaseModel):
     y_units: str = Field("", description="Units for the y-axis.")
     z_units: str = Field("", description="Units for the z-axis.")
     title: str = Field("2D Heatmap", description="Title of the heatmap figure.")
-    width: int = Field(750, description="Width of the figure in pixels.")
-    height: int = Field(600, description="Height of the figure in pixels.")
+    width: int = Field(550, description="Width of the figure in pixels.")
+    height: int = Field(450, description="Height of the figure in pixels.")
     palette: str = Field("Viridis256", description="Color palette for the heatmap.")
     grid_2d_uniformly_spaced: bool = Field(
         False,
@@ -88,8 +88,8 @@ class OneDFigureConfig(BaseModel):
     x_units: str = Field("units", description="Units for the x-axis.")
     y_units: str = Field("units", description="Units for the y-axis.")
     title: str = Field("1D Plot", description="Title of the 1D figure.")
-    width: int = Field(300, description="Width of the figure in pixels.")
-    height: int = Field(300, description="Height of the figure in pixels.")
+    width: int = Field(450, description="Width of the figure in pixels.")
+    height: int = Field(400, description="Height of the figure in pixels.")
     plot_name: str = Field("generic_plot", description="Name of the plot type.")
     inactive_alpha: float = Field(0.3, description="Alpha value for inactive lines.")
     active_alpha: float = Field(1.0, description="Alpha value for the active line.")

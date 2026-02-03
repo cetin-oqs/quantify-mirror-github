@@ -31,13 +31,17 @@ _ROW_STYLE = {
     "border-radius": "12px",
     "box-shadow": "6px 6px 8px rgba(0, 0, 0, 0.1)",
     "padding": "8px",
-    "margin": "16px",
+    "margin": "16px auto",
+    "margin-top": "0px",
 }
 
 _ROW_STYLE_NO_BORDER = {
     "border": "none",
     "padding": "8px",
-    "margin": "16px",
+    "margin": "16px auto",
+    "align-items": "center",
+    "justify-content": "center",
+    "gap": "40px",  # or any spacing you prefer
 }
 
 
@@ -60,14 +64,9 @@ def _create_rows(
                 "y_range": shared_ranges[config.y_key],
             }
             f = _build_figure(config, sources, tuid_data, ranges, fig)
-            f.styles = {"margin-left": "8px", "margin-right": "8px"}
             figures.append(f)
         rows.append(
-            row(
-                *figures,
-                sizing_mode="stretch_width",
-                styles={**_ROW_STYLE_NO_BORDER},
-            )
+            row(*figures, styles={**_ROW_STYLE_NO_BORDER}, height=config.height)
         )
     return rows
 
@@ -239,7 +238,7 @@ def build_layout(
     return column(
         column(
             nav_column,
-            column(*rows, sizing_mode="stretch_width", styles={**_ROW_STYLE}),
+            column(*rows, styles={**_ROW_STYLE}),
             sizing_mode="stretch_width",
             styles={"background-color": "#f5f3e8"},
         ),
