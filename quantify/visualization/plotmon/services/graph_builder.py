@@ -31,14 +31,14 @@ _ROW_STYLE = {
     "border-radius": "12px",
     "box-shadow": "6px 6px 8px rgba(0, 0, 0, 0.1)",
     "padding": "8px",
-    "margin": "16px auto",
+    "margin": "0px auto",
     "margin-top": "0px",
 }
 
 _ROW_STYLE_NO_BORDER = {
     "border": "none",
     "padding": "8px",
-    "margin": "16px auto",
+    "margin": "0px auto",
     "align-items": "center",
     "justify-content": "center",
     "gap": "40px",  # or any spacing you prefer
@@ -202,7 +202,9 @@ def build_layout(
     )
 
     header = Div(
-        text=f"<h1>Experiment: {config.title}</h1>", styles={"margin-left": "20px"}
+        text=f'<h1 style="margin-top: 8px; margin-bottom: 0px">Experiment: \
+          {config.title}</h1>',
+        styles={"margin-left": "20px", "margin-top": "0px", "margin-bottom": "0px"},
     )
     prev_table = table_builder.get_prev_table_from_layout(current_layout)
     table = table_builder.create_table(
@@ -222,18 +224,15 @@ def build_layout(
     )
 
     nav_column = column(
-        row(header, selector, sizing_mode="stretch_width"),
+        row(header, selector, sizing_mode="stretch_width", styles={"margin": "0px"}),
         Div(
-            text="<h2>Experiment Log</h2>",
             sizing_mode="stretch_width",
-            styles={"border-top": "2px solid gray"},
+            styles={
+                "border-top": "2px solid gray",
+            },
+            height=0,
         ),  # Horizontal line
-        row(
-            table,
-            sizing_mode="stretch_width",
-        ),
         min_width=0,
-        min_height=_NAV_ROW_HEIGHT,
         sizing_mode="stretch_width",
         styles={"align-items": "center"},
     )
@@ -245,10 +244,15 @@ def build_layout(
         column(
             nav_column,
             column(*rows, styles={**_ROW_STYLE}),
+            row(
+                table,
+                sizing_mode="stretch_width",
+                styles={"margin": "0px"},
+            ),
             sizing_mode="stretch_width",
             styles={"background-color": "#f5f3e8"},
         ),
-        sizing_mode="stretch_width",
+        sizing_mode="stretch_both",
         styles={"background-color": "#f5f3e8"},
     )
 
