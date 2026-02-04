@@ -91,17 +91,20 @@ class OneDFigureConfig(BaseModel):
     width: int = Field(450, description="Width of the figure in pixels.")
     height: int = Field(400, description="Height of the figure in pixels.")
     plot_name: str = Field("generic_plot", description="Name of the plot type.")
-    inactive_alpha: float = Field(0.3, description="Alpha value for inactive lines.")
+    inactive_alpha: float = Field(1.0, description="Alpha value for inactive lines.")
     active_alpha: float = Field(1.0, description="Alpha value for the active line.")
     color: str = Field(Colors.BLUE.value, description="Color for inactive lines.")
     selection_color: str = Field(
         Colors.BLUE.value, description="Color for the selected/active line."
     )
+    multi_line_color: str = Field(
+        Colors.BLUE_LIGHT.value, description="Color for multi-line plots."
+    )
     nonselection_color: str = Field(
         Colors.ORANGE.value, description="Color for non-selected lines."
     )
     nonselection_alpha: float = Field(
-        0.08, description="Alpha value for non-selected lines."
+        1.0, description="Alpha value for non-selected lines."
     )
     hover_color: str = Field(
         Colors.ORANGE.value, description="Color for lines on hover."
