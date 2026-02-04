@@ -10,3 +10,4 @@ class Colors(Enum):
 
     ORANGE = "#EB7423"
     BLUE = "#336399"
+    BLUE_LIGHT = "#8FAAC9"
