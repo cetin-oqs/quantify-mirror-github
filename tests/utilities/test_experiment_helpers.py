@@ -7,7 +7,6 @@ from qcodes.utils import validators
 from quantify.data.handling import load_snapshot, set_datadir, snapshot
 from quantify.utilities.experiment_helpers import (
     compare_snapshots,
-    create_plotmon_from_historical,
     get_all_parents,
     load_settings_onto_instrument,
 )
@@ -399,33 +398,3 @@ def test_load_settings_onto_one_parameter(tmp_test_data_dir, mock_instr_nested):
     assert mock_instr_nested.a() == 23
     assert mock_instr_nested.mod_a.b() == 42
     assert mock_instr_nested.mod_b.mod_c.c() == 2
-
-
-def test_create_plotmon_from_historical(tmp_test_data_dir):
-    """
-    Test for creating a plotmon based on a provided tuid
-    """
-    set_datadir(tmp_test_data_dir)
-
-    tuid = "20200504-191556-002-4209ee"
-    plotmon = create_plotmon_from_historical(tuid)
-
-    curves_dict = plotmon._get_curves_config()
-    x = curves_dict[tuid]["x0y0"]["config"]["x"]
-    y = curves_dict[tuid]["x0y0"]["config"]["y"]
-
-    x_exp = np.linspace(0, 5, 50)
-    y_exp = np.cos(np.pi * x_exp) * -1
-    np.testing.assert_allclose(x[:50], x_exp)
-    np.testing.assert_allclose(y[:50], y_exp)
-
-    cfg = plotmon._get_traces_config(which="secondary_QtPlot")[0]["config"]
-    assert np.shape(cfg["z"]) == (11, 50)
-    assert cfg["xlabel"] == "Time"
-    assert cfg["xunit"] == "s"
-    assert cfg["ylabel"] == "Amplitude"
-    assert cfg["yunit"] == "V"
-    assert cfg["zlabel"] == "Signal level"
-    assert cfg["zunit"] == "V"
-
-    plotmon.close()

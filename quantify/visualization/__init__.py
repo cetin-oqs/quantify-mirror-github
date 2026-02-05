@@ -11,7 +11,6 @@ from typing import Any
 
 __all__ = [
     "mpl_plotting",  # pyright: ignore
-    "PlotMonitor_pyqt",  # pyright: ignore
     "SI_utilities",  # pyright: ignore
     "color_utilities",  # pyright: ignore
     "plot_interpolation",  # pyright: ignore
@@ -31,7 +30,6 @@ _import_map = {
     "color_utilities": "quantify.visualization.color_utilities",
     "MonitorHandle": "quantify.visualization.instrument_monitor",
     "launch_instrument_monitor": "quantify.visualization.instrument_monitor",
-    "PlotMonitor_pyqt": "quantify.visualization.pyqt_plotmon",
     "PlotmonApp": "quantify.visualization.plotmon.plotmon_app",
     "process_messages": "quantify.visualization.plotmon.plotmon_server",
     "Message": "quantify.visualization.plotmon.utils.communication",

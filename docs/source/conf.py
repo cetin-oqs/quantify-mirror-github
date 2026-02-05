@@ -11,8 +11,10 @@ from importlib.metadata import PackageNotFoundError, version
 import os
 import re
 import sys
+from urllib.parse import quote
 import warnings
 
+from bokeh.resources import CDN as BOKEH_CDN
 from sphinx.deprecation import RemovedInSphinx10Warning
 
 # -- Warning filters and environment ----------------------------------------
@@ -116,7 +118,11 @@ html_theme = "pydata_sphinx_theme"
 html_logo = "https://quantify-os.gitlab.io/_static/img/quantify_logo.svg"
 html_static_path = ["_static"]
 html_css_files = ["css/custom.css"]
-html_favicon = "images/QUANTIFY-FAVICON_16.png"
+html_js_files = [
+    "https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js",
+    *BOKEH_CDN.js_files,
+]
+html_favicon = "images/quantify-favicon-16.png"
 htmlhelp_basename = "quantifydoc"
 html_context = {
     "display_gitlab": True,
@@ -125,12 +131,61 @@ html_context = {
     "gitlab_version": "main/docs/",
 }
 
+binder_repo = "quantify-os/quantify"
+binder_ref = "main"
+binder_namespace = quote(binder_repo, safe="")
+binder_ref_url = quote(binder_ref, safe="")
+binder_base_url = f"https://mybinder.org/v2/gl/{binder_namespace}/{binder_ref_url}"
+binder_url = f"{binder_base_url}?urlpath=lab/tree/docs/source/tutorials"
+
+# Use block substitutions for Binder buttons to avoid MyST URL substitution limits.
+binder_index_button = (
+    f"```{{button-link}} {binder_url}\n:color: secondary\n\nRun in Binder\n```"
+)
+
+
+def binder_tutorial_button(docname: str) -> str:
+    """Return a binder button directive for a specific tutorial notebook."""
+    notebook_path = quote(f"{docname}.ipynb", safe="/")
+    return (
+        "```{button-link} "
+        f"{binder_base_url}?urlpath=lab/tree/docs/source/{notebook_path}\n"
+        ":color: secondary\n\n"
+        "Run this tutorial in Binder\n"
+        "```"
+    )
+
+
+tutorial_docnames = [
+    "tutorials/Tutorial_1._Running_an_Experiment",
+    "tutorials/Tutorial_2._Schedules_and_Pulses",
+    "tutorials/Tutorial_3._Compiling_to_Hardware",
+    "tutorials/Tutorial_4._Operations_and_Qubits",
+    "tutorials/Tutorial_5._Acquisitions",
+    "tutorials/Tutorial_6._Building_custom_analyses_-_the_data_analysis_framework",
+    "tutorials/Tutorial_7._Adaptive_Measurements",
+]
+
+tutorial_binder_buttons = {
+    f"binder_tutorial_{index}_button": binder_tutorial_button(docname)
+    for index, docname in enumerate(tutorial_docnames, start=1)
+}
+
+advanced_concepts_docnames = [
+    "user/advanced/Controlling_a_basic_experiment_using_MeasurementControl",
+    "user/advanced/Advanced_capabilities_of_the_MeasurementControl",
+]
+advanced_concepts_binder_buttons = {
+    f"binder_user_advanced_concepts_{index}_button": binder_tutorial_button(docname)
+    for index, docname in enumerate(advanced_concepts_docnames, start=1)
+}
+
 
 html_theme_options = {
     "logo": {
         "link": "https://quantify-os.gitlab.io/quantify/",
-        "image_light": "images/QUANTIFY_LANDSCAPE.svg",
-        "image_dark": "images/QUANTIFY_LANDSCAPE_DM.svg",
+        "image_light": "images/quantify-landscape.svg",
+        "image_dark": "images/quantify-landscape-dark.svg",
     },
     "navbar_end": ["theme-switcher", "navbar-icon-links.html"],
     "icon_links": [
@@ -143,6 +198,11 @@ html_theme_options = {
             "name": "PyPI",
             "url": "https://pypi.org/project/quantify",
             "icon": "fab fa-python",
+        },
+        {
+            "name": "Binder",
+            "url": binder_url,
+            "icon": "fas fa-rocket",
         },
     ],
     "secondary_sidebar_items": ["page-toc", "edit-this-page"],
@@ -164,18 +224,51 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
     "scipy": ("https://docs.scipy.org/doc/scipy/", None),
-    "pandas": ("https://pandas.pydata.org/docs/", None),
-    "lmfit": ("https://lmfit.github.io/lmfit-py/", None),
-    "qcodes": ("https://microsoft.github.io/Qcodes/", None),
-    "xarray": ("https://docs.xarray.dev/en/stable/", None),
-    "matplotlib": ("https://matplotlib.org/stable/", None),
-    "dateutil": ("https://dateutil.readthedocs.io/en/stable/", None),
-    "uncertainties": (
-        "https://uncertainties.readthedocs.io/en/latest/",
-        None,
-    ),
     "IPython": ("https://ipython.readthedocs.io/en/stable/", None),
 }
+
+nitpick_ignore_regex = [
+    ("py:class", r"numpy\\.typing\\.NDArray"),
+    ("py:class", r"numpy\\.float64"),
+    ("py:class", r"numpy\\.ScalarType"),
+    ("py:class", r"np\\.ndarray"),
+    ("py:class", r"typing_extensions\\.Self"),
+    ("py:class", r"networkx\\..*"),
+    ("py:class", r"qcodes\\..*"),
+    ("py:class", r"ruamel\\.yaml\\..*"),
+    ("py:class", r"dataclasses_json\\..*"),
+    ("py:class", r"plotly\\.graph_objects\\.Figure"),
+    ("py:class", r"pydantic\\..*"),
+    ("py:class", r"Ellipsis"),
+    ("py:class", r"optional"),
+    ("py:class", r"degrees"),
+    ("py:class", r"are"),
+    ("py:class", r"types\\.FrameType"),
+    ("py:obj", r"BaseAnalysis"),
+    ("py:obj", r"SingleQubitTimedomainAnalysis"),
+    ("py:obj", r"_DecayFigMixin"),
+    ("py:obj", r"QuantifyCompiler"),
+    ("py:obj", r"ScheduleBase"),
+    ("py:obj", r"quantify\\.__version__"),
+    ("py:obj", r"qcodes\\..*"),
+    ("py:mod", r"pydantic"),
+    ("py:exc", r"fastjsonschema\\.JsonSchemaException"),
+]
+
+intersphinx_mapping.update(
+    {
+        "lmfit": ("https://lmfit.github.io/lmfit-py/", None),
+        "qcodes": ("https://microsoft.github.io/Qcodes/", None),
+        "xarray": ("https://docs.xarray.dev/en/stable/", None),
+        "matplotlib": ("https://matplotlib.org/stable/", None),
+        "dateutil": ("https://dateutil.readthedocs.io/en/stable/", None),
+        "uncertainties": (
+            "https://uncertainties.readthedocs.io/en/latest/",
+            None,
+        ),
+        "IPython": ("https://ipython.readthedocs.io/en/stable/", None),
+    }
+)
 
 # -- myst-parser -------------------------------------------------------------
 
@@ -192,6 +285,16 @@ myst_enable_extensions = [
     "linkify",
 ]
 myst_heading_anchors = 3
+myst_substitutions = {
+    "binder_base_url": binder_base_url,
+    "binder_url": binder_url,
+    "binder_index_button": binder_index_button,
+    **tutorial_binder_buttons,
+    **advanced_concepts_binder_buttons,
+}
+
+# Keep helper function out of the Sphinx config namespace to avoid pickling errors
+del binder_tutorial_button
 
 # # -- myst-nb execution -------------------------------------------------------
 nb_execution_mode = "cache"
@@ -199,6 +302,19 @@ nb_execution_raise_on_error = True
 nb_execution_timeout = 120
 myst_nb_execution_show_tb = True
 myst_nb_execution_raise_on_error = True
+myst_nb_renderers = {
+    "application/vnd.plotly.v1+json": "plotly",
+}
+myst_nb_plotly_js = (
+    "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.1.1/plotly.min.js"
+)
+IPYWIDGETS_EMBED_JS = "https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@0.20.0/dist/embed-amd.js"
+nb_ipywidgets_js = {
+    IPYWIDGETS_EMBED_JS: {
+        "data-jupyter-widgets-cdn": "https://cdn.jsdelivr.net/npm/",
+        "crossorigin": "anonymous",
+    }
+}
 
 # -- auto-api ----------------------------------------------------------------
 

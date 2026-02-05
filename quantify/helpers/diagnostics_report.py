@@ -18,16 +18,8 @@ import zipfile
 
 import numpy as np
 from packaging.requirements import Requirement
-from qcodes.utils.json_utils import NumpyJSONEncoder
+from qcodes.utils import NumpyJSONEncoder
 
-try:
-    from importlib.metadata import version
-
-    __core_version__ = version("quantify")
-    __scheduler_version__ = version("quantify")
-except Exception:
-    __core_version__ = "unknown"
-    __scheduler_version__ = "unknown"
 from quantify.data.handling import get_datadir, snapshot
 
 if TYPE_CHECKING:

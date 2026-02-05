@@ -278,7 +278,7 @@ def exec_waveform_function(wf_func: str, t: np.ndarray, pulse_info: dict) -> np.
 
     """
     whitelist: list[str] = ["square", "ramp", "soft_square", "drag"]
-    fn_name: str = wf_func.split(".")[-1]
+    fn_name: str = wf_func.rsplit(".", maxsplit=1)[-1]
     waveform: np.ndarray | None = None
     if wf_func.startswith("quantify.waveforms") and fn_name in whitelist:
         if fn_name == "square":

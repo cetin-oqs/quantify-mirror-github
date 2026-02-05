@@ -127,7 +127,7 @@ class OneDFigureBuilder(BaseFigureBuilder):
         renderers.append(scatter_glyph)
 
         # Highlighted line for selected/active tuid
-        highlight_tuid = active_tuid if active_tuid else selected_tuid
+        highlight_tuid = active_tuid or selected_tuid
         if highlight_tuid:
             source_name = f"{highlight_tuid}_{config.plot_name}"
             source = sources.get(source_name)

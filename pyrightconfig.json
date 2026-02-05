@@ -31,7 +31,6 @@
         "quantify/schedules/_visualization/pulse_diagram.py",
         "quantify/schedules/_visualization/pulse_scheme.py",
         "quantify/visualization/mpl_plotting.py",
-        "quantify/visualization/pyqt_plotmon_remote.py",
         "quantify/visualization/SI_utilities.py",
         "tests/**"
     ],

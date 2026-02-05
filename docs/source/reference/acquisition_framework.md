@@ -27,7 +27,7 @@ In this reference guide, we provide a detailed description of the acquisition fr
 Specifically, the problem the acquisition framework intends to solve is that of specifying how acquired signals should be processed, and where the resulting data should be stored.
 A user should be able to relate individual entries in a dataset to the different acquisitions specified in a schedule.
 
-```{figure} /images/compilation_overview.svg
+```{figure} /images/compilation-overview.svg
 :align: center
 :name: compilation_overview_acq
 :width: 900px

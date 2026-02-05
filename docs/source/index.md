@@ -4,7 +4,7 @@
 
 :::: {grid-item-card}
 :text-align: center
-:img-top: images/index_getting_started.svg
+:img-top: images/index-getting-started.svg
 :img-alt: getting started image
 
 **Getting started and user guide**
@@ -27,7 +27,7 @@ and explanation of Quantify basics.
 
 :::: {grid-item-card}
 :text-align: center
-:img-top: images/index_user_guide.svg
+:img-top: images/index-user-guide.svg
 :img-alt: tutorials image
 
 **Tutorials**
@@ -54,7 +54,7 @@ process, and visualize data using Quantify.
 
 :::: {grid-item-card}
 :text-align: center
-:img-top: images/index_api.svg
+:img-top: images/index-api.svg
 :img-alt: API reference image
 
 **API reference**
@@ -76,7 +76,7 @@ A detailed description of the functions, modules, and objects included in Quanti
 
 :::: {grid-item-card}
 :text-align: center
-:img-top: images/index_contribute.svg
+:img-top: images/index-contribute.svg
 :img-alt: API reference image
 
 **Developer guide**
