@@ -13,7 +13,6 @@ from qcodes.instrument import Instrument, InstrumentBase, InstrumentChannel
 from qcodes.parameters import Parameter
 
 from quantify.data.handling import get_latest_tuid, load_snapshot
-from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
 
 if TYPE_CHECKING:
     from quantify.data.types import TUID
@@ -241,46 +240,3 @@ def get_all_parents(
         parents = [instr_mod]
 
     return parents
-
-
-def create_plotmon_from_historical(
-    tuid: TUID | None = None, label: str = ""
-) -> PlotMonitor_pyqt:
-    """
-    Creates a plotmon using the dataset of the provided experiment denoted by the tuid
-    in the datadir.
-    Loads the data and draws any required figures.
-
-    NB Creating a new plotmon can be slow. Consider using
-    :func:`!PlotMonitor_pyqt.tuids_extra` to visualize dataset in the same plotmon.
-
-    Parameters
-    ----------
-    tuid
-        the TUID of the experiment.
-    label
-        if the `tuid` is not provided, as label will be used to search for the latest
-        dataset.
-
-    Returns
-    -------
-    :
-        the plotmon
-
-    """
-    # avoid creating a plotmon with the same name
-    if tuid is None:
-        tuid = get_latest_tuid(contains=label)
-
-    tuid_str = str(tuid)
-    # python attributes can't start with a number
-    name = "_" + tuid_str
-
-    # hyphens not allowed in instrument names for qcodes v0.34 and up
-    name = name.replace("-", "_")
-
-    plotmon = PlotMonitor_pyqt(name)
-    plotmon.tuids_append(tuid)
-    plotmon.update()  # make sure everything is drawn
-
-    return plotmon

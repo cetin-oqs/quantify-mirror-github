@@ -271,6 +271,11 @@ Two main jobs:
   - `pages: true` tells GitLab this job publishes the **GitLab Pages** site.
   - Artifacts under `public/` are used by GitLab Pages.
 
+Live notebooks
+
+- The docs provide a **Binder** button for running tutorials in a full remote environment.
+- Binder uses the repo2docker config in `binder/` (Dockerfile-based, uv install).
+
 ---
 
 ### `.gitlab/ci/release.yaml`

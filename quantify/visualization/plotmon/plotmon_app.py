@@ -228,10 +228,9 @@ class PlotmonApp(Handler):
             for identifier, doc in self.session_manager.all_sessions():
                 self._safe_callback(
                     doc,
-                    lambda pn=plot_name,
-                    d=data,
-                    i=identifier,
-                    t=tuid: self._update_plots(pn, d, i, t),
+                    lambda pn=plot_name, d=data, i=identifier, t=tuid: (
+                        self._update_plots(pn, d, i, t)
+                    ),
                 )
             self.data_queue.task_done()
             count += 1

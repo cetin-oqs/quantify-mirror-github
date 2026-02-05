@@ -826,7 +826,7 @@ class BasicAnalysis(BaseAnalysis):
             )
         coords = list(dataset.coords)
         dims = list(dataset.dims)
-        plot_against = coords if coords else (dims if dims else [None])
+        plot_against = coords or (dims or [None])
         for idx, xi in enumerate(plot_against):
             for yi, yvals in dataset.data_vars.items():
                 # for compatibility with older datasets, do not plot "x0" vs "x0"
@@ -948,7 +948,7 @@ def flatten_lmfit_modelresult(model):
         dic["params"][param_name] = {}
         param = model.params[param_name]  # type: ignore
         for k in param.__dict__:
-            if not k.startswith("_") and k not in ["from_internal"]:
+            if not k.startswith("_") and k != "from_internal":
                 dic["params"][param_name][k] = getattr(param, k)
         dic["params"][param_name]["value"] = param.value
     return dic

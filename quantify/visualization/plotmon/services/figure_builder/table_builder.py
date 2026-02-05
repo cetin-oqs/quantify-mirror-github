@@ -79,7 +79,7 @@ def create_table(
     # Sort by start_date (descending: latest first)
     combined = sorted(
         zip(tuids, start_dates, end_dates),
-        key=lambda x: x[1] if x[1] else "",
+        key=lambda x: x[1] or "",
         reverse=False,
     )
     tuids, start_dates, end_dates = (

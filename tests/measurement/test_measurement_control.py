@@ -38,7 +38,6 @@ from quantify.utilities.experiment_helpers import load_settings_onto_instrument
 from quantify.utilities.general import without
 
 # from quantify.visualization.instrument_monitor import InstrumentMonitor
-from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
 from tests.fixtures.data import *  # noqa: F403
 
 try:
@@ -1246,27 +1245,6 @@ def test_progress_callback(meas_ctrl, parameters):
     meas_ctrl.run()
 
     assert progress_param() == 100
-
-
-def test_meas_ctrl_plotmon_integration(meas_ctrl, parameters):
-    plotmon = PlotMonitor_pyqt("plotmon_meas_ctrl")
-
-    meas_ctrl.instr_plotmon(plotmon.name)
-
-    assert len(plotmon.tuids()) == 0
-
-    times = np.linspace(0, 5, 18)
-    amps = np.linspace(-1, 1, 5)
-
-    meas_ctrl.settables([parameters.t, parameters.amp])
-    meas_ctrl.setpoints_grid([times, amps])
-    meas_ctrl.gettables(parameters.sig)
-    meas_ctrl.run("2D Cosine test")
-
-    assert len(plotmon.tuids()) > 0
-
-    plotmon.close()
-    meas_ctrl.instr_plotmon("")
 
 
 # @pytest.mark.skip(reason="Disable test for now")

@@ -110,7 +110,6 @@ if TYPE_CHECKING:
     from quantify.visualization.plotmon.plotmon_app import PlotmonApp
     from quantify.visualization.plotmon.plotmon_server import process_messages
     from quantify.visualization.plotmon.utils.communication import Message
-    from quantify.visualization.pyqt_plotmon import PlotMonitor_pyqt
     from quantify.visualization.SI_utilities import SI_utilities
 
 

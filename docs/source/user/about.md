@@ -17,12 +17,11 @@ that are distributed to control hardware, after compiling these schedules into c
 For a general overview of Quantify and connecting to its open-source community, see [quantify-os.org](https://quantify-os.org/).
 Quantify is maintained by the Orange Quantum Systems.
 
-&nbsp;
-&nbsp;
-&nbsp;
-&nbsp;
-[<img src="https://gitlab.com/quantify-os/quantify-scheduler/-/raw/main/docs/source/images/2022-logo-OrangeQS-tagline SVG.svg" alt="Orange Quantum Systems logo" width=200px>](https://orangeqs.com)
-
-&nbsp;
+```{figure} ../images/orangeqs-logo-tagline-2022.svg
+:alt: Orange Quantum Systems logo
+:width: 200px
+:align: center
+:target: https://orangeqs.com
+```
 
 The software is free to use under the conditions specified in the [license](https://gitlab.com/quantify-os/quantify/-/raw/main/LICENSE).

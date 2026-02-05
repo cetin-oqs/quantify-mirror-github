@@ -331,8 +331,8 @@ def set_cyclic_colormap(
     clim
         The colormap limit.
 
-    """  # pylint: disable=line-too-long
-    shifted = bool(shifted)  # in case xarray min() is used
+    """
+    shifted = bool(np.asarray(shifted))  # handles 0-d xarray/numpy scalars safely
     if unit in {"deg", "rad"}:
         clim_d = {
             True: {"deg": (-180.0, 180.0), "rad": (-np.pi, np.pi)},

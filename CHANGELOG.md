@@ -2,8 +2,15 @@
 
 ## Unreleased
 
+### ⚠️ Breaking changes
+
+- Removed the legacy PyQt plot monitor modules and tests; use the new Instrument Monitor and Plotmon instead.([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
+
 ### 📚 Documentation
 
+- Added/standardized the tutorials: Running an Experiment, Schedules and Pulses, Compiling to Hardware, Operations and Qubits, Acquisitions, Building custom analyses (data analysis framework), Adaptive Measurements. ([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
+- Moved MeasurementControl notebooks into the User guide’s Advanced concepts section and renamed them to remove “Tutorial” from filenames and headings. ([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
+- Added live notebook execution for tutorials using [Binder](https://github.com/jupyterhub/binderhub). ([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
 - Expanded developer guide sections (including profiling) and fixed many documentation-build warnings. ([!125](https://gitlab.com/quantify-os/quantify/-/merge_requests/125))
 
 ### 🔧 Other

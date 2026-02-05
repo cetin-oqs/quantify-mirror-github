@@ -1157,9 +1157,7 @@ def get_tuids_containing(
 
     daydirs = list(
         filter(
-            lambda x: (
-                x.isdigit() and len(x) == 8 and lower_bound(x) and upper_bound(x)
-            ),
+            lambda x: x.isdigit() and len(x) == 8 and lower_bound(x) and upper_bound(x),
             os.listdir(datadir),
         ),
     )

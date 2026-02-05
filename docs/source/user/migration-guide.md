@@ -4,7 +4,7 @@ This migration guide provides instructions for transitioning from quantify-sched
 
 Quantify package contains all functionalities in the existing quantify-core and quantify-scheduler packages. This package consolidates both quantify-core and quantify-scheduler under one package whilst ensuring all the functionalities are hardware independent. Quantify provides the way to write experiments in a hardware agnostic way which can then be used with a *quantify backend* to connect to the instruments. The following figure explains the overlap and modules that are present within quantify-scheduler and absent in quantify.
 
-```{figure} /images/quantify_repos.svg
+```{figure} /images/quantify-repos.svg
 :align: center
 :name: quantify-repos
 :width: 300
@@ -22,15 +22,13 @@ quantify_scheduler.helpers.qblox_dummy_instrument,
 quantify_scheduler.instrument_coordinator.components.qblox,
 quantify_scheduler.instrument_coordinator.components.zhinst,
 quantify_core.visualization.instrument_monitor,
-quantify_core.visualization.pyqt_plotmon,
-quantify_core.visualization.pyqt_plotmon_remote,
 quantify_core.visualization.ins_mon_widget,
 
 ## Steps to migrate
 
 To migrate, we need to do two steps:
 
-1. Ensure that usages of pyqt `InstrumentMonitor` and `Plotmonitor` are replaced by the new implementations. (Or you can choose to use the PyQT versions, but do note that they will not be maintained any further). For information on how to use the Bokeh based implementation of `InstrumentMonitor`, refer {ref}`Instrument Monitor <instrument-monitor>`.
+1. Ensure that usages of the legacy PyQt `InstrumentMonitor` and `Plotmonitor` are replaced by the new implementations. For the Bokeh-based `InstrumentMonitor`, refer {ref}`Instrument Monitor <instrument-monitor>`. For Plotmon, see {doc}`Plotmon <../howto/plotmon/index>`.
 2. Replace imports to import the functionality from quantify instead of quantify-core or quantify-scheduler.
 
 A user can manually replace all relevant imports or they can call a quantify-provided utility function to scour their environment and replace the imports with quantify. Below we demonstrate how to use the utility function provided by quantify.

@@ -231,7 +231,7 @@ If the frequency of a clock is set to 0 (zero), the pulse is applied at baseband
 
 {numref}`resources_fig` shows how the resources (qubit, port and clock) map to a physical device.
 
-```{figure} /images/Device_ports_clocks.svg
+```{figure} /images/device-ports-clocks.svg
 :name: resources_fig
 :width: 800
 
@@ -330,7 +330,7 @@ The compilation is performed by a {class}`~.QuantifyCompiler`, which is configur
 The compilers are described in detail in {ref}`Compilers <compilers>`.
 This is schematically shown in {numref}`compilation_overview`.
 
-```{figure} /images/compilation_overview.svg
+```{figure} /images/compilation-overview.svg
 :align: center
 :name: compilation_overview
 :width: 900px
@@ -443,7 +443,7 @@ This information is used in the compilation backends to assign the pulses and ac
 In order to execute a schedule, one needs both physical instruments to execute the compiled instructions as well as a way to manage the calibration parameters used to compile the schedule.
 Although one could use manually written configuration files and send the compiled files directly to the hardware, the Quantify framework provides different kinds of {class}`~qcodes.instrument.base.Instrument`s to control the experiments and the management of the configuration files ({numref}`instruments_overview`).
 
-```{figure} /images/instruments_overview.svg
+```{figure} /images/instruments-overview.svg
 :align: center
 :name: instruments_overview
 :width: 600px
@@ -497,7 +497,7 @@ Central in this framework are the schedule {mod}`quantify.gettables` that can be
 
 This flow is schematically shown in {numref}`experiments_control_flow`.
 
-```{figure} /images/experiments_control_flow.svg
+```{figure} /images/experiments-control-flow.svg
 :align: center
 :name: experiments_control_flow
 :width: 800px

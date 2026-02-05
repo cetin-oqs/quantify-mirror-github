@@ -726,7 +726,7 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
 
             # Plot also the zeros which we found that are visible
             for _, root_ufloat in filter(
-                lambda item: (item[0].startswith("sweetspot_")),
+                lambda item: item[0].startswith("sweetspot_"),
                 self.quantities_of_interest.items(),
             ):
                 ax[0].axvline(

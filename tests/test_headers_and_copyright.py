@@ -5,6 +5,7 @@ import importlib.util
 import os
 from pathlib import Path
 import pprint
+import re
 
 import pytest
 
@@ -21,7 +22,10 @@ def test_header() -> None:
         # breaks the test. It was decided to skip this file.
         "SI_utilities.py",
     }
-    skipdirs = {"docs", ".", "tests", "__pycache__", "venv", "build"}
+    skipdirs = {"docs", ".", "tests", "__pycache__", "build"}
+    skipdir_regex = re.compile(
+        r"(^|[._-])venv$|(^|[._-])env$|(^|[._-])virtualenv$|^\\.tox$|^\\.nox$|^site-packages$|^dist-packages$"
+    )
     failures = []
     quantify_path = Path(__file__).resolve().parent.parent.resolve()
     header_lines = [
@@ -30,7 +34,10 @@ def test_header() -> None:
     ]
     for root, _, files in os.walk(quantify_path):
         # skip hidden folders, etc
-        if any(part.startswith(name) for part in Path(root).parts for name in skipdirs):
+        parts = Path(root).parts
+        if any(part.startswith(name) for part in parts for name in skipdirs):
+            continue
+        if any(skipdir_regex.search(part) for part in parts):
             continue
         for file_name in files:
             if file_name[-3:] == ".py" and file_name not in skipfiles:

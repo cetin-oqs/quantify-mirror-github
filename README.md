@@ -1,12 +1,15 @@
 # Quantify
 
-![Quantify logo](https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/QUANTIFY_LANDSCAPE.svg)
+![Quantify logo](https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/quantify-landscape.svg)
 
+[![try live tutorials using binder](https://img.shields.io/badge/try%20live-Tutorials-5D8DEE?style=flat&logo=jupyter&logoColor=white)](https://mybinder.org/v2/gl/quantify-os%2Fquantify/main?urlpath=lab/tree/docs/source/tutorials)
 [![PyPI](https://img.shields.io/pypi/v/quantify.svg)](https://pypi.org/project/quantify/)
 [![pipeline status](https://gitlab.com/quantify-os/quantify/badges/main/pipeline.svg)](https://gitlab.com/quantify-os/quantify/-/pipelines)
-[![docs](https://img.shields.io/badge/docs-stable-informational.svg)](https://quantify-os.gitlab.io/quantify/)
+
+[![documentation](https://img.shields.io/badge/docs-stable-informational.svg)](https://quantify-os.gitlab.io/quantify/)
 [![code quality](https://app.codacy.com/project/badge/Grade/bd24bae47c5d4c66855d78ad3b217f51)](https://app.codacy.com/gl/quantify-os/quantify/dashboard?utm_source=gl&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 [![code style: ruff](https://img.shields.io/badge/code%20style-ruff-informational.svg)](https://docs.astral.sh/ruff/)
+
 [![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](./LICENSE)
 [![contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 [![Slack](https://img.shields.io/badge/chat-Slack-purple.svg)](https://join.slack.com/t/quantify-hq/shared_invite/zt-1nd78r4e9-rbWdna53cW4DO_YbtMhVuA)
@@ -31,6 +34,6 @@ For a general overview of Quantify and connecting to its open-source community,
 see [quantify-os.org](https://quantify-os.org/).
 Quantify is maintained by the Orange Quantum Systems.
 
-[![Orange Quantum Systems logo](https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/2022-logo-OrangeQS-tagline SVG.svg)](https://orangeqs.com)
+[![Orange Quantum Systems logo](https://gitlab.com/quantify-os/quantify/-/raw/main/docs/source/images/orangeqs-logo-tagline-2022.svg)](https://orangeqs.com)
 
 The software is licensed under a [BSD 3-clause license](https://gitlab.com/quantify-os/quantify/-/raw/main/LICENSE).
