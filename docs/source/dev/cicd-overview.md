@@ -138,8 +138,8 @@ Summary of this pipeline flow:
   - In addition, `deploy-documentation` runs to publish docs to GitLab Pages.
 
 - **Tags (releases)**
-  - Creating a version tag like `vX.Y.Z` triggers a *tag pipeline*.
-  - Docs: `deploy-documentation` publishes versioned docs (for example under `/vX.Y.Z/`).
+  - Creating a version tag like `vYY.WW.MICRO` (for example `v26.5.0`) triggers a *tag pipeline*.
+  - Docs: `deploy-documentation` publishes versioned docs (for example under `/v26.5.0/`).
   - Release: `release-testpypi` runs automatically; `release-pypi` is available as a manual follow-up job.
 
 Quick reference table:
@@ -149,7 +149,7 @@ Quick reference table:
 | Branch push (no MR yet) | Push to a non-default branch | Build, tests/linters, preview-documentation artifact |
 | Merge request | Open/update a merge request | Same jobs as branch pipeline (build, tests/linters, preview-documentation), runs as MR pipeline; branch pipeline skipped when MR exists. |
 | Default branch main | Push/merge to main | Build, tests/linters, deploy-documentation to GitLab Pages |
-| Tag vX.Y.Z | Push a version tag like v1.2.3 | Versioned docs via deploy-documentation, release-testpypi (auto), release-pypi (manual) |
+| Tag vYY.WW.MICRO | Push a version tag like v26.5.0 | Versioned docs via deploy-documentation, release-testpypi (auto), release-pypi (manual) |
 
 ---
 
@@ -162,7 +162,7 @@ graph TD
   C --> B_BRANCH[Branch push, no MR];
   C --> B_MR[Merge request];
   C --> B_MAIN[Push or merge to main];
-  C --> B_TAG[Tag like vX.Y.Z];
+  C --> B_TAG[Tag like vYY.WW.MICRO];
 
   B_BRANCH --> P_BRANCH[Branch pipeline];
   B_MR --> P_MR[MR pipeline];
@@ -283,7 +283,7 @@ Live notebooks
 Two jobs that handle releases:
 
 - `release-testpypi`
-  - Runs automatically for version tags like `v1.2.3`.
+  - Runs automatically for version tags like `v26.5.0`.
   - Needs:
     - `build-package` (so wheels exist).
     - `deploy-documentation` (so docs are deployed).
@@ -376,7 +376,7 @@ The `ruff` hooks in pre-commit and any `ruff` commands you run locally use this 
 - When you push or open a merge request, GitLab:
   - Builds the package and runs tests/linters.
   - Builds docs so reviewers can see them.
-- When you create a version tag (`vX.Y.Z`):
+- When you create a version tag (`vYY.WW.MICRO`):
   - CI can publish docs to GitLab Pages.
   - CI can upload your wheels to TestPyPI, and then to PyPI (manual approval step).
 

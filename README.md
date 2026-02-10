@@ -23,9 +23,11 @@ and [quantify-scheduler](https://pypi.org/project/quantify-scheduler/)
 They are built on top of [QCoDeS](https://qcodes.github.io/Qcodes/) and are a spiritual
 successor of [PycQED](https://github.com/DiCarloLab-Delft/PycQED_py3).
 
+Versioning: CalVer `vYY.WW.MICRO` (see [calver.org](https://calver.org/)).
+
 Take a look at the latest documentation for
-[quantify-core](https://quantify-os.org/docs/quantify-core/v0.8.3/) and
-[quantify-scheduler](https://quantify-os.org/docs/quantify-scheduler/v0.26.0/)
+[quantify-core](https://quantify-os.org/docs/quantify-core/v0.9.1/) and
+[quantify-scheduler](https://quantify-os.org/docs/quantify-scheduler/v0.27.0/)
 for the usage instructions.
 
 ## Overview and Community
