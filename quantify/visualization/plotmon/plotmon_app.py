@@ -17,7 +17,7 @@ from bokeh.application.handlers.handler import Handler
 from bokeh.core.types import ID
 from bokeh.document import Document
 from bokeh.events import MenuItemClick
-from bokeh.models import ColumnDataSource, CustomJS, FlexBox
+from bokeh.models import ColumnDataSource, CustomJS, Div, FlexBox
 from bokeh.models.widgets import PreText
 from bokeh.server.callbacks import SessionCallback
 
@@ -99,6 +99,26 @@ class PlotmonApp(Handler):
                     "No configuration found for data source '%s'."
                     " Exiting document modification.",
                     self.data_source_name,
+                )
+
+                doc.add_root(
+                    Div(
+                        text="""
+                            <h1>Plot monitor</h1>
+                            <p>No experiment has been executed yet.
+                              Run an experiment to view live data.</p>
+                            """,
+                        sizing_mode="stretch_width",
+                        styles={
+                            "text-align": "center",
+                            "margin-top": "20px",
+                            "background-color": "#f5f3e8",
+                            "padding": "20px",
+                            "border": "2px solid #d5d5d5",
+                            "border-radius": "12px",
+                            "box-shadow": "6px 6px 8px rgba(0, 0, 0, 0.1)",
+                        },
+                    )
                 )
                 return
             self.config = PlotmonConfig.model_validate(config_dump)
@@ -524,9 +544,7 @@ class PlotmonApp(Handler):
         self, event: CommandType, data: str | PlotmonConfig
     ) -> None:
         """Add an event to be processed in the next tick of the Bokeh event loop."""
-        for _, doc in self.session_manager.all_sessions():
-            logging.info("Scheduling event %s for next tick", event)
-            self._safe_callback(doc, lambda e=event, d=data: self._process_event(e, d))
+        self._process_event(event, data)
 
     def _process_event(self, event: CommandType, data: str | PlotmonConfig) -> None:
         """

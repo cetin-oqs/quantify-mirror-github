@@ -127,14 +127,6 @@ def test_get_current_timestamp_format(app):
     assert "_" in ts
 
 
-def test_add_event_next_tick_calls_next_tick(app):
-    doc = mock.Mock()
-    app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
-    app._process_event = mock.Mock()
-    app.add_event_next_tick("event", "data")
-    doc.add_next_tick_callback.assert_called()
-
-
 def test_process_event_calls_start_and_stop(app):
     app.start_experiment = mock.Mock()
     app.end_experiment = mock.Mock()
