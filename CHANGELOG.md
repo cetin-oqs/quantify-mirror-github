@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## Release 2025-10-20
+
+- Updated the changelog to use the correct Binder hyperlink pointing to our tutorial notebooks.
 
 ## Release v1.0.0 (2026-02-10)
+
+Note: Starting after v1.0.0, releases use CalVer with the format vYY.WW.MICRO (for example, v26.5.0).
 
 ### ⚠️ Breaking changes
 
@@ -12,7 +16,7 @@
 
 - Added/standardized the tutorials: Running an Experiment, Schedules and Pulses, Compiling to Hardware, Operations and Qubits, Acquisitions, Building custom analyses (data analysis framework), Adaptive Measurements. ([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
 - Moved MeasurementControl notebooks into the User guide’s Advanced concepts section and renamed them to remove “Tutorial” from filenames and headings. ([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
-- Added live notebook execution for tutorials using [Binder](https://github.com/jupyterhub/binderhub). ([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
+- Added live notebook execution for tutorials using [Binder](https://mybinder.org/v2/gl/quantify-os%2Fquantify/main?urlpath=lab/tree/docs/source/tutorials). ([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
 - Expanded developer guide sections (including profiling) and fixed many documentation-build warnings. ([!125](https://gitlab.com/quantify-os/quantify/-/merge_requests/125))
 
 ### 🔧 Other

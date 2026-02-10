@@ -18,21 +18,21 @@
    - [ ] All tests pass.
    - [ ] Manual tests: Pytest (both macOS and Windows) run locally and passed.
 
-5. [ ] Create tag for bumped version:
+5. [ ] Create tag for bumped version (CalVer vYY.WW.MICRO):
    - Merge this MR into `main`.
    - Switch to `main` branch.
-   - Create and push an **annotated** tag `vX.Y.Z` pointing to the merge commit:
+   - Create and push an **annotated** tag `vYY.WW.MICRO` pointing to the merge commit:
 
       ```bash
       echo $NEW_VERSION
 
-      git tag -a "v${NEW_VERSION}"  # Note: should be vX.Y.Z, not X.Y.Z
-      # You will be prompted for a tag description: `Release vX.Y.Z`
+      git tag -a "v${NEW_VERSION}"  # Note: should be vYY.WW.MICRO, not YY.WW.MICRO
+      # You will be prompted for a tag description: `Release vYY.WW.MICRO`
       git push origin "v${NEW_VERSION}"
       ```
 
-6. [ ] Push an empty commit to `main` with message `Start development of vX.Y.Z+1.dev`.
-7. [ ] **Create** and **push** (see steps above) an **annotated** tag `vX.Y.Z+1.dev` pointing to the commit above. Commit annotation: `Start development of vX.Y.Z+1`.
+6. [ ] Push an empty commit to `main` with message `Start development of vYY.WW.MICRO+1.dev`.
+7. [ ] **Create** and **push** (see steps above) an **annotated** tag `vYY.WW.MICRO+1.dev` pointing to the commit above. Commit annotation: `Start development of vYY.WW.MICRO+1`.
 
 8. When `Release to test.pypi.org` job of the tag pipeline succeeds:
    - [ ] Install package in (test) env and validate (e.g., run a quick notebook).
