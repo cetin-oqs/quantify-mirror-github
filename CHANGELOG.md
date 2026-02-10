@@ -1,12 +1,16 @@
 # Changelog
 
-## Release 2025-10-20
+## Release v26.7.0 (2026-02-10)
 
-- Updated the changelog to use the correct Binder hyperlink pointing to our tutorial notebooks.
+### ⚠️ Breaking changes
+
+- Switched from **SemVer** to **[CalVer](https://calver.org/)** with the format `vYY.WW.MICRO` (for example, v26.5.0). ([!133](https://gitlab.com/quantify-os/quantify/-/merge_requests/133))
 
 ## Release v1.0.0 (2026-02-10)
 
-Note: Starting after v1.0.0, releases use CalVer with the format vYY.WW.MICRO (for example, v26.5.0).
+### ⚠️ Breaking changes
+
+- Starting after v1.0.0, releases use **CalVer** with the format `vYY.WW.MICRO`.
 
 ### ⚠️ Breaking changes
 
