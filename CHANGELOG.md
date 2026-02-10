@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Release v1.0.0 (2026-02-10)
+
 ### ⚠️ Breaking changes
 
 - Removed the legacy PyQt plot monitor modules and tests; use the new Instrument Monitor and Plotmon instead.([!130](https://gitlab.com/quantify-os/quantify/-/merge_requests/130))
