@@ -22,9 +22,6 @@ from quantify.visualization.plotmon.utils.communication import ParamInfo, Plotmo
 from quantify.visualization.plotmon.utils.figures import HeatmapConfig, PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
-_NAV_ROW_HEIGHT = 200
-_NAV_ROW_WIDTH = 500
-
 _ROW_STYLE = {
     "background-color": "#ffffff",
     "border": "2px solid #d5d5d5",
@@ -236,24 +233,18 @@ def build_layout(
         sizing_mode="stretch_width",
         styles={"align-items": "center"},
     )
-
-    if current_layout:
-        # current_layout.children = [nav_column, *rows]
-        return current_layout
     return column(
+        nav_column,
         column(
-            nav_column,
             column(*rows, styles={**_ROW_STYLE}),
             row(
                 table,
-                sizing_mode="stretch_width",
                 styles={"margin": "0px"},
+                sizing_mode="stretch_width",
             ),
             sizing_mode="stretch_width",
-            styles={"background-color": "#f5f3e8"},
         ),
-        sizing_mode="stretch_both",
-        styles={"background-color": "#f5f3e8"},
+        sizing_mode="stretch_width",
     )
 
 
