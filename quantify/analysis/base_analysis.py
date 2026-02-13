@@ -496,10 +496,11 @@ class BaseAnalysis(metaclass=AnalysisMeta):
                 method()
             except Exception as e:
                 if os.environ.get("RAISE_ON_ANALYSIS_ERROR", "0") == "1":
-                    raise Exception(
+                    self.logger.exception(
                         f"Exception was raised while executing analysis step {i} "
                         f'("{method}"). Terminating analysis.'
-                    ) from e
+                    )
+                    raise e
                 self.logger.exception(
                     f"Exception was raised while executing analysis step {i} "
                     f'("{method}"). Terminating analysis and returning partial result.'
