@@ -482,9 +482,10 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         :meth:`~quantify.analysis.base_analysis.BaseAnalysis.run`.
 
         The environment variable ``RAISE_ON_ANALYSIS_ERROR``, which can take values "0"
-        (default) or "1", controls what happens when an error occurs during one of the
-        steps. When set to "0" it will only log the error and return a partial result,
+        or "1", controls what happens when an error occurs during one of the steps.
+        When set to "0" it will only log the error and return a partial result,
         while if set to "1" it will raise the exception.
+        Defaults to "0".
         """
         self.logger.debug(f"Executing `.analysis_steps` of {self.name}")
         self.logger.debug(f"extracting data: {self.extract_data}")
