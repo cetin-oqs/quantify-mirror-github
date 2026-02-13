@@ -1,5 +1,11 @@
 # Changelog
 
+## Release v26.7.1 (2026-02-11)
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Instrument Monitor: fixed JSON serialization for snapshot payloads containing non-JSON values (for example NumPy arrays in Pydantic models), preventing publisher thread crashes.
+
 ## Release v26.7.0 (2026-02-10)
 
 ### ⚠️ Breaking changes
