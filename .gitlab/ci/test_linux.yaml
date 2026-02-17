@@ -20,7 +20,6 @@ pytest-linux:
     DISPLAY: ":99.0"
     DEBIAN_FRONTEND: "noninteractive"
     MPLBACKEND: "Agg"
-    QT_QPA_PLATFORM: "offscreen"
     PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
 
   cache:

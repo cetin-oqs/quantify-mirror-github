@@ -116,6 +116,27 @@ def test_get_datadir(tmp_test_data_dir):
     assert os.path.split(dh.get_datadir())[-1] == "test_datadir2"
 
 
+def test_default_datadir_env_var(tmp_test_data_dir):
+    # Test QUANTIFY_DATADIR environment variable
+    env_dir = os.path.join(tmp_test_data_dir, "env_datadir")
+    os.makedirs(env_dir, exist_ok=True)
+
+    # Set env var
+    original_env = os.environ.get("QUANTIFY_DATADIR")
+    os.environ["QUANTIFY_DATADIR"] = env_dir
+
+    try:
+        # default_datadir should use env var
+        result = dh.default_datadir(verbose=False)
+        assert result == Path(env_dir).resolve()
+    finally:
+        # Restore original env var
+        if original_env is None:
+            os.environ.pop("QUANTIFY_DATADIR", None)
+        else:
+            os.environ["QUANTIFY_DATADIR"] = original_env
+
+
 def test_load_dataset(tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
     tuid = "20200430-170837-001-315f36"

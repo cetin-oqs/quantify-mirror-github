@@ -1,5 +1,3 @@
-import os
-
 import pytest
 
 from quantify.utilities._tests_helpers import (
@@ -7,10 +5,6 @@ from quantify.utilities._tests_helpers import (
     remove_target_then_copy_from,
     rmdir_recursive,
 )
-
-# Setting QT_QPA_PLATFORM to offscreen will disable insmon and plotmon popping up
-# during pytest running. Comment this string out if you want to see them.
-os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 
 @pytest.fixture(scope="session", autouse=True)

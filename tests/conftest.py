@@ -3,7 +3,6 @@
 Ensures test helpers are discovered and test data is copied into a temp directory.
 """
 
-import os
 from pathlib import Path
 
 import pytest
@@ -15,9 +14,6 @@ from quantify.utilities._tests_helpers import (
     remove_target_then_copy_from,
     rmdir_recursive,
 )
-
-# Prevent QT windows from popping up during test runs
-os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 
 @pytest.fixture(scope="session", autouse=True)
