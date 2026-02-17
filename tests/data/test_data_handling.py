@@ -137,6 +137,25 @@ def test_default_datadir_env_var(tmp_test_data_dir):
             os.environ["QUANTIFY_DATADIR"] = original_env
 
 
+def test_default_datadir_env_var_expands_user(tmp_test_data_dir, monkeypatch):
+    fake_home = tmp_test_data_dir / "fake_home"
+    fake_home.mkdir()
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.setenv("QUANTIFY_DATADIR", "~/env_datadir")
+
+    result = dh.default_datadir(verbose=False)
+    assert result == (fake_home / "env_datadir").resolve()
+
+
+def test_set_datadir_expands_user(tmp_test_data_dir, monkeypatch):
+    fake_home = tmp_test_data_dir / "fake_home_set_datadir"
+    fake_home.mkdir()
+    monkeypatch.setenv("HOME", str(fake_home))
+
+    dh.set_datadir("~/test_datadir")
+    assert Path(dh.get_datadir()) == (fake_home / "test_datadir").resolve()
+
+
 def test_load_dataset(tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
     tuid = "20200430-170837-001-315f36"
