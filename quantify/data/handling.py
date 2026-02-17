@@ -103,7 +103,7 @@ def default_datadir(verbose: bool = True) -> Path:
     """
     env_datadir = os.environ.get("QUANTIFY_DATADIR")
     if env_datadir:
-        datadir = Path(env_datadir).resolve()
+        datadir = Path(env_datadir).expanduser().resolve()
     else:
         datadir = (Path.home() / "quantify-data").resolve()
 
@@ -179,6 +179,10 @@ def set_datadir(datadir: Path | str | None = None) -> None:
     """
     if datadir is None:
         datadir = default_datadir()
+    elif isinstance(datadir, str) and datadir != "":
+        datadir = Path(datadir).expanduser().resolve()
+    elif isinstance(datadir, Path):
+        datadir = datadir.expanduser().resolve()
 
     if not os.path.isdir(datadir):
         os.mkdir(datadir)
