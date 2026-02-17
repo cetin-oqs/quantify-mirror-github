@@ -17,7 +17,6 @@ pytest-windows:
       - PYTHON_VERSION: "3.14"
 
   variables:
-    QT_QPA_PLATFORM: "offscreen"
     MPLBACKEND: "Agg"
     UV_CACHE_DIR: "$CI_PROJECT_DIR\\.uv\\cache"
     UV_PYTHON_INSTALL_DIR: "$CI_PROJECT_DIR\\.uv\\py"

@@ -85,6 +85,9 @@ class DecodeToNumpy(json.JSONDecoder):
 def default_datadir(verbose: bool = True) -> Path:
     """Returns (and optionally print) a default datadir path.
 
+    Uses the :envvar:`QUANTIFY_DATADIR` environment variable if set,
+    otherwise falls back to ``~/quantify-data``.
+
     Intended for fast prototyping, tutorials, examples, etc..
 
     Parameters
@@ -94,11 +97,16 @@ def default_datadir(verbose: bool = True) -> Path:
 
     Returns
     -------
-    :
-        The ``Path.home() / "quantify-data"`` path.
+    Path
+        The path to the data directory.
 
     """
-    datadir = (Path.home() / "quantify-data").resolve()
+    env_datadir = os.environ.get("QUANTIFY_DATADIR")
+    if env_datadir:
+        datadir = Path(env_datadir).resolve()
+    else:
+        datadir = (Path.home() / "quantify-data").resolve()
+
     if verbose:
         print(f"Data will be saved in:\n{datadir}")
 
