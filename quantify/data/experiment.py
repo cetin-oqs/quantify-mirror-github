@@ -280,7 +280,7 @@ class QuantifyExperiment:
         self,
         text: str,
         rel_path: str,
-        compression: Literal[None, "none", "bz2", "gzip", "lzma"],
+        compression: Literal[None, "none", "bz2", "gzip", "lzma"] = "none",
     ) -> None:
         """
         Saves a string to a text file in the path specified by

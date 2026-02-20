@@ -55,6 +55,19 @@ def test_quantify_experiment_load_and_save_text(tmp_test_data_dir):
         assert experiment.load_text(rel_path) == text
 
 
+def test_quantify_experiment_load_and_save_text_default_value(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    tuid = TUID_1D_1PLOT
+    dh.create_exp_folder(tuid)
+    experiment = QuantifyExperiment(tuid)
+
+    text = "text to be saved"
+    rel_path = "directory/file.txt"
+
+    experiment.save_text(text, rel_path)
+    assert experiment.load_text(rel_path) == text
+
+
 def test_quantify_experiment_no_name(tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
     tuid = dh.gen_tuid()
