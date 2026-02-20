@@ -1,5 +1,21 @@
 # Changelog
 
+## Release v26.8.0 (2026-02-20)
+
+### 🚀 Features
+
+- BaseAnalysis: added support for `RAISE_ON_ANALYSIS_ERROR=1` to raise analysis-step exceptions instead of continuing with partial results. ([!135](https://gitlab.com/quantify-os/quantify/-/merge_requests/135))
+- Data handling: added `QUANTIFY_DATADIR` environment variable support to override the default data directory. ([!137](https://gitlab.com/quantify-os/quantify/-/merge_requests/137))
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Data handling: fixed `~` expansion in data directory paths (`QUANTIFY_DATADIR` and `set_datadir(...)`). ([!138](https://gitlab.com/quantify-os/quantify/-/merge_requests/138))
+- QuantifyExperiment: set default `compression="none"` for `save_text`, allowing calls without an explicit compression argument. ([!134](https://gitlab.com/quantify-os/quantify/-/merge_requests/134))
+
+### 🔧 Other
+
+- CI/CD: updated release tag rules to accept one- or two-digit major/minor components for SemVer compatibility.
+
 ## Release v26.7.1 (2026-02-11)
 
 ### 🐛 Bug Fixes and Closed Issues
