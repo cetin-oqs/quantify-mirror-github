@@ -2,6 +2,7 @@
 # Licensed according to the LICENSE file on the main branch
 """Component package exports for instrument monitor UI."""
 
+from quantify.visualization.instrument_monitor.components.logs import ActionLogPanel
 from quantify.visualization.instrument_monitor.components.tables import (
     BaseTable,
     CurrentStateTable,
@@ -13,6 +14,7 @@ from quantify.visualization.instrument_monitor.components.theme import (
 from quantify.visualization.instrument_monitor.components.tree import SnapshotTree
 
 __all__ = [
+    "ActionLogPanel",
     "STYLES",
     "BaseTable",
     "CurrentStateTable",

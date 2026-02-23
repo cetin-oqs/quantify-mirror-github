@@ -15,7 +15,11 @@ class Reading(BaseModel):
 
     full_name: str = Field(
         ...,
-        description="Full parameter name (instrument.parameter)",
+        description="UI display parameter name (instrument.parameter)",
+    )
+    qcodes_full_name: str | None = Field(
+        None,
+        description="Canonical QCoDeS full_name (underscore-separated identity)",
     )
     instrument: str = Field(..., description="Instrument name")
     parameter: str = Field(..., description="Parameter name")
@@ -43,6 +47,7 @@ class TreeNode(BaseModel):
 
     node_id: str
     label: str
+    value_text: str = ""
     level: int
     is_group: bool
     expanded: bool
@@ -65,7 +70,3 @@ class _TreeEntry(BaseModel):
 
     # Mutable to allow population during tree building
     model_config = ConfigDict(frozen=False)
-
-
-# # Resolve forward references for recursive types
-# _TreeEntry.model_rebuild()

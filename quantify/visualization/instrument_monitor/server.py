@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import contextlib
 import queue
 import socket
@@ -33,6 +34,48 @@ logger = get_logger(__name__)
 MsgOk: TypeAlias = tuple[Literal["ok"], Server, int, str]
 MsgErr: TypeAlias = tuple[Literal["error"], Exception]
 Msg: TypeAlias = MsgOk | MsgErr
+
+
+def _coerce_origin_list(origins: object) -> list[str]:
+    """Normalize websocket-origin input into a list of non-empty strings."""
+    if origins is None:
+        return []
+    if isinstance(origins, str):
+        stripped = origins.strip()
+        return [stripped] if stripped else []
+    if isinstance(origins, Iterable):
+        normalized: list[str] = []
+        for item in origins:
+            as_text = str(item).strip()
+            if as_text:
+                normalized.append(as_text)
+        return normalized
+    as_text = str(origins).strip()
+    return [as_text] if as_text else []
+
+
+def _merge_unique_origins(*groups: object) -> list[str]:
+    """Merge websocket-origin groups while preserving insertion order."""
+    merged: list[str] = []
+    seen: set[str] = set()
+    for group in groups:
+        for origin in _coerce_origin_list(group):
+            if origin in seen:
+                continue
+            seen.add(origin)
+            merged.append(origin)
+    return merged
+
+
+def _default_websocket_origins(host: str, port: int) -> list[str]:
+    """Build safe defaults for websocket-origin validation."""
+    defaults = [f"localhost:{port}", f"127.0.0.1:{port}"]
+    host_clean = (host or "").strip()
+    if host_clean:
+        defaults.append(f"{host_clean}:{port}")
+    if host_clean in {"::", "[::]"}:
+        defaults.append(f"[::1]:{port}")
+    return _merge_unique_origins(defaults)
 
 
 def find_free_port() -> int:
@@ -72,16 +115,41 @@ def _create_server(
         else DEFAULT_INGESTION_CONFIG
     )
 
-    app = create_instrument_monitor_app(config=config)
+    def _build_app() -> Any:
+        """Create app while tolerating simple test doubles with varied signatures."""
+        try:
+            return create_instrument_monitor_app(config=config)
+        except TypeError as keyword_exc:
+            if "unexpected keyword argument 'config'" not in str(keyword_exc):
+                raise
+        try:
+            return create_instrument_monitor_app(config)
+        except TypeError:
+            return create_instrument_monitor_app()
+
+    app = _build_app()
+
+    server_kwargs = {
+        k: v for k, v in kwargs.items() if k not in {"port", "address", "num_procs"}
+    }
+    extra_origins = server_kwargs.pop("websocket_origins", None)
+    explicit_origins = server_kwargs.get("allow_websocket_origin")
+    if explicit_origins is None:
+        server_kwargs["allow_websocket_origin"] = _merge_unique_origins(
+            _default_websocket_origins(host, actual_port),
+            extra_origins,
+        )
+    elif extra_origins is not None:
+        server_kwargs["allow_websocket_origin"] = _merge_unique_origins(
+            explicit_origins,
+            extra_origins,
+        )
 
     server_config = {
         "port": actual_port,
         "address": host,
         "num_procs": 1,
-        "allow_websocket_origin": [f"{host}:{actual_port}"],
-        **{
-            k: v for k, v in kwargs.items() if k not in ["port", "address", "num_procs"]
-        },
+        **server_kwargs,
     }
 
     logger.debug("Starting server", extra=server_config)
@@ -195,6 +263,11 @@ def launch_instrument_monitor(
     This is the recommended, non-blocking API for interactive use (scripts,
     notebooks, and REPL). To block the current thread until the server stops,
     call :meth:`MonitorHandle.wait` on the returned handle.
+
+    Additional keyword arguments are forwarded to :class:`bokeh.server.server.Server`.
+    For remote access, prefer passing ``websocket_origins=[...]`` (or
+    ``allow_websocket_origin=[...]``) so browser-visible hostnames/IPs are
+    explicitly allowed.
     """
     setup_logging(log_level)
     logger.debug("Launching instrument monitor (background)")
