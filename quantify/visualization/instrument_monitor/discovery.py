@@ -43,10 +43,11 @@ class InstrumentDiscovery:
     def discover_instruments(self) -> list[Instrument]:
         """Discover QCoDeS instruments using public APIs.
 
-        Preference order:
+        Discovery sequence:
         1) Station.default components
         2) Aggregate instances from all Instrument subclasses via instances()
-        3) Fallback to GC scan as last resort
+        3) GC-backed augmentation pass to include live objects not surfaced by
+           Station/components registries
         """
         discovered: dict[str, Instrument] = {}
 

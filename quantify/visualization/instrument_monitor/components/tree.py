@@ -12,124 +12,32 @@ from bokeh.layouts import column, row
 from bokeh.models import Button, ColumnDataSource, CustomJS, Div
 
 from quantify.visualization.instrument_monitor.components.theme import STYLES
-from quantify.visualization.instrument_monitor.logging_setup import get_logger
-from quantify.visualization.instrument_monitor.models import (
-    Reading,
-    TreeNode,
-    _TreeEntry,
+from quantify.visualization.instrument_monitor.components.tree_logic import (
+    build_tree_entries,
+    collect_node_ids,
+    ensure_expanded_path,
+    flatten_tree_entries,
+    node_id,
+    parameter_segments,
 )
+from quantify.visualization.instrument_monitor.components.tree_rendering import (
+    TREE_LEGEND_HTML,
+    TREE_STYLESHEET,
+    render_tree_row,
+)
+from quantify.visualization.instrument_monitor.logging_setup import get_logger
 
 if TYPE_CHECKING:
     from bokeh.document import Document
 
+    from quantify.visualization.instrument_monitor.models import (
+        Reading,
+        TreeNode,
+        _TreeEntry,
+    )
+
 
 logger = get_logger(__name__)
-
-
-def _node_id(instrument: str, path: tuple[str, ...]) -> str:
-    if not path:
-        return instrument
-    return "::".join((instrument, *path))
-
-
-TREE_STYLESHEET = """
-<style>
-    .tree-container {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        font-size: 13px;
-        line-height: 1.6;
-        color: #333;
-    }
-    .tree-item {
-        display: flex;
-        align-items: center;
-        padding: 3px 0;
-        user-select: none;
-        border-left: 1px solid #eee;
-    }
-    .tree-item:hover {
-        background: #f5f5f5;
-    }
-    .tree-toggle {
-        display: inline-flex;
-        width: 16px;
-        margin-right: 4px;
-        color: #999;
-        font-size: 10px;
-        cursor: pointer;
-        flex-shrink: 0;
-        transition: transform 0.15s ease;
-    }
-    .tree-toggle--expanded {
-        transform: rotate(90deg);
-    }
-    .tree-label {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .tree-item--module .tree-label {
-        color: #c41e3a;
-        font-weight: 600;
-    }
-    .tree-item--instrument .tree-label {
-        color: #0066cc;
-        font-weight: 500;
-    }
-    .tree-item--param .tree-label {
-        color: #333;
-    }
-    .tree-legend {
-        position: absolute;
-        right: 12px;
-        top: 12px;
-        display: flex;
-        gap: 12px;
-        font-size: 12px;
-        color: #666;
-        background: #fff;
-        border: 1px solid #e5e5e5;
-        border-radius: 6px;
-        padding: 4px 6px;
-        z-index: 2;
-    }
-    .legend-item {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-    }
-    .legend-color {
-        width: 12px;
-        height: 12px;
-        border-radius: 2px;
-    }
-    .tree-controls {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 8px;
-    }
-    .tree-control-btn {
-        padding: 4px 8px;
-        font-size: 11px;
-        border: 1px solid #ddd;
-        border-radius: 3px;
-        background: #f8f9fa;
-        cursor: pointer;
-    }
-    .tree-control-btn:hover {
-        background: #e9ecef;
-    }
-    .tree-leaf-bullet {
-        width: 16px;
-        display: inline-block;
-        text-align: center;
-        color: #bbb;
-        font-size: 10px;
-        margin-right: 4px;
-        flex-shrink: 0;
-    }
-</style>
-"""
 
 
 class SnapshotTree:
@@ -138,8 +46,15 @@ class SnapshotTree:
     def __init__(self) -> None:
         """Initialize the tree view component."""
         self.rows_container = Div(
+            sizing_mode="stretch_both",
             styles={
                 "position": "relative",
+                "overflow-y": "auto",
+                "overflow-x": "hidden",
+                # Allow this area to shrink/grow within the card while keeping
+                # controls and legend fixed at the top.
+                "flex": "1 1 auto",
+                "min-height": "0",
             },
             css_classes=["tree-container"],
         )
@@ -174,18 +89,37 @@ class SnapshotTree:
         self.collapse_all_btn.on_click(self._collapse_all)
 
         controls = row(
-            self.expand_all_btn, self.collapse_all_btn, styles={"margin-bottom": "8px"}
+            self.expand_all_btn,
+            self.collapse_all_btn,
+            styles={
+                "display": "flex",
+                "gap": "8px",
+                "align-items": "center",
+            },
+        )
+        toolbar = row(
+            controls,
+            self._create_legend(),
+            sizing_mode="stretch_width",
+            styles={
+                "display": "flex",
+                "justify-content": "space-between",
+                "align-items": "center",
+                "flex-wrap": "wrap",
+                "gap": "8px",
+                "margin-bottom": "8px",
+            },
         )
 
         self.wrapper = column(
-            self._create_legend(),
-            controls,
+            toolbar,
             self.rows_container,
             sizing_mode="stretch_both",
             styles={
                 "position": "relative",
-                "padding": "12px",
-                "overflow-y": "auto",
+                "padding": "12px 12px 8px 12px",
+                "display": "flex",
+                "flex-direction": "column",
             },
         )
 
@@ -210,93 +144,126 @@ class SnapshotTree:
             visible=True,
         )
 
-        self._filter = ""
         self._expanded: set[str] = set()
         self._nodes: list[TreeNode] = []
         self._tree_roots: list[_TreeEntry] = []
         self._readings: Sequence[Reading] = []
+        self._focused_node_id: str | None = None
 
     def bind_js(self, doc: Document) -> None:
-        """Attach client-side delegated listener and global toggle function.
+        """Attach client-side bridge for row click -> Python node toggle.
 
         This binds a DocumentReady CustomJS that:
-        - Creates window.toggleTreeNode to write into ``self.events``.
-        - Delegates clicks from ``self.rows_container`` to toggle nodes.
+        - defines ``window.toggleTreeNode(nodeId)`` for compatibility, and
+        - installs delegated click handling on rendered group rows.
         """
         tree_toggle_js = CustomJS(
             args=dict(
                 tree_events=self.events,
-                tree_container=self.rows_container,
+                tree_rows=self.rows_container,
             ),
             code="""
-            // Create global function for tree toggling
-            window.toggleTreeNode = function(nodeId, event) {
-              // Find the toggle element within the clicked row
-              const toggleElement = document.getElementById('toggle-' + nodeId);
-
-              if (toggleElement) {
-                // Toggle the arrow rotation for immediate feedback
-                toggleElement.classList.toggle('tree-toggle--expanded');
-              }
-
+            const emitToggle = function(nodeId) {
+              const node = String(nodeId || '').trim();
+              if (!node) return;
               // Write nodeId and bump tick to trigger a change
               const d = Object.assign({}, tree_events.data);
-              d.node_id = [String(nodeId || '')];
+              d.node_id = [node];
               const hasTick = Array.isArray(d.tick) && d.tick.length;
               const t = hasTick ? Number(d.tick[0]) : 0;
               d.tick = [t + 1];
               tree_events.data = d;
             };
 
-            // Delegate click handling to the tree container
-            // so inline onclick is not required
-            try {
-              const view = Bokeh.index[tree_container.id];
-              if (view && view.el) {
-                if (!view.el.__treeToggleBound) {
-                  view.el.__treeToggleBound = true;
-                  view.el.addEventListener('click', (ev) => {
-                    // Prefer clicks on the arrow, but also allow row clicks
-                    const toggleEl = ev.target.closest('.tree-toggle');
-                    const rowEl = ev.target.closest('.tree-item');
-                    if (!toggleEl && !rowEl) return;
+            // Backward-compatible global hook.
+            window.toggleTreeNode = emitToggle;
 
-                    // Determine node id from the closest toggle element
-                    const t = toggleEl || (
-                      rowEl && rowEl.querySelector('.tree-toggle')
-                    );
-                    if (!t || !t.id) return;
-                    const id = t.id.startsWith('toggle-')
-                      ? t.id.slice('toggle-'.length)
-                      : t.id;
-                    window.toggleTreeNode(id, ev);
-                  });
+            const queryDeep = (rootEl, selector) => {
+              if (!rootEl) return null;
+              const queue = [rootEl];
+              while (queue.length > 0) {
+                const current = queue.shift();
+                if (!current || typeof current.querySelector !== 'function') {
+                  continue;
+                }
+                try {
+                  const found = current.querySelector(selector);
+                  if (found) return found;
+                } catch (_e) {}
+                const children = current.children ? Array.from(current.children) : [];
+                for (const child of children) {
+                  queue.push(child);
+                  if (child && child.shadowRoot) {
+                    queue.push(child.shadowRoot);
+                  }
                 }
               }
-            } catch (e) {
-              // Swallow errors to avoid breaking the app
-              // if the container is missing
-            }
+              return null;
+            };
 
-            // Fallback: also bind a document-level delegated listener once
-            try {
-              if (!document.__treeToggleBound) {
-                document.__treeToggleBound = true;
-                document.addEventListener('click', (ev) => {
-                  const toggleEl = ev.target.closest('.tree-toggle');
-                  const rowEl = ev.target.closest('.tree-item');
-                  if (!toggleEl && !rowEl) return;
-                  const t = toggleEl || (
-                    rowEl && rowEl.querySelector('.tree-toggle')
+            const resolveTreeElement = () => {
+              try {
+                const treeView = Bokeh.index[tree_rows.id];
+                if (treeView && treeView.el) return treeView.el;
+              } catch (_e) {}
+
+              try {
+                const views = Object.values(Bokeh.index || {});
+                for (const view of views) {
+                  if (!view || !view.el) continue;
+                  const byModel = queryDeep(
+                    view.el, `[data-model-id="${tree_rows.id}"]`
                   );
-                  if (!t || !t.id) return;
-                  const id = t.id.startsWith('toggle-')
-                    ? t.id.slice('toggle-'.length)
-                    : t.id;
-                  window.toggleTreeNode(id, ev);
-                });
-              }
-            } catch (e) {}
+                  if (byModel) return byModel;
+                  const byClass = queryDeep(view.el, '.tree-container');
+                  if (byClass) return byClass;
+                }
+              } catch (_e) {}
+              return null;
+            };
+
+            const bindRowToggle = () => {
+              const treeEl = resolveTreeElement();
+              if (!treeEl) return false;
+              if (treeEl.__insmonRowToggleBound) return true;
+              treeEl.__insmonRowToggleBound = true;
+
+              const findGroupRow = (event) => {
+                if (!event) return null;
+                if (typeof event.composedPath === 'function') {
+                  const path = event.composedPath();
+                  for (const entry of path) {
+                    if (!entry || typeof entry.getAttribute !== 'function') continue;
+                    if (entry.getAttribute('data-is-group') !== '1') continue;
+                    const nodeId = entry.getAttribute('data-node-id');
+                    if (nodeId) return entry;
+                  }
+                }
+                const target = event.target;
+                if (!target || typeof target.closest !== 'function') return null;
+                return target.closest('[data-is-group=\"1\"][data-node-id]');
+              };
+
+              treeEl.addEventListener('click', (event) => {
+                const row = findGroupRow(event);
+                if (!row) return;
+                const nodeId = row.getAttribute('data-node-id') || '';
+                if (!nodeId) return;
+                emitToggle(nodeId);
+                event.preventDefault();
+              });
+              return true;
+            };
+
+            if (!bindRowToggle()) {
+              let attempts = 0;
+              const retryTimer = setInterval(() => {
+                attempts += 1;
+                if (bindRowToggle() || attempts >= 20) {
+                  clearInterval(retryTimer);
+                }
+              }, 250);
+            }
             """,
         )
         # Bokeh's DocumentReady event binding
@@ -354,15 +321,23 @@ class SnapshotTree:
         if not full_name:
             return
 
+        if "." not in full_name and "_" in full_name:
+            for reading in self._readings:
+                if reading.qcodes_full_name == full_name and reading.full_name:
+                    full_name = reading.full_name
+                    break
+
         instrument, _, tail = full_name.partition(".")
-        segments = self._parameter_segments(tail) if tail else []
-        self._ensure_expanded_path(instrument or "unknown", segments)
+        segments = parameter_segments(tail) if tail else []
+        instrument_name = instrument or "unknown"
+        ensure_expanded_path(self._expanded, instrument_name, segments)
+        self._focused_node_id = node_id(instrument_name, tuple(segments))
         # Rebuild so that expanded path's children are included
         self._rebuild_view(self._readings)
 
     def _rebuild_view(self, readings: Sequence[Reading]) -> None:
         self._readings = readings
-        tree_roots = self._build_tree(readings)
+        tree_roots = build_tree_entries(readings)
         self._tree_roots = tree_roots
 
         if not tree_roots:
@@ -372,9 +347,7 @@ class SnapshotTree:
             return
 
         # Build flat list of nodes
-        nodes: list[TreeNode] = []
-        for root in sorted(tree_roots, key=lambda r: r.instrument.lower()):
-            nodes.extend(self._flatten(root, 0))
+        nodes = flatten_tree_entries(tree_roots, self._expanded)
 
         if not nodes:
             self._nodes = []
@@ -391,18 +364,22 @@ class SnapshotTree:
             return
 
         rows_html = [
-            self._render_row(
+            render_tree_row(
                 label=node.label,
+                value_text=node.value_text,
                 level=node.level,
                 is_group=node.is_group,
                 expanded=node.expanded,
                 node_id=node.node_id,
+                focused=node.node_id == self._focused_node_id,
             )
             for node in self._nodes
         ]
 
         # JS handlers are injected once in app.py via CustomJS
         self.rows_container.text = TREE_STYLESHEET + "".join(rows_html)
+        # Focus is transient to avoid repeated auto-scroll on every periodic refresh.
+        self._focused_node_id = None
 
     def toggle_node(self, node_id: str) -> None:
         """Toggle expansion state of a specific node."""
@@ -412,106 +389,12 @@ class SnapshotTree:
             self._expanded.add(node_id)
         self._rebuild_view(self._readings)
 
-    def _render_row(
-        self,
-        *,
-        label: str,
-        level: int,
-        is_group: bool,
-        expanded: bool,
-        node_id: str,
-    ) -> str:
-        """Render a single tree row as HTML."""
-        indent_px = level * 16
-        item_class = "tree-item"
-
-        if level == 0:
-            item_class += " tree-item--module"
-        elif is_group:
-            item_class += " tree-item--instrument"
-        else:
-            item_class += " tree-item--param"
-
-        toggle_html = ""
-        row_onclick = ""
-        cursor_style = ""
-        if is_group:
-            toggle_class = "tree-toggle"
-            if expanded:
-                toggle_class += " tree-toggle--expanded"
-            toggle_html = (
-                '<span class="'
-                f"{toggle_class}"
-                '" id="toggle-'
-                f"{self._escape_html(node_id)}"
-                '">▶</span>'
-            )
-            row_onclick = (
-                " onclick=\"window.toggleTreeNode('"
-                f"{self._escape_html(node_id)}"
-                "', event)\""
-            )
-            cursor_style = "cursor: pointer;"
-        else:
-            toggle_html = '<span class="tree-leaf-bullet">•</span>'
-
-        return (
-            '<div class="'
-            f"{item_class}"
-            '" style="padding-left:'
-            f"{indent_px}"
-            "px; "
-            f"{cursor_style}"
-            '"'
-            f"{row_onclick}"
-            ">"
-            f"{toggle_html}"
-            '<span class="tree-label">'
-            f"{self._escape_html(label)}"
-            "</span>"
-            "</div>"
-        )
-
-    @staticmethod
-    def _escape_html(text: str) -> str:
-        """Escape HTML special characters."""
-        return (
-            text.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace('"', "&quot;")
-            .replace("'", "&#39;")
-        )
-
     def _create_legend(self) -> Div:
         """Create a Bokeh Div legend so it can be placed in layouts (LayoutDOM)."""
         return Div(
-            text=(
-                '<div class="legend-item">'
-                '<div class="legend-color" style="display:inline-block; '
-                "width:12px; height:12px; border-radius:2px; "
-                'background: #c41e3a; margin-right: 4px;"></div>'
-                "<span>Module</span>"
-                "</div>"
-                '<div class="legend-item">'
-                '<div class="legend-color" style="display:inline-block; '
-                "width:12px; height:12px; border-radius:2px; "
-                'background: #0066cc; margin-right: 4px;"></div>'
-                "<span>Instrument</span>"
-                "</div>"
-                '<div class="legend-item">'
-                '<div class="legend-color" style="display:inline-block; '
-                "width:12px; height:12px; border-radius:2px; "
-                'background: #333; margin-right: 4px;"></div>'
-                "<span>Parameter</span>"
-                "</div>"
-            ),
+            text=TREE_LEGEND_HTML,
             css_classes=["tree-legend"],
-            styles={
-                "position": "absolute",
-                "right": "12px",
-                "top": "12px",
-            },
+            styles={},
         )
 
     def _show_empty_state(
@@ -533,99 +416,12 @@ class SnapshotTree:
             )
         self.empty_message.visible = True
 
-    def _build_tree(self, readings: Sequence[Reading]) -> list[_TreeEntry]:
-        roots: dict[str, _TreeEntry] = {}
-        for reading in readings:
-            instrument = reading.instrument or "unknown"
-            root = roots.get(instrument)
-            if root is None:
-                root = _TreeEntry(name=instrument, instrument=instrument, path=())
-                roots[instrument] = root
-
-            segments = self._parameter_segments(reading.parameter)
-            if not segments:
-                node = root.children.get(reading.parameter or reading.full_name)
-                if node is None:
-                    node = _TreeEntry(
-                        name=reading.parameter or reading.full_name,
-                        instrument=instrument,
-                        path=(reading.parameter or reading.full_name,),
-                    )
-                    root.children[node.name] = node
-                node.reading = reading
-                continue
-
-            # Walk the dotted path to create/find intermediate nodes and attach the leaf
-            current = root
-            path: list[str] = []
-            for index, segment in enumerate(segments):
-                path.append(segment)
-                child = current.children.get(segment)
-                if child is None:
-                    child = _TreeEntry(
-                        name=segment,
-                        instrument=instrument,
-                        path=tuple(path),
-                    )
-                    current.children[segment] = child
-                if index == len(segments) - 1:
-                    child.reading = reading
-                current = child
-
-        return list(roots.values())
-
-    def _flatten(
-        self,
-        entry: _TreeEntry,
-        level: int,
-    ) -> list[TreeNode]:
-        node_id = _node_id(entry.instrument, entry.path)
-        is_group = bool(entry.children)
-        expanded = node_id in self._expanded
-
-        label = entry.name if level > 0 else entry.instrument
-
-        node = TreeNode(
-            node_id=node_id,
-            label=label,
-            level=level,
-            is_group=is_group,
-            expanded=expanded,
-        )
-
-        nodes = [node]
-        if is_group and expanded:
-            for child_name in sorted(entry.children.keys(), key=lambda n: n.lower()):
-                child = entry.children[child_name]
-                nodes.extend(self._flatten(child, level + 1))
-        return nodes
-
-    @staticmethod
-    def _parameter_segments(parameter: str | None) -> list[str]:
-        if not parameter:
-            return []
-        return [segment.strip() for segment in parameter.split(".") if segment.strip()]
-
-    def _ensure_expanded_path(self, instrument: str, segments: Sequence[str]) -> None:
-        self._expanded.add(instrument)
-        prefix: list[str] = []
-        for segment in segments:
-            prefix.append(segment)
-            self._expanded.add(_node_id(instrument, tuple(prefix)))
-
     def _expand_all(self) -> None:
         """Expand all nodes in the tree."""
-        if not hasattr(self, "_tree_roots"):
+        if not self._tree_roots:
             return
 
-        def add_all_nodes(entry: _TreeEntry) -> None:
-            node_id = _node_id(entry.instrument, entry.path)
-            self._expanded.add(node_id)
-            for child in entry.children.values():
-                add_all_nodes(child)
-
-        for root in self._tree_roots:
-            add_all_nodes(root)
+        self._expanded.update(collect_node_ids(self._tree_roots))
         # Rebuild to include all newly expanded nodes
         self._rebuild_view(self._readings)
 

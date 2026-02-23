@@ -20,7 +20,10 @@ from bokeh.models import (
 
 from quantify.visualization.instrument_monitor.components.theme import STYLES
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
-from quantify.visualization.instrument_monitor.utils import safe_value_format
+from quantify.visualization.instrument_monitor.utils import (
+    safe_value_and_unit_format,
+    safe_value_format,
+)
 
 if TYPE_CHECKING:
     from quantify.visualization.instrument_monitor.models import Reading
@@ -59,7 +62,7 @@ class BaseTable:
                             template=(
                                 '<div style="white-space:nowrap; overflow:hidden; '
                                 'text-overflow:ellipsis; max-width:100%;">'
-                                "<%= value %></div>"
+                                "<%- value %></div>"
                             )
                         ),
                     )
@@ -73,6 +76,7 @@ class BaseTable:
             sizing_mode="stretch_both",
             selectable=selectable,
             index_position=None,
+            reorderable=False,
             styles=STYLES["table"],
         )
         self._last_hash: str | None = None
@@ -121,8 +125,10 @@ class CurrentStateTable(BaseTable):
         self._last_update = 0.0
         self._update_interval = 0.3
         self._last_readings_hash = 0
+        self._readings_cache: list[Reading] = []
         self._expanded: set[str] = set()
         self._value_lookup: dict[str, str] = {}
+        self._raw_value_lookup: dict[str, object] = {}
 
         self._filter = ""
         self.source.selected.on_change("indices", self._on_row_selected)
@@ -154,6 +160,10 @@ class CurrentStateTable(BaseTable):
                 "get_full_value_for failed", extra={"error": str(e)}, exc_info=True
             )
             return ""
+
+    def get_raw_value_for(self, full_name: str) -> object:
+        """Return the raw value for a parameter by its full name."""
+        return self._raw_value_lookup.get(full_name)
 
     def _on_row_selected(self, _attr: str, _old: object, new: list[int]) -> None:
         try:
@@ -213,6 +223,7 @@ class CurrentStateTable(BaseTable):
                 {
                     "display_full_name": f"{arrow} {instrument_name}",
                     "full_name": instrument_name,
+                    "qcodes_full_name": "",
                     "instrument": instrument_name,
                     "parameter": "",
                     "value": f"{len(instrument_readings)} parameters",
@@ -226,14 +237,18 @@ class CurrentStateTable(BaseTable):
                 for reading in sorted(
                     instrument_readings, key=lambda r: r.parameter or ""
                 ):
+                    value_text, unit_text = safe_value_and_unit_format(
+                        reading.value, reading.unit
+                    )
                     rows.append(
                         {
                             "display_full_name": f"  {reading.parameter or 'unknown'}",
                             "full_name": reading.full_name,
+                            "qcodes_full_name": reading.qcodes_full_name or "",
                             "instrument": reading.instrument,
                             "parameter": reading.parameter,
-                            "value": self._format_value(reading.value),
-                            "unit": reading.unit or "",
+                            "value": value_text,
+                            "unit": unit_text,
                             "ts": reading.ts,
                             "is_group": False,
                         }
@@ -247,6 +262,12 @@ class CurrentStateTable(BaseTable):
         """Set the current filter text and force a view refresh."""
         self._filter = value or ""
         self._last_readings_hash = 0
+        try:
+            self._rebuild_view_from_readings(self._readings_cache)
+        except Exception as e:
+            logger.error(
+                "Error applying filter", extra={"error": str(e)}, exc_info=True
+            )
 
     def _hash_readings(self, readings: list[Reading]) -> int:
         try:
@@ -268,6 +289,7 @@ class CurrentStateTable(BaseTable):
         This method is throttled by a short interval to maintain UI
         responsiveness when the user is interacting with the page.
         """
+        self._readings_cache = list(readings)
         now = time.time()
         if now - self._last_update < self._update_interval:
             return
@@ -288,13 +310,17 @@ class CurrentStateTable(BaseTable):
         rows = self._build_tree(readings)
         data = self._rows_to_cds_data(rows)
         try:
-            self._value_lookup = {
-                r.full_name: self._format_value(r.value)
-                for r in readings
-                if getattr(r, "full_name", None)
-            }
+            value_lookup: dict[str, str] = {}
+            raw_lookup: dict[str, object] = {}
+            for reading in readings:
+                for key in self._reading_keys(reading):
+                    value_lookup[key] = self._format_value(reading.value)
+                    raw_lookup[key] = reading.value
+            self._value_lookup = value_lookup
+            self._raw_value_lookup = raw_lookup
         except Exception:
             self._value_lookup = {}
+            self._raw_value_lookup = {}
         try:
             filter_text = (self._filter or "").strip()
             if not readings:
@@ -325,6 +351,7 @@ class CurrentStateTable(BaseTable):
         fields = (
             "display_full_name",
             "full_name",
+            "qcodes_full_name",
             "instrument",
             "parameter",
             "value",
@@ -336,3 +363,12 @@ class CurrentStateTable(BaseTable):
             field: [row.get(field, "" if field != "ts" else None) for row in rows]
             for field in fields
         }
+
+    @staticmethod
+    def _reading_keys(reading: Reading) -> tuple[str, ...]:
+        keys: list[str] = []
+        if reading.full_name:
+            keys.append(reading.full_name)
+        if reading.qcodes_full_name and reading.qcodes_full_name not in keys:
+            keys.append(reading.qcodes_full_name)
+        return tuple(keys)

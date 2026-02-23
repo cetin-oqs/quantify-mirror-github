@@ -14,7 +14,6 @@ measurement-control
 data-handling
 analysis
 instrument-monitor/index.md
-instrument_monitor
 plotmon/index.md
 connectivity_examples
 serialization

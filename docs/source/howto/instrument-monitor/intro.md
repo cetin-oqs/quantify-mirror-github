@@ -1,80 +1,53 @@
 # What is Instrument Monitor?
 
-**Instrument Monitor** is a lightweight, live monitoring dashboard for QCoDeS instruments and parameters. It provides real-time visibility into your quantum computing hardware, making it easy to track parameter changes, debug configurations, and monitor system health during experiments.
+Primary guide: {doc}`index`
 
-## Key Features
+Instrument Monitor is a live dashboard for QCoDeS instrument parameters.
+It is intended for runtime observability and manual parameter control during
+experiments.
 
-- **Automatic Discovery:** Finds all QCoDeS instruments in your setup automatically
-- **Live Updates:** See parameter changes in real-time as they happen
-- **Low Latency:** Efficient streaming via QCoDeS global callbacks after initial warmup
-- **Dual View Modes:**
-  - **Current State Table:** Filterable, sortable table of all parameters
-  - **Hierarchy Explorer:** Tree view showing instrument structure
-- **Resource Monitoring:** Built-in CPU, memory, and thread usage tracking
-- **Non-Blocking:** Runs in background thread, doesn't interfere with experiments
-- **Responsive UI:** Smart gating prevents UI updates during user interactions
+## Core Capabilities
 
-## Use Cases
+- Automatic instrument discovery from active QCoDeS objects.
+- Live parameter updates after a short warmup snapshot phase.
+- Two synchronized views:
+  - current-state table
+  - hierarchy explorer tree
+- Inline parameter set operations with result logs.
+- Non-blocking server launch via background thread.
 
-### Real-Time Parameter Monitoring
+## Typical Use Cases
 
-Monitor instrument parameters during experiments without writing custom logging code. Perfect for:
+- Verify instrument initialization and parameter values at runtime.
+- Track changing parameters during calibration/debug sessions.
+- Apply manual parameter updates with immediate feedback.
+- Keep a lightweight audit trail of set attempts in the UI.
 
-- Tracking qubit frequencies during calibration
-- Monitoring amplifier settings during gate optimization
-- Observing temperature drift in cryogenic systems
+## Instrument Monitor vs Plotmon
 
-### Debugging Instrument Configurations
+| Aspect | Instrument Monitor | Plotmon |
+|---|---|---|
+| Focus | Instrument parameter state | Measurement/experiment data |
+| Main view | Table + hierarchy tree | Plots |
+| Best used for | Debugging, control, inspection | Analysis, trend visualization |
 
-Quickly verify that instruments are configured correctly:
-
-- Check all parameters at a glance
-- Identify misconfigured settings
-- Validate instrument initialization
-
-### System Health Checks
-
-Keep an eye on system resources and instrument status:
-
-- Monitor CPU and memory usage
-- Track number of active parameters
-- Identify performance bottlenecks
-
-### Multi-Instrument Coordination
-
-When working with complex setups involving multiple instruments:
-
-- See all instruments in one dashboard
-- Navigate hierarchical instrument structures
-- Filter to specific instruments or parameters
-
-## When to Use Instrument Monitor vs Plotmon
-
-| Feature | Instrument Monitor | Plotmon |
-|---------|-------------------|---------|
-| **Purpose** | Live parameter monitoring | Experiment data visualization |
-| **Data Source** | QCoDeS instruments | Measurement Control |
-| **View Type** | Table + Tree | Plots + Graphs |
-| **Best For** | Debugging, monitoring | Analysis, results |
-| **Updates** | Every parameter change | Experiment data points |
-
-## Quick Example
+## Minimal Example
 
 ```python
 from quantify.visualization.instrument_monitor import launch_instrument_monitor
 
-# Launch the monitor
 handle = launch_instrument_monitor()
-# Browser opens automatically showing all your instruments
-
-# Do your experiments...
-
-# Stop when done
+# ... run experiments ...
 handle.stop()
 ```
 
+## Notes
+
+- Warmup uses snapshots; steady-state updates come from callback ingestion.
+- UI redraws are gated during active typing/scrolling.
+
 ## Next Steps
 
-- [Get started in 5 minutes](getting-started.md)
-- [Learn about configuration options](configuration.md)
-- [Explore advanced features](streaming.md)
+- [Getting started](getting-started.md)
+- [Configuration](configuration.md)
+- [Streaming API](streaming.md)

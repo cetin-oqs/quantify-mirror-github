@@ -64,11 +64,17 @@ def _process_parameters(
 
         # Build parameter names
         parameter_path = f"{prefix}.{param_name}" if prefix else param_name
-        full_name = f"{instrument_name}.{parameter_path}"
+        ui_full_name = f"{instrument_name}.{parameter_path}"
+        qcodes_full_name = _extract_qcodes_full_name(
+            instrument_name=instrument_name,
+            parameter_path=parameter_path,
+            param_data=param_data,
+        )
 
         readings.append(
             Reading(
-                full_name=full_name,
+                full_name=ui_full_name,
+                qcodes_full_name=qcodes_full_name,
                 instrument=instrument_name,
                 parameter=parameter_path,
                 value=value,
@@ -84,3 +90,16 @@ def _process_parameters(
         if isinstance(submodule_data, dict):
             new_prefix = f"{prefix}.{submodule_name}" if prefix else submodule_name
             _process_parameters(readings, instrument_name, new_prefix, submodule_data)
+
+
+def _extract_qcodes_full_name(
+    *,
+    instrument_name: str,
+    parameter_path: str,
+    param_data: dict[str, Any],
+) -> str:
+    snapshot_full_name = param_data.get("full_name")
+    if isinstance(snapshot_full_name, str) and snapshot_full_name:
+        return snapshot_full_name
+    canonical_path = parameter_path.replace(".", "_")
+    return f"{instrument_name}_{canonical_path}" if canonical_path else instrument_name

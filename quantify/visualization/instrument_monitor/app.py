@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING
 
 from bokeh.application import Application
@@ -11,16 +12,47 @@ from bokeh.application.handlers import FunctionHandler
 
 from quantify.visualization.instrument_monitor.discovery import InstrumentDiscovery
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
+from quantify.visualization.instrument_monitor.parameter_setter import (
+    set_parameter_from_text,
+)
 from quantify.visualization.instrument_monitor.poller import SnapshotPoller
 from quantify.visualization.instrument_monitor.ui import InstrumentMonitorUI
+from quantify.visualization.instrument_monitor.utils import safe_value_format
 
 if TYPE_CHECKING:
     from bokeh.document import Document
 
     from quantify.visualization.instrument_monitor.config import IngestionConfig
-    from quantify.visualization.instrument_monitor.models import ChangeEvent, Reading
+    from quantify.visualization.instrument_monitor.models import Reading
 
 logger = get_logger(__name__)
+
+
+def _format_user_error_message(exc: Exception) -> str:
+    """Build a concise, user-facing error message from an exception.
+
+    Keep the exception type while dropping low-level QCoDeS context suffixes
+    like ``; Parameter: ...`` that add noise in the inline UI feedback.
+    """
+    exc_name = type(exc).__name__
+    detail = ""
+    args = getattr(exc, "args", ())
+    if args:
+        first = args[0]
+        detail = first if isinstance(first, str) else str(first)
+    if not detail:
+        detail = str(exc).strip()
+    if not detail:
+        return exc_name
+
+    for marker in ("; Parameter:", "\nParameter:"):
+        if marker in detail:
+            detail = detail.split(marker, 1)[0].strip()
+            break
+
+    if detail.startswith(f"{exc_name}:"):
+        return detail
+    return f"{exc_name}: {detail}"
 
 
 class InstrumentMonitorApp:
@@ -71,6 +103,8 @@ class InstrumentMonitorApp:
             self.poller = None
         self._poller_started = False
         self._should_start_poller = start_poller and self.poller is not None
+        # Backward-compatible references to the latest created session models.
+        # Do not use these for periodic updates because multiple sessions may exist.
         self.ui: InstrumentMonitorUI | None = None
         self.doc: Document | None = None
 
@@ -78,43 +112,45 @@ class InstrumentMonitorApp:
         """Create and configure the Bokeh document."""
         logger.debug("Creating instrument monitor document")
 
-        self.doc = doc
         doc.title = "Quantify Instrument Monitor"
 
-        # Create a fresh UI per session to prevent reusing models across documents
-        self.ui = InstrumentMonitorUI()
+        # Create a fresh UI per session and keep session-local references in
+        # callbacks to avoid cross-session document mutations.
+        ui = InstrumentMonitorUI()
+        ui.set_value_handler(self._set_parameter_from_ui)
 
         # Create layout
-        layout = self.ui.create_layout()
+        layout = ui.create_layout()
         doc.add_root(layout)
 
         # Attach client-side listeners and tree toggle bridges via UI/components
         try:
-            self.ui.attach_client_listeners(doc)
+            ui.attach_client_listeners(doc)
         except Exception:
             logger.warning("Failed to attach client listeners", exc_info=True)
         try:
-            self.ui.snapshot_tree.bind_js(doc)
-            self.ui.snapshot_tree.bind_python_toggle_handler()
+            ui.snapshot_tree.bind_js(doc)
+            ui.snapshot_tree.bind_python_toggle_handler()
         except Exception:
             logger.warning("Failed to bind tree events", exc_info=True)
-
-        # Start resource panel auto updates
-        try:
-            self.ui.resource_panel.start_auto_update(doc, period_ms=2000)
-        except Exception:
-            logger.warning("Failed to start resource auto updates", exc_info=True)
 
         # Start background polling only once per server lifetime
         self._ensure_poller_started()
 
         # 333ms update interval for smooth performance
-        doc.add_periodic_callback(self._periodic_update, period_milliseconds=333)
+        doc.add_periodic_callback(
+            lambda: self._periodic_update(ui=ui),
+            period_milliseconds=333,
+        )
 
         # Session cleanup
         doc.on_session_destroyed(
             lambda _: logger.debug("Session for instrument monitor ended")
         )
+
+        # Expose latest references for compatibility/debugging only.
+        self.doc = doc
+        self.ui = ui
 
         logger.debug("Instrument monitor document created successfully")
 
@@ -127,36 +163,23 @@ class InstrumentMonitorApp:
             self.poller.start()
             self._poller_started = True
 
-    def _periodic_update(self) -> None:
-        """Gather data and schedule UI updates on the next tick."""
+    def _periodic_update(self, *, ui: InstrumentMonitorUI) -> None:
+        """Gather data and apply UI updates in the periodic callback."""
         try:
             current_readings = self.discovery.get_current_state()
-            recent_changes = self.discovery.get_recent_changes(limit=50)
-            self._schedule_apply_updates(current_readings, recent_changes)
+            self._apply_updates(ui, current_readings)
         except Exception as e:
             logger.error("UI update failed", extra={"error": str(e)}, exc_info=True)
 
-    def _schedule_apply_updates(
-        self, current_readings: list[Reading], recent_changes: list[ChangeEvent]
-    ) -> None:
-        """Schedule UI updates on the document's next tick."""
-        if not self.doc:
-            return
-
-        def apply_updates() -> None:
-            self._apply_updates(current_readings, recent_changes)
-
-        self.doc.add_next_tick_callback(apply_updates)
-
     def _apply_updates(
-        self, current_readings: list[Reading], _recent_changes: list[ChangeEvent]
+        self,
+        ui: InstrumentMonitorUI,
+        current_readings: list[Reading],
     ) -> None:
-        """Apply gated UI updates and resource monitoring."""
-        ui = self.ui
-        if ui is None:
-            return
+        """Apply gated UI updates."""
         focused = False
         scrolling = False
+        interaction_locked = False
         try:
             data = ui.ui_state.data
             if isinstance(data, dict):
@@ -166,11 +189,17 @@ class InstrumentMonitorApp:
                 scrolling_list = data.get("table_scrolling")
                 if isinstance(scrolling_list, list) and scrolling_list:
                     scrolling = bool(scrolling_list[0])
+                deadline_list = data.get("interaction_deadline_ms")
+                if isinstance(deadline_list, list) and deadline_list:
+                    with_deadline = deadline_list[0]
+                    if isinstance(with_deadline, (int, float)):
+                        interaction_locked = (time.time() * 1000) < float(with_deadline)
         except Exception:
             focused = False
             scrolling = False
+            interaction_locked = False
 
-        if not (focused or scrolling):
+        if not (focused or scrolling or interaction_locked):
             try:
                 ui.current_state_table.update_readings(current_readings)
             except Exception as e:
@@ -188,6 +217,25 @@ class InstrumentMonitorApp:
                     extra={"error": str(e)},
                     exc_info=True,
                 )
+
+    def _set_parameter_from_ui(
+        self, full_name: str, raw_value: str, current_value: object
+    ) -> tuple[bool, str]:
+        """Handle a UI value-set request for a selected parameter."""
+        try:
+            applied_value = set_parameter_from_text(
+                full_name=full_name,
+                raw_value=raw_value,
+                current_value=current_value,
+            )
+            return True, f"Set '{full_name}' to {safe_value_format(applied_value)}."
+        except Exception as e:
+            logger.warning(
+                "Failed to set parameter from UI",
+                extra={"full_name": full_name, "error": str(e)},
+                exc_info=True,
+            )
+            return False, _format_user_error_message(e)
 
 
 def create_bokeh_app(

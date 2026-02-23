@@ -55,9 +55,15 @@ class GlobalParameterCallbackManager:
                     return
 
                 unit = getattr(param, "unit", None)
+                qcodes_full_name = getattr(param, "full_name", "")
+                if not isinstance(qcodes_full_name, str) or not qcodes_full_name:
+                    qcodes_full_name = (
+                        f"{instrument_name}_{parameter_path.replace('.', '_')}"
+                    )
 
                 reading = Reading(
                     full_name=f"{instrument_name}.{parameter_path}",
+                    qcodes_full_name=qcodes_full_name,
                     instrument=instrument_name,
                     parameter=parameter_path,
                     value=value,
