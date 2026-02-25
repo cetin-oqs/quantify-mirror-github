@@ -6,10 +6,11 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
-# os.environ.pop("MPLBACKEND", None)
+import os
+
+os.environ["MPLBACKEND"] = "module://matplotlib_inline.backend_inline"
 from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
-import os
 import re
 import sys
 from urllib.parse import quote
@@ -61,7 +62,6 @@ master_doc = "index"
 extensions = [
     # --- Core documentation + notebooks ---
     "myst_nb",  # Markdown + notebooks support
-    # "nbsphinx",
     "jupyter_sphinx",  # Inline Jupyter cells
     # --- Sphinx built-ins ---
     "sphinx.ext.autodoc",
@@ -308,13 +308,7 @@ del binder_tutorial_button
 nb_execution_mode = "cache"
 nb_execution_raise_on_error = True
 nb_execution_timeout = 120
-
 myst_nb_execution_show_tb = True
-myst_nb_execution_raise_on_error = True
-# jupyter_execute_default_kernel = None
-myst_nb_renderers = {
-    "application/vnd.plotly.v1+json": "plotly",
-}
 myst_nb_plotly_js = (
     "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.1.1/plotly.min.js"
 )
