@@ -6,6 +6,7 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+# os.environ.pop("MPLBACKEND", None)
 from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
 import os
@@ -102,6 +103,13 @@ autodoc_member_order = "groupwise"
 
 # show type hints in the description
 autodoc_typehints = "description"
+
+qualname_overrides = {
+    # "<true path to module>" : "<API path>"
+    "matplotlib.axes._axes.Axes": "matplotlib.axes.Axes",
+    "xarray.core.dataset.Dataset": "xarray.Dataset",
+    "xarray.core.dataarray.DataArray": "xarray.DataArray",
+}
 
 autodoc_default_options = {
     # Ignore any __all__ that might be added accidentally by inexperienced developers
@@ -300,8 +308,10 @@ del binder_tutorial_button
 nb_execution_mode = "cache"
 nb_execution_raise_on_error = True
 nb_execution_timeout = 120
+
 myst_nb_execution_show_tb = True
 myst_nb_execution_raise_on_error = True
+# jupyter_execute_default_kernel = None
 myst_nb_renderers = {
     "application/vnd.plotly.v1+json": "plotly",
 }

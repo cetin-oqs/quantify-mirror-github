@@ -9,6 +9,7 @@ Run in Binder
 ```{toctree}
 :maxdepth: 1
 
+Test <test>
 Tutorial 1. Running an Experiment <Tutorial_1._Running_an_Experiment>
 Tutorial 2. Schedules and Pulses <Tutorial_2._Schedules_and_Pulses>
 Tutorial 3. Compiling to Hardware <Tutorial_3._Compiling_to_Hardware>
