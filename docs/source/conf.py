@@ -6,9 +6,11 @@ documentation using Sphinx, including project information, extensions, theme set
 and intersphinx mappings.
 """
 
+import os
+
+os.environ["MPLBACKEND"] = "module://matplotlib_inline.backend_inline"
 from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
-import os
 import re
 import sys
 from urllib.parse import quote
@@ -60,7 +62,6 @@ master_doc = "index"
 extensions = [
     # --- Core documentation + notebooks ---
     "myst_nb",  # Markdown + notebooks support
-    # "nbsphinx",
     "jupyter_sphinx",  # Inline Jupyter cells
     # --- Sphinx built-ins ---
     "sphinx.ext.autodoc",
@@ -102,6 +103,13 @@ autodoc_member_order = "groupwise"
 
 # show type hints in the description
 autodoc_typehints = "description"
+
+qualname_overrides = {
+    # "<true path to module>" : "<API path>"
+    "matplotlib.axes._axes.Axes": "matplotlib.axes.Axes",
+    "xarray.core.dataset.Dataset": "xarray.Dataset",
+    "xarray.core.dataarray.DataArray": "xarray.DataArray",
+}
 
 autodoc_default_options = {
     # Ignore any __all__ that might be added accidentally by inexperienced developers
@@ -301,10 +309,6 @@ nb_execution_mode = "cache"
 nb_execution_raise_on_error = True
 nb_execution_timeout = 120
 myst_nb_execution_show_tb = True
-myst_nb_execution_raise_on_error = True
-myst_nb_renderers = {
-    "application/vnd.plotly.v1+json": "plotly",
-}
 myst_nb_plotly_js = (
     "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.1.1/plotly.min.js"
 )
