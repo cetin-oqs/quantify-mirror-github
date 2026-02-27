@@ -11,10 +11,9 @@
 
 - Instrument Monitor: fix GC discovery crash when `isinstance` encounters uninspectable objects. ([!146](https://gitlab.com/quantify-os/quantify/-/merge_requests/146), closes [#149](https://gitlab.com/quantify-os/quantify/-/issues/149))
 - Documentation plotting: fix Matplotlib backend handling in docs builds. ([!145](https://gitlab.com/quantify-os/quantify/-/merge_requests/145))
-- Closed issues (`unitaryDESIGN 2026`):
-  [#139](https://gitlab.com/quantify-os/quantify/-/issues/139) `[unitaryDESIGN 2026] Documentation Chatbot UX (Design-Only)`,
-  [#140](https://gitlab.com/quantify-os/quantify/-/issues/140) `[unitaryDESIGN 2026] Data Handling Architecture (Design-Only)`,
-  [#146](https://gitlab.com/quantify-os/quantify/-/issues/146) `[unitaryDESIGN 2026] Quantify 101 Visual Explainer Pack (Design-Only)`.
+- [#146](https://gitlab.com/quantify-os/quantify/-/issues/146) `[unitaryDESIGN 2026] Quantify 101 Visual Explainer Pack`.
+- [#139](https://gitlab.com/quantify-os/quantify/-/issues/139) `[unitaryDESIGN 2026] Documentation Chatbot UX`.
+- [#138](https://gitlab.com/quantify-os/quantify/-/issues/138) `[unitaryDESIGN 2026] Quantify Website Homepage Redesign`.
 
 ### 📚 Documentation
 
