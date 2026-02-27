@@ -1,10 +1,25 @@
 # Changelog
 
-## Unreleased
+## Release v26.9.0 (2026-02-27)
 
 ### 🚀 Features
 
 - SI utilities: add `set_zlabel` for unit-aware formatting of Z axis in 3D plots. ([!144](https://gitlab.com/quantify-os/quantify/-/merge_requests/144))
+- Instrument Monitor: add parameter set flow in the UI and fix multiple UI interaction issues. ([!143](https://gitlab.com/quantify-os/quantify/-/merge_requests/143))
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Instrument Monitor: fix GC discovery crash when `isinstance` encounters uninspectable objects. ([!146](https://gitlab.com/quantify-os/quantify/-/merge_requests/146), closes [#149](https://gitlab.com/quantify-os/quantify/-/issues/149))
+- Documentation plotting: fix Matplotlib backend handling in docs builds. ([!145](https://gitlab.com/quantify-os/quantify/-/merge_requests/145))
+- Closed issues (`unitarydesign2026`): [#149](https://gitlab.com/quantify-os/quantify/-/issues/149), [#150](https://gitlab.com/quantify-os/quantify/-/issues/150).
+
+### 📚 Documentation
+
+- Binder/live notebooks: simplify Binder to a minimal repo2docker setup (`binder/requirements.txt`, `binder/runtime.txt`) and update the live-notebooks guide. ([!147](https://gitlab.com/quantify-os/quantify/-/merge_requests/147), closes [#150](https://gitlab.com/quantify-os/quantify/-/issues/150))
+
+### 🔧 Other
+
+- CI/CD: remove the `binder-smoke` CI job after Binder configuration simplification.
 
 ## Release v26.8.0 (2026-02-20)
 
