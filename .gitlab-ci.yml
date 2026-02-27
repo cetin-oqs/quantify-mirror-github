@@ -54,6 +54,9 @@ pre-commit:
 pyright:
   extends: [.pyright-base, .needs-build]
 
+binder-smoke:
+  extends: .binder-smoke-base
+
 preview-documentation:
   extends: [.preview-documentation-base, .needs-build]
 
