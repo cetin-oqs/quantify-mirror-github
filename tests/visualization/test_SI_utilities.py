@@ -18,6 +18,7 @@ from quantify.visualization.SI_utilities import (
     format_value_string,
     set_xlabel,
     set_ylabel,
+    set_zlabel,
     value_precision,
 )
 
@@ -109,15 +110,17 @@ def test_label_scaling() -> None:
     ]
 
 
-def test_set_xlabel_auto_scale() -> None:
+def test_set_xyzlabel_auto_scale() -> None:
     """
     This test creates a dummy plot and checks if the tick labels are
     rescaled correctly
     """
-    _, ax = plt.subplots()
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")  # 3D projection to test zlabel as well
     x = np.linspace(-6, 6, 101)
     y = np.cos(x)
-    ax.plot(x * 10_000, y / 1e3)
+    z = np.sin(x) * np.cos(y)
+    ax.plot(x * 10_000, y / 1e3, z * 1e3)
     set_xlabel("Distance", unit="m", auto_scale=False)
     assert ax.get_xlabel() == "Distance [m]"
     set_xlabel("Distance", unit="m")
@@ -127,6 +130,11 @@ def test_set_xlabel_auto_scale() -> None:
     assert ax.get_ylabel() == "Amplitude [V]"
     set_ylabel("Amplitude", unit="V")
     assert ax.get_ylabel() == "Amplitude [mV]"
+
+    set_zlabel("Current", unit="A", auto_scale=False)
+    assert ax.get_zlabel() == "Current [A]"
+    set_zlabel("Current", unit="A")
+    assert ax.get_zlabel() == "Current [kA]"
 
 
 def test_adjust_adjust_axeslabels_SI() -> None:
@@ -148,6 +156,30 @@ def test_adjust_adjust_axeslabels_SI() -> None:
     assert ylab == "Amplitude [μV]"
 
 
+def test_adjust_adjust_axeslabels_SI_with_zaxis() -> None:
+    """
+    This test creates a dummy plot and checks if the tick labels are
+    rescaled correctly
+    """
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
+    x = np.linspace(-6, 6, 101)
+    y = np.cos(x)
+    z = np.cos(x) * np.sin(y)
+    ax.plot(x * 1000, y / 1e5, z * 1e4)
+    ax.set_xlabel("Distance [m]")
+    ax.set_ylabel("Amplitude [V]")
+    ax.set_zlabel("Current [A]")
+    adjust_axeslabels_SI(ax)
+
+    xlab = ax.get_xlabel()
+    ylab = ax.get_ylabel()
+    zlab = ax.get_zlabel()
+    assert xlab == "Distance [km]"
+    assert ylab == "Amplitude [μV]"
+    assert zlab == "Current [kA]"
+
+
 def test_adjust_adjust_axeslabels_SI_no_unit() -> None:
     """
     This test creates a dummy plot and checks if the tick labels are
@@ -165,6 +197,30 @@ def test_adjust_adjust_axeslabels_SI_no_unit() -> None:
     ylab = ax.get_ylabel()
     assert xlab == "Distance"
     assert ylab == "Amplitude"
+
+
+def test_adjust_adjust_axeslabels_SI_with_zaxisno_unit() -> None:
+    """
+    This test creates a dummy plot and checks if the tick labels are
+    rescaled correctly
+    """
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
+    x = np.linspace(-6, 6, 101)
+    y = np.cos(x)
+    z = np.cos(x) * np.sin(y)
+    ax.plot(x * 1000, y / 1e5, z * 1e4)
+    ax.set_xlabel("Distance")
+    ax.set_ylabel("Amplitude")
+    ax.set_zlabel("Current")
+    adjust_axeslabels_SI(ax)
+
+    xlab = ax.get_xlabel()
+    ylab = ax.get_ylabel()
+    zlab = ax.get_zlabel()
+    assert xlab == "Distance"
+    assert ylab == "Amplitude"
+    assert zlab == "Current"
 
 
 def test_si_val_to_msg_str() -> None:
