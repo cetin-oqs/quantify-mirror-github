@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
     from matplotlib.axes import Axes
     from matplotlib.colorbar import Colorbar
+    from mpl_toolkits.mplot3d import Axes3D
     from numpy.typing import NDArray
 
 
@@ -200,6 +201,60 @@ def set_ylabel(
     return axis
 
 
+def set_zlabel(
+    label: str,
+    unit: str | None = None,
+    axis: Axes3D | None = None,
+    auto_scale: bool = True,
+    **kw,
+) -> Axes3D | None:
+    """
+    Add a unit aware z-label to an axis object.
+
+    Note that this is only possible for axes that support 3D plotting, and have the
+    `set_zlabel` method.
+
+    Parameters
+    ----------
+    label
+        the desired label
+    unit
+        the unit
+    axis
+        matplotlib axis object to set label on
+    auto_scale
+        If True, then automatically scale the units
+    **kw
+        keyword argument to be passed to matplotlib.set_zlabel
+
+    """
+    if axis is None:
+        axis = plt.gca()
+
+    if unit and auto_scale:
+        zticks = axis.get_zticks()
+        precision = 6
+        scale_factor, offset, unit = _get_scale_factor_and_offset_and_prefix(
+            zticks, unit, precision=precision
+        )
+
+        formatter = FuncFormatter(
+            lambda x, _pos: f"{x * scale_factor - offset:.{precision}g}"
+        )
+
+        if offset != 0:
+            _set_offset_string(formatter, offset, unit)
+
+        axis.zaxis.set_major_formatter(formatter)
+
+        axis.set_zlabel(label + f" [{unit}]", **kw)
+    elif unit:
+        axis.set_zlabel(label + f" [{unit}]", **kw)
+    else:
+        axis.set_zlabel(label, **kw)
+    return axis
+
+
 def set_cbarlabel(
     cbar: Colorbar | None, label: str, unit: str | None = None, **kw
 ) -> None:
@@ -265,6 +320,20 @@ def adjust_axeslabels_SI(ax: Axes) -> None:
         ylabel = ylabel[: -(len(yunit) + 3)]
         # replace by a unit aware label formatter
         set_ylabel(ylabel, yunit, ax)
+
+    # Try to replace the Z label if it exists. Else, just return
+    try:
+        zlabel = ax.get_zlabel()
+    except AttributeError:
+        return
+    idxl = zlabel.find("[")
+    idxr = zlabel.find("]")
+    # only update the label if brackets are present
+    if idxl != -1 and idxr != -1:
+        zunit = zlabel[idxl + 1 : idxr]
+        zlabel = zlabel[: -(len(zunit) + 3)]
+        # replace by a unit aware label formatter
+        set_zlabel(zlabel, zunit, ax)
 
 
 SI_PREFIXES = dict(zip(range(-24, 25, 3), "yzafpnμm kMGTPEZY"))

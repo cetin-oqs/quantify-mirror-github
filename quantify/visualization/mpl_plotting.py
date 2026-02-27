@@ -21,6 +21,7 @@ from quantify.visualization.SI_utilities import (
     set_cbarlabel,
     set_xlabel,
     set_ylabel,
+    set_zlabel,  # noqa: F401 - re-export there for convenience
 )
 
 if TYPE_CHECKING:

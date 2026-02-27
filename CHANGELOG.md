@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🚀 Features
+
+- SI utilities: add `set_zlabel` for unit-aware formatting of Z axis in 3D plots. ([!144](https://gitlab.com/quantify-os/quantify/-/merge_requests/144))
+
 ## Release v26.8.0 (2026-02-20)
 
 ### 🚀 Features
