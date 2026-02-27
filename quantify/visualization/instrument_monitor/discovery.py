@@ -108,22 +108,29 @@ class InstrumentDiscovery:
 
     def _discover_from_gc(self, discovered: dict[str, Instrument]) -> None:
         for obj in gc.get_objects():
-            if isinstance(obj, Instrument) and hasattr(obj, "name"):
-                try:
-                    name = obj.name
-                    if not name or name in discovered:
-                        continue
-
-                    root_instr = getattr(obj, "root_instrument", None)
-                    inst = (
-                        root_instr
-                        if isinstance(root_instr, Instrument) and root_instr is not None
-                        else obj
-                    )
-                    discovered[name] = inst
-                except Exception:
-                    logger.exception("GC discovery object error")
+            # Some third-party objects raise while `isinstance` inspects
+            # `__class__`; skip those objects to keep discovery resilient.
+            try:
+                if not isinstance(obj, Instrument) or not hasattr(obj, "name"):
                     continue
+            except Exception:
+                continue
+
+            try:
+                name = obj.name
+                if not name or name in discovered:
+                    continue
+
+                root_instr = getattr(obj, "root_instrument", None)
+                inst = (
+                    root_instr
+                    if isinstance(root_instr, Instrument) and root_instr is not None
+                    else obj
+                )
+                discovered[name] = inst
+            except Exception:
+                logger.exception("GC discovery object error")
+                continue
 
     def _log_instrument_changes(self, current_names: set[str]) -> None:
         if current_names != self._known_instruments:
