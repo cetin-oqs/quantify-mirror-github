@@ -12,8 +12,8 @@ license = "BSD-3-Clause"
 license-files = ["LICEN[CS]E*"]
 maintainers = [
     {name = "Olga Lebiga", email = "olga@orangeqs.com"},
-    {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
     {name = "Mahmut Çetin", email = "mahmut@orangeqs.com"},
+    {name = "Amirtha Varshiny Arumugam", email = "amirthavarshiny@orangeqs.com"},
 ]
 requires-python = ">=3.10"
 classifiers = [
@@ -107,11 +107,6 @@ test = [
     "pytest-mock >= 3.15.1",
     "pytest-mpl >= 0.18.0",
     "pytest-xdist >= 3.8.0",
-]
-
-binder = [
-    "jupyterlab >= 4.0.0",
-    "notebook >= 7.0.0",
 ]
 [project.urls]
 "Documentation" = "https://quantify-os.gitlab.io/quantify"
