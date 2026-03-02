@@ -190,7 +190,7 @@ class DeviceCompilationConfig(DataStructure):
         default=[
             {
                 "name": "merge_rz_gates",
-                "compilation_func": "quantify_scheduler.compilation._merge_rz_gates",
+                "compilation_func": "quantify.compilation._merge_rz_gates",
             },
             {
                 "name": "circuit_to_device",
