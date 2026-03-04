@@ -98,6 +98,14 @@ def _create_server(
     actual_port = port or find_free_port()
     logger.debug("Using port %s", actual_port)
 
+    app_option_keys = {
+        "event_batch_limit",
+        "set_value_handler",
+        "warmup_interval_s",
+        "warmup_total_passes",
+    }
+    set_value_handler = kwargs.get("set_value_handler")
+
     # Create configuration - only override defaults if specified
     config_overrides = {
         k: v
@@ -117,6 +125,23 @@ def _create_server(
 
     def _build_app() -> Any:
         """Create app while tolerating simple test doubles with varied signatures."""
+        if set_value_handler is not None:
+            try:
+                return create_instrument_monitor_app(
+                    config=config,
+                    set_value_handler=set_value_handler,
+                )
+            except TypeError as keyword_exc:
+                if "unexpected keyword argument" not in str(keyword_exc):
+                    raise
+            try:
+                return create_instrument_monitor_app(
+                    config,
+                    set_value_handler=set_value_handler,
+                )
+            except TypeError as fallback_exc:
+                if "unexpected keyword argument" not in str(fallback_exc):
+                    raise
         try:
             return create_instrument_monitor_app(config=config)
         except TypeError as keyword_exc:
@@ -130,7 +155,9 @@ def _create_server(
     app = _build_app()
 
     server_kwargs = {
-        k: v for k, v in kwargs.items() if k not in {"port", "address", "num_procs"}
+        k: v
+        for k, v in kwargs.items()
+        if k not in {"address", "num_procs", "port", *app_option_keys}
     }
     extra_origins = server_kwargs.pop("websocket_origins", None)
     explicit_origins = server_kwargs.get("allow_websocket_origin")
@@ -268,6 +295,20 @@ def launch_instrument_monitor(
     For remote access, prefer passing ``websocket_origins=[...]`` (or
     ``allow_websocket_origin=[...]``) so browser-visible hostnames/IPs are
     explicitly allowed.
+
+    Common keyword arguments include:
+
+    - ``warmup_total_passes`` / ``warmup_interval_s`` / ``event_batch_limit``:
+      configure ingestion behavior.
+    - ``websocket_origins``: extend allowed browser-visible websocket origins.
+    - ``set_value_handler``: override how inline UI parameter edits are applied.
+
+      Expected signature:
+      ``(full_name: str, raw_value: str, current_value: object) -> tuple[bool, str]``
+
+      ``full_name`` uses the dotted path shown in the UI, for example
+      ``cluster.module.parameter``. Return ``(True, message)`` for a successful
+      write or ``(False, message)`` to show a user-facing error in the UI.
     """
     setup_logging(log_level)
     logger.debug("Launching instrument monitor (background)")

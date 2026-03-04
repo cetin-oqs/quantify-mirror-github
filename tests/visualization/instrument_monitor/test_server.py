@@ -99,3 +99,55 @@ def test_create_server_accepts_noarg_app_factory_double(monkeypatch) -> None:
 
     assert server is not None
     assert captured["apps"] == {"/": "APP_NOARG"}
+
+
+def test_create_server_routes_app_options_to_instrument_monitor_app(
+    monkeypatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    class _FakeServer:
+        def __init__(self, apps, **kwargs) -> None:
+            captured["apps"] = apps
+            captured["kwargs"] = kwargs
+            self.apps = apps
+            self.kwargs = kwargs
+
+    def _handler(
+        full_name: str, raw_value: str, current_value: object
+    ) -> tuple[bool, str]:
+        return True, f"{full_name}={raw_value}:{current_value}"
+
+    def _fake_create_instrument_monitor_app(config=None, *, set_value_handler=None):
+        captured["config"] = config
+        captured["set_value_handler"] = set_value_handler
+        return "APP"
+
+    monkeypatch.setattr(server_module, "Server", _FakeServer)
+    monkeypatch.setattr(
+        server_module,
+        "create_instrument_monitor_app",
+        _fake_create_instrument_monitor_app,
+    )
+
+    server, _, _ = server_module._create_server(
+        host="localhost",
+        port=5011,
+        kwargs={
+            "event_batch_limit": 123,
+            "set_value_handler": _handler,
+            "warmup_interval_s": 0.25,
+            "warmup_total_passes": 2,
+        },
+    )
+
+    assert server is not None
+    config = captured["config"]
+    assert config.warmup_total_passes == 2
+    assert config.warmup_interval_s == 0.25
+    assert config.event_batch_limit == 123
+    assert captured["set_value_handler"] is _handler
+    assert "event_batch_limit" not in server.kwargs
+    assert "set_value_handler" not in server.kwargs
+    assert "warmup_interval_s" not in server.kwargs
+    assert "warmup_total_passes" not in server.kwargs

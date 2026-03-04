@@ -16,7 +16,10 @@ from quantify.visualization.instrument_monitor.parameter_setter import (
     set_parameter_from_text,
 )
 from quantify.visualization.instrument_monitor.poller import SnapshotPoller
-from quantify.visualization.instrument_monitor.ui import InstrumentMonitorUI
+from quantify.visualization.instrument_monitor.ui import (
+    InstrumentMonitorUI,
+    SetValueHandler,
+)
 from quantify.visualization.instrument_monitor.utils import safe_value_format
 
 if TYPE_CHECKING:
@@ -69,6 +72,7 @@ class InstrumentMonitorApp:
         discovery: InstrumentDiscovery | None = None,
         poller: SnapshotPoller | None = None,
         start_poller: bool = True,
+        set_value_handler: SetValueHandler | None = None,
     ) -> None:
         """Initialize instrument monitor application.
 
@@ -88,6 +92,9 @@ class InstrumentMonitorApp:
             Set to ``False`` to disable polling entirely, allowing data to be fed
             into the discovery externally via ``app.discovery.update_readings()``
             or ``app.discovery.direct_update_readings()``.
+        set_value_handler
+            Optional override for applying UI value edits. Defaults to the built-in
+            local QCoDeS parameter setter.
 
         """
         # Use None default to avoid mutable default argument pitfall
@@ -103,6 +110,7 @@ class InstrumentMonitorApp:
             self.poller = None
         self._poller_started = False
         self._should_start_poller = start_poller and self.poller is not None
+        self._set_value_handler = set_value_handler or self._set_parameter_from_ui
         # Backward-compatible references to the latest created session models.
         # Do not use these for periodic updates because multiple sessions may exist.
         self.ui: InstrumentMonitorUI | None = None
@@ -117,7 +125,7 @@ class InstrumentMonitorApp:
         # Create a fresh UI per session and keep session-local references in
         # callbacks to avoid cross-session document mutations.
         ui = InstrumentMonitorUI()
-        ui.set_value_handler(self._set_parameter_from_ui)
+        ui.set_value_handler(self._set_value_handler)
 
         # Create layout
         layout = ui.create_layout()
@@ -243,15 +251,23 @@ def create_bokeh_app(
     *,
     discovery: InstrumentDiscovery | None = None,
     poller: SnapshotPoller | None = None,
+    set_value_handler: SetValueHandler | None = None,
 ) -> Application:
     """Create the Bokeh application with optional dependency injection."""
     monitor_app = InstrumentMonitorApp(
-        config=config, discovery=discovery, poller=poller
+        config=config,
+        discovery=discovery,
+        poller=poller,
+        set_value_handler=set_value_handler,
     )
     handler = FunctionHandler(monitor_app.create_document)
     return Application(handler)
 
 
-def create_instrument_monitor_app(config: IngestionConfig | None = None) -> Application:
+def create_instrument_monitor_app(
+    config: IngestionConfig | None = None,
+    *,
+    set_value_handler: SetValueHandler | None = None,
+) -> Application:
     """Create the instrument monitor application (alias for compatibility)."""
-    return create_bokeh_app(config)
+    return create_bokeh_app(config, set_value_handler=set_value_handler)

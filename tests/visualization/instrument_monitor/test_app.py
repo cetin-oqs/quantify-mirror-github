@@ -52,3 +52,20 @@ def test_periodic_update_uses_current_state_only(monkeypatch) -> None:
     app._periodic_update(ui=object())  # type: ignore[arg-type]
 
     assert called["readings"] == []
+
+
+def test_custom_set_value_handler_is_used() -> None:
+    called: dict[str, object] = {}
+
+    def _handler(
+        full_name: str, raw_value: str, current_value: object
+    ) -> tuple[bool, str]:
+        called["args"] = (full_name, raw_value, current_value)
+        return True, "queued"
+
+    app = InstrumentMonitorApp(start_poller=False, set_value_handler=_handler)
+
+    success, message = app._set_value_handler("q1_flux_bias", "0.1", 0.0)
+
+    assert (success, message) == (True, "queued")
+    assert called["args"] == ("q1_flux_bias", "0.1", 0.0)

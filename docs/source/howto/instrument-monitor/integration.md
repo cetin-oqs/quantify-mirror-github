@@ -48,6 +48,30 @@ monitor = launch_instrument_monitor(
 )
 ```
 
+## Custom Write Routing
+
+Use `set_value_handler` when the UI should not write directly to the local
+QCoDeS parameter, for example when writes must go through a queue, RPC layer, or
+additional permission checks.
+
+```python
+from quantify.visualization.instrument_monitor import launch_instrument_monitor
+
+
+def request_remote_write(
+    full_name: str, raw_value: str, current_value: object
+) -> tuple[bool, str]:
+    # Replace with your transport or validation layer.
+    _ = (full_name, raw_value, current_value)
+    return True, f"Submitted {full_name}."
+
+
+monitor = launch_instrument_monitor(
+    open_browser=False,
+    set_value_handler=request_remote_write,
+)
+```
+
 ## Lifecycle Best Practices
 
 - Use context manager for automatic cleanup when practical.

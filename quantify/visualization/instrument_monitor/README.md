@@ -25,6 +25,10 @@ print(handle.url)
 handle.stop()
 ```
 
+Inline UI edits write to the local QCoDeS parameter by default. Override that
+behavior with `set_value_handler` when writes should be validated, queued, or
+forwarded elsewhere.
+
 Streaming-only (no UI):
 
 ```python
@@ -66,3 +70,4 @@ stream.stop()
 
 - User docs: `docs/source/howto/instrument-monitor/index.md`
 - Deep architecture: `docs/source/howto/instrument-monitor/technical-architecture.md`
+- Launcher API: `quantify.visualization.instrument_monitor.server.launch_instrument_monitor`

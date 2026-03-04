@@ -17,6 +17,7 @@ from quantify.visualization.instrument_monitor import launch_instrument_monitor
 
 handle = launch_instrument_monitor()
 print(handle.url)
+# Select a parameter row in the Current State table to edit it.
 # ... run experiments ...
 handle.stop()
 ```
@@ -51,6 +52,7 @@ with launch_instrument_monitor() as monitor:
 - Current State of Instruments (table)
 - Hierarchy Explorer (tree)
 - Parameter Edit Logs
+- Inline value editor for the currently selected parameter row
 
 ## Quick Troubleshooting
 

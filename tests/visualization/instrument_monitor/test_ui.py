@@ -72,3 +72,49 @@ def test_clear_filter_restores_current_state_rows_immediately() -> None:
     assert ui._filter_input.value == ""
     assert ui.current_state_table._filter == ""
     assert ui.current_state_table.source.data["full_name"]
+
+
+def test_apply_value_uses_dotted_full_name_when_qcodes_name_exists() -> None:
+    ui = InstrumentMonitorUI()
+    _ = ui.create_layout()
+
+    called: dict[str, object] = {}
+
+    def _set_value_handler(
+        full_name: str, raw_value: str, current_value: object
+    ) -> tuple[bool, str]:
+        called["full_name"] = full_name
+        called["raw_value"] = raw_value
+        called["current_value"] = current_value
+        return True, "ok"
+
+    ui.set_value_handler(_set_value_handler)
+
+    readings = [
+        Reading(
+            full_name="inst0.mod0.param0",
+            qcodes_full_name="inst0_mod0_param0",
+            instrument="inst0",
+            parameter="mod0.param0",
+            value=1.23,
+            unit="V",
+            ts=datetime.now(timezone.utc),
+        )
+    ]
+
+    ui.current_state_table._expanded.add("inst0")
+    ui.current_state_table._rebuild_view_from_readings(readings)
+    ui.snapshot_tree.update_readings(readings)
+
+    data = ui.current_state_table.source.data
+    parameter_index = data["full_name"].index("inst0.mod0.param0")
+    ui._on_current_state_selection("indices", [], [parameter_index])
+
+    ui._value_input.value = "2.34"
+    ui._apply_selected_value()
+
+    assert called == {
+        "full_name": "inst0.mod0.param0",
+        "raw_value": "2.34",
+        "current_value": 1.23,
+    }
