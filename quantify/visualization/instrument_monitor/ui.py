@@ -143,14 +143,8 @@ class InstrumentMonitorUI:
             if idx < len(full_names):
                 full_name_obj = full_names[idx]
                 display_name = str(full_name_obj)
-                qcodes_names = data_dict.get("qcodes_full_name", [])
-                identifier = display_name
-                if idx < len(qcodes_names):
-                    qcodes_name = str(qcodes_names[idx] or "")
-                    if qcodes_name:
-                        identifier = qcodes_name
                 self.snapshot_tree.focus_on_full_name(display_name)
-                self._set_selected_parameter(display_name, identifier)
+                self._set_selected_parameter(display_name, display_name)
         except Exception as e:
             logger.error(
                 "Error handling current state selection",

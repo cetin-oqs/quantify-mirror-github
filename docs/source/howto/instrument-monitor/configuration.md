@@ -15,6 +15,7 @@ handle = launch_instrument_monitor(
     open_browser=True,
     log_level="INFO",
     websocket_origins=None,
+    set_value_handler=None,
 )
 ```
 
@@ -55,6 +56,16 @@ launch_instrument_monitor(
     ],
 )
 ```
+
+### `set_value_handler` (default: `None`)
+
+Optional callable that overrides how inline UI edits are applied.
+
+- Signature: `(full_name: str, raw_value: str, current_value: object) -> tuple[bool, str]`
+- `full_name` uses the dotted path shown in the UI, for example `qrm.rf.out0.offset`.
+- Return `(True, "...")` for success or `(False, "...")` to surface a user-facing error.
+
+If omitted, Instrument Monitor writes directly to the local QCoDeS parameter.
 
 ## Ingestion Parameters
 

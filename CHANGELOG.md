@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### 🚀 Features
+
+- Instrument Monitor: expose `set_value_handler` on `launch_instrument_monitor(...)` so inline UI edits can be routed through custom validation or write backends.
+
+### 📚 Documentation
+
+- Instrument Monitor: document inline parameter editing, edit logs, and custom `set_value_handler` usage alongside the UI set-value flow added in v26.9.0.
+
 ## Release v26.9.0 (2026-02-27)
 
 ### 🚀 Features

@@ -21,6 +21,7 @@ handle = launch_instrument_monitor(
 
 print(handle.url)
 # ... run experiments ...
+# Select a parameter row in the UI to edit its value inline.
 handle.stop()
 ```
 
@@ -42,9 +43,40 @@ handle.stop()
 - `warmup_total_passes: int = 5`
 - `warmup_interval_s: float = 1.0`
 - `event_batch_limit: int = 10000`
+- `set_value_handler: Callable[[str, str, object], tuple[bool, str]] | None = None`
 
 For remote access (`host="0.0.0.0"`), pass browser-visible origins via
 `websocket_origins=["<host-or-ip>:<port>", ...]`.
+
+By default, inline edits use the local QCoDeS setter. Use
+`set_value_handler` when UI writes should be validated, queued, or forwarded to
+another control layer.
+
+## Editing Parameter Values
+
+Select a parameter row in **Current State of Instruments** to populate the value
+editor, enter a new value, and click **Apply**.
+
+- Quantify parses the text using the current parameter value as a type hint.
+- Successful and failed writes are both recorded in **Parameter Edit Logs**.
+- Custom handlers receive the dotted parameter path shown in the UI, for example
+  `cluster.module.parameter`.
+
+```python
+from quantify.visualization.instrument_monitor import launch_instrument_monitor
+
+
+def queue_write(full_name: str, raw_value: str, current_value: object) -> tuple[bool, str]:
+    # Replace this with your RPC, queue, permission check, or scheduler hook.
+    _ = (full_name, raw_value, current_value)
+    return True, f"Queued write for {full_name}."
+
+
+handle = launch_instrument_monitor(
+    open_browser=False,
+    set_value_handler=queue_write,
+)
+```
 
 ## Streaming API
 
