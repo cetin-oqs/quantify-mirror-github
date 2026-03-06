@@ -112,3 +112,7 @@ docs/.jupyter_cache/
 docs/jupyter_execute/
 jupyter_execute/
 .jupyter_cache/
+
+
+# add uv.lock
+uv.lock
