@@ -1,189 +1,77 @@
-```{highlight} console
-```
-
 # Installation
 
 ## Stable release
 
-This is the preferred method to install `quantify`, as it will always install the most recent stable release. If you want to contribute to `quantify`, see {ref}`Setting up for local development <setting-up-for-local-development>`.
+To contribute to `quantify` instead, see {ref}`Setting up for local development <setting-up-for-local-development>`.
 
-### Quick Install Guide
+### Quick Install
 
-(This section assumes familiarity with basic software development concepts. For an extended explanation, follow the {ref}`Detailed instructions <detailed-instructions>` and learn a few productivity tips on your way.)
-
-We recommend installing `quantify` in a virtual environment such as [Anaconda](https://www.anaconda.com/download) to avoid environment-specific problems, together with JupyterLab for its user-friendly interface for notebooks.
+We recommend installing `quantify` in a virtual environment to avoid environment-specific problems.
 
 ::::{tab-set}
 
 :::{tab-item} Windows
 
-1. Install [Anaconda](https://www.anaconda.com/download).
+1. Install `uv`: Open a PowerShell terminal and run
 
-2. Open Anaconda Prompt and run the following
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
 
-   ```text
-   > conda create --name quantify-env python=3.12
-   > conda activate quantify-env
-   > conda install -c conda-forge jupyterlab
-   > python -m ipykernel install --user --name=quantify-env  --display-name="Python 3 Quantify Env"
-   > pip install quantify
-   > ```
+2. Open a new terminal, then create a virtual environment, activate it, and install `quantify`:
+
+   ```shell
+   uv venv --python 3.12
+   .venv\Scripts\activate
+   uv pip install quantify
+   ```
 
 :::
 
 :::{tab-item} Linux
 
-1. Install [Anaconda](https://www.anaconda.com/download).
+1. Install `uv`:
 
-2. Open a terminal and run the following
+   ```shell
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
 
-   ```text
-   > conda create --name quantify-env python=3.12
-   > conda activate quantify-env
-   > conda install -c conda-forge jupyterlab
-   > python -m ipykernel install --user --name=quantify-env  --display-name="Python 3 Quantify Env"
-   > pip install quantify
-   > ```
+2. Open a new terminal, then create a virtual environment, activate it, and install `quantify`:
+
+   ```shell
+   uv venv --python 3.12
+   source .venv/bin/activate
+   uv pip install quantify
+   ```
 
 :::
 
 :::{tab-item} macOS
 
-1. Install [Anaconda](https://www.anaconda.com/download).
+1. Install `uv`:
 
-2. If you have a newer MacBook with either an M1 or M2 chip (Apple Silicon, ARM), you will have to run `quantify` in an x86 compatibility mode. This is achieved by creating a Conda environment that targets the "osx-64" subdirectory, which ensures that the installation and execution will occur within an x86 environment on your MacBook.
+   ```shell
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
 
-   ```text
-   > CONDA_SUBDIR=osx-64 conda create --name quantify-env python=3.12
-   > conda activate quantify-env
-   > conda config --env --set subdir osx-64
-   > conda install -c conda-forge jupyterlab
-   > python -m ipykernel install --user --name=quantify-env  --display-name="Python 3 Quantify Env"
-   > pip install quantify
-   > ```
+2. Open a new terminal, then create a virtual environment, activate it, and install `quantify`:
 
-For older MacBooks, you can run
-
-   ```text
-   > conda create --name quantify-env python=3.12
-   > conda activate quantify-env
-   > conda install -c conda-forge jupyterlab
-   > python -m ipykernel install --user --name=quantify-env  --display-name="Python 3 Quantify Env"
-   > pip install quantify
-   > ```
+   ```shell
+   uv venv --python 3.12
+   source .venv/bin/activate
+   uv pip install quantify
+   ```
 
 :::
 
 ::::
 
-1. You are good to go! Head over to the {ref}`User guide <user-guide>` to get started.
-
-(detailed-instructions)=
-
-### Detailed instructions
-
-0. Currently, `quantify` is compatible with Python versions `3.12`. To install and run `quantify` you will need to have a correct version of Python together with the `pip` Python package manager installed. To fulfill these requirements, we recommend using a virtual environment that is managed by Anaconda.
-
-1. Install [Anaconda](https://www.anaconda.com/download).
-
-   > On Windows, during the installation, we recommend to select the options:
-   >
-   > - Install for `All Users (requires admin privileges)`; and
-   > - `Add Anaconda3 the system PATH environment variable`.
-   >
-   > ``````{admonition} Instructions: Anaconda install (Windows)
-   > :class: dropdown, info
-   >
-   > ```{figure} /images/install/conda_install.gif
-   > :name: conda_install
-   > :width: 500
-   > ```
-   > ``````
-
-2. (Windows only) Install [Git BASH](https://gitforwindows.org/) to have a Unix-like bash terminal (default options during installation should work well on most setups).
-
-   > ```{tip}
-   > Users can right click any folder in windows and open Git BASH in that location.
-   > ```
-   >
-   > ```{note}
-   > Be aware that a unix-like terminal on windows has some caveats. To avoid them, we recommend to run any Python code using [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/) (installation steps below).
-   > ```
-
-3. (Windows only) Add {code}`source /path/to/Anaconda3/etc/profile.d/conda.sh` in the `.bashrc` (or in the `.bash_profile`) to expose the anaconda in the bash terminal (see instruction below if you need help).
-
-   > ```{tip}
-   > If you followed the default anaconda installation the path to it will be similar to
-   > {code}`/c/Users/<YOUR_USERNAME>/anaconda3/etc/profile.d/conda.sh` or {code}`/c/ProgramData/Anaconda3/etc/profile.d/conda.sh`.
-   >
-   > Pro tip: you can drag and drop a file from the file explorer into the terminal and get the path of the file (instead of typing it manually).
-   > ```
-   >
-   > ``````{admonition} Instructions: expose anaconda in the bash terminal
-   > :class: dropdown, info
-   >
-   > Below we illustrate this process in Git Bash. You can find detailed step-by-step instructions [here](https://superuser.com/a/602896).
-   >
-   > ```{figure} /images/install/conda_source_installed_all_users.gif
-   > :name: conda_source
-   > :width: 500
-   > ```
-   > ``````
-   >
-   > ```{note}
-   > To confirm you have a functional installation of anaconda, run {code}`conda` in the terminal. This will print the conda help message which is an indication of a working installation.
-   > ```
-
-4. Create a Conda environment, see also the [Conda cheat sheet](https://docs.conda.io/projects/conda/en/latest/user-guide/cheatsheet.html).
-
-```
-
-   ```text
-   > conda create --name quantify-env python=3.12   # create the conda environment, you can replace `quantify-env` if you wish
-   > conda activate quantify-env                   # activates the conda environment
-   > ```
-   >
-   > ```{tip}
-   > You can add {code}`conda activate quantify-env` at the end of the `.bashrc` (or `.bash_profile`) if you wish for this environment to be activated automatically in the terminal when it is opened (see instructions below).
-   > ```
-   >
-   > ``````{admonition} Instructions: create conda env and auto-activate (Windows)
-   > :class: dropdown, info
-   >
-   > ```{figure} /images/install/conda_activate.gif
-   > :name: conda_activate
-   > :width: 500
-   > ```
-   > ``````
-
-5. Install `jupyter-lab` in the new environment using:
-
-```
-
-   ```text
-   conda install -c conda-forge jupyterlab  # install jupyter lab
-   # add the environment as an available kernel for jupyter notebook within jupyter-lab.
-   python -m ipykernel install --user --name=quantify-env  --display-name="Python 3 Quantify Env"
-   ```
-
-1. Install `quantify` from pypi
-
-   > If you are interested to contribute to Quantify you should {ref}`set it up for local development instead <setting-up-for-local-development>`.
-   >
-   ```text
-   > pip install quantify
-   > ```
-   >
-   > ```{note}
-   > We currently do not have a conda recipe for installation, instead we refer to the default pip installation within a conda environment.
-   > ```
+You are good to go! Head over to the {ref}`User guide <user-guide>` to get started.
 
 ## Update to the latest version
 
-To update Quantify to the latest version:
-
-```text
-pip install quantify
+```shell
+uv pip install --upgrade quantify
 ```
 
 (setting-up-for-local-development)=
@@ -192,129 +80,108 @@ pip install quantify
 
 Ready to contribute? Here's how to set up Quantify for local development.
 
-00. Follow the {ref}`Installation` steps for your system skipping the last step
-    ({code}`pip install ...`). From here on, use `uv` for Python commands.
+00. Fork the `quantify` repo on GitLab.
 
-01. Fork the `quantify` repo on GitLab.
+01. Clone your fork locally:
 
-02. Clone your fork locally:
-
-    ```text
+    ```shell
     git clone git@gitlab.com:your_name_here/quantify.git
+    cd quantify/
     ```
 
-03. Install `quantify` locally with `uv` (include test tools if you plan to run
-    the test suite):
+02. Create and activate a virtual environment:
 
-    ```text
-    cd quantify/
-    uv sync --dev --extra test
+    ```shell
+    uv venv --python 3.12
+    source .venv/bin/activate  # Windows: .venv\Scripts\activate
+    ```
+
+03. Install `quantify` locally (include test tools if you plan to run the test suite):
+
+    ```shell
+    uv sync --extra dev --extra test
     ```
 
     ```{note}
     If you prefer legacy `pip`, use `pip install -e ".[dev,test]"`.
     ```
 
-04. (Optional) Install `pre-commit` which will run the configured checks before
-    each commit:
+04. (Optional) Set up `pre-commit` to run configured checks before each commit:
 
-    ```text
-    > uv run pre-commit install
-    > ```
-    >
-    > ```{note}
-    > When the code is not well formatted a `git commit` will fail. You only need
-    > to run it again. This second time the code will be already
-    > `ruff format`-compliant.
-    > ```
+    ```shell
+    pre-commit install
+    ```
+
+    ```{note}
+    When the code is not well formatted, `git commit` will fail and `ruff format`
+    will fix the files in place. Re-stage the fixed files with `git add` and commit again.
+    ```
 
 05. Create a branch for local development:
 
-    ```text
+    ```shell
     git checkout -b name-of-your-bugfix-or-feature
     ```
 
-    Now you can make your changes locally.
-
 06. To check code quality, run linting and typing checks:
 
-    ```text
-    > uv run ruff check .
-    > uv run pyright
-    > ```
+    ```shell
+    uv run --active ruff check .
+    uv run --active pyright
+    ```
 
-07. When you are done making changes, format the repository and ensure test
-    coverage:
+07. When you are done making changes, format and run tests:
 
-    ```text
-    > uv run ruff format .
-    > uv run pytest --cov
-    > ```
-    >
-    > ``````{tip}
-    > Running parts of the test suite
-    >
-    > To run only parts of the test suite, specify the folder in which to look for
-    > tests as an argument to pytest. The following example
-    >
-    > ```
-    > $ uv run pytest tests/measurement --cov quantify/measurement
-    > ```
-    >
-    > will look for tests located in the tests/measurement directory and report test coverage of the quantify/measurement module.
-    > ``````
-    >
-    > ``````{tip}
-    > Speed up tests with parallel execution
-    >
-    > using `-n auto` will use the number of cores of your CPU to maximize the speed of the tests.
-    >
-    >```zsh
-    > uv run pytest -n auto --cov
-    > ```
-    > or if you want to use a specific number of cores, pass the number of cores as an argument to pytest.
-    >
-    > ```zsh
-    > uv run pytest -n 2 --cov
-    > ```
-    >
-    > ``````
+    ```shell
+    uv run --active ruff format .
+    uv run --active pytest --cov
+    ```
 
-08. Building the documentation
+    :::{tip}
+    To run only part of the test suite, pass a path to pytest:
 
-    > If you have worked on documentation or [docstrings](https://www.python.org/dev/peps/pep-0257/) you need to review how your docs look locally and ensure *no error or warnings are raised*.
-    > You can build the docs locally using:
-    >
-    ```text
-    > cd docs
-    >
-    > # unix
-    > uv run make html
-    >
-    > # windows
-    > uv run ./make.bat html
-    > ```
-    >
-    > The docs will be located in `quantify/docs/_build`.
-    >
-    > ``````{tip}
-    > If you are working on documentation it can be useful to automatically rebuild the docs after every change.
-    > This can be done using the `sphinx-autobuild` package. Through the following command:
-    >
-    > ```
-    > $ uv run sphinx-autobuild docs docs/_build/html
-    > ```
-    >
-    > The documentation will then be hosted on `localhost:8000`
-    > ``````
-    >
-    > ```{tip}
-    > Building the tutorials can be time consuming, if you are not editing them, feel free to delete your local copy of the `quantify/docs/tutorials` to skip their build. You can recover the files using git (do not commit the deleted files).
-    > ```
+    ```shell
+    uv run --active pytest tests/measurement --cov quantify/measurement
+    ```
+
+    :::
+
+    :::{tip}
+    Speed up tests with parallel execution using `-n auto`:
+
+    ```shell
+    uv run --active pytest -n auto --cov
+    ```
+
+    :::
+
+08. If you worked on documentation or [docstrings](https://www.python.org/dev/peps/pep-0257/), build the docs locally and ensure *no errors or warnings are raised*:
+
+    ```shell
+    cd docs
+    uv run --active make html        # unix
+    uv run --active ./make.bat html  # windows
+    ```
+
+    The docs will be located in `quantify/docs/_build`.
+
+    :::{tip}
+    To automatically rebuild docs on change, use `sphinx-autobuild`:
+
+    ```shell
+    uv run --active sphinx-autobuild docs docs/_build/html
+    ```
+
+    The documentation will then be hosted on `localhost:8000`.
+    :::
+
+    :::{tip}
+    Building the tutorials can be time consuming. If you are not editing them, feel free to delete your local copy of `quantify/docs/tutorials` to skip their build. Recover the files with git (do not commit the deletion).
+    :::
 
 09. Commit your changes and push your branch to GitLab:
 
-    ```text
+    ```shell
     git add .
     git commit -m "Your detailed description of your changes."
     git push origin name-of-your-bugfix-or-feature
@@ -326,35 +193,37 @@ Ready to contribute? Here's how to set up Quantify for local development.
 
 ## Troubleshooting
 
-If for some reason you are not able to install or use Quantify using the prescribed ways indicated above, make sure you have a working Python environment (e.g. you can run an `IPython` terminal). Follow the next steps that aim at installing Quantify from source and running its tests.
+If installation fails, try installing from source and running the test suite.
 
 0. Uninstall `quantify`:
 
-   ```text
-   pip uninstall quantify
+   ```shell
+   uv pip uninstall quantify
    ```
 
-1. Install from source (run line by line):
+1. Install from source:
 
-   ```zsh
+   ```shell
    git clone https://gitlab.com/quantify-os/quantify.git
    cd quantify
-   uv sync --dev --extra test
-   uv run pytest -v
+   uv sync --extra dev --extra test
+   uv run --active pytest -v
    ```
 
-   ```{note}
+   :::{note}
    Legacy `pip` alternative:
-   pip install --upgrade --upgrade-strategy eager ".[dev,test]"
+
+   ```shell
+   pip install -e ".[dev,test]"
    pytest -v
    ```
 
-2. The tests will either pass or not. In any case, please report your experience and which test do not pass by creating a `New issue` on the [issue tracker](https://gitlab.com/quantify-os/quantify/-/issues), your efforts are much appreciated and will help us to understand the problems you might be facing.
+   :::
+
+2. If tests fail, open an issue on the [issue tracker](https://gitlab.com/quantify-os/quantify/-/issues).
 
 ### Downgrade to a specific version
 
-If for any reason you require a specific version of the package, e.g. 0.3.0, run:
-
-```text
-pip install --upgrade quantify==0.3.0
+```shell
+uv pip install quantify==0.3.0
 ```
