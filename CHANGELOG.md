@@ -2,13 +2,21 @@
 
 ## Unreleased
 
+## Release v26.10.0 (2026-03-06)
+
 ### 🚀 Features
 
-- Instrument Monitor: expose `set_value_handler` on `launch_instrument_monitor(...)` so inline UI edits can be routed through custom validation or write backends.
+- Instrument Monitor: expose `set_value_handler` on `launch_instrument_monitor(...)` so inline UI edits can be routed through custom validation or write backends. ([!149](https://gitlab.com/quantify-os/quantify/-/merge_requests/149))
+- Compilation: add `merge_rz_gates` pass to merge consecutive `Rz` gates targeting the same qubit before device compilation. ([!148](https://gitlab.com/quantify-os/quantify/-/merge_requests/148))
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Graph serialization: improve `Graph` validation compatibility across NetworkX `links`/`edges` node-link formats.
 
 ### 📚 Documentation
 
-- Instrument Monitor: document inline parameter editing, edit logs, and custom `set_value_handler` usage alongside the UI set-value flow added in v26.9.0.
+- Instrument Monitor: document inline parameter editing, edit logs, and custom `set_value_handler` usage alongside the UI set-value flow added in v26.9.0. ([!149](https://gitlab.com/quantify-os/quantify/-/merge_requests/149))
+- Installation: migrate the user installation guide from conda-based setup to `uv`, including pre-commit setup fixes. ([!151](https://gitlab.com/quantify-os/quantify/-/merge_requests/151), closes [#154](https://gitlab.com/quantify-os/quantify/-/issues/154))
 
 ## Release v26.9.0 (2026-02-27)
 
