@@ -50,7 +50,7 @@ def rxy_drag_pulse(
         Name of the clock used to modulate the pulse.
     reference_magnitude :
         :class:`~quantify.operations.pulse_library.ReferenceMagnitude`
-        Optional scaling value and unit for the unitless amplitude.
+        Optional value for an amplitude / power reference level.
         Uses settings in hardware config if not provided.
 
     Returns
