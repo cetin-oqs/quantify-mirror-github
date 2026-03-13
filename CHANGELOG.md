@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## Release v26.11.0 (2026-03-13)
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Data handling: fix `get_tuids_containing` ignoring milliseconds in `t_start`, causing valid experiments to be silently excluded. ([!154](https://gitlab.com/quantify-os/quantify/-/merge_requests/154), closes [#95](https://gitlab.com/quantify-os/quantify/-/issues/95))
+- Operations: clarify `ReferenceMagnitude` and `rxy_drag_pulse` docstrings to accurately describe the amplitude/power reference level semantics. ([!153](https://gitlab.com/quantify-os/quantify/-/merge_requests/153))
+
+### 🔧 Other
+
+- Tests: add regression test for the `merge_rz_gates` compilation pass. ([!155](https://gitlab.com/quantify-os/quantify/-/merge_requests/155))
+
 ## Release v26.10.0 (2026-03-06)
 
 ### 🚀 Features
