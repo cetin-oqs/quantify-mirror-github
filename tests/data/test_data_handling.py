@@ -1,7 +1,7 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
-from datetime import datetime
+from datetime import datetime, timedelta
 import gc
 import json
 import os
@@ -316,6 +316,31 @@ def test_get_tuids_containing_between_datetimes(tmp_test_data_dir):
     tuids = dh.get_tuids_containing("Cosine test", t_start=t_start, t_stop=t_stop)
     assert tuids[0] == "20200430-170837-001-315f36"
     assert tuids[1] == "20200504-191556-002-4209ee"
+
+
+def test_get_tuids_containing_subsecond_t_start_t_stop(tmp_test_data_dir):
+
+    dh.set_datadir(tmp_test_data_dir)
+    tuid = dh.gen_tuid()
+    dh.create_exp_folder(tuid=tuid, name="Dummy experiment")
+
+    tuids = dh.get_tuids_containing(
+        "Dummy experiment",
+        t_start=TUID.datetime(tuid) - timedelta(milliseconds=10),
+    )
+    assert tuid in tuids[0]
+
+    tuids = dh.get_tuids_containing(
+        "Dummy experiment",
+        t_start=TUID.datetime(tuid),
+    )
+    assert tuid in tuids[0]
+
+    tuids = dh.get_tuids_containing(
+        "Dummy experiment",
+        t_stop=TUID.datetime(tuid) + timedelta(milliseconds=10),
+    )
+    assert tuid in tuids[0]
 
 
 def test_get_tuids_containing_options(tmp_test_data_dir):
