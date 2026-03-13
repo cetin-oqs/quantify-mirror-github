@@ -22,8 +22,9 @@ if TYPE_CHECKING:
 @dataclass
 class ReferenceMagnitude:
     """
-    Dataclass defining a reference level for pulse amplitudes in units of 'V', 'dBm',
-    or 'A'.
+    Dataclass defining an amplitude / power reference level.
+    The reference level is with respect to which pulse amplitudes are defined.
+    This can be specified in units of "V", "dBm" or "A".
     """
 
     value: float
