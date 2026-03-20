@@ -456,6 +456,38 @@ def test_compile_trace_acquisition(
     )
 
 
+@pytest.mark.filterwarnings("ignore:.*The specified weights and sampling rate lead.*")
+def test_compile_weighted_acquisition(
+    device_compile_config_basic_transmon,
+    get_subschedule_operation,
+):
+    sched = Schedule("Test schedule")
+    q0 = "q0"
+    q1 = "q1"
+
+    sched.add(Reset(q0))
+    sched.add(Rxy(90, 0, qubit=q0))
+    sched.add(
+        Measure(q0, acq_protocol="NumericalSeparatedWeightedIntegration"), label="M0"
+    )
+    sched.add(Measure(q1, acq_protocol="NumericalWeightedIntegration"), label="M1")
+
+    compiler = SerialCompiler(name="compile")
+    sched = compiler.compile(
+        schedule=sched,
+        config=device_compile_config_basic_transmon,
+    )
+
+    assert (
+        get_subschedule_operation(sched, [2, 2])["acquisition_info"][0]["protocol"]
+        == "NumericalSeparatedWeightedIntegration"
+    )
+    assert (
+        get_subschedule_operation(sched, [3, 2])["acquisition_info"][0]["protocol"]
+        == "NumericalWeightedIntegration"
+    )
+
+
 def test_compile_no_device_cfg_determine_absolute_timing(
     mocker, device_compile_config_basic_transmon
 ):
