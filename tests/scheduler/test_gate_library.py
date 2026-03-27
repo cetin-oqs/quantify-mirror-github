@@ -8,6 +8,7 @@ from unittest import TestCase
 import numpy as np
 import pytest
 
+from quantify.backends.graph_compilation import SerialCompiler
 from quantify.compilation import (
     _populate_references_graph,
     _validate_schedulable_references,
@@ -30,6 +31,8 @@ from quantify.operations.gate_library import (
 )
 from quantify.operations.operation import Operation
 from quantify.schedules import Schedulable, Schedule
+from tests.fixtures.mock_setup import *  # noqa: F403
+from tests.fixtures.schedule import *  # noqa: F403
 
 
 def test_schedule_add_schedulables() -> None:
@@ -295,4 +298,37 @@ def test_rotation_unitaries() -> None:
         H("q0").data["gate_info"]["unitary"],
         -1j / np.sqrt(2) * np.array([[1, 1], [1, -1]], dtype=complex),
         atol=atol,
+    )
+
+
+def test_ro_apply_acquisition_delay_false(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+
+    schedule = Schedule("Test RO single qubit")
+    schedule.add(Measure("q0", apply_acquisition_delay=False))
+    schedule.add(X("q0"))
+
+    compiled_schedule = SerialCompiler().compile(
+        schedule, config=quantum_device.generate_compilation_config()
+    )
+
+    schedulables = list(compiled_schedule.schedulables.values())
+    assert len(schedulables) == 2  # Measure and X
+
+    measure_schedulable = schedulables[0]
+    x_schedulable = schedulables[1]
+
+    measure_schedule = compiled_schedule.operations[measure_schedulable["operation_id"]]
+    assert isinstance(measure_schedule, Schedule), (
+        f"Expected Schedule, got {type(measure_schedule)}"
+    )
+
+    assert "next_operation_delay" in measure_schedule.data
+
+    x_timing_constraint = x_schedulable["timing_constraints"][0]
+
+    assert x_timing_constraint.rel_time < 0, (
+        f"Expected negative rel_time for X gate, got {x_timing_constraint.rel_time}"
     )
