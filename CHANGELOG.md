@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## Release v26.13.0 (2026-03-27)
+
+### 🚀 Features
+
+- Compilation: propagate quantify-scheduler 0.28.0 features in compilation and operation flows. ([!159](https://gitlab.com/quantify-os/quantify/-/merge_requests/159), closes [#157](https://gitlab.com/quantify-os/quantify/-/issues/157))
+
+### 📚 Documentation
+
+- Qblox-scheduler backend: add a dedicated backend reference page and include it in the reference guide. ([!160](https://gitlab.com/quantify-os/quantify/-/merge_requests/160))
+
+### 🔧 Other
+
+- Tests: add backend test coverage for circuit-to-device and related compilation paths. ([!159](https://gitlab.com/quantify-os/quantify/-/merge_requests/159))
+
 ## Release v26.11.0 (2026-03-13)
 
 ### 🐛 Bug Fixes and Closed Issues
