@@ -1,4 +1,4 @@
-[categories.resources.pages.gracedocs]
+[categories.resources.pages.quantifydocs]
 order = 15
 name = "Quantify"
 url = "https://quantify-os.gitlab.io/quantify/dev/"
