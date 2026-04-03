@@ -1,0 +1,7 @@
+[categories.resources.pages.gracedocs]
+order = 15
+name = "Quantify"
+url = "https://quantify-os.gitlab.io/quantify/dev/"
+description = "Documentation for Quantify"
+image = "quantify.juice_config:quantify-favicon-16.png"
+new_tab=true
