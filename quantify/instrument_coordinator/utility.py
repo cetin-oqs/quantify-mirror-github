@@ -50,6 +50,10 @@ def search_settable_param(
                 root_obj = attr[part]
                 found = True
                 break
+        # Fallback to the attribute registered in the class
+        if not found and hasattr(root_obj, part):
+            root_obj = getattr(root_obj, part)
+            found = True
         if not found:
             raise ValueError(
                 f'Could not find settable parameter "{nested_parameter_name}" '
