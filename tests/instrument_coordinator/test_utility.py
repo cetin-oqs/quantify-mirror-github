@@ -28,7 +28,7 @@ def fixture_mock_instrument() -> Instrument:  # type: ignore
     class DummyInstrumentChannel(InstrumentChannel):
         def __init__(self, parent: Instrument, name: str) -> None:
             super().__init__(parent, name)
-            self.bar = ManualParameter(
+            self.bar_alias = ManualParameter(
                 "bar", label="Test Child Parameter", instrument=self
             )
 
@@ -41,7 +41,13 @@ def fixture_mock_instrument() -> Instrument:  # type: ignore
 
 @pytest.mark.parametrize(
     "channel_name, parameter_name",
-    [("", "test_param"), ("", "ch_foo.bar"), ("ch_foo", "bar")],
+    [
+        ("", "test_param"),
+        ("", "ch_foo.bar"),
+        ("ch_foo", "bar"),
+        ("", "ch_foo.bar_alias"),
+        ("ch_foo", "bar_alias"),
+    ],
 )
 def test_search_settable_param_success(mock_instrument, channel_name, parameter_name):
     instrument = (
