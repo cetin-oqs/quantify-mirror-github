@@ -323,4 +323,4 @@ required-environments = [
 ]
 
 [project.entry-points."juice.config"]
-quantify = "quantify.juice_config"
+quantify = "quantify.juice.juice_config"
