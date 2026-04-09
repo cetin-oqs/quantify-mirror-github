@@ -1,4 +1,4 @@
-# Juice test page
+# Juice
 
 This page explains what Juice is and how it can integrate Quantify.
 
