@@ -13,6 +13,6 @@ This page explains what Juice is and how it can integrate Quantify.
 
 Juice is a purpose-built open-source operating system designed to empower quantum laboratories with a seamless and intuitive environment for managing their test setups. It enables users to monitor and control their lab infrastructure in real time, while also offering a flexible framework and graphical user interface (GUI) for integrating custom code.
 
-Many features of Quantify integrate seamlessly within Juice, such as the Instrument Monitor and the Plot Monitor, as well as the general development of of custom experiments.
+Many features of Quantify integrate seamlessly within Juice, such as the Instrument Monitor and the Plot Monitor, as well as the general development of custom experiments.
 
 To learn more about Juice, check out the [documentation](https://docs.orangeqs.com/juice/core/) or connect with other users and developers in the [Juice community](https://community.orangeqs.com/)!
