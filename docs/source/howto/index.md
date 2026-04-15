@@ -20,7 +20,7 @@ serialization
 structure.DataStructure
 utilities
 visualization
-juiice/index.md
+juice/index.md
 
 
 ```
