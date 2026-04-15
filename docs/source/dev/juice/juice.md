@@ -1,9 +1,6 @@
 # Juice
 
 This page explains what Juice is and how it can integrate Quantify.
-
-1. Juice
-
 ```{figure} ../../images/juice_logo_landscape.svg
 :alt: Juice logo
 :width: 200px
