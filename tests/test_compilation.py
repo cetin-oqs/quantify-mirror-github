@@ -456,6 +456,38 @@ def test_compile_trace_acquisition(
     )
 
 
+@pytest.mark.filterwarnings("ignore:.*The specified weights and sampling rate lead.*")
+def test_compile_weighted_acquisition(
+    device_compile_config_basic_transmon,
+    get_subschedule_operation,
+):
+    sched = Schedule("Test schedule")
+    q0 = "q0"
+    q1 = "q1"
+
+    sched.add(Reset(q0))
+    sched.add(Rxy(90, 0, qubit=q0))
+    sched.add(
+        Measure(q0, acq_protocol="NumericalSeparatedWeightedIntegration"), label="M0"
+    )
+    sched.add(Measure(q1, acq_protocol="NumericalWeightedIntegration"), label="M1")
+
+    compiler = SerialCompiler(name="compile")
+    sched = compiler.compile(
+        schedule=sched,
+        config=device_compile_config_basic_transmon,
+    )
+
+    assert (
+        get_subschedule_operation(sched, [2, 2])["acquisition_info"][0]["protocol"]
+        == "NumericalSeparatedWeightedIntegration"
+    )
+    assert (
+        get_subschedule_operation(sched, [3, 2])["acquisition_info"][0]["protocol"]
+        == "NumericalWeightedIntegration"
+    )
+
+
 def test_compile_no_device_cfg_determine_absolute_timing(
     mocker, device_compile_config_basic_transmon
 ):
@@ -515,6 +547,47 @@ def test_determine_absolute_timing_subschedule():
         constr["abs_time"] for constr in timed_sched.data["schedulables"].values()
     ]
     assert abs_times == [0, 1, 3, 3]
+
+
+@pytest.mark.parametrize(
+    argnames="operation",
+    argvalues=[X90("q0"), LoopOperation(body=X90("q0"), repetitions=1024)],
+)
+def test_schedule_gets_all_resources(device_compile_config_basic_transmon, operation):
+    schedule1 = Schedule("")
+    schedule2 = Schedule("")
+    schedule2.add(operation)
+    schedule1.add(schedule2)
+
+    compiler = SerialCompiler("")
+    compiled_schedule = compiler.compile(
+        schedule=schedule1,
+        config=device_compile_config_basic_transmon,
+    )
+
+    expected_resources = {
+        "cl0.baseband": {
+            "name": "cl0.baseband",
+            "type": "BasebandClockResource",
+            "freq": 0,
+            "phase": 0,
+        },
+        "digital": {
+            "name": "digital",
+            "type": "DigitalClockResource",
+            "freq": 0,
+            "phase": 0,
+        },
+        "q0.01": {
+            "name": "q0.01",
+            "type": "ClockResource",
+            "freq": 7300000000.0,
+            "phase": 0,
+        },
+    }
+    assert (
+        list(compiled_schedule.operations.values())[0].resources == expected_resources
+    )
 
 
 def test_negative_absolute_timing_is_normalized():
