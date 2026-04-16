@@ -1,5 +1,5 @@
-(di-monitoring-quickstart)=
-# Instrument + Plot Monitor quickstart
+(di-juice-plotmon)=
+# Start Plot Monitor in Juice
 
 ```{admonition} Note
 :class: important
@@ -10,20 +10,6 @@ This documentation is only applicable to **OrangeQS Juice systems**. Ensure you 
 :class: warning
 The extension `orangeqs_juice_ext.device_and_instruments` **must be installed** to use these features.
 ```
-
-## 1) Start Instrument Monitor
-
-Run this in your Juice service or notebook:
-
-```python
-from orangeqs.juice_ext.device_and_instruments.instrument_monitor import InstrumentMonitorPublisher
-
-InstrumentMonitorPublisher().start()
-```
-
-After starting, open the Instrument Monitor dashboard page to view live instrument status updates.
-
-## 2) Start Plot Monitor with MeasurementControl
 
 If your experiment uses MeasurementControl, enable Plot Monitor before `run(...)`:
 
@@ -50,16 +36,3 @@ meas_ctrl.run("monitor_demo")
 ```
 
 Once the run starts, open the Plot Monitor dashboard page to see live updates.
-
-## 3) Common workflow
-
-Use this order in practice:
-1. Start Instrument Monitor.
-2. Start your measurement with `attach_plotmon()` enabled.
-3. Keep Instrument Monitor open for device/instrument health.
-4. Keep Plot Monitor open for live experimental data.
-
-## See also
-
-- {doc}`measurement_control/custom_data_source`
-- {doc}`run_id_quickstart`
