@@ -13,6 +13,7 @@ The extension `orangeqs_juice_ext.device_and_instruments` **must be installed** 
 
 <!-- TODO: Replace all links to the OrangeQS Juice Core documentation with intersphinx references instead of hardcoded links. -->
 <!-- TODO: Instead of explaining Juice concepts here (e.g. restarting services), link to the core documentation where it is explained. -->
+<!-- TODO: Remove mentions of orangeqs_juice_ext.device_and_instruments once the code is migrated to quantify-->
 
 A run ID is an identifier for tagging data reported by Juice services.
 A run ID is typically generated at the start of an experiment or measurement session and is used to uniquely identify and track the data associated with that specific run.
