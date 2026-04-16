@@ -1,0 +1,7 @@
+[categories.resources.pages.quantifydocs]
+order = 15
+name = "Quantify"
+url = "https://quantify-os.gitlab.io/quantify/dev/"
+description = "Documentation for Quantify"
+image = "quantify.juice.juice_config:quantify.svg"
+new_tab = true
