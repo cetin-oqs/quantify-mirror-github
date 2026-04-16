@@ -15,7 +15,10 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
-from quantify.device_under_test.device_element import DeviceElement
+from quantify.device_under_test.device_element import (
+    DeviceElement,
+    resolve_factory_callable,
+)
 from quantify.device_under_test.transmon_element import (
     DispersiveMeasurement,
     IdlingReset,
@@ -194,6 +197,9 @@ class RxyGaussian(InstrumentChannel):
     The Rxy operation uses a Gaussian pulse.
     """
 
+    operation_type = "Rxy"
+    factory_func = pulse_factories.RxyGaussPulseFactory
+
     def __init__(
         self,
         parent: InstrumentBase,
@@ -256,14 +262,54 @@ class RxyGaussian(InstrumentChannel):
             ),
         )
 
+    def generate_operation_compilation_config(self) -> OperationCompilationConfig:
+        """Generate the compilation config for Rxy operation."""
+        return OperationCompilationConfig(
+            factory_func=resolve_factory_callable(self.factory_func),
+            factory_kwargs={
+                "amp180": self.amp180(),
+                "port": self.parent.ports.microwave(),
+                "clock": f"{self.parent.name}.f_larmor",
+                "duration": self.duration(),
+                "reference_magnitude": (
+                    pulse_library.ReferenceMagnitude.from_parameter(
+                        self.reference_magnitude
+                    )
+                ),
+            },
+            gate_info_factory_kwargs=[
+                "theta",
+                "phi",
+            ],
+        )
+
 
 class DispersiveMeasurementSpin(DispersiveMeasurement):
     """
-    Submodule containing parameters to perform a measurement.
+    Submodule containing parameters for spin dispersive measurement.
 
-    The measurement that is performed is using
+    The generated configuration uses
     :func:`~quantify.operations.measurement_factories.dispersive_measurement_spin`.
+
+    Inherits common readout parameters from
+    :class:`~quantify.device_under_test.transmon_element.DispersiveMeasurement`
+    and adds ``gate_pulse_amp``.
+
+    Subclassing notes
+    -----------------
+    When this submodule is selected through ``default_measure``, keep
+    ``operation_type = "measure"``.
+
+    For ``BasicSpinElement``, ``generate_operation_compilation_config`` must
+    accept ``port``, ``clock``, and ``gate_port`` keyword arguments.
+
+    The usual customization path is to override ``factory_func``. Override
+    ``generate_operation_compilation_config`` when keyword mapping or validation
+    behavior needs to change.
     """
+
+    operation_type = "measure"
+    factory_func = measurement_factories.DispersiveMeasurementSpinFactory
 
     def __init__(
         self, parent: InstrumentBase, name: str, *, gate_pulse_amp: float = 0, **kwargs
@@ -306,6 +352,53 @@ class DispersiveMeasurementSpin(DispersiveMeasurement):
         )
         """Amplitude of the gate pulse."""
 
+    def generate_operation_compilation_config(
+        self, *, port: str, clock: str, gate_port: str | None = None
+    ) -> OperationCompilationConfig:
+        """Generate the compilation config for dispersive measurement operation."""
+        if gate_port is None:
+            raise ValueError(
+                "gate_port must be provided for spin dispersive measurement."
+            )
+
+        return OperationCompilationConfig(
+            factory_func=resolve_factory_callable(self.factory_func),
+            factory_kwargs={
+                "port": port,
+                "clock": clock,
+                "gate_port": gate_port,
+                "pulse_type": self.pulse_type(),
+                "pulse_amp": self.pulse_amp(),
+                "gate_pulse_amp": self.gate_pulse_amp(),
+                "pulse_duration": self.pulse_duration(),
+                "acq_delay": self.acq_delay(),
+                "acq_duration": self.integration_time(),
+                "acq_channel": self.acq_channel(),
+                "acq_protocol_default": "SSBIntegrationComplex",
+                "reset_clock_phase": self.reset_clock_phase(),
+                "reference_magnitude": (
+                    pulse_library.ReferenceMagnitude.from_parameter(
+                        self.reference_magnitude
+                    )
+                ),
+                "acq_weights_a": self.acq_weights_a(),
+                "acq_weights_b": self.acq_weights_b(),
+                "acq_weights_sampling_rate": self.acq_weights_sampling_rate(),
+                "acq_rotation": self.acq_rotation(),
+                "acq_threshold": self.acq_threshold(),
+                "num_points": self.num_points(),
+                "freq": None,
+            },
+            gate_info_factory_kwargs=[
+                "acq_channel_override",
+                "coords",
+                "acq_index",
+                "bin_mode",
+                "acq_protocol",
+                "feedback_trigger_label",
+            ],
+        )
+
 
 class BasicSpinElement(DeviceElement):
     """
@@ -343,6 +436,15 @@ class BasicSpinElement(DeviceElement):
 
     """
 
+    submodules_to_add = {
+        "reset": IdlingReset,
+        "rxy": RxyGaussian,
+        "measure": DispersiveMeasurementSpin,
+        "pulse_compensation": PulseCompensationModule,
+        "ports": PortsSpin,
+        "clock_freqs": ClocksFrequenciesSpin,
+    }
+
     #  TODO replace those submodules with proper parameters,
     #   and set the kwargs parameter type to `Unpack[InstrumentBaseKWArgs]`
     def __init__(self, name: str, **kwargs: Any) -> None:
@@ -356,14 +458,8 @@ class BasicSpinElement(DeviceElement):
             Additional keyword arguments for submodules.
 
         """
-        submodules_to_add = {
-            "reset": IdlingReset,
-            "rxy": RxyGaussian,
-            "measure": DispersiveMeasurementSpin,
-            "pulse_compensation": PulseCompensationModule,
-            "ports": PortsSpin,
-            "clock_freqs": ClocksFrequenciesSpin,
-        }
+        submodules_to_add = type(self).submodules_to_add
+        selector_overrides = self._pop_selector_overrides(kwargs)
         # the logic below is to support passing a dictionary to the constructor
         # e.g. `DeviceElement("q0", rxy={"amp180": 0.1})`. But we're planning to
         # remove this feature (SE-551).
@@ -393,6 +489,8 @@ class BasicSpinElement(DeviceElement):
         self.clock_freqs: ClocksFrequenciesSpin
         """Submodule :class:`~.ClocksFrequenciesSpin`."""
 
+        self._register_operation_selectors(selector_overrides)
+
     def _generate_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
         """
         Generate device configuration for a single qubit trapped in a quantum
@@ -402,33 +500,23 @@ class BasicSpinElement(DeviceElement):
         This method is intended to be used when this object is part of a
         device object containing multiple elements.
         """
+        reset_submodule = self._resolve_operation_submodule(self.default_reset, "reset")
+        rxy_submodule = self._resolve_operation_submodule(self.default_rxy, "Rxy")
+        measure_submodule = self._resolve_operation_submodule(
+            self.default_measure, "measure"
+        )
+        pulse_compensation_cfg = (
+            self.pulse_compensation.generate_operation_compilation_config(
+                port=self.ports.microwave(),
+                clock=f"{self.name}.f_larmor",
+            )
+        )
+
         device_element_config = {
             f"{self.name}": {
-                "reset": OperationCompilationConfig(
-                    factory_func=pulse_library.IdlePulse,
-                    factory_kwargs={
-                        "duration": self.reset.duration(),
-                    },
-                ),
+                "reset": reset_submodule.generate_operation_compilation_config(),
                 # example of a pulse with a parametrized mapping, using a factory
-                "Rxy": OperationCompilationConfig(
-                    factory_func=pulse_factories.rxy_gauss_pulse,
-                    factory_kwargs={
-                        "amp180": self.rxy.amp180(),
-                        "port": self.ports.microwave(),
-                        "clock": f"{self.name}.f_larmor",
-                        "duration": self.rxy.duration(),
-                        "reference_magnitude": (
-                            pulse_library.ReferenceMagnitude.from_parameter(
-                                self.rxy.reference_magnitude
-                            )
-                        ),
-                    },
-                    gate_info_factory_kwargs=[
-                        "theta",
-                        "phi",
-                    ],  # the keys from the gate info to pass to the factory function
-                ),
+                "Rxy": rxy_submodule.generate_operation_compilation_config(),
                 "Rz": OperationCompilationConfig(
                     factory_func=pulse_factories.phase_shift,
                     factory_kwargs={
@@ -446,57 +534,12 @@ class BasicSpinElement(DeviceElement):
                 ),
                 # the measurement also has a parametrized mapping, and uses a
                 # factory function.
-                "measure": OperationCompilationConfig(
-                    factory_func=measurement_factories.dispersive_measurement_spin,
-                    factory_kwargs={
-                        "port": self.ports.readout(),
-                        "clock": f"{self.name}.ro",
-                        "gate_port": self.ports.gate(),
-                        "pulse_type": self.measure.pulse_type(),
-                        "pulse_amp": self.measure.pulse_amp(),
-                        "gate_pulse_amp": self.measure.gate_pulse_amp(),
-                        "pulse_duration": self.measure.pulse_duration(),
-                        "acq_delay": self.measure.acq_delay(),
-                        "acq_duration": self.measure.integration_time(),
-                        "acq_channel": self.measure.acq_channel(),
-                        "acq_protocol_default": "SSBIntegrationComplex",
-                        "reset_clock_phase": self.measure.reset_clock_phase(),
-                        "reference_magnitude": (
-                            pulse_library.ReferenceMagnitude.from_parameter(
-                                self.measure.reference_magnitude
-                            )
-                        ),
-                        "acq_weights_a": self.measure.acq_weights_a(),
-                        "acq_weights_b": self.measure.acq_weights_b(),
-                        "acq_weights_sampling_rate": (
-                            self.measure.acq_weights_sampling_rate()
-                        ),
-                        "acq_rotation": self.measure.acq_rotation(),
-                        "acq_threshold": self.measure.acq_threshold(),
-                        "num_points": self.measure.num_points(),
-                        "freq": None,
-                    },
-                    gate_info_factory_kwargs=[
-                        "acq_channel_override",
-                        "coords",
-                        "acq_index",
-                        "bin_mode",
-                        "acq_protocol",
-                        "feedback_trigger_label",
-                    ],
+                "measure": measure_submodule.generate_operation_compilation_config(
+                    port=self.ports.readout(),
+                    clock=f"{self.name}.ro",
+                    gate_port=self.ports.gate(),
                 ),
-                "pulse_compensation": OperationCompilationConfig(
-                    factory_func=None,
-                    factory_kwargs={
-                        "port": self.ports.microwave(),
-                        "clock": f"{self.name}.f_larmor",
-                        "max_compensation_amp": (
-                            self.pulse_compensation.max_compensation_amp()
-                        ),
-                        "time_grid": self.pulse_compensation.time_grid(),
-                        "sampling_rate": self.pulse_compensation.sampling_rate(),
-                    },
-                ),
+                "pulse_compensation": pulse_compensation_cfg,
             }
         }
         return device_element_config
@@ -560,6 +603,13 @@ class ChargeSensor(DeviceElement):
 
     """
 
+    submodules_to_add = {
+        "measure": DispersiveMeasurementSpin,
+        "pulse_compensation": PulseCompensationModule,
+        "ports": PortsChargeSensor,
+        "clock_freqs": ClocksFrequenciesSensor,
+    }
+
     def __init__(self, name: str, **kwargs: Any) -> None:
         """Initialize ChargeSensor.
 
@@ -571,12 +621,10 @@ class ChargeSensor(DeviceElement):
             Additional keyword arguments for submodules.
 
         """
-        submodules_to_add = {
-            "measure": DispersiveMeasurementSpin,
-            "pulse_compensation": PulseCompensationModule,
-            "ports": PortsChargeSensor,
-            "clock_freqs": ClocksFrequenciesSensor,
-        }
+        submodules_to_add = type(self).submodules_to_add
+        selector_overrides = self._pop_selector_overrides(
+            kwargs, selector_names=("default_measure",)
+        )
         # the logic below is to support passing a dictionary to the constructor
         # e.g. `DeviceElement("q0", rxy={"amp180": 0.1})`. But we're planning to
         # remove this feature (SE-551).
@@ -601,6 +649,8 @@ class ChargeSensor(DeviceElement):
         self.clock_freqs: ClocksFrequenciesSensor
         """Submodule :class:`~.ClocksFrequenciesSensor`."""
 
+        self._register_operation_selectors(selector_overrides)
+
     def _generate_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
         """
         Generate part of the device configuration specific to a single qubit.
@@ -608,61 +658,26 @@ class ChargeSensor(DeviceElement):
         This method is intended to be used when this object is part of a
         device object containing multiple elements.
         """
+        measure_submodule = self._resolve_operation_submodule(
+            self.default_measure, "measure"
+        )
+        pulse_compensation_cfg = (
+            self.pulse_compensation.generate_operation_compilation_config(
+                port=self.ports.gate(),
+                clock="cl0.baseband",
+            )
+        )
+
         qubit_config = {
             f"{self.name}": {
                 # the measurement also has a parametrized mapping, and uses a
                 # factory function.
-                "measure": OperationCompilationConfig(
-                    factory_func=measurement_factories.dispersive_measurement_spin,
-                    factory_kwargs={
-                        "port": self.ports.readout(),
-                        "clock": f"{self.name}.ro",
-                        "gate_port": self.ports.gate(),
-                        "pulse_type": self.measure.pulse_type(),
-                        "pulse_amp": self.measure.pulse_amp(),
-                        "gate_pulse_amp": self.measure.gate_pulse_amp(),
-                        "pulse_duration": self.measure.pulse_duration(),
-                        "acq_delay": self.measure.acq_delay(),
-                        "acq_duration": self.measure.integration_time(),
-                        "acq_channel": self.measure.acq_channel(),
-                        "acq_protocol_default": "SSBIntegrationComplex",
-                        "reset_clock_phase": self.measure.reset_clock_phase(),
-                        "reference_magnitude": (
-                            pulse_library.ReferenceMagnitude.from_parameter(
-                                self.measure.reference_magnitude
-                            )
-                        ),
-                        "acq_weights_a": self.measure.acq_weights_a(),
-                        "acq_weights_b": self.measure.acq_weights_b(),
-                        "acq_weights_sampling_rate": (
-                            self.measure.acq_weights_sampling_rate()
-                        ),
-                        "acq_rotation": self.measure.acq_rotation(),
-                        "acq_threshold": self.measure.acq_threshold(),
-                        "num_points": self.measure.num_points(),
-                        "freq": None,
-                    },
-                    gate_info_factory_kwargs=[
-                        "acq_channel_override",
-                        "coords",
-                        "acq_index",
-                        "bin_mode",
-                        "acq_protocol",
-                        "feedback_trigger_label",
-                    ],
+                "measure": measure_submodule.generate_operation_compilation_config(
+                    port=self.ports.readout(),
+                    clock=f"{self.name}.ro",
+                    gate_port=self.ports.gate(),
                 ),
-                "pulse_compensation": OperationCompilationConfig(
-                    factory_func=None,
-                    factory_kwargs={
-                        "port": self.ports.gate(),
-                        "clock": "cl0.baseband",
-                        "max_compensation_amp": (
-                            self.pulse_compensation.max_compensation_amp()
-                        ),
-                        "time_grid": self.pulse_compensation.time_grid(),
-                        "sampling_rate": self.pulse_compensation.sampling_rate(),
-                    },
-                ),
+                "pulse_compensation": pulse_compensation_cfg,
             }
         }
         return qubit_config
