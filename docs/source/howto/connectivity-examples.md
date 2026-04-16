@@ -6,7 +6,7 @@ kernelspec:
 ---
 
 ```{seealso}
-This notebook can be downloaded {nb-download}`here <connectivity_examples.ipynb>`
+This notebook can be downloaded {nb-download}`here <connectivity-examples.ipynb>`
 ```
 
 (sec-connectivity-examples)=

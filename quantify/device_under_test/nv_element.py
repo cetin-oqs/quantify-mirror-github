@@ -20,7 +20,10 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
-from quantify.device_under_test.device_element import DeviceElement
+from quantify.device_under_test.device_element import (
+    DeviceElement,
+    resolve_factory_callable,
+)
 from quantify.device_under_test.transmon_element import (
     PulseCompensationModule,
 )
@@ -173,6 +176,8 @@ class SpectroscopyOperationNV(InstrumentModule):
     :class:`~.ClockFrequencies`.
     """
 
+    factory_func = pulse_factories.NvSpecPulseMWFactory
+
     def __init__(
         self,
         parent: InstrumentBase,
@@ -217,6 +222,19 @@ class SpectroscopyOperationNV(InstrumentModule):
         )
         """Shape of the MW pulse."""
 
+    def generate_operation_compilation_config(self) -> OperationCompilationConfig:
+        """Generate the compilation config for spectroscopy operation."""
+        return OperationCompilationConfig(
+            factory_func=resolve_factory_callable(self.factory_func),
+            factory_kwargs={
+                "duration": self.duration(),
+                "amplitude": self.amplitude(),
+                "port": self.parent.ports.microwave(),
+                "clock": f"{self.parent.name}.spec",
+                "pulse_shape": self.pulse_shape(),
+            },
+        )
+
 
 class ResetSpinpump(InstrumentModule):
     r"""
@@ -224,6 +242,9 @@ class ResetSpinpump(InstrumentModule):
 
     This should reset the NV to the :math:`|0\rangle` state.
     """
+
+    operation_type = "reset"
+    factory_func = pulse_library.SquarePulse
 
     def __init__(
         self,
@@ -253,14 +274,47 @@ class ResetSpinpump(InstrumentModule):
         )
         """Duration of reset pulse"""
 
+    def generate_operation_compilation_config(
+        self, *, port: str, clock: str
+    ) -> OperationCompilationConfig:
+        """Generate the compilation config for reset operation."""
+        return OperationCompilationConfig(
+            factory_func=resolve_factory_callable(self.factory_func),
+            factory_kwargs={
+                "duration": self.duration(),
+                "amp": self.amplitude(),
+                "port": port,
+                "clock": clock,
+            },
+        )
+
 
 class Measure(InstrumentModule):
     r"""
-    Submodule containing parameters to read out the spin state of the NV center.
+    Submodule containing parameters for optical NV readout.
 
     Excitation with a readout laser from the :math:`|0\rangle` to an excited state.
     Acquisition of photons when decaying back into the :math:`|0\rangle` state.
+
+    Subclassing notes
+    -----------------
+    This class can be used directly as a selector-routed ``measure`` submodule.
+    In that case, the submodule must expose:
+
+    - ``operation_type = "measure"``
+    - ``generate_operation_compilation_config(...)``
+
+    For ``BasicElectronicNVElement``, ``generate_operation_compilation_config``
+    must accept ``pulse_ports``, ``pulse_clocks``, ``acq_port``, and
+    ``acq_clock`` keyword arguments.
+
+    The usual customization path is to override ``factory_func``. Override
+    ``generate_operation_compilation_config`` when keyword mapping or validation
+    behavior needs to change.
     """
+
+    operation_type = "measure"
+    factory_func = measurement_factories.OpticalMeasurementFactory
 
     def __init__(
         self,
@@ -358,6 +412,41 @@ class Measure(InstrumentModule):
         acquisition protocols are used. Please see those protocols for more information.
         """
 
+    def generate_operation_compilation_config(
+        self,
+        *,
+        pulse_ports: list[str],
+        pulse_clocks: list[str],
+        acq_port: str,
+        acq_clock: str,
+    ) -> OperationCompilationConfig:
+        """Generate the compilation config for optical measurement operation."""
+        return OperationCompilationConfig(
+            factory_func=resolve_factory_callable(self.factory_func),
+            factory_kwargs={
+                "pulse_amplitudes": [self.pulse_amplitude()],
+                "pulse_durations": [self.pulse_duration()],
+                "pulse_ports": pulse_ports,
+                "pulse_clocks": pulse_clocks,
+                "acq_duration": self.acq_duration(),
+                "acq_delay": self.acq_delay(),
+                "acq_channel": self.acq_channel(),
+                "acq_port": acq_port,
+                "acq_clock": acq_clock,
+                "acq_time_source": self.time_source(),
+                "acq_time_ref": self.time_ref(),
+                "pulse_type": "SquarePulse",
+                "acq_protocol_default": "TriggerCount",
+            },
+            gate_info_factory_kwargs=[
+                "acq_channel_override",
+                "coords",
+                "acq_index",
+                "bin_mode",
+                "acq_protocol",
+            ],
+        )
+
 
 class ChargeReset(InstrumentModule):
     """
@@ -366,6 +455,8 @@ class ChargeReset(InstrumentModule):
 
     After resetting, the qubit should be in its negatively charged state.
     """
+
+    factory_func = pulse_library.SquarePulse
 
     def __init__(
         self,
@@ -396,6 +487,20 @@ class ChargeReset(InstrumentModule):
         )
         """Duration of the charge reset pulse."""
 
+    def generate_operation_compilation_config(
+        self, *, port: str, clock: str
+    ) -> OperationCompilationConfig:
+        """Generate the compilation config for charge reset operation."""
+        return OperationCompilationConfig(
+            factory_func=resolve_factory_callable(self.factory_func),
+            factory_kwargs={
+                "duration": self.duration(),
+                "amp": self.amplitude(),
+                "port": port,
+                "clock": clock,
+            },
+        )
+
 
 class CRCount(InstrumentModule):
     """
@@ -403,6 +508,8 @@ class CRCount(InstrumentModule):
 
     This uses a photon count to perform a charge and resonance count.
     """
+
+    factory_func = measurement_factories.OpticalMeasurementFactory
 
     def __init__(
         self,
@@ -489,12 +596,54 @@ class CRCount(InstrumentModule):
         Default acquisition channel of this device element.
         """
 
+    def generate_operation_compilation_config(
+        self,
+        *,
+        pulse_ports: list[str],
+        pulse_clocks: list[str],
+        acq_port: str,
+        acq_clock: str,
+    ) -> OperationCompilationConfig:
+        """Generate the compilation config for CR count operation."""
+        return OperationCompilationConfig(
+            factory_func=resolve_factory_callable(self.factory_func),
+            factory_kwargs={
+                "pulse_amplitudes": [
+                    self.readout_pulse_amplitude(),
+                    self.spinpump_pulse_amplitude(),
+                ],
+                "pulse_durations": [
+                    self.readout_pulse_duration(),
+                    self.spinpump_pulse_duration(),
+                ],
+                "pulse_ports": pulse_ports,
+                "pulse_clocks": pulse_clocks,
+                "acq_duration": self.acq_duration(),
+                "acq_delay": self.acq_delay(),
+                "acq_channel": self.acq_channel(),
+                "acq_port": acq_port,
+                "acq_clock": acq_clock,
+                "pulse_type": "SquarePulse",
+                "acq_protocol_default": "TriggerCount",
+            },
+            gate_info_factory_kwargs=[
+                "acq_channel_override",
+                "coords",
+                "acq_index",
+                "bin_mode",
+                "acq_protocol",
+            ],
+        )
+
 
 class RxyNV(InstrumentModule):
     """
     Submodule containing parameters to perform an Rxy operation
     using a Hermite or Gaussian pulse.
     """
+
+    operation_type = "Rxy"
+    factory_func = pulse_factories.RxyPulseFactory
 
     def __init__(
         self,
@@ -546,6 +695,24 @@ class RxyNV(InstrumentModule):
         )
         """Shape of the pi pulse."""
 
+    def generate_operation_compilation_config(self) -> OperationCompilationConfig:
+        """Generate the compilation config for Rxy operation."""
+        return OperationCompilationConfig(
+            factory_func=resolve_factory_callable(self.factory_func),
+            factory_kwargs={
+                "amp180": self.amp180(),
+                "skewness": self.skewness(),
+                "port": self.parent.ports.microwave(),
+                "clock": f"{self.parent.name}.spec",
+                "duration": self.duration(),
+                "pulse_shape": self.pulse_shape(),
+            },
+            gate_info_factory_kwargs=[
+                "theta",
+                "phi",
+            ],
+        )
+
 
 class BasicElectronicNVElement(DeviceElement):
     """
@@ -574,19 +741,22 @@ class BasicElectronicNVElement(DeviceElement):
 
     """
 
+    submodules_to_add = {
+        "spectroscopy_operation": SpectroscopyOperationNV,
+        "ports": Ports,
+        "clock_freqs": ClockFrequencies,
+        "reset": ResetSpinpump,
+        "charge_reset": ChargeReset,
+        "measure": Measure,
+        "pulse_compensation": PulseCompensationModule,
+        "cr_count": CRCount,
+        "rxy": RxyNV,
+    }
+
     def __init__(self, name: str, **kwargs) -> None:
         """Initialize BasicElectronicNVElement."""
-        submodules_to_add = {
-            "spectroscopy_operation": SpectroscopyOperationNV,
-            "ports": Ports,
-            "clock_freqs": ClockFrequencies,
-            "reset": ResetSpinpump,
-            "charge_reset": ChargeReset,
-            "measure": Measure,
-            "pulse_compensation": PulseCompensationModule,
-            "cr_count": CRCount,
-            "rxy": RxyNV,
-        }
+        submodules_to_add = type(self).submodules_to_add
+        selector_overrides = self._pop_selector_overrides(kwargs)
         # the logic below is to support passing a dictionary to the constructor
         # e.g. `DeviceElement("q0", rxy={"amp180": 0.1})`. But we're planning to
         # remove this feature (SE-551).
@@ -620,7 +790,9 @@ class BasicElectronicNVElement(DeviceElement):
         self.cr_count: CRCount
         """Submodule :class:`~.CRCount`."""
         self.rxy: RxyNV
-        """Submodule :class:`~.Rxy`."""
+        """Submodule :class:`~.RxyNV`."""
+
+        self._register_operation_selectors(selector_overrides)
 
     def _generate_config(self) -> dict[str, dict[str, OperationCompilationConfig]]:
         """
@@ -629,123 +801,52 @@ class BasicElectronicNVElement(DeviceElement):
         This method is intended to be used when this object is part of a
         device object containing multiple elements.
         """
+        reset_submodule = self._resolve_operation_submodule(self.default_reset, "reset")
+        rxy_submodule = self._resolve_operation_submodule(self.default_rxy, "Rxy")
+        measure_submodule = self._resolve_operation_submodule(
+            self.default_measure, "measure"
+        )
+        spectroscopy_cfg = (
+            self.spectroscopy_operation.generate_operation_compilation_config()
+        )
+        pulse_compensation_cfg = (
+            self.pulse_compensation.generate_operation_compilation_config(
+                port=self.ports.microwave(),
+                clock=f"{self.name}.f_larmor",
+            )
+        )
+
         device_element_config = {
             f"{self.name}": {
-                "spectroscopy_operation": OperationCompilationConfig(
-                    factory_func=pulse_factories.nv_spec_pulse_mw,
-                    factory_kwargs={
-                        "duration": self.spectroscopy_operation.duration(),
-                        "amplitude": self.spectroscopy_operation.amplitude(),
-                        "port": self.ports.microwave(),
-                        "clock": f"{self.name}.spec",
-                        "pulse_shape": self.spectroscopy_operation.pulse_shape(),
-                    },
+                "spectroscopy_operation": spectroscopy_cfg,
+                "reset": reset_submodule.generate_operation_compilation_config(
+                    port=self.ports.optical_control(),
+                    clock=f"{self.name}.ge1",
                 ),
-                "reset": OperationCompilationConfig(
-                    factory_func=pulse_library.SquarePulse,
-                    factory_kwargs={
-                        "duration": self.reset.duration(),
-                        "amp": self.reset.amplitude(),
-                        "port": self.ports.optical_control(),
-                        "clock": f"{self.name}.ge1",
-                    },
+                "charge_reset": self.charge_reset.generate_operation_compilation_config(
+                    port=self.ports.optical_control(),
+                    clock=f"{self.name}.ionization",
                 ),
-                "charge_reset": OperationCompilationConfig(
-                    factory_func=pulse_library.SquarePulse,
-                    factory_kwargs={
-                        "duration": self.charge_reset.duration(),
-                        "amp": self.charge_reset.amplitude(),
-                        "port": self.ports.optical_control(),
-                        "clock": f"{self.name}.ionization",
-                    },
+                "measure": measure_submodule.generate_operation_compilation_config(
+                    pulse_ports=[self.ports.optical_control()],
+                    pulse_clocks=[f"{self.name}.ge0"],
+                    acq_port=self.ports.optical_readout(),
+                    acq_clock=f"{self.name}.ge0",
                 ),
-                "measure": OperationCompilationConfig(
-                    factory_func=measurement_factories.optical_measurement,
-                    factory_kwargs={
-                        "pulse_amplitudes": [self.measure.pulse_amplitude()],
-                        "pulse_durations": [self.measure.pulse_duration()],
-                        "pulse_ports": [self.ports.optical_control()],
-                        "pulse_clocks": [f"{self.name}.ge0"],
-                        "acq_duration": self.measure.acq_duration(),
-                        "acq_delay": self.measure.acq_delay(),
-                        "acq_channel": self.measure.acq_channel(),
-                        "acq_port": self.ports.optical_readout(),
-                        "acq_clock": f"{self.name}.ge0",
-                        "acq_time_source": self.measure.time_source(),
-                        "acq_time_ref": self.measure.time_ref(),
-                        "pulse_type": "SquarePulse",
-                        "acq_protocol_default": "TriggerCount",
-                    },
-                    gate_info_factory_kwargs=[
-                        "acq_channel_override",
-                        "coords",
-                        "acq_index",
-                        "bin_mode",
-                        "acq_protocol",
+                "pulse_compensation": pulse_compensation_cfg,
+                "cr_count": self.cr_count.generate_operation_compilation_config(
+                    pulse_ports=[
+                        self.ports.optical_control(),
+                        self.ports.optical_control(),
                     ],
-                ),
-                "pulse_compensation": OperationCompilationConfig(
-                    factory_func=None,
-                    factory_kwargs={
-                        "port": self.ports.microwave(),
-                        "clock": f"{self.name}.f_larmor",
-                        "max_compensation_amp": (
-                            self.pulse_compensation.max_compensation_amp()
-                        ),
-                        "time_grid": self.pulse_compensation.time_grid(),
-                        "sampling_rate": self.pulse_compensation.sampling_rate(),
-                    },
-                ),
-                "cr_count": OperationCompilationConfig(
-                    factory_func=measurement_factories.optical_measurement,
-                    factory_kwargs={
-                        "pulse_amplitudes": [
-                            self.cr_count.readout_pulse_amplitude(),
-                            self.cr_count.spinpump_pulse_amplitude(),
-                        ],
-                        "pulse_durations": [
-                            self.cr_count.readout_pulse_duration(),
-                            self.cr_count.spinpump_pulse_duration(),
-                        ],
-                        "pulse_ports": [
-                            self.ports.optical_control(),
-                            self.ports.optical_control(),
-                        ],
-                        "pulse_clocks": [
-                            f"{self.name}.ge0",
-                            f"{self.name}.ge1",
-                        ],
-                        "acq_duration": self.cr_count.acq_duration(),
-                        "acq_delay": self.cr_count.acq_delay(),
-                        "acq_channel": self.cr_count.acq_channel(),
-                        "acq_port": self.ports.optical_readout(),
-                        "acq_clock": f"{self.name}.ge0",
-                        "pulse_type": "SquarePulse",
-                        "acq_protocol_default": "TriggerCount",
-                    },
-                    gate_info_factory_kwargs=[
-                        "acq_channel_override",
-                        "coords",
-                        "acq_index",
-                        "bin_mode",
-                        "acq_protocol",
+                    pulse_clocks=[
+                        f"{self.name}.ge0",
+                        f"{self.name}.ge1",
                     ],
+                    acq_port=self.ports.optical_readout(),
+                    acq_clock=f"{self.name}.ge0",
                 ),
-                "Rxy": OperationCompilationConfig(
-                    factory_func=pulse_factories.rxy_pulse,
-                    factory_kwargs={
-                        "amp180": self.rxy.amp180(),
-                        "skewness": self.rxy.skewness(),
-                        "port": self.ports.microwave(),
-                        "clock": f"{self.name}.spec",
-                        "duration": self.rxy.duration(),
-                        "pulse_shape": self.rxy.pulse_shape(),
-                    },
-                    gate_info_factory_kwargs=[
-                        "theta",
-                        "phi",
-                    ],
-                ),
+                "Rxy": rxy_submodule.generate_operation_compilation_config(),
             }
         }
         return device_element_config
