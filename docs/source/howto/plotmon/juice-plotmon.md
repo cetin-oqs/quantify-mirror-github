@@ -11,7 +11,7 @@ This documentation is only applicable to **OrangeQS Juice systems**. Ensure you 
 The extension `orangeqs_juice_ext.device_and_instruments` **must be installed** to use these features.
 ```
 
-If your experiment uses MeasurementControl, enable Plot Monitor before `run(...)`:
+If your experiment uses MeasurementControl, enable Plot Monitor with `meas_ctrl.attach_plotmon()` before running an experiment with `meas_ctrl.run(...)`. Try it out with the example code below, which simulates a measurement by generating a sine wave signal. Once the run starts, open the Plot Monitor dashboard page to see live updates.
 
 ```python
 from pathlib import Path
@@ -24,7 +24,10 @@ from orangeqs.juice_ext.device_and_instruments.measurement_control.measurement_c
 data_handling.set_datadir(Path.home() / "juice-data")
 
 meas_ctrl = MeasurementControl("my_ctrl")
+
+# -------- Enable Plot Monitor --------
 meas_ctrl.attach_plotmon()
+# ----------------------------------
 
 x_param = ManualParameter(name="x", label="X", unit="s")
 signal = Parameter(name="signal", label="Signal", unit="V", get_cmd=lambda: np.sin(x_param()))
