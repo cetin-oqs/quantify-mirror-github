@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## Release v26.17.0 (2026-04-20)
+
+### 🚀 Features
+
+- Instrument coordinator: add support for retrieving searchable parameters via aliases, including parameters defined as class properties. ([!164](https://gitlab.com/quantify-os/quantify/-/merge_requests/164))
+- Custom operations: introduce per-element selectors and factory classes for safe and flexible customization without changing the schedule API. ([!141](https://gitlab.com/quantify-os/quantify/-/merge_requests/141))
+
+### 📚 Documentation
+
+- Qblox-scheduler backend: expand reference page with a step-by-step explanation of how `build_timeable_schedule()` converts a Quantify schedule. ([!162](https://gitlab.com/quantify-os/quantify/-/merge_requests/162))
+- Add a Juce app button linking to Quantify documentation when Quantify is installed. ([!163](https://gitlab.com/quantify-os/quantify/-/merge_requests/163))
+- Migrate device and instrument Juce extension documentation. ([!165](https://gitlab.com/quantify-os/quantify/-/merge_requests/165))
+
+### 🔧 Other
+
+- Tests: improve test coverage for compilation paths. ([!158](https://gitlab.com/quantify-os/quantify/-/merge_requests/158))
+
 ## Release v26.13.0 (2026-03-27)
 
 ### 🚀 Features
