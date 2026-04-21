@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### 🐛 Bug Fixes and Closed Issues
+
+- Instrument Monitor: skip closed instruments during discovery to avoid snapshot errors. ([!168](https://gitlab.com/quantify-os/quantify/-/merge_requests/168), closes [#164](https://gitlab.com/quantify-os/quantify/-/issues/164))
+
 ## Release v26.17.0 (2026-04-20)
 
 ### 🚀 Features
