@@ -111,7 +111,11 @@ class InstrumentDiscovery:
             # Some third-party objects raise while `isinstance` inspects
             # `__class__`; skip those objects to keep discovery resilient.
             try:
-                if not isinstance(obj, Instrument) or not hasattr(obj, "name"):
+                if (
+                    not isinstance(obj, Instrument)
+                    or not hasattr(obj, "name")
+                    or not Instrument.is_valid(obj)
+                ):
                     continue
             except Exception:
                 continue
@@ -162,7 +166,7 @@ class InstrumentDiscovery:
         try:
             return instrument.snapshot()
         except Exception:
-            logger.exception("Snapshot failed for {instrument.name}")
+            logger.exception(f"Snapshot failed for {instrument.name}")
             return {}
 
     def process_snapshot(
@@ -172,7 +176,7 @@ class InstrumentDiscovery:
         try:
             return parse_snapshot(instrument, snapshot)
         except Exception:
-            logger.exception("Snapshot processing failed for {instrument.name}")
+            logger.exception(f"Snapshot processing failed for {instrument.name}")
             return []
 
     def update_readings(self, new_readings: list[Reading]) -> list[ChangeEvent]:
