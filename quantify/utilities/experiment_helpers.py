@@ -89,14 +89,12 @@ def load_settings_onto_instrument(
 
         # Make sure the parameter is actually a settable
         try:
-            # Update metadata if desired. We do this before setting the value since some
-            # parameters might use metadata when setting the value.
-            if load_metadata and metadata:
-                param.metadata = metadata
             if isinstance(get_val, np.ndarray):
                 param.set(value_np)
             else:
                 param.set(value)
+            if load_metadata and metadata:
+                param.metadata = metadata
         except (RuntimeError, KeyError, ValueError, TypeError) as exc:
             warnings.warn(
                 f'Parameter "{parname}" of "{instr_mod.name}" '
