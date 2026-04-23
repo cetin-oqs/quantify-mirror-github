@@ -10,16 +10,16 @@ with Quantify, want to solve a specific task quickly, and looking for a tip.
 ```{toctree}
 :maxdepth: 1
 
+custom-operations
 measurement-control
 data-handling
 analysis
 instrument-monitor/index.md
 plotmon/index.md
-connectivity_examples
+connectivity-examples
 serialization
 structure.DataStructure
 utilities
 visualization
-
 
 ```

@@ -4,7 +4,9 @@ kernelspec:
     name: python3
     display_name: Python 3
 ---
+
 <!-- markdownlint-disable-next-line MD041 -->
+
 ```{code-cell} ipython3
 ---
 mystnb:
