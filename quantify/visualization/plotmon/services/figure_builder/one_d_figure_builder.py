@@ -196,7 +196,7 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 else:
                     raise ValueError("Only X and Y axes are supported for a 1D figure")
 
-            current_scaling_exp = 0
+            current_scaling_exp = {"x":0, "y":0}
 
             def update_scaling_if_necessary(_attr, _old, new):
                 """Calculate maximum and minimum of the data and update scaling when:
@@ -230,22 +230,12 @@ class OneDFigureBuilder(BaseFigureBuilder):
                     max_val = max(vals)
 
                     # Values as currently displayed after applying current exponent
-                    scale = 10.0**current_scaling_exp
+                    scale = 10.0**current_scaling_exp[axis]
                     scaled_min = min_val / scale
                     scaled_max = max_val / scale
 
-                    if scaled_min < 1.0:
-                        print(f"{scaled_min} for axis {axis} too small, changing scaling exp {current_scaling_exp}")
-                        # find the exponent of the number in base 10
-                        exp = math.floor(math.log10(scaled_min))
-                        # find the smallest multiple of 3 that exceeds it
-                        tentative_new_exp = exp - (exp % 3)
-                        if not max_val / 10**tentative_new_exp >=1000:
-                            new_exp = tentative_new_exp
-                        else:
-                            return
-                    elif scaled_max >= 1000.0:
-                        print(f"{scaled_max} for axis {axis} too large, changing scaling exp {current_scaling_exp}")
+                    if scaled_max >= 1000.0 or scaled_min < 1.0:
+                        print(f"{scaled_max} >= 1000 or {scaled_min} < 1.0 for axis {axis}, changing scaling exp {current_scaling_exp}")
                         # find the exponent of the number in base 10
                         exp = math.floor(math.log10(scaled_max))
                         # find the largest multiple of 3 that does not exceed it
@@ -254,8 +244,8 @@ class OneDFigureBuilder(BaseFigureBuilder):
                         return
                     print(f"Changed scaling to {new_exp}")
 
-                    current_scaling_exp = new_exp
-                    update_scaling(current_scaling_exp, axis)
+                    current_scaling_exp[axis] = new_exp
+                    update_scaling(current_scaling_exp[axis], axis)
                 scale_axis(x_vals, "x")
                 scale_axis(y_vals, "y")
 
