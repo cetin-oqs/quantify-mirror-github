@@ -8,6 +8,27 @@ from pydantic import BaseModel, Field
 
 from quantify.visualization.plotmon.utils.colors import Colors
 
+SI_PREFIX_TO_POWER = {
+    "y": -24,
+    "z": -21,
+    "a": -18,
+    "f": -15,
+    "p": -12,
+    "n": -9,
+    "u": -6,
+    "m": -3,
+    "": 0,
+    "k": 3,
+    "M": 6,
+    "G": 9,
+    "T": 12,
+    "P": 15,
+    "E": 18,
+    "Z": 21,
+    "Y": 24,
+}
+SI_POWER_TO_PREFIX = {power: prefix for prefix, power in SI_PREFIX_TO_POWER.items()}
+
 
 class PlotType(Enum):
     """Enumeration of supported plot types."""
