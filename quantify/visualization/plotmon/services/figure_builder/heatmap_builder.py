@@ -7,15 +7,13 @@ rendering of 2D heatmaps using Bokeh.
 
 import logging
 
-from bokeh.models import (
-    ColorBar,
-    ColumnDataSource,
-    DataRange1d,
-    GlyphRenderer,
-    HoverTool,
-    LinearColorMapper,
-    Title,
-)
+from bokeh.models.annotations.labels import Title
+from bokeh.models.annotations.legends import ColorBar
+from bokeh.models.mappers import LinearColorMapper
+from bokeh.models.ranges import DataRange1d
+from bokeh.models.renderers.glyph_renderer import GlyphRenderer
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.tools import HoverTool
 from bokeh.plotting import figure
 import numpy as np
 

@@ -12,7 +12,8 @@ import logging
 
 from bokeh.core.types import ID
 from bokeh.document import Document
-from bokeh.models import ColumnDataSource, FlexBox
+from bokeh.models.layouts import FlexBox
+from bokeh.models.sources import ColumnDataSource
 
 
 class SessionManager:

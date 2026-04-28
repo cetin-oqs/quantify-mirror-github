@@ -9,7 +9,9 @@ with selection capabilities to highlight related graphs.
 from collections.abc import Callable
 import logging
 
-from bokeh.models import ColumnDataSource, DataTable, FlexBox, TableColumn
+from bokeh.models.layouts import FlexBox
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.widgets.tables import DataTable, TableColumn
 
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 

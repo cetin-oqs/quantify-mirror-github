@@ -9,11 +9,11 @@ import json
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from bokeh.models import (
-    ColumnDataSource,
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.widgets.markups import Div
+from bokeh.models.widgets.tables import (
     DataTable,
     DateFormatter,
-    Div,
     HTMLTemplateFormatter,
     TableColumn,
 )
