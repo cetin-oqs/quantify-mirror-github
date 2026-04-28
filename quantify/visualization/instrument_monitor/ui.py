@@ -9,7 +9,8 @@ from html import escape
 from typing import TYPE_CHECKING, cast
 
 from bokeh.events import DocumentReady
-from bokeh.models import ColumnDataSource, CustomJS
+from bokeh.models.callbacks import CustomJS
+from bokeh.models.sources import ColumnDataSource
 
 from quantify.visualization.instrument_monitor.components.logs import ActionLogPanel
 from quantify.visualization.instrument_monitor.components.tables import (

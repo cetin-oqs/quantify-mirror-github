@@ -17,8 +17,10 @@ from bokeh.application.handlers.handler import Handler
 from bokeh.core.types import ID
 from bokeh.document import Document
 from bokeh.events import MenuItemClick
-from bokeh.models import ColumnDataSource, CustomJS, Div, FlexBox
-from bokeh.models.widgets import PreText
+from bokeh.models.callbacks import CustomJS
+from bokeh.models.layouts import FlexBox
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.widgets.markups import Div, PreText
 from bokeh.server.callbacks import SessionCallback
 
 from quantify.visualization.plotmon.caching.base_cache import BaseCache

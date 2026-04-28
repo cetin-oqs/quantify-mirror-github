@@ -9,10 +9,10 @@ from html import escape
 from typing import Any, cast
 
 from bokeh.layouts import column
-from bokeh.models import (
-    ColumnDataSource,
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.widgets.markups import Div
+from bokeh.models.widgets.tables import (
     DataTable,
-    Div,
     HTMLTemplateFormatter,
     TableColumn,
 )

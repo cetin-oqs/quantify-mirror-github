@@ -7,7 +7,10 @@ Plotmon applications.
 
 from collections.abc import Callable
 
-from bokeh.models import ColumnDataSource, DataRange1d, Div, FlexBox, Row
+from bokeh.models.layouts import FlexBox, Row
+from bokeh.models.ranges import DataRange1d
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.widgets.markups import Div
 from bokeh.plotting import column, figure, row
 import numpy as np
 

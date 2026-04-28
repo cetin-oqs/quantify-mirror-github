@@ -4,7 +4,8 @@
 
 from abc import ABC, abstractmethod
 
-from bokeh.models import ColumnDataSource, DataRange1d
+from bokeh.models.ranges import DataRange1d
+from bokeh.models.sources import ColumnDataSource
 from bokeh.plotting import figure
 
 from quantify.visualization.plotmon.utils.communication import ParamInfo
