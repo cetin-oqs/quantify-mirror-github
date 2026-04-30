@@ -8,7 +8,9 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from bokeh.layouts import column, row
-from bokeh.models import Button, Div, TextInput
+from bokeh.models.widgets.buttons import Button
+from bokeh.models.widgets.inputs import TextInput
+from bokeh.models.widgets.markups import Div
 
 from quantify.visualization.instrument_monitor.components.theme import (
     STYLES,

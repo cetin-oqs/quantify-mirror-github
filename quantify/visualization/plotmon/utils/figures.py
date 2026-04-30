@@ -195,7 +195,10 @@ def scale_axis_or_color_bar_if_necessary(
         # find the largest multiple of 3 that does not exceed it
         new_exp = exp - (exp % 3)
         old_scaling_exp = new_exp
-        _logger.debug(f"updating scaling for {axis_or_color_bar} from {old_scaling_exp} to {new_exp}")
+        _logger.debug(
+            f"updating scaling for {axis_or_color_bar}"
+            f"from {old_scaling_exp} to {new_exp}"
+        )
         update_scaling(old_scaling_exp, axis_or_color_bar)
 
 

@@ -7,15 +7,13 @@ rendering of 2D heatmaps using Bokeh.
 
 import logging
 
-from bokeh.models import (
-    ColorBar,
-    ColumnDataSource,
-    DataRange1d,
-    GlyphRenderer,
-    HoverTool,
-    LinearColorMapper,
-    Title,
-)
+from bokeh.models.annotations.labels import Title
+from bokeh.models.annotations.legends import ColorBar
+from bokeh.models.mappers import LinearColorMapper
+from bokeh.models.ranges import DataRange1d
+from bokeh.models.renderers.glyph_renderer import GlyphRenderer
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.tools import HoverTool
 from bokeh.plotting import figure
 import numpy as np
 
@@ -106,9 +104,11 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         color_bar.title_text_baseline = "middle"
 
         current_scaling_exp = 0
+
         def update_scaling(_attr, _old, new):
             vals = new.get(config.image_key, [])
             scale_axis_or_color_bar_if_necessary(vals, color_bar, current_scaling_exp)
+
         update_scaling("data", None, source.data)
         source.on_change("data", update_scaling)
 

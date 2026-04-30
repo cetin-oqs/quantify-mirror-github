@@ -169,7 +169,7 @@ def values_equal(val1: Any, val2: Any) -> bool:
     # Handle numpy arrays
     try:
         if hasattr(val1, "shape") and hasattr(val2, "shape"):
-            result = bool(np.array_equal(val1, val2, equal_nan=True))
+            result = bool(np.array_equal(val1, val2, equal_nan=True))  # type: ignore
     except Exception:
         logger.warning("Failed to compare numpy arrays", exc_info=True)
 

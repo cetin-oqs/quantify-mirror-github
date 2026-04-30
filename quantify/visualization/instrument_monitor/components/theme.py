@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from bokeh.models import Div
+from bokeh.models.widgets.markups import Div
 
 STYLES: dict[str, dict[str, str | None]] = {
     "brand": {

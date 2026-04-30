@@ -9,7 +9,10 @@ from typing import TYPE_CHECKING
 
 from bokeh.events import DocumentReady
 from bokeh.layouts import column, row
-from bokeh.models import Button, ColumnDataSource, CustomJS, Div
+from bokeh.models.callbacks import CustomJS
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.widgets.buttons import Button
+from bokeh.models.widgets.markups import Div
 
 from quantify.visualization.instrument_monitor.components.theme import STYLES
 from quantify.visualization.instrument_monitor.components.tree_logic import (

@@ -8,7 +8,8 @@ Bokeh dropdown selectors for Plotmon applications.
 from collections.abc import Callable
 
 from bokeh.events import MenuItemClick
-from bokeh.models import Dropdown, FlexBox
+from bokeh.models.layouts import FlexBox
+from bokeh.models.widgets.buttons import Dropdown
 
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 

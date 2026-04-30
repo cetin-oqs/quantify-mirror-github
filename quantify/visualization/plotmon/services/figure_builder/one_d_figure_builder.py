@@ -5,9 +5,10 @@ One-dimensional figure builder for Plotmon: provides configuration and
 rendering of 1D experiment plots using Bokeh.
 """
 
-
-from bokeh.models import ColumnDataSource, DataRange1d, HoverTool
-from bokeh.models.annotations import Title
+from bokeh.models.annotations.labels import Title
+from bokeh.models.ranges import DataRange1d
+from bokeh.models.sources import ColumnDataSource
+from bokeh.models.tools import HoverTool
 from bokeh.plotting import figure
 
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (

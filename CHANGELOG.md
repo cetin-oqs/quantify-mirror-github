@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+## Release v26.18.0 (2026-04-28)
+
 ### 🐛 Bug Fixes and Closed Issues
 
 - Instrument Monitor: skip closed instruments during discovery to avoid snapshot errors. ([!168](https://gitlab.com/quantify-os/quantify/-/merge_requests/168), closes [#164](https://gitlab.com/quantify-os/quantify/-/issues/164))
+- Experiment helpers: set parameter metadata after setting value to ensure consistent state. ([!167](https://gitlab.com/quantify-os/quantify/-/merge_requests/167))
+- Visualization: fix Pyright-reported import issues across Instrument Monitor and PlotMon components. ([!169](https://gitlab.com/quantify-os/quantify/-/merge_requests/169))
 
 ## Release v26.17.0 (2026-04-20)
 
