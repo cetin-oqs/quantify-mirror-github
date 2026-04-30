@@ -23,7 +23,10 @@ from quantify.visualization.plotmon.services.figure_builder.base_figure_builder 
     BaseFigureBuilder,
 )
 from quantify.visualization.plotmon.utils.communication import ParamInfo
-from quantify.visualization.plotmon.utils.figures import HeatmapConfig
+from quantify.visualization.plotmon.utils.figures import (
+    HeatmapConfig,
+    scale_axis_or_color_bar_if_necessary,
+)
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
 
@@ -101,6 +104,14 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         color_bar.title_standoff = 5
         color_bar.title_text_font_size = "15px"
         color_bar.title_text_baseline = "middle"
+
+        current_scaling_exp = 0
+        def update_scaling(_attr, _old, new):
+            vals = new.get(config.image_key, [])
+            scale_axis_or_color_bar_if_necessary(vals, color_bar, current_scaling_exp)
+        update_scaling("data", None, source.data)
+        source.on_change("data", update_scaling)
+
         fig.add_layout(color_bar, "right")
 
         hover = HoverTool(

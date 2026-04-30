@@ -3,10 +3,17 @@
 """Configuration models for different types of figures used in Plotmon."""
 
 from enum import Enum
+import logging
+import math
+import re
 
+from bokeh.models import Axis, ColorBar, CustomJSTickFormatter
+import numpy as np
 from pydantic import BaseModel, Field
 
 from quantify.visualization.plotmon.utils.colors import Colors
+
+_logger = logging.getLogger(__name__)
 
 SI_PREFIX_TO_POWER = {
     "y": -24,
@@ -148,3 +155,87 @@ class OneDFigureConfig(BaseModel):
         "top_right", description="Location of the legend."
     )
     legend_click_policy: str = Field("hide", description="Legend click policy.")
+
+
+# Scaling functions
+def scale_axis_or_color_bar_if_necessary(
+    raw_vals: list[int], axis_or_color_bar: ColorBar | Axis, old_scaling_exp: int
+):
+    """Calculate maximum of the data and update scaling when:
+
+    1. A new maximum is less than a single digit number with current scaling
+    -> scaling should be lower
+    2. A new maximum is a three+ digit number with current scaling
+    -> scaling should be higher
+
+    Lower scaling (smaller units) is preferred over higher scaling.
+    """
+    # validate: must be non-zero and convertable to float
+    vals = []
+    raw_vals = list(np.asarray(raw_vals).flatten())
+    for v in raw_vals:
+        try:
+            fv = float(v)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(fv) and fv != 0:
+            vals.append(abs(fv))
+    if not vals:
+        return
+
+    max_val = max(vals)
+
+    # Values as currently displayed after applying current exponent
+    scale = 10.0**old_scaling_exp
+    scaled_max = max_val / scale
+
+    if scaled_max >= 1000.0 or scaled_max < 1.0:
+        # find the exponent of the number in base 10
+        exp = math.floor(math.log10(scaled_max))
+        # find the largest multiple of 3 that does not exceed it
+        new_exp = exp - (exp % 3)
+        old_scaling_exp = new_exp
+        _logger.debug(f"updating scaling for {axis_or_color_bar} from {old_scaling_exp} to {new_exp}")
+        update_scaling(old_scaling_exp, axis_or_color_bar)
+
+
+def update_si_prefix(label: str, new_prefix: str) -> str:
+    """Update prefix for a label with format 'SOMETHING (PREFIX UNITS)'."""
+    if new_prefix not in SI_PREFIX_TO_POWER:
+        raise ValueError(f"Invalid SI prefix: {new_prefix}")
+
+    match = re.search(r"\(([^)]+)\)\s*$", label)
+    if not match:
+        raise ValueError("Label must contain units in parentheses")
+
+    unit = match.group(1)
+
+    # If the first character is a known prefix, strip it
+    base_unit = unit[1:] if unit[:1] in SI_PREFIX_TO_POWER and unit[:1] != "" else unit
+
+    new_unit = f"{new_prefix}{base_unit}"
+    return label[: match.start(1)] + new_unit + label[match.end(1) :]
+
+
+def update_scaling(scaling_factor_exp: int, axis_or_color_bar: ColorBar | Axis):
+    """Re-assign axis formatter and axis labels based on data bounds."""
+
+    f = CustomJSTickFormatter(
+        args={"sfexp": scaling_factor_exp},
+        code="""
+        const value = tick;
+        if (value === 0) return "0";
+
+        let scaled = value / Math.pow(10, sfexp);
+        return parseFloat(scaled.toFixed(5))
+        """,
+    )
+    prefix = SI_POWER_TO_PREFIX[scaling_factor_exp]
+    if isinstance(axis_or_color_bar, ColorBar):
+        color_bar = axis_or_color_bar
+        color_bar.formatter = f
+        color_bar.title = update_si_prefix(str(color_bar.title), prefix)
+    else:
+        axis = axis_or_color_bar
+        axis.formatter = f
+        axis.axis_label = update_si_prefix(str(axis.axis_label), prefix)

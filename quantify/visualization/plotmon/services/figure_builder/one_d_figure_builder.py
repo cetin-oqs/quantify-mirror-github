@@ -5,11 +5,9 @@ One-dimensional figure builder for Plotmon: provides configuration and
 rendering of 1D experiment plots using Bokeh.
 """
 
-import math
 
 from bokeh.models import ColumnDataSource, DataRange1d, HoverTool
 from bokeh.models.annotations import Title
-from bokeh.models.formatters import CustomJSTickFormatter
 from bokeh.plotting import figure
 
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
@@ -17,8 +15,8 @@ from quantify.visualization.plotmon.services.figure_builder.base_figure_builder 
 )
 from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import (
-    SI_POWER_TO_PREFIX,
     OneDFigureConfig,
+    scale_axis_or_color_bar_if_necessary,
 )
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
@@ -173,84 +171,22 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 hover_alpha=config.hover_alpha,
                 hover_color=config.hover_color,
             )
+            current_scaling_exp = {"x": 0, "y": 0}
 
-            def update_scaling(scaling_factor_exp: int, axis: str):
-                """Re-assign axis formatter and axis labels based on data bounds."""
-
-                f = CustomJSTickFormatter(
-                    code=f"""
-                    const value = tick;
-                    if (value === 0) return "0";
-
-                    let scaled = value / Math.pow(10, {scaling_factor_exp});
-                    return scaled
-                    """
-                )
-                prefix = SI_POWER_TO_PREFIX[scaling_factor_exp]
-                if axis == "x":
-                    p.xaxis.formatter = f
-                    p.xaxis.axis_label = f"{config.x_label} ({prefix}{config.x_units})"
-                elif axis == "y":
-                    p.yaxis.formatter = f
-                    p.yaxis.axis_label = f"{config.y_label} ({prefix}{config.y_units})"
-                else:
-                    raise ValueError("Only X and Y axes are supported for a 1D figure")
-
-            current_scaling_exp = {"x":0, "y":0}
-
-            def update_scaling_if_necessary(_attr, _old, new):
-                """Calculate maximum and minimum of the data and update scaling when:
-
-                1. A new minimum is less than a single digit number with current scaling
-                -> scaling should be lower
-                2. A new maximum is a three+ digit number with current scaling
-                -> scaling should be higher
-
-                Lower scaling is preferred over higher scaling.
-                """
+            def update_scaling(_attr, _old, new):
 
                 x_vals = new.get(config.x_key, [])
                 y_vals = new.get(config.y_key, [])
 
-                def scale_axis(raw_vals:list[int], axis: str):
-                    nonlocal current_scaling_exp
-                    # validate: must be non-zero and convertable to float
-                    vals = []
-                    for v in raw_vals:
-                        try:
-                            fv = float(v)
-                        except (TypeError, ValueError):
-                            continue
-                        if math.isfinite(fv) and fv != 0:
-                            vals.append(abs(fv))
-                    if not vals:
-                        return
+                scale_axis_or_color_bar_if_necessary(
+                    x_vals, p.xaxis, current_scaling_exp["x"]
+                )
+                scale_axis_or_color_bar_if_necessary(
+                    y_vals, p.yaxis, current_scaling_exp["y"]
+                )
 
-                    min_val = min(vals)
-                    max_val = max(vals)
-
-                    # Values as currently displayed after applying current exponent
-                    scale = 10.0**current_scaling_exp[axis]
-                    scaled_min = min_val / scale
-                    scaled_max = max_val / scale
-
-                    if scaled_max >= 1000.0 or scaled_min < 1.0:
-                        print(f"{scaled_max} >= 1000 or {scaled_min} < 1.0 for axis {axis}, changing scaling exp {current_scaling_exp}")
-                        # find the exponent of the number in base 10
-                        exp = math.floor(math.log10(scaled_max))
-                        # find the largest multiple of 3 that does not exceed it
-                        new_exp = exp - (exp % 3)
-                    else:
-                        return
-                    print(f"Changed scaling to {new_exp}")
-
-                    current_scaling_exp[axis] = new_exp
-                    update_scaling(current_scaling_exp[axis], axis)
-                scale_axis(x_vals, "x")
-                scale_axis(y_vals, "y")
-
-            source.on_change("data", update_scaling_if_necessary)
-            update_scaling_if_necessary("data", None, source.data)
+            update_scaling("data", None, source.data)
+            source.on_change("data", update_scaling)
 
         hover = HoverTool(
             renderers=renderers,
