@@ -7,7 +7,9 @@ import logging
 import math
 import re
 
-from bokeh.models import Axis, ColorBar, CustomJSTickFormatter
+from bokeh.models.annotations.legends import ColorBar
+from bokeh.models.axes import Axis
+from bokeh.models.formatters import CustomJSTickFormatter
 import numpy as np
 from pydantic import BaseModel, Field
 
