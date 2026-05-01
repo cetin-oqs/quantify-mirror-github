@@ -23,7 +23,7 @@ from quantify.visualization.plotmon.services.figure_builder.base_figure_builder 
 from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import (
     HeatmapConfig,
-    scale_axis_or_color_bar_if_necessary,
+    scale_axis_or_color_bar,
 )
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
@@ -85,6 +85,18 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                 fig.renderers[0].data_source = source
             return fig
 
+        # Scale axes and units
+        current_scaling_exp = {"x": 0, "y": 0}
+
+        def update_axes_scaling(_attr, _old, new):
+            x_vals = new.get(config.x_key, [])
+            y_vals = new.get(config.y_key, [])
+            scale_axis_or_color_bar(x_vals, fig.xaxis, current_scaling_exp["x"])
+            scale_axis_or_color_bar(y_vals, fig.yaxis, current_scaling_exp["y"])
+
+        update_axes_scaling("data", None, source.data)
+        source.on_change("data", update_axes_scaling)
+
         color_mapper = LinearColorMapper(palette=config.palette)
         image_renderer = fig.image(
             image=config.image_key,
@@ -103,14 +115,14 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         color_bar.title_text_font_size = "15px"
         color_bar.title_text_baseline = "middle"
 
-        current_scaling_exp = 0
+        current_color_bar_scaling_exp = 0
 
-        def update_scaling(_attr, _old, new):
+        def update_color_bar_scaling(_attr, _old, new):
             vals = new.get(config.image_key, [])
-            scale_axis_or_color_bar_if_necessary(vals, color_bar, current_scaling_exp)
+            scale_axis_or_color_bar(vals, color_bar, current_color_bar_scaling_exp)
 
-        update_scaling("data", None, source.data)
-        source.on_change("data", update_scaling)
+        update_color_bar_scaling("data", None, source.data)
+        source.on_change("data", update_color_bar_scaling)
 
         fig.add_layout(color_bar, "right")
 

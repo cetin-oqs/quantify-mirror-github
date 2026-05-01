@@ -17,7 +17,7 @@ from quantify.visualization.plotmon.services.figure_builder.base_figure_builder 
 from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import (
     OneDFigureConfig,
-    scale_axis_or_color_bar_if_necessary,
+    scale_axis_or_color_bar,
 )
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
@@ -172,22 +172,17 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 hover_alpha=config.hover_alpha,
                 hover_color=config.hover_color,
             )
+            # Scale axes and units
             current_scaling_exp = {"x": 0, "y": 0}
 
-            def update_scaling(_attr, _old, new):
-
+            def update_axes_scaling(_attr, _old, new):
                 x_vals = new.get(config.x_key, [])
                 y_vals = new.get(config.y_key, [])
+                scale_axis_or_color_bar(x_vals, p.xaxis, current_scaling_exp["x"])
+                scale_axis_or_color_bar(y_vals, p.yaxis, current_scaling_exp["y"])
 
-                scale_axis_or_color_bar_if_necessary(
-                    x_vals, p.xaxis, current_scaling_exp["x"]
-                )
-                scale_axis_or_color_bar_if_necessary(
-                    y_vals, p.yaxis, current_scaling_exp["y"]
-                )
-
-            update_scaling("data", None, source.data)
-            source.on_change("data", update_scaling)
+            update_axes_scaling("data", None, source.data)
+            source.on_change("data", update_axes_scaling)
 
         hover = HoverTool(
             renderers=renderers,

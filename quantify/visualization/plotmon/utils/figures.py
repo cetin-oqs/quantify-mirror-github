@@ -160,7 +160,7 @@ class OneDFigureConfig(BaseModel):
 
 
 # Scaling functions
-def scale_axis_or_color_bar_if_necessary(
+def scale_axis_or_color_bar(
     raw_vals: list[int], axis_or_color_bar: ColorBar | Axis, old_scaling_exp: int
 ):
     """Calculate maximum of the data and update scaling when:
@@ -191,27 +191,32 @@ def scale_axis_or_color_bar_if_necessary(
     scale = 10.0**old_scaling_exp
     scaled_max = max_val / scale
 
-    if scaled_max >= 1000.0 or scaled_max < 1.0:
+    print(f"scaled max is {abs(scaled_max)}")
+    if abs(scaled_max) >= 1000.0 or abs(scaled_max) < 1.0:
         # find the exponent of the number in base 10
         exp = math.floor(math.log10(scaled_max))
         # find the largest multiple of 3 that does not exceed it
         new_exp = exp - (exp % 3)
-        old_scaling_exp = new_exp
-        _logger.debug(
+        print(
             f"updating scaling for {axis_or_color_bar}"
             f"from {old_scaling_exp} to {new_exp}"
         )
-        update_scaling(old_scaling_exp, axis_or_color_bar)
+        old_scaling_exp = new_exp
+        _update_scaling(old_scaling_exp, axis_or_color_bar)
 
 
-def update_si_prefix(label: str, new_prefix: str) -> str:
+def _update_si_prefix(label: str, new_prefix: str) -> str:
     """Update prefix for a label with format 'SOMETHING (PREFIX UNITS)'."""
-    if new_prefix not in SI_PREFIX_TO_POWER:
-        raise ValueError(f"Invalid SI prefix: {new_prefix}")
-
     match = re.search(r"\(([^)]+)\)\s*$", label)
+
     if not match:
-        raise ValueError("Label must contain units in parentheses")
+        _logger.warning("Label must contain units in parentheses")
+        _logger.warning("Label prefix will not be changed.")
+        return label
+    if new_prefix not in SI_PREFIX_TO_POWER:
+        _logger.warning(f"Invalid SI prefix: {new_prefix}")
+        _logger.warning("Label prefix will not be changed.")
+        return label
 
     unit = match.group(1)
 
@@ -222,7 +227,7 @@ def update_si_prefix(label: str, new_prefix: str) -> str:
     return label[: match.start(1)] + new_unit + label[match.end(1) :]
 
 
-def update_scaling(scaling_factor_exp: int, axis_or_color_bar: ColorBar | Axis):
+def _update_scaling(scaling_factor_exp: int, axis_or_color_bar: ColorBar | Axis):
     """Re-assign axis formatter and axis labels based on data bounds."""
 
     f = CustomJSTickFormatter(
@@ -239,8 +244,8 @@ def update_scaling(scaling_factor_exp: int, axis_or_color_bar: ColorBar | Axis):
     if isinstance(axis_or_color_bar, ColorBar):
         color_bar = axis_or_color_bar
         color_bar.formatter = f
-        color_bar.title = update_si_prefix(str(color_bar.title), prefix)
+        color_bar.title = _update_si_prefix(str(color_bar.title), prefix)
     else:
         axis = axis_or_color_bar
         axis.formatter = f
-        axis.axis_label = update_si_prefix(str(axis.axis_label), prefix)
+        axis.axis_label = _update_si_prefix(str(axis.axis_label), prefix)
