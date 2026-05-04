@@ -18,3 +18,12 @@ url = "plot-monitor"
 entry_point = "quantify.juice.plotmon.dashboard:create_plotmon_doc"
 description = "Live plotting of experimental results."
 image = "quantify.juice.juice_config:quantify.svg"
+
+
+[categories.extensions.pages.instrument-monitor]
+order = 10
+name = "Instrument Monitor"
+url = "instrument-monitor"
+entry_point = "quantify.juice.insmon.dashboard:create_instrument_monitor_doc"
+description = "Instrument and quantum device state explorer"
+image = "quantify.juice.juice_config:quantify.svg"
