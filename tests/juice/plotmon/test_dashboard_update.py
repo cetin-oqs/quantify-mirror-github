@@ -103,7 +103,7 @@ async def test_update_snapshot_event(monkeypatch: pytest.MonkeyPatch) -> None:
         experiments = [DummyExp()]
 
     monkeypatch.setattr(
-        "quantify.juice.plotmon.dashboard.load_snapshot",
+        "quantify.juice.plotmon.dashboard.load_representation",
         lambda **kwargs: DummyExperiments(),  # type: ignore[reportArgumentType]  # noqa: ARG005
     )
     monkeypatch.setattr(
