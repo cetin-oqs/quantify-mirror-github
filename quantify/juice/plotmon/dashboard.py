@@ -111,7 +111,7 @@ def create_plotmon_doc(
     data_source_name : str, optional
         The name of the data source to use (default is "default").
     """
-    global _singleton
+    global _singleton  # noqa: PLW0603
     _logger.info("Modifying document for PlotmonApp")
     if "plotmon_app" not in _singleton:
         _cache = InMemoryCache()
@@ -143,8 +143,15 @@ def create_plotmon_doc(
     doc.template_variables.update(template_variables)
     doc.theme = BOKEH_THEME
 
+    # Store background tasks to prevent them from being garbage collected
+    _background_tasks = set()
+
     def _on_session_destroyed(sc: SessionContext) -> None:
         if "plotmon_app" in _singleton:
-            asyncio.create_task(_singleton["plotmon_app"].on_session_destroyed(sc))
+            task = asyncio.create_task(
+                _singleton["plotmon_app"].on_session_destroyed(sc)
+            )
+            _background_tasks.add(task)
+            task.add_done_callback(_background_tasks.discard)
 
     doc.on_session_destroyed(_on_session_destroyed)

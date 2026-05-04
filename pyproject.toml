@@ -108,6 +108,7 @@ test = [
     "pytest-mock >= 3.15.1",
     "pytest-mpl >= 0.18.0",
     "pytest-xdist >= 3.8.0",
+    "pytest-asyncio",
 ]
 [project.urls]
 "Documentation" = "https://quantify-os.gitlab.io/quantify"
@@ -324,6 +325,10 @@ filterwarnings = [
     'ignore:.*Schedule contains an operation, for which distortion correction is not implemented.*',
 ]
 addopts = "-ra -q --maxfail=1 --durations=10 --strict-markers --tb=short --color=yes"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+timeout = 300
 
 [tool.uv]
 required-environments = [
