@@ -22,15 +22,15 @@ class PlotmonExperiments(BaseModel):
     messages: list[PlotmonMessageEvent]
 
 
-class PlotmonSnapshot(BaseModel):
+class PlotmonRepresentation(BaseModel):
     """An event that carries a list of experiments."""
 
     experiments: list[PlotmonExperiments]
 
 
-class SnapshotEvent(Event):
-    """An event that carries a snapshot's metadata."""
+class PlotmonRepresentationEvent(Event):
+    """An event that carries a PlotmonRepresentation's metadata."""
 
-    snapshot_id: int
-    max_snapshots: int
+    representation_id: int
+    max_representations: int
     data_source_name: str

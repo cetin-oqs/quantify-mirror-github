@@ -68,7 +68,7 @@ class PlotmonUI(UITool):
             if sleep_future in done:
                 self.cache.save()
                 await self.publisher.publish(
-                    self.cache.get_snapshot(data_source_name=self._name or "")
+                    self.cache.get_representation(data_source_name=self._name or "")
                 )
                 sleep_future = asyncio.ensure_future(asyncio.sleep(interval))
             if data_future in done:
