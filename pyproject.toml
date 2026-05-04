@@ -128,13 +128,6 @@ exclude = ["*.git*", "logs*", "rr-cache*"]
 [tool.setuptools.package-data]
 quantify = ["py.typed", "**/schemas/*.json"]
 "quantify.juice.juice_config" = ["**/*"]
-"*" = ["*.j2"]
-"quantify.juice.device_and_instruments" = ["py.typed"]
-"quantify.juice.device_and_instruments.config" = ["**/*"]
-"quantify.juice.device_and_instruments.data_handling.quantify_experiment_browser" = [
-    "assets/*",
-    "pages/templates/**/*",
-]
 
 [tool.setuptools.dynamic]
 readme = {file = ["README.md"], content-type = "text/markdown"}
