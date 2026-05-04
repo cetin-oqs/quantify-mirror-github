@@ -10,8 +10,8 @@ from pathlib import Path
 
 from orangeqs.juice.dashboard.utils import get_stylesheet
 from panel.pane import HTML
-from quantify.data.handling import gen_tuid
 
+from quantify.data.handling import gen_tuid
 from quantify.juice.data_handling import (
     dashboard_displayable_fig_url,
     exp_container_filebrowser_url,

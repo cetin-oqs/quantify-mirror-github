@@ -84,7 +84,7 @@ def create_figure_div(
     """
     if path is None and url is None:
         raise ValueError("Either `path` or `url` must be provided.")
-    elif path is not None and url is not None:
+    if path is not None and url is not None:
         raise ValueError("Only one of `path` or `url` can be provided, not both.")
 
     if path is not None:

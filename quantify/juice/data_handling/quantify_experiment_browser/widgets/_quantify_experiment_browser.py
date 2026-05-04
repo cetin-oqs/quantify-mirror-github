@@ -4,8 +4,8 @@ import logging
 import os
 from pathlib import Path
 
-import panel as pn
 from orangeqs.juice.dashboard.utils import get_stylesheet
+import panel as pn
 
 from quantify.juice._config import DeviceAndInstrumentsConfig
 from quantify.juice.data_handling._experiment_containers import (
@@ -58,7 +58,6 @@ class QuantifyExperimentBrowserWidget:
             )
             return sorted(
                 (entry.path for entry in entries),
-                key=lambda x: os.path.basename(x),
                 reverse=True,  # new to old
             )[:limit]
 
@@ -78,7 +77,7 @@ class QuantifyExperimentBrowserWidget:
             <i>(Showing latest {max_entries_per_day} experiments of last {max_days} days.)</i>
         </div>
         """  # noqa: E501  (lines can be too long)
-        logger.debug("Generated HTML:", html)
+        logger.debug(f"Generated HTML: {html}")
         return pn.pane.HTML(html)
 
     @staticmethod
@@ -128,7 +127,7 @@ class SingleDateRow:
         # Root dir is just the parent of each date dir
         self.root_dir = str(Path(date_dir).parent)
         self.exp_containers = self.get_exp_containers(
-            self.date_dir, self.root_dir, self.max_experiment_containers_per_day
+            self.date_dir, self.max_experiment_containers_per_day
         )
 
         self.root = self.create_single_date_row()
@@ -142,7 +141,7 @@ class SingleDateRow:
         </a>
         """
         html = self.title_style_html + ref_html
-        logger.debug("Generated HTML:", html)
+        logger.debug(f"Generated HTML: {html}")
         return pn.pane.HTML(html)
 
     def create_single_date_row(self) -> pn.Column:
@@ -167,9 +166,7 @@ class SingleDateRow:
         )
 
     @staticmethod
-    def get_exp_containers(
-        date_dir: str, root_dir: str, limit: int
-    ) -> list[ExperimentContainer]:
+    def get_exp_containers(date_dir: str, limit: int) -> list[ExperimentContainer]:
         """Return a list of card dicts for the template."""
         cards: list[ExperimentContainer] = []
         try:
@@ -179,9 +176,7 @@ class SingleDateRow:
                 for entry in entries
                 if os.path.isdir(os.path.join(date_dir, entry))
             ]
-            subdirs = sorted(subdirs, key=lambda x: os.path.basename(x), reverse=True)[
-                :limit
-            ]
+            subdirs = sorted(subdirs, reverse=True)[:limit]
         except Exception:
             subdirs = []
         for subdir in subdirs:

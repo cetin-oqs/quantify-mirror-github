@@ -1,14 +1,14 @@
 """Code that allows one to interact with experiment containers in the data store."""
 
-import os
 from collections.abc import Generator
+import os
 from pathlib import Path
 from urllib.parse import quote
 
 from orangeqs.juice.dashboard.utils import dashboard_base_url, filebrowser_base_url
+
 from quantify.data.handling import locate_experiment_container
 from quantify.data.types import TUID
-
 from quantify.juice._config import DeviceAndInstrumentsConfig
 
 

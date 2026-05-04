@@ -15,8 +15,7 @@ logger = logging.getLogger(__name__)
 
 environment = JuiceEnvironment(
     extra_template_paths=[
-        "quantify.juice.data_handling."
-        "quantify_experiment_browser.pages.templates"
+        "quantify.juice.data_handling.quantify_experiment_browser.pages.templates"
     ]
 )
 
