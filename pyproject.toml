@@ -67,6 +67,7 @@ dependencies = [
     "uncertainties >= 3.2.2",
     "xarray>=2022.6.0",
     "xxhash >= 3.5.0",
+    "orangeqs-juice-core",
 ]
 
 [project.optional-dependencies]
@@ -126,6 +127,10 @@ exclude = ["*.git*", "logs*", "rr-cache*"]
 [tool.setuptools.package-data]
 quantify = ["py.typed", "**/schemas/*.json"]
 "quantify.juice.juice_config" = ["**/*"]
+"quantify.juice.data_handling.quantify_experiment_browser" = [
+    "assets/*",
+    "pages/templates/**/*",
+]
 
 [tool.setuptools.dynamic]
 readme = {file = ["README.md"], content-type = "text/markdown"}
