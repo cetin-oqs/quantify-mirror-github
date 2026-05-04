@@ -13,7 +13,7 @@ from quantify.juice.plotmon import dashboard
 from quantify.juice.plotmon.dashboard import _update
 from quantify.juice.plotmon.schemas import (
     PlotmonMessageEvent,
-    SnapshotEvent,
+    PlotmonRepresentationEvent,
 )
 from quantify.visualization.plotmon.utils.communication import StartExperimentMessage
 
@@ -35,9 +35,11 @@ class DummyExperiments:
 
 
 def make_mock_subscriber(
-    events: Sequence[PlotmonMessageEvent | SnapshotEvent | object],
+    events: Sequence[PlotmonMessageEvent | PlotmonRepresentationEvent | object],
 ) -> MagicMock:
-    queue: asyncio.Queue[PlotmonMessageEvent | SnapshotEvent | object] = asyncio.Queue()
+    queue: asyncio.Queue[PlotmonMessageEvent | PlotmonRepresentationEvent | object] = (
+        asyncio.Queue()
+    )
     for event in events:
         queue.put_nowait(event)
     subscriber = MagicMock()
@@ -78,8 +80,8 @@ async def test_update_plotmon_message(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_update_snapshot_event(monkeypatch: pytest.MonkeyPatch) -> None:
     app = MagicMock()
     cache = MagicMock()
-    event = SnapshotEvent(
-        snapshot_id=1, max_snapshots=1, data_source_name="test_source"
+    event = PlotmonRepresentationEvent(
+        representation_id=1, max_representations=1, data_source_name="test_source"
     )
     subscriber = make_mock_subscriber([event])
     # Setup singleton
@@ -101,7 +103,7 @@ async def test_update_snapshot_event(monkeypatch: pytest.MonkeyPatch) -> None:
         experiments = [DummyExp()]
 
     monkeypatch.setattr(
-        "quantify.juice.plotmon.dashboard.load_snapshot",
+        "quantify.juice.plotmon.dashboard.load_representation",
         lambda **kwargs: DummyExperiments(),  # type: ignore[reportArgumentType]  # noqa: ARG005
     )
     monkeypatch.setattr(
@@ -171,8 +173,8 @@ async def test_update_snapshot_event_already_synced(
 ) -> None:
     app = MagicMock()
     cache = MagicMock()
-    event = SnapshotEvent(
-        snapshot_id=1, max_snapshots=1, data_source_name="test_source"
+    event = PlotmonRepresentationEvent(
+        representation_id=1, max_representations=1, data_source_name="test_source"
     )
     subscriber = make_mock_subscriber([event])
 

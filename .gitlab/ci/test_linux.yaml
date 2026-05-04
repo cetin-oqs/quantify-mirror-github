@@ -58,7 +58,7 @@ pytest-linux:
         exit 1
       fi
       echo "Installing wheel $WHEEL"
-      pip install "$WHEEL"
+      pip install "$WHEEL[test]"
       pip install diff-cover pytest pytest-cov pytest-mock pytest-mpl pytest-xdist
 
   script:

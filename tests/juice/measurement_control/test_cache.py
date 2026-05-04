@@ -92,7 +92,7 @@ def test_record_and_save_experiment_internal_logic():
         assert all(isinstance(m, PlotmonMessageEvent) for m in exp.messages)
 
 
-def test_load_current_snapshot_internal_logic():
+def test_load_current_representation_internal_logic():
     cache = Cache(max_experiments=2)
     # Record and save two experiments
     cache.record_experiment(make_message(CommandType.GRAPH_CONFIG, 1))
@@ -110,14 +110,13 @@ def test_load_current_snapshot_internal_logic():
     ):
         cache.save()
 
-    # Now mock load_snapshot to return a PlotmonSnapshot with the current snapshot id
     with patch(
-        "quantify.juice.measurement_control.cache.PlotmonSnapshot"
-    ) as mock_snapshot:
-        mock_snapshot.model_validate_json.return_value = mock_snapshot
-        snapshot_id = cache._current_snapshot
-        snapshot_number = cache._max_snapshots
-        result = cache.get_snapshot("test_source")
-        assert result.snapshot_id == snapshot_id
-        assert result.max_snapshots == snapshot_number
+        "quantify.juice.measurement_control.cache.PlotmonRepresentation"
+    ) as mock_representation:
+        mock_representation.model_validate_json.return_value = mock_representation
+        representation_id = cache._current_representation
+        snapshot_number = cache._max_representations
+        result = cache.get_representation("test_source")
+        assert result.representation_id == representation_id
+        assert result.max_representations == snapshot_number
         assert result.data_source_name == "test_source"

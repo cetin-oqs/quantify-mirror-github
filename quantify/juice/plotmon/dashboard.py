@@ -18,11 +18,11 @@ from orangeqs.juice.messaging.protocol import (
 )
 
 from quantify.juice.measurement_control.cache import (
-    load_snapshot,
+    load_representation,
 )
 from quantify.juice.plotmon.schemas import (
     PlotmonMessageEvent,
-    SnapshotEvent,
+    PlotmonRepresentationEvent,
 )
 from quantify.visualization.plotmon.caching.in_memory_cache import (
     InMemoryCache,
@@ -63,20 +63,22 @@ async def _update(
 
                 process_message(event, app, cache)
                 await asyncio.sleep(PROCESSING_INTERVAL)
-            case SnapshotEvent():
+            case PlotmonRepresentationEvent():
                 if _singleton["synced"]:
-                    _logger.debug(msg="SnapshotEvent received but already synced")
+                    _logger.debug(
+                        msg="PlotmonRepresentationEvent received but already synced"
+                    )
                     continue
 
                 _singleton["synced"] = True
-                _logger.debug(msg="Processing SnapshotEvent for sync.")
-                experiments = load_snapshot(
-                    snapshot_id=event.snapshot_id,
-                    max_snapshots=event.max_snapshots,
+                _logger.debug(msg="Processing PlotmonRepresentationEvent for sync.")
+                experiments = load_representation(
+                    representation_id=event.representation_id,
+                    max_representations=event.max_representations,
                 )
                 _logger.debug(
-                    msg=f"Loading snapshot {event.snapshot_id} with "
-                    f"{len(experiments.experiments)} experiments.",
+                    msg=f"Loading PlotmonRepresentationEvent {event.representation_id} "
+                    f"with {len(experiments.experiments)} experiments.",
                 )
                 for exp in experiments.experiments:
                     for msg in exp.messages:
@@ -121,7 +123,7 @@ def create_plotmon_doc(
         )
         subscriber = subscriber_async()
         subscriber.subscribe(PlotmonMessageEvent)
-        subscriber.subscribe(SnapshotEvent)
+        subscriber.subscribe(PlotmonRepresentationEvent)
         update_task = asyncio.create_task(_update(subscriber, plotmon_app, _cache))
         _singleton = {
             "plotmon_app": plotmon_app,
@@ -134,7 +136,7 @@ def create_plotmon_doc(
     _singleton["plotmon_app"].modify_document(doc)
     doc.title = "Quantify Plotmon"
     base_dir = str(files("orangeqs.juice.dashboard"))
-    env = Environment(loader=FileSystemLoader(base_dir))
+    env = Environment(autoescape=True, loader=FileSystemLoader(base_dir))
     template = env.get_template("base_juice.html")
 
     # Set template and variables for Bokeh document

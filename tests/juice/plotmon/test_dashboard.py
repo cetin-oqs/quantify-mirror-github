@@ -41,19 +41,22 @@ def test_plotmon_api_smoke(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
     class DummyEnv:
-        def __init__(self, loader: Any = 0):
+        def __init__(self, loader: Any = 0, autoescape: bool = True):
             self.loader = loader
+            self.autoescape = autoescape
 
         def get_template(self, _):
             return "template"
 
     monkeypatch.setattr(
         "quantify.juice.plotmon.dashboard.Environment",
-        lambda loader=0: DummyEnv(loader=loader),
+        lambda loader=0, autoescape=True: DummyEnv(
+            loader=loader, autoescape=autoescape
+        ),
     )
     monkeypatch.setattr(
         "quantify.juice.plotmon.dashboard.FileSystemLoader",
-        lambda _=0: None,
+        lambda _=True, __=0: None,
     )
     doc = Document()
     template_vars: dict[str, Any] = {}
