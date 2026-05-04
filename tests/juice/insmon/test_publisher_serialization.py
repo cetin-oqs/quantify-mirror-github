@@ -60,7 +60,7 @@ def test_save_snapshot_to_disk_serializes_numpy_values(
         return tmp_path / f"snapshot_{snapshot_id}.json"
 
     monkeypatch.setattr(
-        "orangeqs.juice_ext.device_and_instruments.instrument_monitor._publisher.snapshot_path",
+        "quantify.juice.insmon._publisher.snapshot_path",
         snapshot_path_for_test,
     )
     publisher = InstrumentMonitorPublisher()

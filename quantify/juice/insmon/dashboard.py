@@ -7,9 +7,13 @@ from inspect import signature
 import logging
 from typing import TYPE_CHECKING, Any
 
-from bokeh.models import Div
+from bokeh.models.widgets.markups import Div
 from bokeh.themes import Theme
 from jinja2 import Environment, FileSystemLoader
+
+from quantify.visualization.instrument_monitor.app import (
+    InstrumentMonitorApp,
+)
 
 from ._control import publish_set_parameter_command
 from ._subscriber import (
@@ -26,7 +30,7 @@ def _apply_dashboard_chrome(doc: Document, template_variables: dict[str, Any]) -
     """Apply the OrangeQS dashboard template and theme."""
     template_dir: str = str(resources.files("orangeqs.juice.dashboard"))
 
-    env = Environment(loader=FileSystemLoader(template_dir))
+    env = Environment(loader=FileSystemLoader(template_dir), autoescape=True)
     doc.template = env.get_template("base_juice.html")
 
     merged_template_variables = dict(template_variables)
@@ -49,12 +53,8 @@ def create_instrument_monitor_doc(
     template_variables: dict[str, Any], doc: Document
 ) -> None:
     """Embed Quantify's instrument monitor inside the Juice dashboard."""
+    subscriber: InstrumentMonitorSubscriber | None = None
     try:
-        from quantify.visualization.instrument_monitor.app import (
-            InstrumentMonitorApp,
-        )
-
-        subscriber: InstrumentMonitorSubscriber | None = None
 
         def _set_value_handler(
             full_name: str, raw_value: str, current_value: object

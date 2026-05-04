@@ -42,11 +42,11 @@ def test_publish_set_parameter_command_publishes_jsonable_payload(
             )
 
     monkeypatch.setattr(
-        "orangeqs.juice_ext.device_and_instruments.instrument_monitor._control.publisher_blocking",
+        "quantify.juice.insmon._control.publisher_blocking",
         _Publisher,
     )
     monkeypatch.setattr(
-        "orangeqs.juice_ext.device_and_instruments.instrument_monitor._control.subscriber_blocking",
+        "quantify.juice.insmon._control.subscriber_blocking",
         _Subscriber,
     )
     monkeypatch.setenv("JUICE_IDENTITY", "user-test")
@@ -83,7 +83,7 @@ def test_command_bridge_applies_quantify_parameter_setter(monkeypatch: Any) -> N
         return 1.25
 
     monkeypatch.setattr(
-        "orangeqs.juice_ext.device_and_instruments.instrument_monitor._control.set_parameter_from_text",
+        "quantify.juice.insmon._control.set_parameter_from_text",
         _fake_set_parameter_from_text,
     )
 
@@ -121,11 +121,11 @@ def test_publish_set_parameter_command_returns_unconfirmed_on_timeout(
             raise TimeoutError
 
     monkeypatch.setattr(
-        "orangeqs.juice_ext.device_and_instruments.instrument_monitor._control.publisher_blocking",
+        "quantify.juice.insmon._control.publisher_blocking",
         _Publisher,
     )
     monkeypatch.setattr(
-        "orangeqs.juice_ext.device_and_instruments.instrument_monitor._control.subscriber_blocking",
+        "quantify.juice.insmon._control.subscriber_blocking",
         _Subscriber,
     )
     monkeypatch.setenv("JUICE_IDENTITY", "user-test")
@@ -165,11 +165,11 @@ def test_publish_set_parameter_command_uses_explicit_identity(
             )
 
     monkeypatch.setattr(
-        "orangeqs.juice_ext.device_and_instruments.instrument_monitor._control.publisher_blocking",
+        "quantify.juice.insmon._control.publisher_blocking",
         _Publisher,
     )
     monkeypatch.setattr(
-        "orangeqs.juice_ext.device_and_instruments.instrument_monitor._control.subscriber_blocking",
+        "quantify.juice.insmon._control.subscriber_blocking",
         _Subscriber,
     )
     monkeypatch.setenv("JUICE_IDENTITY", "user-test")
