@@ -70,7 +70,8 @@ class InstrumentMonitorSubscriber:
         self._received_snapshot = False
         self._source_identity: str | None = None
 
-        assert self._loop is not None  # Guaranteed by logic above
+        if self._loop is None:
+            raise RuntimeError("Event loop is not initialized")
         self._process_future: Future[None] = asyncio.run_coroutine_threadsafe(
             self._process(), self._loop
         )
@@ -81,7 +82,8 @@ class InstrumentMonitorSubscriber:
             return
         self._stopped = True
 
-        assert self._loop is not None  # Guaranteed by __init__
+        if self._loop is None:
+            raise RuntimeError("Event loop is not initialized")
 
         self._process_future.cancel()
 
@@ -121,7 +123,11 @@ class InstrumentMonitorSubscriber:
                     self._received_snapshot = True
                 elif isinstance(event, InstrumentMonitorUpdateEvent):
                     if event.mode == "full":
-                        assert isinstance(event.update, FullUpdate)
+                        if not isinstance(event.update, FullUpdate):
+                            raise TypeError(
+                                "Expected FullUpdate for mode='full', "
+                                f"got {type(event.update).__name__}"
+                            )
                         snapshot = _load_snapshot_from_disk(event.update.snapshot_id)
                         self._discovery.update_readings(snapshot)
                         self._received_snapshot = True
@@ -129,7 +135,11 @@ class InstrumentMonitorSubscriber:
                         if not self._received_snapshot:
                             # Ignore deltas until the full data has been received
                             continue
-                        assert isinstance(event.update, DeltaUpdate)
+                        if not isinstance(event.update, DeltaUpdate):
+                            raise TypeError(
+                                "Expected DeltaUpdate for mode='delta', "
+                                f"got {type(event.update).__name__}"
+                            )
                         self._discovery.direct_update_readings(event.update.readings)
                 else:
                     _logger.warning(
@@ -145,7 +155,8 @@ class InstrumentMonitorSubscriber:
             )
 
     def _run_loop(self) -> None:
-        assert self._loop is not None  # Guaranteed when _owns_loop is True
+        if self._loop is None:
+            raise RuntimeError("Event loop is not initialized")
         asyncio.set_event_loop(self._loop)
         try:
             self._loop.run_forever()

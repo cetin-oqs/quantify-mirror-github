@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from bokeh.models.widgets.markups import Div
 from bokeh.themes import Theme
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from quantify.visualization.instrument_monitor.app import (
     InstrumentMonitorApp,
@@ -30,7 +30,9 @@ def _apply_dashboard_chrome(doc: Document, template_variables: dict[str, Any]) -
     """Apply the OrangeQS dashboard template and theme."""
     template_dir: str = str(resources.files("orangeqs.juice.dashboard"))
 
-    env = Environment(loader=FileSystemLoader(template_dir), autoescape=True)
+    env = Environment(
+        loader=FileSystemLoader(template_dir), autoescape=select_autoescape("html")
+    )
     doc.template = env.get_template("base_juice.html")
 
     merged_template_variables = dict(template_variables)

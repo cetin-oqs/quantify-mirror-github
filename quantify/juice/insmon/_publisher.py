@@ -161,7 +161,8 @@ class InstrumentMonitorPublisher:
 
     def _publish_thread(self) -> None:
         """Thread target to run the publishing loop."""
-        assert self._loop is not None
+        if self._loop is None:
+            raise RuntimeError("Event loop is not initialized")
         loop = self._loop
         asyncio.set_event_loop(loop)
         try:
@@ -180,8 +181,12 @@ class InstrumentMonitorPublisher:
         This loop handles both publishing and storing snapshots on disk.
         This ensures that snapshots and updates are in sync.
         """
-        assert self._queue is not None
-        assert self._stopping is not None
+        if self._queue is None:
+            raise RuntimeError("Queue is not initialized")
+
+        if self._stopping is None:
+            raise RuntimeError("Stopping event is not initialized")
+
         sleep_future = asyncio.create_task(asyncio.sleep(interval))
         data_future = asyncio.create_task(self._queue.get())
         stopping_future = asyncio.create_task(self._stopping.wait())
