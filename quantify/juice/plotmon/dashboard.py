@@ -8,7 +8,7 @@ from typing import Any
 from bokeh.application.application import SessionContext
 from bokeh.document import Document
 from bokeh.themes import Theme
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from orangeqs.juice.client.pubsub import (
     subscriber_async,
 )
@@ -136,7 +136,9 @@ def create_plotmon_doc(
     _singleton["plotmon_app"].modify_document(doc)
     doc.title = "Quantify Plotmon"
     base_dir = str(files("orangeqs.juice.dashboard"))
-    env = Environment(autoescape=True, loader=FileSystemLoader(base_dir))
+    env = Environment(
+        loader=FileSystemLoader(base_dir), autoescape=select_autoescape("html")
+    )
     template = env.get_template("base_juice.html")
 
     # Set template and variables for Bokeh document
