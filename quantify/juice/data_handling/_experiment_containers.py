@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Code that allows one to interact with experiment containers in the data store."""
 
 from collections.abc import Generator

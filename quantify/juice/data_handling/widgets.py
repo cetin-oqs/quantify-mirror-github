@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Useful widgets to use to show quantify-related information in the dashboard."""
 
 import logging
