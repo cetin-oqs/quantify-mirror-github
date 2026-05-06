@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Module to create and modify a Bokeh document to display the PlotmonApp."""
 
 import asyncio

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Events exchanged for instrument monitor streaming."""
 
 from typing import Annotated, Any, Literal

@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Subscribe to instrument monitor updates and feed them into the UI."""
 
 from __future__ import annotations
