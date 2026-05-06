@@ -1,3 +1,4 @@
+(plotmon-custom-data-source)=
 # Custom Data Sources
 
 
@@ -59,13 +60,13 @@ You can adapt this to any backend, simulation, or data pipeline.
 import asyncio
 import time
 from orangeqs.juice.client.pubsub import publisher_async
-from quantify.juice.device_and_instruments.plotmon.schemas import PlotmonMessageEvent
+from quantify.juice.plotmon.schemas import PlotmonMessageEvent
 from quantify.visualization.plotmon.utils.communication import (
     PlotmonConfig, StartExperimentMessage, StopExperimentMessage,
     UpdateDataMessage, Data, Message, CommandType
 )
 
-from quantify.juice.device_and_instruments.measurement_control.measurement_control import PlotmonUI
+from quantify.juice.measurement_control.measurement_control import PlotmonUI
 
 def stream_to_plotmon():
     # 1. Instatiate helper tool which sends data to Plot Monitor
