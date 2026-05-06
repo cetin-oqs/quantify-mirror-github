@@ -24,7 +24,7 @@ par1 = ManualParameter(name="x1", label="X1", unit="s")
 par3 = ManualParameter(name="x3", label="X3", unit="s")
 sig = Parameter(name="sig", label="Signal", unit="V", get_cmd=lambda: np.exp(par0()))
 
-meas_ctrl.settables([par0, par1, par2])
+meas_ctrl.settables([par0, par1, par3])
 meas_ctrl.setpoints_grid([
     np.linspace(0, 1, 4),
     np.linspace(1, 2, 5),
