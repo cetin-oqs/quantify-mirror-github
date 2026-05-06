@@ -1,14 +1,10 @@
+(plotmon-custom-data-source)=
 # Custom Data Sources
 
 
 ```{admonition} Note
 :class: important
 This documentation is only applicable to **OrangeQS Juice systems**. Ensure you are working on an OrangeQS Juice platform before proceeding.
-```
-
-```{admonition} Prerequisite
-:class: warning
-The extension `orangeqs_juice_ext.device_and_instruments` **must be installed** to use these features.
 ```
 
 You can create your own data source and stream data live to Plot Monitor using the Juice extension API.
@@ -42,7 +38,7 @@ After that, use {class}`~quantify.visualization.plotmon.utils.communication.Star
 :class: note
 
 **Juice integration:**
-When sending messages to Plot Monitor using Juice, you must wrap your message using the `orangeqs.juice_ext.device_and_instruments.plotmon.schemas.PlotmonMessageEvent` class before publishing.
+When sending messages to Plot Monitor using Juice, you must wrap your message using the {class}`~.PlotmonMessageEvent` class before publishing.
 This ensures your message is compatible with the Juice event system and routed correctly.
 :::
 
@@ -51,7 +47,7 @@ This ensures your message is compatible with the Juice event system and routed c
 
 The code block below demonstrates how to implement a custom data source that streams all supported message types to Plot Monitor. You can adapt this to any backend, simulation, or data pipeline.
 
-With the addition of `PlotmonUI`, you can now directly connect your custom data source to the Plotmon user interface. The `PlotmonUI` class provides methods to register your data source and update the UI in real time, making it easier to visualize and interact with your experiment data.
+With the addition of {class}`~.PlotmonUI`, you can now directly connect your custom data source to the Plotmon user interface. The {class}`~.PlotmonUI` class provides methods to register your data source and update the UI in real time, making it easier to visualize and interact with your experiment data.
 
 ---
 
@@ -64,13 +60,13 @@ You can adapt this to any backend, simulation, or data pipeline.
 import asyncio
 import time
 from orangeqs.juice.client.pubsub import publisher_async
-from orangeqs.juice_ext.device_and_instruments.plotmon.schemas import PlotmonMessageEvent
+from quantify.juice.plotmon.schemas import PlotmonMessageEvent
 from quantify.visualization.plotmon.utils.communication import (
     PlotmonConfig, StartExperimentMessage, StopExperimentMessage,
     UpdateDataMessage, Data, Message, CommandType
 )
 
-from orangeqs.juice_ext.device_and_instruments.measurement_control.measurement_control import PlotmonUI
+from quantify.juice.measurement_control.measurement_control import PlotmonUI
 
 def stream_to_plotmon():
     # 1. Instatiate helper tool which sends data to Plot Monitor
@@ -140,11 +136,11 @@ stream_to_plotmon()
 - Using `PlotmonUI` create a helper class that can send messages to Plot Monitor.
 - `PlotmonUI` first has to be initialized with a data source name.
 - Use `PlotmonUI.callback()` to send data over to Plot Monitor.
-- You must first send a {class}`~quantify.visualization.plotmon.utils.communication.PlotmonConfig` message to define the graph layout.
-- Use {class}`~quantify.visualization.plotmon.utils.communication.StartExperimentMessage` to signal the start of an experiment.
-- Use {class}`~quantify.visualization.plotmon.utils.communication.UpdateDataMessage` to update a specific graph with new data.
-- Use {class}`~quantify.visualization.plotmon.utils.communication.StopExperimentMessage` to signal the end of the experiment.
-- **All messages must be wrapped in `orangeqs.juice_ext.device_and_instruments.plotmon.schemas.PlotmonMessageEvent` before publishing.**
+- You must first send a {class}`~.PlotmonConfig` message to define the graph layout.
+- Use {class}`~.StartExperimentMessage` to signal the start of an experiment.
+- Use {class}`~.UpdateDataMessage` to update a specific graph with new data.
+- Use {class}`~.StopExperimentMessage` to signal the end of the experiment.
+- **All messages must be wrapped in {class}`~.PlotmonMessageEvent` before publishing.**
 - The Plot Monitor dashboard will display your data as it arrives.
 
 Once again, see the full user guide of Plot Monitor on [Quantify](https://quantify-os.gitlab.io/quantify/dev/howto/plotmon/index.html).

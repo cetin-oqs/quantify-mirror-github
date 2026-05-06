@@ -49,7 +49,7 @@ pytest-macos:
       fi
       echo "Chosen wheel: $(basename "$WHEEL")"
       echo "Installing $WHEEL"
-      python -m pip install --no-cache-dir "${WHEEL}" diff-cover pytest pytest-cov pytest-mock pytest-mpl pytest-xdist
+      python -m pip install --no-cache-dir "${WHEEL}[test]" diff-cover pytest pytest-cov pytest-mock pytest-mpl pytest-xdist
 
   script:
     - |

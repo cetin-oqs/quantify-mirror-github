@@ -30,4 +30,5 @@ To learn more about Juice, check out the [documentation](https://docs.orangeqs.c
 
 run_id_quickstart
 run_id
+plotmon
 ```

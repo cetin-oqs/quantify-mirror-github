@@ -5,3 +5,16 @@ url = "https://quantify-os.gitlab.io/quantify/dev/"
 description = "Documentation for Quantify"
 image = "quantify.juice.juice_config:quantify.svg"
 new_tab = true
+
+[categories.extensions]
+order = 20
+name = "Extensions"
+
+
+[categories.extensions.pages.plot-monitor]
+order = 20
+name = "Plot Monitor"
+url = "plot-monitor"
+entry_point = "quantify.juice.plotmon.dashboard:create_plotmon_doc"
+description = "Live plotting of experimental results."
+image = "quantify.juice.juice_config:quantify.svg"
