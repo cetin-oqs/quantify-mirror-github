@@ -10,9 +10,9 @@ from pydantic import model_validator
 from typing_extensions import Self
 
 
-class DeviceAndInstrumentsConfig(Configurable):
+class JuiceExtensionConfig(Configurable):
     """
-    General configuration file for the Device and Instruments extension.
+    General configuration file for using Quantify as a Juice extension.
 
     This configuration file is still experimental, it will be exposed in the future.
     """

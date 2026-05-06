@@ -11,7 +11,7 @@ from orangeqs.juice.dashboard.utils import dashboard_base_url, filebrowser_base_
 
 from quantify.data.handling import locate_experiment_container
 from quantify.data.types import TUID
-from quantify.juice._config import DeviceAndInstrumentsConfig
+from quantify.juice._config import JuiceExtensionConfig
 
 
 def fig_paths_from_tuid(
@@ -39,7 +39,7 @@ def fig_paths_from_tuid(
         `True` will ignore _all_ analysis folders starting with `analysis_Basic`.
     """
     if data_dir is None:
-        data_dir = DeviceAndInstrumentsConfig.load().quantify_data_dir
+        data_dir = JuiceExtensionConfig.load().quantify_data_dir
 
     exp_container_path = locate_experiment_container(TUID(tuid), datadir=data_dir)
 

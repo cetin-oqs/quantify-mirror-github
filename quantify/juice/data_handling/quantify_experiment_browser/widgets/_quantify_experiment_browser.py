@@ -9,7 +9,7 @@ from pathlib import Path
 from orangeqs.juice.dashboard.utils import get_stylesheet
 import panel as pn
 
-from quantify.juice._config import DeviceAndInstrumentsConfig
+from quantify.juice._config import JuiceExtensionConfig
 from quantify.juice.data_handling._experiment_containers import (
     exp_container_filebrowser_url,
 )
@@ -27,7 +27,7 @@ class QuantifyExperimentBrowserWidget:
 
     def __init__(self, root_dir: str | None = None) -> None:
         if root_dir is None:
-            self.root_dir = DeviceAndInstrumentsConfig.load().quantify_data_dir
+            self.root_dir = JuiceExtensionConfig.load().quantify_data_dir
         else:
             self.root_dir = root_dir
 
