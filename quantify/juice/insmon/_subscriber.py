@@ -9,8 +9,6 @@ import threading
 from typing import TYPE_CHECKING
 
 from orangeqs.juice.client.pubsub import subscriber_async
-from orangeqs.juice.messaging import Event
-from orangeqs.juice.messaging.protocol import SubscriberAsync
 
 from quantify.visualization.instrument_monitor.models import Reading
 
