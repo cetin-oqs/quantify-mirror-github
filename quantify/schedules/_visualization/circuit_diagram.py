@@ -96,9 +96,11 @@ def pulse_baseband(
             amp=0.33,
             **kw,
         )
-        ax.text(
-            time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6
+        txt = ax.text(
+            time, device_element_idx + 0.40, text, ha="center", va="center", zorder=6,
+            fontsize=7
         )
+        txt.set_clip_on(True)
 
 
 def pulse_modulated(
@@ -132,9 +134,11 @@ def pulse_modulated(
             amp=0.33,
             **kw,
         )
-        ax.text(
-            time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6
+        txt = ax.text(
+            time, device_element_idx + 0.40, text, ha="center", va="center", zorder=6,
+            fontsize=7
         )
+        txt.set_clip_on(True)
 
 
 def meter(
@@ -792,7 +796,7 @@ def circuit_diagram_matplotlib(
                 device_element_map=device_element_map,
                 port_map=port_map,
             )
-
+    fig.set_size_inches(current_diagram_time + 2, len(device_element_map))
     ax.set_xlim(-1, current_diagram_time + 1)
 
     return fig, ax
