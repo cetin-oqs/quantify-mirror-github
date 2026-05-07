@@ -5,10 +5,6 @@
 This documentation is only applicable to **OrangeQS Juice systems**. Ensure you are working on an OrangeQS Juice platform before proceeding.
 ```
 
-```{admonition} Prerequisite
-:class: warning
-The extension `orangeqs_juice_ext.device_and_instruments` **must be installed** to use these features.
-```
 
 This page explains what Juice is and how it can integrate Quantify.
 ```{figure} ../../images/juice_logo_landscape.svg
@@ -28,7 +24,5 @@ To learn more about Juice, check out the [documentation](https://docs.orangeqs.c
 ```{toctree}
 :maxdepth: 1
 
-run_id_quickstart
-run_id
 plotmon
 ```
