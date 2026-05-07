@@ -988,7 +988,7 @@ def _to_gridded_fast_2d(
     """Fast reshape for regular 2-D rectangular datasets.
 
     Avoids the pandas MultiIndex overhead of ``set_index`` + ``unstack`` by
-    directly reshaping the underlying arrays (~10-15× faster).  Returns
+    directly reshaping the underlying arrays (~10-15x faster).  Returns
     ``None`` when the grid is not rectangular (caller falls back to the vanilla
     path, which supports NaN-filling for missing points).
 
@@ -1006,7 +1006,9 @@ def _to_gridded_fast_2d(
 
     # Skip the check when the dataset was produced by setpoints_grid (guaranteed
     # rectangular), otherwise verify n_inner * n_outer == total points.
-    if not dataset.attrs.get("grid_2d") and n_inner * n_outer != len(dataset[dimension]):
+    if not dataset.attrs.get("grid_2d") and n_inner * n_outer != len(
+        dataset[dimension]
+    ):
         return None
 
     # xarray's unstack orders dimensions alphabetically — match that.
@@ -1020,12 +1022,14 @@ def _to_gridded_fast_2d(
             arr = da.values.reshape(n_outer, n_inner)
             if need_transpose:
                 arr = arr.T
-            new_vars[var] = xr.DataArray(arr, dims=sorted_dims, attrs=da.attrs)
+            new_vars[str(var)] = xr.DataArray(arr, dims=sorted_dims, attrs=da.attrs)
         else:
-            new_vars[var] = da
+            new_vars[str(var)] = da
 
-    uniq = {inner_name: np.unique(dataset[inner_name].values),
-            outer_name: np.unique(dataset[outer_name].values)}
+    uniq = {
+        inner_name: np.unique(dataset[inner_name].values),
+        outer_name: np.unique(dataset[outer_name].values),
+    }
     return xr.Dataset(
         new_vars,
         coords={dim: uniq[dim] for dim in sorted_dims},
@@ -1101,7 +1105,7 @@ def to_gridded_dataset(
     attrs_coords = tuple(quantify_dataset[name].attrs for name in coords_names)
 
     # Fast path: for regular 2-D rectangular grids avoid set_coords + set_index
-    # + unstack overhead (~10-15× faster).
+    # + unstack overhead (~10-15x faster).
     if len(coords_names) != 1:
         fast = _to_gridded_fast_2d(quantify_dataset, dimension, list(coords_names))
         if fast is not None:
