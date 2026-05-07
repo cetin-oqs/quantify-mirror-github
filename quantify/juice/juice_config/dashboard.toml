@@ -10,6 +10,13 @@ new_tab = true
 order = 20
 name = "Extensions"
 
+[categories.extensions.pages.instrument-monitor]
+order = 10
+name = "Instrument Monitor"
+url = "instrument-monitor"
+entry_point = "quantify.juice.insmon.dashboard:create_instrument_monitor_doc"
+description = "Instrument and quantum device state explorer"
+image = "quantify.juice.juice_config:quantify.svg"
 
 [categories.extensions.pages.plot-monitor]
 order = 20
@@ -19,11 +26,10 @@ entry_point = "quantify.juice.plotmon.dashboard:create_plotmon_doc"
 description = "Live plotting of experimental results."
 image = "quantify.juice.juice_config:quantify.svg"
 
-
-[categories.extensions.pages.instrument-monitor]
-order = 10
-name = "Instrument Monitor"
-url = "instrument-monitor"
-entry_point = "quantify.juice.insmon.dashboard:create_instrument_monitor_doc"
-description = "Instrument and quantum device state explorer"
+[categories.extensions.pages.experiment-browser]
+order = 25
+name = "Quantify Experiment Browser"
+url = "experiment-browser"
+entry_point = "quantify.juice.data_handling.quantify_experiment_browser.pages.quantify_experiment_browser:create_experiment_browser_doc"
+description = "At-a-glance overview of latest Quantify experiments."
 image = "quantify.juice.juice_config:quantify.svg"

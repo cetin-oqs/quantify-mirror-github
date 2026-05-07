@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Cross-process command bridge for instrument monitor UI writes."""
 
 from __future__ import annotations

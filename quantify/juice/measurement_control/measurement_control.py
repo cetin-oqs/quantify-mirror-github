@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Measurement control module for OrangeQS Juice extension."""
 
 import asyncio

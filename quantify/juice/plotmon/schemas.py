@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Schemas for Plotmon communication messages."""
 
 from orangeqs.juice.messaging import Event

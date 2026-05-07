@@ -1,3 +1,5 @@
+# Ignore Jupyter notebook checkpoints
+.ipynb_checkpoints/
 # ====================================================================
 # 1. Build artifacts, generated and temporary files (always ignore)
 # --------------------------------------------------------------------

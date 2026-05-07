@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Publish Quantify instrument monitor updates over Juice pub/sub."""
 
 from __future__ import annotations

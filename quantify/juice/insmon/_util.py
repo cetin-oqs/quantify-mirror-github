@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 from pathlib import Path
 
 from orangeqs.juice.settings import SHARED_RUNTIME_PATH
