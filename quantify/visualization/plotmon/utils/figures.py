@@ -191,16 +191,11 @@ def scale_axis_or_color_bar(
     scale = 10.0**old_scaling_exp
     scaled_max = max_val / scale
 
-    print(f"scaled max is {abs(scaled_max)}")
     if abs(scaled_max) >= 1000.0 or abs(scaled_max) < 1.0:
         # find the exponent of the number in base 10
         exp = math.floor(math.log10(scaled_max))
         # find the largest multiple of 3 that does not exceed it
         new_exp = exp - (exp % 3)
-        print(
-            f"updating scaling for {axis_or_color_bar}"
-            f"from {old_scaling_exp} to {new_exp}"
-        )
         old_scaling_exp = new_exp
         _update_scaling(old_scaling_exp, axis_or_color_bar)
 
