@@ -161,7 +161,9 @@ class OneDFigureConfig(BaseModel):
 
 # Scaling functions
 def scale_axis_or_color_bar(
-    raw_vals: list[int], axis_or_color_bar: ColorBar | Axis, old_scaling_exp: int
+    raw_vals: list[int | float],
+    axis_or_color_bar: ColorBar | Axis,
+    old_scaling_exp: int,
 ):
     """Calculate maximum of the data and update scaling when:
 
@@ -189,15 +191,16 @@ def scale_axis_or_color_bar(
 
     # Values as currently displayed after applying current exponent
     scale = 10.0**old_scaling_exp
-    scaled_max = max_val / scale
+    scaled_max = abs(max_val / scale)
 
-    if abs(scaled_max) >= 1000.0 or abs(scaled_max) < 1.0:
+    if scaled_max >= 1000.0 or scaled_max < 1.0:
         # find the exponent of the number in base 10
         exp = math.floor(math.log10(scaled_max))
         # find the largest multiple of 3 that does not exceed it
         new_exp = exp - (exp % 3)
-        old_scaling_exp = new_exp
-        _update_scaling(old_scaling_exp, axis_or_color_bar)
+        if old_scaling_exp == new_exp:
+            return
+        _update_scaling(new_exp, axis_or_color_bar)
 
 
 def _update_si_prefix(label: str, new_prefix: str) -> str:
@@ -216,7 +219,12 @@ def _update_si_prefix(label: str, new_prefix: str) -> str:
     unit = match.group(1)
 
     # If the first character is a known prefix, strip it
-    base_unit = unit[1:] if unit[:1] in SI_PREFIX_TO_POWER and unit[:1] != "" else unit
+    if len(unit) == 1:
+        base_unit = unit
+    else:
+        base_unit = (
+            unit[1:] if unit[:1] in SI_PREFIX_TO_POWER and unit[:1] != "" else unit
+        )
 
     new_unit = f"{new_prefix}{base_unit}"
     return label[: match.start(1)] + new_unit + label[match.end(1) :]
