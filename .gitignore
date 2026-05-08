@@ -1,3 +1,5 @@
+# Ignore Jupyter notebook checkpoints
+.ipynb_checkpoints/
 # ====================================================================
 # 1. Build artifacts, generated and temporary files (always ignore)
 # --------------------------------------------------------------------
@@ -75,6 +77,7 @@ docs/build_errors.log
 docs/source/autoapi/
 docs/source/examples/*.dot
 /ipynb_checkpoints/
+.ipynb_checkpoints
 
 # ====================================================================
 # 6. Data, logs, secret files

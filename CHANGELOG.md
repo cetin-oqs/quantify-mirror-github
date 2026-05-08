@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## Release v26.19.0 (2026-05-07)
+### 🚀 Features
+
+- Migrate the Juice file browser extension into Quantify. ([!178](https://gitlab.com/quantify-os/quantify/-/merge_requests/178))
+- Migrate the Juice plot monitor extension into Quantify. ([!175](https://gitlab.com/quantify-os/quantify/-/merge_requests/175))
+- Migrate the Juice instrument monitor extension into Quantify. ([!177](https://gitlab.com/quantify-os/quantify/-/merge_requests/177))
+
+### 📚 Documentation
+
+- Remove documentation references to Juice run IDs. ([!179](https://gitlab.com/quantify-os/quantify/-/merge_requests/179))
+
 ## Release v26.18.0 (2026-04-28)
 
 ### 🐛 Bug Fixes and Closed Issues
