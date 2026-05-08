@@ -97,8 +97,13 @@ def pulse_baseband(
             **kw,
         )
         txt = ax.text(
-            time, device_element_idx + 0.40, text, ha="center", va="center", zorder=6,
-            fontsize=7
+            time,
+            device_element_idx + 0.40,
+            text,
+            ha="center",
+            va="center",
+            zorder=6,
+            fontsize=7,
         )
         txt.set_clip_on(True)
 
@@ -135,8 +140,13 @@ def pulse_modulated(
             **kw,
         )
         txt = ax.text(
-            time, device_element_idx + 0.40, text, ha="center", va="center", zorder=6,
-            fontsize=7
+            time,
+            device_element_idx + 0.40,
+            text,
+            ha="center",
+            va="center",
+            zorder=6,
+            fontsize=7,
         )
         txt.set_clip_on(True)
 
