@@ -1,14 +1,16 @@
-
-
 # Plotmon - Technical Implementation
 
+```{admonition} Note
+:class: important
+This documentation is only applicable to **OrangeQS Juice systems**. Ensure you are working on an OrangeQS Juice platform before proceeding.
+```
 
 This page describes the inner workings of the Plot Monitor integration in Juice, along with the key design decisions behind it.
 
 
 ## Overview
 
-The Plot Monitor in Juice extends the basic plot monitor implementation from `quantify` by adopting a new design philosophy: instead of running the frontend and backend in the same process, they now operate in separate processes. Communication between them is handled via a publisher-subscriber pattern, and both are initialized through a globally accessible state representation of recent experiments. This architecture enables seamless state synchronization between the backend and multiple frontends. As a result, the frontend is fully decoupled from the backend implementation. For more details, see [Custom Data Sources](plotmon-custom-data-source).
+The Plot Monitor in Juice extends the basic plot monitor implementation from `quantify` by adopting a new design philosophy: instead of running the frontend and backend in the same process, they now operate in separate processes. Communication between them is handled via a publisher-subscriber pattern, and both are initialized through a globally accessible state representation of recent experiments. This architecture enables seamless state synchronization between the backend and multiple frontends. As a result, the frontend is fully decoupled from the backend implementation. For more details, see [Custom Data Sources](custom-data-source.md).
 
 
 The technical implementation is discussed in three parts: the backend, the frontend, and their communication.
