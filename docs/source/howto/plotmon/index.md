@@ -12,6 +12,4 @@ layouts
 data-table
 ../measurement-control
 
-juice-plotmon
-custom_data_source
 ```
