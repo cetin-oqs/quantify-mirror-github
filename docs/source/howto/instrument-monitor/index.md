@@ -124,5 +124,4 @@ configuration
 streaming
 integration
 technical-architecture
-juice-instrument-monitor
 ```

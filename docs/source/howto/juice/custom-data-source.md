@@ -1,4 +1,3 @@
-(plotmon-custom-data-source)=
 # Custom Data Sources
 
 
