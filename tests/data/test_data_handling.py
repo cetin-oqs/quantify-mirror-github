@@ -725,7 +725,7 @@ class TestToGriddedFast2D:
         )
 
     def test_coordinate_attributes_preserved(self):
-        """DataArray attributes on x0 and x1 must survive the reshape (via to_gridded_dataset)."""
+        """DataArray attributes on x0 and x1 must survive the reshape."""
         x0_attrs = {"units": "V", "long_name": "Gate voltage"}
         x1_attrs = {"units": "Hz", "long_name": "Frequency"}
         ds = _make_flat_2d_dataset(8, 5, x0_attrs=x0_attrs, x1_attrs=x1_attrs)
