@@ -96,9 +96,16 @@ def pulse_baseband(
             amp=0.33,
             **kw,
         )
-        ax.text(
-            time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6
+        txt = ax.text(
+            time,
+            device_element_idx + 0.40,
+            text,
+            ha="center",
+            va="center",
+            zorder=6,
+            fontsize=7,
         )
+        txt.set_clip_on(True)
 
 
 def pulse_modulated(
@@ -132,9 +139,16 @@ def pulse_modulated(
             amp=0.33,
             **kw,
         )
-        ax.text(
-            time, device_element_idx + 0.45, text, ha="center", va="center", zorder=6
+        txt = ax.text(
+            time,
+            device_element_idx + 0.40,
+            text,
+            ha="center",
+            va="center",
+            zorder=6,
+            fontsize=7,
         )
+        txt.set_clip_on(True)
 
 
 def meter(
@@ -233,9 +247,16 @@ def acq_meter_text(
 
     """
     acq_meter(ax, time, device_element_idxs, text, **kw)
-    ax.text(
-        time, max(device_element_idxs) + 0.45, text, ha="center", va="center", zorder=6
+    txt = ax.text(
+        time,
+        max(device_element_idxs) + 0.40,
+        text,
+        ha="center",
+        va="center",
+        zorder=6,
+        fontsize=7,
     )
+    txt.set_clip_on(True)
 
 
 def cnot(
@@ -520,7 +541,8 @@ def _draw_loop(
                 ),
             ),
         )
-        ax.text(x_end + 0.1, y_top + 0.05, f"x{reps}")
+        txt = ax.text(x_end + 0.1, y_top + 0.05, f"x{reps}")
+        txt.set_clip_on(True)
 
     involved_indices = _get_indices(operation.body, device_element_map, port_map)
     if len(involved_indices) == len(device_element_map):
@@ -552,7 +574,7 @@ def _draw_conditional(
                 connectionstyle="bar,angle=180,fraction=-0.25",
             ),
         )
-        ax.text(
+        txt = ax.text(
             measure_time + 0.5,
             measure_device_element_idx + 0.5,
             "m=1",
@@ -560,6 +582,7 @@ def _draw_conditional(
             va="center",
             backgroundcolor="white",
         )
+        txt.set_clip_on(True)
 
     def draw_rectangle_with_arrow(
         bottom_device_element: int, top_device_element: int
@@ -586,7 +609,7 @@ def _draw_conditional(
 
     def draw_for_schedule_all_device_elements() -> None:
         draw_rectangle_with_arrow(0, len(device_element_map) - 1)
-        ax.text(
+        txt = ax.text(
             measure_time - 0.1,
             measure_device_element_idx + 0.5,
             "m=1",
@@ -594,13 +617,14 @@ def _draw_conditional(
             va="center",
             backgroundcolor="white",
         )
+        txt.set_clip_on(True)
 
     def draw_for_schedule_single_device_elements(
         involved_indices: Iterable[int],
     ) -> None:
         for index in involved_indices:
             draw_rectangle_with_arrow(index, index)
-        ax.text(
+        txt = ax.text(
             measure_time - 0.1,
             measure_device_element_idx + 0.5,
             "m=1",
@@ -608,6 +632,7 @@ def _draw_conditional(
             va="center",
             backgroundcolor="white",
         )
+        txt.set_clip_on(True)
 
     involved_indices = _get_indices(body, device_element_map, port_map)
     if isinstance(body, Operation):
@@ -792,7 +817,7 @@ def circuit_diagram_matplotlib(
                 device_element_map=device_element_map,
                 port_map=port_map,
             )
-
+    fig.set_size_inches(current_diagram_time + 2, len(device_element_map))
     ax.set_xlim(-1, current_diagram_time + 1)
 
     return fig, ax
