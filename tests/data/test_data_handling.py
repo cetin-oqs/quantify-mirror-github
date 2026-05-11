@@ -19,6 +19,7 @@ import xarray as xr
 
 from quantify.analysis.base_analysis import BasicAnalysis
 import quantify.data.handling as dh
+from quantify.data.handling import _to_gridded_fast_2d
 from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl
 from tests.fixtures.data import *  # noqa: F403
@@ -658,16 +659,12 @@ class TestToGriddedFast2D:
 
     def test_returns_none_for_single_coord(self):
         """When only one coordinate is given the function should bail out."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
         ds = _make_flat_2d_dataset(5, 3)
         result = _to_gridded_fast_2d(ds, "dim_0", ["x0"])
         assert result is None
 
     def test_returns_none_for_three_coords(self):
         """When more than two coordinates are given the function should bail out."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
         n = 6
         x0 = np.tile(np.linspace(0, 1, 2), 3)
         x1 = np.repeat(np.linspace(0, 1, 3), 2)
@@ -685,8 +682,6 @@ class TestToGriddedFast2D:
 
     def test_returns_none_for_non_rectangular_dataset(self):
         """Non-rectangular data (without grid_2d) should return None."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
         # 5 * 3 = 15 points but we only give 14 → not rectangular
         n_inner, n_outer = 5, 3
         n = n_inner * n_outer - 1
@@ -701,8 +696,6 @@ class TestToGriddedFast2D:
 
     def test_correct_shape_and_dims(self):
         """Result should have two dimensions with the correct sizes."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
         n_inner, n_outer = 10, 4
         ds = _make_flat_2d_dataset(n_inner, n_outer)
         result = _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1"])
@@ -715,8 +708,6 @@ class TestToGriddedFast2D:
 
     def test_values_match_slow_path(self, tmp_test_data_dir):
         """Fast path should produce the same gridded values as the slow path."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
         dh.set_datadir(tmp_test_data_dir)
         tuid = "20200504-191556-002-4209ee"
         dset_orig = dh.load_dataset(tuid)
@@ -744,8 +735,6 @@ class TestToGriddedFast2D:
 
     def test_dataset_attrs_preserved(self):
         """Top-level dataset attributes (tuid, etc.) must be preserved."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
         ds = _make_flat_2d_dataset(6, 3)
         result = _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1"])
         assert result is not None
@@ -753,8 +742,6 @@ class TestToGriddedFast2D:
 
     def test_grid_2d_attr_bypasses_rect_check(self):
         """With ``grid_2d=True`` the rectangularity check is skipped."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
         # Construct a dataset where n_inner * n_outer == total, but grid_2d is set.
         n_inner, n_outer = 5, 4
         ds = _make_flat_2d_dataset(n_inner, n_outer, grid_2d=True)
@@ -768,8 +755,6 @@ class TestToGriddedFast2D:
 
     def test_to_gridded_dataset_uses_fast_path_for_2d(self):
         """``to_gridded_dataset`` must delegate to the fast path for 2-D grids."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
         n_inner, n_outer = 12, 5
         ds = _make_flat_2d_dataset(n_inner, n_outer)
 
