@@ -648,6 +648,8 @@ def _make_flat_2d_dataset(
         },
         attrs=attrs,
     )
+    # Promote x0/x1 to coordinates, matching MeasurementControl output convention.
+    ds = ds.set_coords(["x0", "x1"])
     return ds
 
 
@@ -732,14 +734,11 @@ class TestToGriddedFast2D:
         )
 
     def test_coordinate_attributes_preserved(self):
-        """DataArray attributes on x0 and x1 must survive the reshape."""
-        from quantify.data.handling import _to_gridded_fast_2d
-
+        """DataArray attributes on x0 and x1 must survive the reshape (via to_gridded_dataset)."""
         x0_attrs = {"units": "V", "long_name": "Gate voltage"}
         x1_attrs = {"units": "Hz", "long_name": "Frequency"}
         ds = _make_flat_2d_dataset(8, 5, x0_attrs=x0_attrs, x1_attrs=x1_attrs)
-        result = _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1"])
-        assert result is not None
+        result = dh.to_gridded_dataset(ds, "dim_0", coords_names=["x0", "x1"])
         assert result["x0"].attrs == x0_attrs
         assert result["x1"].attrs == x1_attrs
 
