@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## Release v26.20.0 (2026-05-15)
+
+### 🐛 Bug Fixes and Closed Issues
+
+- Visualization: replace deprecated `newshape` kwarg in `np.reshape` to fix compatibility with numpy ≥ 2.4. ([!186](https://gitlab.com/quantify-os/quantify/-/merge_requests/186), closes [#171](https://gitlab.com/quantify-os/quantify/-/issues/171))
+- Visualization: fix `circuit_diagram` text clipping and label overflow when setting x-axis limits. ([!185](https://gitlab.com/quantify-os/quantify/-/merge_requests/185), closes [#158](https://gitlab.com/quantify-os/quantify/-/issues/158))
+
+### 📚 Documentation
+
+- Juice: restructure how-to guides into a unified `howto/juice/` section with expanded UI tools explanation. ([!180](https://gitlab.com/quantify-os/quantify/-/merge_requests/180))
+
 ## Release v26.19.0 (2026-05-07)
 ### 🚀 Features
 
