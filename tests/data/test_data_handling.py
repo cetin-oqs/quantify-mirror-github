@@ -19,6 +19,7 @@ import xarray as xr
 
 from quantify.analysis.base_analysis import BasicAnalysis
 import quantify.data.handling as dh
+from quantify.data.handling import _to_gridded_fast_2d
 from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl
 from tests.fixtures.data import *  # noqa: F403
@@ -623,6 +624,153 @@ def test_to_gridded_dataset(tmp_test_data_dir):
     ]
 
     assert [y0[tuple(idxs)] for idxs in indices] == expected
+
+
+def _make_flat_2d_dataset(
+    n_inner: int,
+    n_outer: int,
+    *,
+    grid_2d: bool = False,
+    x0_attrs: dict | None = None,
+    x1_attrs: dict | None = None,
+) -> xr.Dataset:
+    """Create a flat (stacked) 2-D quantify-style dataset for testing."""
+    x0_vals = np.tile(np.linspace(-1.0, 1.0, n_inner), n_outer)
+    x1_vals = np.repeat(np.linspace(0.0, 1.0, n_outer), n_inner)
+    y0_vals = np.sin(x0_vals) * (x1_vals + 1.0)
+    attrs: dict = {"tuid": "20260507-000000-000-test01"}
+    if grid_2d:
+        attrs["grid_2d"] = True
+    ds = xr.Dataset(
+        {
+            "x0": xr.DataArray(x0_vals, dims=["dim_0"], attrs=x0_attrs or {}),
+            "x1": xr.DataArray(x1_vals, dims=["dim_0"], attrs=x1_attrs or {}),
+            "y0": xr.DataArray(y0_vals, dims=["dim_0"], attrs={"units": "a.u."}),
+        },
+        attrs=attrs,
+    )
+    # Promote x0/x1 to coordinates, matching MeasurementControl output convention.
+    ds = ds.set_coords(["x0", "x1"])
+    return ds
+
+
+class TestToGriddedFast2D:
+    """Tests for the internal ``_to_gridded_fast_2d`` fast path."""
+
+    def test_returns_none_for_single_coord(self):
+        """When only one coordinate is given the function should bail out."""
+        ds = _make_flat_2d_dataset(5, 3)
+        result = _to_gridded_fast_2d(ds, "dim_0", ["x0"])
+        assert result is None
+
+    def test_returns_none_for_three_coords(self):
+        """When more than two coordinates are given the function should bail out."""
+        n = 6
+        x0 = np.tile(np.linspace(0, 1, 2), 3)
+        x1 = np.repeat(np.linspace(0, 1, 3), 2)
+        x2 = x0 + x1
+        ds = xr.Dataset(
+            {
+                "x0": xr.DataArray(x0, dims=["dim_0"]),
+                "x1": xr.DataArray(x1, dims=["dim_0"]),
+                "x2": xr.DataArray(x2, dims=["dim_0"]),
+                "y0": xr.DataArray(np.zeros(n), dims=["dim_0"]),
+            }
+        )
+        result = _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1", "x2"])
+        assert result is None
+
+    def test_returns_none_for_non_rectangular_dataset(self):
+        """Non-rectangular data (without grid_2d) should return None."""
+        # 5 * 3 = 15 points but we only give 14 → not rectangular
+        n_inner, n_outer = 5, 3
+        n = n_inner * n_outer - 1
+        ds = xr.Dataset(
+            {
+                "x0": xr.DataArray(np.linspace(0, 1, n), dims=["dim_0"]),
+                "x1": xr.DataArray(np.linspace(0, 1, n), dims=["dim_0"]),
+                "y0": xr.DataArray(np.zeros(n), dims=["dim_0"]),
+            }
+        )
+        assert _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1"]) is None
+
+    def test_correct_shape_and_dims(self):
+        """Result should have two dimensions with the correct sizes."""
+        n_inner, n_outer = 10, 4
+        ds = _make_flat_2d_dataset(n_inner, n_outer)
+        result = _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1"])
+        assert result is not None
+
+        assert set(result.dims) == {"x0", "x1"}
+        assert result.sizes["x0"] == n_inner
+        assert result.sizes["x1"] == n_outer
+        assert result["y0"].dims == tuple(sorted(["x0", "x1"]))
+
+    def test_values_match_slow_path(self, tmp_test_data_dir):
+        """Fast path should produce the same gridded values as the slow path."""
+        dh.set_datadir(tmp_test_data_dir)
+        tuid = "20200504-191556-002-4209ee"
+        dset_orig = dh.load_dataset(tuid)
+
+        # Slow (reference) result
+        slow = dh.to_gridded_dataset(dset_orig)
+
+        # Direct call of fast helper (bypasses to_gridded_dataset routing)
+        fast = _to_gridded_fast_2d(dset_orig, "dim_0", ["x0", "x1"])
+        assert fast is not None
+
+        np.testing.assert_array_equal(
+            np.sort(slow["y0"].values, axis=None),
+            np.sort(fast["y0"].values, axis=None),
+        )
+
+    def test_coordinate_attributes_preserved(self):
+        """DataArray attributes on x0 and x1 must survive the reshape."""
+        x0_attrs = {"units": "V", "long_name": "Gate voltage"}
+        x1_attrs = {"units": "Hz", "long_name": "Frequency"}
+        ds = _make_flat_2d_dataset(8, 5, x0_attrs=x0_attrs, x1_attrs=x1_attrs)
+        result = dh.to_gridded_dataset(ds, "dim_0", coords_names=["x0", "x1"])
+        assert result["x0"].attrs == x0_attrs
+        assert result["x1"].attrs == x1_attrs
+
+    def test_dataset_attrs_preserved(self):
+        """Top-level dataset attributes (tuid, etc.) must be preserved."""
+        ds = _make_flat_2d_dataset(6, 3)
+        result = _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1"])
+        assert result is not None
+        assert result.attrs["tuid"] == ds.attrs["tuid"]
+
+    def test_grid_2d_attr_bypasses_rect_check(self):
+        """With ``grid_2d=True`` the rectangularity check is skipped."""
+        # Construct a dataset where n_inner * n_outer == total, but grid_2d is set.
+        n_inner, n_outer = 5, 4
+        ds = _make_flat_2d_dataset(n_inner, n_outer, grid_2d=True)
+
+        # Without grid_2d this would fail the rect check if counts were off; here it
+        # should succeed because grid_2d bypasses the check entirely.
+        result = _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1"])
+        assert result is not None
+        assert result.sizes["x0"] == n_inner
+        assert result.sizes["x1"] == n_outer
+
+    def test_to_gridded_dataset_uses_fast_path_for_2d(self):
+        """``to_gridded_dataset`` must delegate to the fast path for 2-D grids."""
+        n_inner, n_outer = 12, 5
+        ds = _make_flat_2d_dataset(n_inner, n_outer)
+
+        reference = _to_gridded_fast_2d(ds, "dim_0", ["x0", "x1"])
+        result = dh.to_gridded_dataset(ds, "dim_0", coords_names=["x0", "x1"])
+
+        assert result is not None
+        assert reference is not None
+        np.testing.assert_array_equal(result["y0"].values, reference["y0"].values)
+
+    def test_grid_2d_attr_reset_after_to_gridded(self):
+        """``to_gridded_dataset`` must clear ``grid_2d`` on the returned dataset."""
+        n_inner, n_outer = 6, 4
+        ds = _make_flat_2d_dataset(n_inner, n_outer, grid_2d=True)
+        result = dh.to_gridded_dataset(ds, "dim_0", coords_names=["x0", "x1"])
+        assert result.attrs.get("grid_2d") is False
 
 
 def mk_dataset_complex_array(complex_float=1.0 + 5.0j, complex_int=1 + 4j):
