@@ -733,7 +733,7 @@ def plot_2d_grid(
     yi = y[sorted(indices_y)]  # type: ignore
     zarr = np.array(z)  # to make this work natively with an xarray
     # to account for matlab style column ordering of pcolormesh
-    zi = np.reshape(zarr, newshape=(len(yi), len(xi)))
+    zi = np.reshape(zarr, (len(yi), len(xi)))
 
     quadmesh = flex_colormesh_plot_vs_xy(
         xi,
