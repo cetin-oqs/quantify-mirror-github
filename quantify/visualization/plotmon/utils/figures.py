@@ -14,29 +14,9 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from quantify.visualization.plotmon.utils.colors import Colors
+from quantify.visualization.SI_utilities import SI_PREFIX_TO_POWER, SI_PREFIXES
 
 _logger = logging.getLogger(__name__)
-
-SI_PREFIX_TO_POWER = {
-    "y": -24,
-    "z": -21,
-    "a": -18,
-    "f": -15,
-    "p": -12,
-    "n": -9,
-    "u": -6,
-    "m": -3,
-    "": 0,
-    "k": 3,
-    "M": 6,
-    "G": 9,
-    "T": 12,
-    "P": 15,
-    "E": 18,
-    "Z": 21,
-    "Y": 24,
-}
-SI_POWER_TO_PREFIX = {power: prefix for prefix, power in SI_PREFIX_TO_POWER.items()}
 
 
 class PlotType(Enum):
@@ -243,7 +223,7 @@ def _update_scaling(scaling_factor_exp: int, axis_or_color_bar: ColorBar | Axis)
         return parseFloat(scaled.toFixed(5))
         """,
     )
-    prefix = SI_POWER_TO_PREFIX[scaling_factor_exp]
+    prefix = SI_PREFIXES[scaling_factor_exp]
     if isinstance(axis_or_color_bar, ColorBar):
         color_bar = axis_or_color_bar
         color_bar.formatter = f
