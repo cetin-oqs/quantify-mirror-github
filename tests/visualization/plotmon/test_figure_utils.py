@@ -15,7 +15,7 @@ def test_scale_axis_change_scaling():
 
     y_raw_vals = [-4e-7, -5e-7, -7e-7, -20e-7]
     scale_axis_or_color_bar(y_raw_vals, p.yaxis, 3)
-    assert p.xaxis.axis_label == "Mock axis (MApple Syrup)"  # 🇨🇦
+    assert p.xaxis.axis_label == "Mock axis (MApple Syrup)"
     # Should produce ticks like [1, 0.9, 0.8, 0.7]
     assert p.xaxis.formatter.args == {"sfexp": 6}  # pyright: ignore[reportAttributeAccessIssue]
     assert p.yaxis.axis_label == "Mock axis (nOranges)"
@@ -43,4 +43,21 @@ def test_scale_colorbar():
 
     assert c.title == "Color Bar (zV)"
     # Should produce ticks like [36, 91, 28, 77]
+    assert c.formatter.args == {"sfexp": -21}  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_scale_colorbar_empty_axis_name():
+    c = ColorBar()
+    raw_vals = [3.6e-20, 9.1e-20, 2.8e-20, 7.7e-20]
+    scale_axis_or_color_bar(raw_vals, c, 0)
+    assert c.formatter.args == {"sfexp": -21}  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_scale_colorbar_nonstandard_axis_name():
+    c = ColorBar()
+    c.title = "I am a nonstandard axis"
+
+    raw_vals = [3.6e-20, 9.1e-20, 2.8e-20, 7.7e-20]
+    scale_axis_or_color_bar(raw_vals, c, 0)
+    assert c.title == "I am a nonstandard axis"
     assert c.formatter.args == {"sfexp": -21}  # pyright: ignore[reportAttributeAccessIssue]
