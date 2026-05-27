@@ -337,6 +337,7 @@ def adjust_axeslabels_SI(ax: Axes) -> None:
 
 
 SI_PREFIXES = dict(zip(range(-24, 25, 3), "yzafpnμm kMGTPEZY"))
+SI_PREFIX_TO_POWER = {v: k for k, v in SI_PREFIXES.items()}
 SI_PREFIXES[0] = ""
 
 # N.B. not all of these are SI units, however, all of these support SI prefixes
