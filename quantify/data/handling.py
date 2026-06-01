@@ -1001,8 +1001,10 @@ def _to_gridded_fast_2d(
 
     inner_name, outer_name = coords_names  # x0=inner (fast), x1=outer (slow)
 
-    n_inner = len(np.unique(dataset[inner_name].values))
-    n_outer = len(np.unique(dataset[outer_name].values))
+    inner_unique = np.unique(dataset[inner_name].values)
+    outer_unique = np.unique(dataset[outer_name].values)
+    n_inner = len(inner_unique)
+    n_outer = len(outer_unique)
 
     # Skip the check when the dataset was produced by setpoints_grid (guaranteed
     # rectangular), otherwise verify n_inner * n_outer == total points.
@@ -1027,8 +1029,8 @@ def _to_gridded_fast_2d(
             new_vars[str(var)] = da
 
     uniq = {
-        inner_name: np.unique(dataset[inner_name].values),
-        outer_name: np.unique(dataset[outer_name].values),
+        inner_name: inner_unique,
+        outer_name: outer_unique,
     }
     return xr.Dataset(
         new_vars,
