@@ -25,6 +25,7 @@ from typing import (
     TypeVar,
     cast,
 )
+import warnings
 
 import adaptive
 from filelock import FileLock
@@ -212,6 +213,14 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
         # properly handling KeyboardInterrupts
         self._interrupt_manager = _KeyboardInterruptManager()
+
+        warnings.warn(
+            "MeasurementControl processes gettable xarray data into a legacy "
+            "historical dataset format. Some structure/metadata can be dropped "
+            "during conversion; see debug logs for channel-level details.",
+            UserWarning,
+            stacklevel=2,
+        )
 
     def __repr__full__(self):
         str_out = super().__repr__() + "\n"
@@ -434,7 +443,41 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             ):
                 raise ValueError(f"ScheduleGettable does not support {acq_protocol}.")
 
+            dropped_information = []
+
             vals = acq_channel_data.to_numpy().reshape((-1,))
+
+            if (
+                acq_protocol
+                in (
+                    "TriggerCount",
+                    "Timetag",
+                    "ThresholdedAcquisition",
+                )
+                and np.iscomplexobj(vals)
+                and np.any(np.imag(vals) != 0)
+            ):
+                dropped_information.append(
+                    "imaginary component is discarded for this acquisition protocol"
+                )
+
+            if acq_protocol == "TriggerCount":
+                real_vals = np.real(vals)
+                if np.any(real_vals < 0) or np.any(real_vals % 1 != 0):
+                    dropped_information.append(
+                        "values are cast to uint64; negative or non-integer values "
+                        "may be truncated or overflow"
+                    )
+
+            if dropped_information:
+                logger.warning(
+                    "Converting acquisition data to historical MeasurementControl "
+                    "format drops information for acquisition channel "
+                    "'%s' (%s): %s.",
+                    acq_channel,
+                    acq_protocol,
+                    "; ".join(dropped_information),
+                )
 
             if not batched and len(vals) != 1:
                 raise ValueError(
