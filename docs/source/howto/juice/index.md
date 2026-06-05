@@ -35,7 +35,7 @@ import numpy as np
 from qcodes import ManualParameter, Parameter
 
 import quantify.data.handling as data_handling
-from quantify.juice import MeasurementControl
+from quantify.juice.measurement_control.measurement_control import Measurement_Control
 
 data_handling.set_datadir(Path.home() / "shared" / "data" /"quantify")
 
