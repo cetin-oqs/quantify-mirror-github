@@ -720,3 +720,379 @@ rom_icc.prepare(settings)
 rom_icc.start()
 rom_icc.retrieve_acquisition()
 ```
+
+## Validating and testing a new backend
+
+Once your backend can compile and run a `Schedule` through Quantify, the next step
+is to verify the integration with the instrument. The goal is to ensure that pulses
+can be sent correctly and that the expected acquisition data is returned, starting
+from simple experiments and gradually building up to more complex schedules. The
+four checks below build up from "one pulse and one trace" to a full resonator
+spectroscopy experiment. Each test follows the same structure: an objective, a
+schedule, an expected plot, and a short troubleshooting note.
+
+### Before you start
+
+These tests check that *Quantify* can drive the instrument and read the result
+back. They are not a substitute for the smoke tests provided by the hardware
+vendor itself. Before running any of the loopback tests below, make sure you
+can already reproduce the same single pulse, two pulse, and frequency sweep
+behaviour using the vendor's own library (the lowest-level driver that ships
+with the instrument). If those vendor-side tests do not pass, debug there
+first; the issue is almost certainly in the wiring or in the hardware config,
+not in Quantify.
+
+### Test setup (common to all four tests)
+
+All four tests use the same wiring. The schedule is the only thing that changes
+between them.
+
+- **Wiring.** Output port 0 of the readout module goes through a cable
+  back into input port 0 of the same module. No device under test in the path.
+- **Hardware config.** Map one output channel and one input channel to the same
+  port and clock, for example `q0:res` on clock `q0.ro`. Use the
+  `HardwareCompilationConfig` of the backend you are developing.
+- **Quantify side.** The snippets below import operations from `quantify`
+  and compile with the standard `SerialCompiler` against your backend's
+  hardware config. The same schedules should pass on any backend that
+  implements pulses, traces, binned acquisition, and clock-frequency updates.
+
+### Test 1: Send a pulse and receive it back
+
+**Objective.** Confirm the simplest loopback: one square pulse goes out, one trace
+comes back. If this fails, none of the other tests will pass.
+
+**Schedule.**
+
+```python
+from quantify.schedules import Schedule
+from quantify.operations import SquarePulse, Trace
+
+sched = Schedule("Single pulse loopback")
+
+pulse = sched.add(
+    SquarePulse(
+        amp=1.0,
+        duration=1e-6,
+        port="q0:res",
+        clock="q0.ro",
+    )
+)
+sched.add(
+    Trace(
+        duration=1e-6,
+        port="q0:res",
+        clock="q0.ro",
+    ),
+    ref_op=pulse,
+    ref_pt="start",
+    rel_time=200e-9,
+)
+
+```
+
+**Expected result.** The recorded trace shows the demodulated I and Q of the
+loopback pulse. The pulse envelope occupies most of the trace window. The
+exact sample where the pulse starts depends on the hardware's own startup
+latency, on top of the 200 ns offset the schedule asks for, so do not expect
+the signal to begin exactly at sample 0.
+
+To produce the plot below from the acquisition result:
+
+```python
+import matplotlib.pyplot as plt
+
+# `dataset` is the result returned by retrieve_acquisition()
+fig, ax = plt.subplots()
+dataset[0].real.plot(ax=ax, label="I")
+dataset[0].imag.plot(ax=ax, label="Q")
+ax.set_title("Single pulse loopback: I and Q")
+ax.set_xlabel("Sample index")
+ax.set_ylabel("Signal amplitude (V)")
+ax.legend()
+```
+
+```{figure} /images/backend-validation-trace.png
+:width: 600px
+:align: center
+
+Single pulse loopback: I and Q of the recorded trace.
+```
+
+**Troubleshooting.**
+
+- If the trace is empty, check the loopback cable first, then confirm that the
+  input channel's port and clock match the output's.
+- If the pulse looks scaled or clipped, check the input gain and the output
+  attenuation in the hardware config.
+
+### Test 2: Send two pulses separated by a known delay
+
+**Objective.** Confirm that the backend recognises the use of `rel_time` between operations.
+Two pulses go out with a fixed gap; the readout trace should show that exact gap.
+
+**Schedule.**
+
+```python
+from quantify.schedules import Schedule
+from quantify.operations import SquarePulse, Trace
+
+sched = Schedule("Two pulse loopback, 200 ns gap")
+
+pulse_A = sched.add(
+    SquarePulse(
+        amp=1.0,
+        duration=100e-9,
+        port="q0:res",
+        clock="q0.ro",
+    )
+)
+
+pulse_B = sched.add(
+    SquarePulse(
+        amp=0.5,
+        duration=100e-9,
+        port="q0:res",
+        clock="q0.ro",
+    ),
+    ref_op=pulse_A,
+    ref_pt="start",
+    rel_time=200e-9,
+)
+
+sched.add(
+    Trace(
+        duration=500e-9,
+        port="q0:res",
+        clock="q0.ro",
+    ),
+    ref_op=pulse_A,
+    ref_pt="start",
+)
+
+```
+
+We use two different amplitudes (`1.0` and `0.5`) so that the two pulses are
+easy to tell apart on the plot.
+
+**Expected result.** The trace shows two pulses separated by 200 ns from start
+to start. The second pulse was sent at half the amplitude of the first, so it
+appears smaller in the trace; the exact ratio of the visible I/Q amplitudes
+depends on the demodulation phase at each sample, so do not expect the on-screen
+heights to map 1:1 to the schedule amplitudes.
+
+To produce the plot below from the acquisition result:
+
+```python
+import matplotlib.pyplot as plt
+
+# `dataset` is the result returned by retrieve_acquisition()
+fig, ax = plt.subplots()
+dataset[0].real.plot(ax=ax, label="I")
+dataset[0].imag.plot(ax=ax, label="Q")
+ax.set_title("Two pulse loopback: I and Q")
+ax.set_xlabel("Sample index")
+ax.set_ylabel("Signal amplitude (V)")
+ax.legend()
+```
+
+```{figure} /images/backend-validation-two-pulse-trace.png
+:width: 600px
+:align: center
+
+Two pulse loopback: I and Q showing the requested 200 ns gap.
+```
+
+**Troubleshooting.**
+
+- If the gap is off by a fixed offset, check whether your compiler inserts
+  implicit instructions (for example a parameter-update instruction) between
+  schedulables. The duration of those implicit instructions has to be accounted
+  for in the timing.
+- If only one pulse is visible, check that `ref_op=pulse_A` is respected
+  and that the trace duration is long enough to cover both pulses.
+
+### Test 3: Sweep frequencies and look at phase
+
+**Objective.** Confirm that NCO/clock-frequency updates take effect and that the
+phase is coherent across the sweep. We send the same short pulse at many
+frequencies and acquire each one with a binned integration.
+
+**Schedule.**
+
+```python
+import numpy as np
+from quantify.schedules import Schedule
+from quantify.operations import (
+    IdlePulse,
+    SetClockFrequency,
+    SquarePulse,
+    SSBIntegrationComplex,
+)
+
+center_freq = 5e9
+frequencies = center_freq + np.linspace(-10e6, 10e6, 21)  # ±10 MHz, 21 points
+
+sched = Schedule("Frequency sweep loopback")
+
+# Allow LO/NCO to settle after hardware prepare before the first acquisition.
+sched.add(IdlePulse(duration=1e-6))
+
+for acq_idx, freq in enumerate(frequencies):
+    sched.add(IdlePulse(duration=200e-9))
+
+    sched.add(
+        SetClockFrequency(
+            clock="q0.ro",
+            clock_freq_new=freq,
+        )
+    )
+
+    pulse = sched.add(
+        SquarePulse(
+            amp=0.1,
+            duration=100e-9,
+            port="q0:res",
+            clock="q0.ro",
+        )
+    )
+
+    sched.add(
+        SSBIntegrationComplex(
+            duration=100e-9,
+            port="q0:res",
+            clock="q0.ro",
+            acq_channel=0,
+            acq_index=acq_idx,
+            bin_mode="average",
+        ),
+        ref_op=pulse,
+        ref_pt="start",
+        rel_time=4e-9,
+    )
+
+```
+
+**Expected result.** Plot the complex acquisition as magnitude and phase
+against frequency. On a plain loopback (no resonator in the path) the magnitude
+is roughly flat across the sweep. The phase rotates across frequency and may
+wrap at ±180° (vertical jumps in the phase plot); this is the behaviour we are
+looking for, not an artefact.
+
+To produce the plot below from the acquisition result:
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+# `dataset` is the result returned by retrieve_acquisition()
+s21 = dataset[0].values.squeeze()
+
+fig, axs = plt.subplots(2, 1, sharex=True, figsize=(8, 5))
+axs[0].plot(frequencies / 1e9, np.abs(s21), marker=".")
+axs[0].set_ylabel(r"$|S_{21}|$ (a.u.)")
+axs[0].set_ylim(bottom=0)
+axs[1].plot(frequencies / 1e9, np.angle(s21, deg=True), marker=".")
+axs[1].set_ylabel(r"$\angle S_{21}$ (deg)")
+axs[1].set_xlabel("Frequency (GHz)")
+fig.suptitle("Frequency sweep loopback")
+plt.tight_layout()
+```
+
+```{figure} /images/backend-validation-frequency-sweep-phase.png
+:width: 600px
+:align: center
+
+Frequency sweep loopback: |S₂₁| (top) and phase (bottom) versus frequency.
+```
+
+**Troubleshooting.**
+
+- The `rel_time=4e-9` on the acquisition compensates for a parameter-update
+  instruction some backends insert after `SetClockFrequency`. If your backend
+  does not insert one, you can drop the offset.
+- If the magnitude has sharp dips or steps between frequency points, increase
+  the settle time (the `IdlePulse(duration=200e-9)` at the top of each
+  iteration) until they go away.
+
+### Test 4: Resonator spectroscopy
+
+**Objective.** Combine the previous three tests into one realistic experiment. A
+heterodyne NCO sweep is the standard way to find a resonator's frequency on a
+real chip, and it exercises clock-frequency updates, pulse playback, and binned
+acquisition together. We use the helper schedule shipped with Quantify rather
+than building the loop by hand.
+
+**Schedule.**
+
+```python
+import numpy as np
+from quantify.schedules import heterodyne_spec_sched_nco
+
+center_freq = 5e9
+frequencies = center_freq + np.linspace(-200e6, 200e6, 401)  # ±200 MHz, 401 points
+
+sched = heterodyne_spec_sched_nco(
+    pulse_amp=0.2,
+    pulse_duration=2e-6,
+    frequencies=frequencies,
+    acquisition_delay=200e-9,
+    integration_time=1e-6,
+    port="q0:res",
+    clock="q0.ro",
+)
+
+```
+
+**Expected result.** On a real resonator, plotting magnitude and phase versus
+frequency shows the characteristic response: a magnitude dip and a phase
+transition at the resonance frequency. On a plain loopback with no resonator
+in the path, the magnitude is shaped by the analogue chain (cables, amplifiers,
+attenuators) rather than flat, and the phase rotates smoothly across the
+sweep.
+
+To produce the plot below from the acquisition result:
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+# `dataset` is the result returned by retrieve_acquisition()
+s21 = dataset[0].values.squeeze()
+
+fig, axs = plt.subplots(2, 1, sharex=True, figsize=(8, 5))
+axs[0].plot(frequencies / 1e9, np.abs(s21), marker=".")
+axs[0].set_ylabel(r"$|S_{21}|$ (a.u.)")
+axs[0].set_ylim(bottom=0)
+axs[1].plot(frequencies / 1e9, np.angle(s21, deg=True), marker=".")
+axs[1].set_ylabel(r"$\angle S_{21}$ (deg)")
+axs[1].set_xlabel("Frequency (GHz)")
+fig.suptitle("Resonator spectroscopy")
+plt.tight_layout()
+```
+
+```{figure} /images/backend-validation-resonator-spectroscopy.png
+:width: 600px
+:align: center
+
+Resonator spectroscopy via NCO sweep: magnitude and phase of the acquired
+signal versus frequency.
+```
+
+**Troubleshooting.**
+
+- If the loopback responds (Test 3 passed) but you see no resonance feature,
+  that is fine: there is no resonator in the loopback path. Move on to
+  characterizing the actual device.
+- If the sweep is slow or the run stops early, check the repetition rate and
+  the reset time in your hardware options. The default `init_duration` for
+  `heterodyne_spec_sched_nco` is 10 µs; on some backends this needs to be
+  longer.
+
+### Next steps
+
+The four checks above are the most basic loopback validation a backend has to
+pass. Once they all work, the backend is ready for the next level: tests on an
+actual qubit in a cold setup, typically resonator spectroscopy on the device,
+qubit spectroscopy, Rabi, and T1/T2. From there, you can move on to more
+complicated schedules built on top of these basic building blocks.
