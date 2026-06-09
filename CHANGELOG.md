@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## Release v26.24.0 (2026-06-09)
+
+### 🚀 Features
+
+- Measurement control: add warning and debug logging to notify users when dataset coordinates are dropped or changed. ([!189](https://gitlab.com/quantify-os/quantify/-/merge_requests/189))
+- Plot monitor: add unit-aware axis scaling with SI-prefix formatting on plot monitor axes. ([!172](https://gitlab.com/quantify-os/quantify/-/merge_requests/172), closes [#118](https://gitlab.com/quantify-os/quantify/-/issues/118))
+
+### 📚 Documentation
+
+- Hardware backends: add a "validating and testing a new backend" section to the reference guide. ([!191](https://gitlab.com/quantify-os/quantify/-/merge_requests/191))
+- Tutorials: add a `BinMode.APPEND` section to Tutorial 5 (ScheduleGettable). ([!187](https://gitlab.com/quantify-os/quantify/-/merge_requests/187), closes [#162](https://gitlab.com/quantify-os/quantify/-/issues/162))
+
+### 🔧 Other
+
+- Data handling: avoid a double call to `np.unique` in `to_gridded` calculations. ([!188](https://gitlab.com/quantify-os/quantify/-/merge_requests/188))
+- Data handling: improve performance of `to_gridded_dataset`. ([!182](https://gitlab.com/quantify-os/quantify/-/merge_requests/182))
+
 ## Release v26.20.0 (2026-05-15)
 
 ### 🐛 Bug Fixes and Closed Issues
