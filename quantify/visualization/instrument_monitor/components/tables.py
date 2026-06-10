@@ -9,7 +9,10 @@ import json
 import time
 from typing import TYPE_CHECKING, Any, cast
 
+from bokeh.events import DocumentReady
+from bokeh.models.callbacks import CustomJS
 from bokeh.models.sources import ColumnDataSource
+from bokeh.models.widgets.inputs import TextInput
 from bokeh.models.widgets.markups import Div
 from bokeh.models.widgets.tables import (
     DataTable,
@@ -19,6 +22,7 @@ from bokeh.models.widgets.tables import (
 )
 
 from quantify.visualization.instrument_monitor.components.theme import STYLES
+from quantify.visualization.instrument_monitor.favorites import FavoritesStore
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
 from quantify.visualization.instrument_monitor.utils import (
     safe_value_and_unit_format,
@@ -26,9 +30,28 @@ from quantify.visualization.instrument_monitor.utils import (
 )
 
 if TYPE_CHECKING:
+    from bokeh.document import Document
+
     from quantify.visualization.instrument_monitor.models import Reading
 
 logger = get_logger(__name__)
+
+# Name of the virtual group that pins favorited parameters to the top of the table.
+FAVORITES_GROUP = "★ Favorites"
+
+# Clickable star cell. The Underscore template has access to the whole row, so it
+# can read ``full_name`` (for the click bridge) and ``is_favorite`` (for state).
+# Group rows render nothing.
+FAVORITE_STAR_TEMPLATE = (
+    "<% if (is_group) { %><% } else { %>"
+    '<span data-fav-toggle data-full-name="<%- full_name %>" '
+    'style="cursor:pointer; font-size:15px; line-height:1; '
+    'color:<% if (value) { %>#f5a623<% } else { %>#cbd5e1<% } %>;" '
+    'title="<% if (value) { %>Remove from favorites'
+    '<% } else { %>Add to favorites<% } %>">'
+    "<% if (value) { %>&#9733;<% } else { %>&#9734;<% } %>"
+    "</span><% } %>"
+)
 
 
 class BaseTable:
@@ -64,6 +87,17 @@ class BaseTable:
                                 'text-overflow:ellipsis; max-width:100%;">'
                                 "<%- value %></div>"
                             )
+                        ),
+                    )
+                )
+            elif field == "is_favorite":
+                table_columns.append(
+                    TableColumn(
+                        field=field,
+                        title=title,
+                        width=width,
+                        formatter=HTMLTemplateFormatter(
+                            template=FAVORITE_STAR_TEMPLATE
                         ),
                     )
                 )
@@ -105,14 +139,22 @@ class BaseTable:
 class CurrentStateTable(BaseTable):
     """Table showing current state of all parameters."""
 
-    def __init__(self) -> None:
+    def __init__(self, favorites: FavoritesStore | None = None) -> None:
         """Initialize the current state table and interaction state.
 
         The table is grouped by instrument with expandable sections that reveal
         parameter rows. A short update interval throttles rebuilds to keep the UI
         responsive when typing in the filter.
+
+        Parameters
+        ----------
+        favorites
+            Shared store of favorited parameters. Defaults to a fresh
+            :class:`FavoritesStore` (loading the on-disk favorites file).
+
         """
         columns = [
+            ("is_favorite", "★", 36),
             ("display_full_name", "Name", 240),
             ("instrument", "Instrument", 120),
             ("parameter", "Parameter", 120),
@@ -122,16 +164,26 @@ class CurrentStateTable(BaseTable):
         ]
         super().__init__(columns, selectable=True)
 
+        self.favorites = favorites or FavoritesStore()
         self._last_update = 0.0
         self._update_interval = 0.3
         self._last_readings_hash = 0
         self._readings_cache: list[Reading] = []
-        self._expanded: set[str] = set()
+        # Pin the favorites group expanded by default.
+        self._expanded: set[str] = {FAVORITES_GROUP}
         self._value_lookup: dict[str, str] = {}
         self._raw_value_lookup: dict[str, object] = {}
+        self._show_favorites_only = False
 
         self._filter = ""
         self.source.selected.on_change("indices", self._on_row_selected)
+
+        # Bridge for star-click events from JS to Python. A hidden TextInput is
+        # used (rather than a standalone ColumnDataSource) because it is part of
+        # the layout, so Bokeh syncs its value from the client back to the server.
+        # JS writes "<seq>|<full_name>"; the leading sequence guarantees the value
+        # changes even when the same parameter is toggled twice in a row.
+        self.fav_signal = TextInput(value="", visible=False)
 
         self.empty_message: Div = Div(
             text=(
@@ -188,13 +240,52 @@ class CurrentStateTable(BaseTable):
         except Exception as e:
             logger.warning(f"Group toggle error: {e}")
 
+    def _is_favorite(self, reading: Reading) -> bool:
+        return self.favorites.is_favorite(reading.full_name, reading.qcodes_full_name)
+
+    def _group_row(
+        self, name: str, readings: list[Reading], *, expanded: bool
+    ) -> dict[str, object]:
+        latest_ts = max((r.ts for r in readings if r.ts), default=None)
+        arrow = "▼" if expanded else "▶"
+        return {
+            "display_full_name": f"{arrow} {name}",
+            "full_name": name,
+            "qcodes_full_name": "",
+            "instrument": name,
+            "parameter": "",
+            "value": f"{len(readings)} parameters",
+            "unit": "",
+            "ts": latest_ts,
+            "is_group": True,
+            "is_favorite": False,
+        }
+
+    def _param_rows(self, readings: list[Reading]) -> list[dict[str, object]]:
+        rows: list[dict[str, object]] = []
+        for reading in sorted(readings, key=lambda r: r.parameter or ""):
+            value_text, unit_text = safe_value_and_unit_format(
+                reading.value, reading.unit
+            )
+            rows.append(
+                {
+                    "display_full_name": f"  {reading.parameter or 'unknown'}",
+                    "full_name": reading.full_name,
+                    "qcodes_full_name": reading.qcodes_full_name or "",
+                    "instrument": reading.instrument,
+                    "parameter": reading.parameter,
+                    "value": value_text,
+                    "unit": unit_text,
+                    "ts": reading.ts,
+                    "is_group": False,
+                    "is_favorite": self._is_favorite(reading),
+                }
+            )
+        return rows
+
     def _build_tree(self, readings: list[Reading]) -> list[dict[str, object]]:
         if not readings:
             return []
-
-        by_instrument: dict[str, list[Reading]] = {}
-        for r in readings:
-            by_instrument.setdefault(r.instrument or "unknown", []).append(r)
 
         filter_text = (self._filter or "").strip().lower()
 
@@ -206,7 +297,33 @@ class CurrentStateTable(BaseTable):
                 for field in ("full_name", "instrument", "parameter", "value")
             )
 
-        rows = []
+        if self._show_favorites_only:
+            readings = [r for r in readings if self._is_favorite(r)]
+            if not readings:
+                return []
+
+        rows: list[dict[str, object]] = []
+
+        # Pinned "★ Favorites" group at the top. Skipped in favorites-only mode,
+        # where every instrument group already contains only favorites.
+        if not self._show_favorites_only:
+            fav_readings = [
+                r for r in readings if self._is_favorite(r) and matches_filter(r)
+            ]
+            if fav_readings:
+                fav_expanded = (FAVORITES_GROUP in self._expanded) or bool(filter_text)
+                rows.append(
+                    self._group_row(
+                        FAVORITES_GROUP, fav_readings, expanded=fav_expanded
+                    )
+                )
+                if fav_expanded:
+                    rows.extend(self._param_rows(fav_readings))
+
+        by_instrument: dict[str, list[Reading]] = {}
+        for r in readings:
+            by_instrument.setdefault(r.instrument or "unknown", []).append(r)
+
         for instrument_name in sorted(by_instrument.keys()):
             instrument_readings = by_instrument[instrument_name]
             if filter_text:
@@ -216,43 +333,18 @@ class CurrentStateTable(BaseTable):
                 if not instrument_readings:
                     continue
 
-            is_expanded = (instrument_name in self._expanded) or bool(filter_text)
-            latest_ts = max((r.ts for r in instrument_readings if r.ts), default=None)
-            arrow = "▼" if is_expanded else "▶"
-            rows.append(
-                {
-                    "display_full_name": f"{arrow} {instrument_name}",
-                    "full_name": instrument_name,
-                    "qcodes_full_name": "",
-                    "instrument": instrument_name,
-                    "parameter": "",
-                    "value": f"{len(instrument_readings)} parameters",
-                    "unit": "",
-                    "ts": latest_ts,
-                    "is_group": True,
-                }
+            is_expanded = (
+                (instrument_name in self._expanded)
+                or bool(filter_text)
+                or self._show_favorites_only
             )
-
+            rows.append(
+                self._group_row(
+                    instrument_name, instrument_readings, expanded=is_expanded
+                )
+            )
             if is_expanded:
-                for reading in sorted(
-                    instrument_readings, key=lambda r: r.parameter or ""
-                ):
-                    value_text, unit_text = safe_value_and_unit_format(
-                        reading.value, reading.unit
-                    )
-                    rows.append(
-                        {
-                            "display_full_name": f"  {reading.parameter or 'unknown'}",
-                            "full_name": reading.full_name,
-                            "qcodes_full_name": reading.qcodes_full_name or "",
-                            "instrument": reading.instrument,
-                            "parameter": reading.parameter,
-                            "value": value_text,
-                            "unit": unit_text,
-                            "ts": reading.ts,
-                            "is_group": False,
-                        }
-                    )
+                rows.extend(self._param_rows(instrument_readings))
         return rows
 
     def _format_value(self, value: object) -> str:
@@ -268,6 +360,94 @@ class CurrentStateTable(BaseTable):
             logger.error(
                 "Error applying filter", extra={"error": str(e)}, exc_info=True
             )
+
+    def set_show_favorites_only(self, value: bool) -> None:
+        """Toggle showing only favorited parameters and force a view refresh."""
+        self._show_favorites_only = bool(value)
+        self._last_readings_hash = 0
+        try:
+            self._rebuild_view_from_readings(self._readings_cache)
+        except Exception as e:
+            logger.error(
+                "Error toggling favorites-only view",
+                extra={"error": str(e)},
+                exc_info=True,
+            )
+
+    def bind_js(self, doc: Document) -> None:
+        """Attach a client-side delegated handler for star-cell clicks.
+
+        Clicking a star writes ``"<seq>|<full_name>"`` into the hidden
+        ``fav_signal`` TextInput, which the Python handler observes to toggle the
+        favorites store.
+        """
+        fav_toggle_js = CustomJS(
+            args=dict(fav_signal=self.fav_signal),
+            code="""
+            if (window.__insmonFavToggleBound) { return; }
+            window.__insmonFavToggleBound = true;
+
+            const emit = function(fullName) {
+              const name = String(fullName || '');
+              if (!name) return;
+              // Prefix with an incrementing sequence so toggling the same
+              // parameter twice still registers as a value change.
+              window.__insmonFavSeq = (window.__insmonFavSeq || 0) + 1;
+              fav_signal.value = window.__insmonFavSeq + '|' + name;
+            };
+
+            // The DataTable renders inside a shadow root, so the click event is
+            // retargeted when observed from document. Walk the composed path
+            // (which includes shadow-DOM nodes) to find the clicked star.
+            const findStar = (event) => {
+              if (typeof event.composedPath === 'function') {
+                for (const entry of event.composedPath()) {
+                  if (!entry || typeof entry.getAttribute !== 'function') continue;
+                  if (!entry.hasAttribute('data-fav-toggle')) continue;
+                  const fullName = entry.getAttribute('data-full-name');
+                  if (fullName) return entry;
+                }
+              }
+              const target = event.target;
+              if (target && typeof target.closest === 'function') {
+                return target.closest('[data-fav-toggle][data-full-name]');
+              }
+              return null;
+            };
+
+            document.addEventListener('click', (event) => {
+              const star = findStar(event);
+              if (!star) return;
+              emit(star.getAttribute('data-full-name'));
+              // Prevent the click from also changing the table row selection.
+              event.stopPropagation();
+            }, true);
+            """,
+        )
+        try:
+            doc.js_on_event(DocumentReady, fav_toggle_js)
+        except Exception:
+            logger.warning("Failed to bind favorite toggle JS", exc_info=True)
+
+    def bind_python_toggle_handler(self) -> None:
+        """Attach the Python-side handler for JS-originated star clicks."""
+        try:
+            self.fav_signal.on_change("value", self._on_fav_event)
+        except Exception:
+            logger.warning("Failed to attach favorite toggle handler", exc_info=True)
+
+    def _on_fav_event(self, _attr: str, _old: object, new: object) -> None:
+        try:
+            # Payload is "<seq>|<full_name>"; split once so names may contain "|".
+            _, sep, full_name = str(new or "").partition("|")
+            if not sep or not full_name:
+                return
+            self.favorites.toggle(full_name)
+            # Force a rebuild so the star and the pinned group reflect the change.
+            self._last_readings_hash = 0
+            self._rebuild_view_from_readings(self._readings_cache)
+        except Exception as e:
+            logger.warning("Favorite toggle handler failed: %s", str(e), exc_info=True)
 
     def _hash_readings(self, readings: list[Reading]) -> int:
         try:
@@ -349,6 +529,7 @@ class CurrentStateTable(BaseTable):
     ) -> dict[str, list[object]]:
         """Convert row dicts to ``ColumnDataSource`` compatible dict of lists."""
         fields = (
+            "is_favorite",
             "display_full_name",
             "full_name",
             "qcodes_full_name",
@@ -359,8 +540,13 @@ class CurrentStateTable(BaseTable):
             "ts",
             "is_group",
         )
+        defaults: dict[str, object] = {
+            "ts": None,
+            "is_favorite": False,
+            "is_group": False,
+        }
         return {
-            field: [row.get(field, "" if field != "ts" else None) for row in rows]
+            field: [row.get(field, defaults.get(field, "")) for row in rows]
             for field in fields
         }
 

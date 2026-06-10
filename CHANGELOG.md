@@ -5,6 +5,7 @@
 ### 🚀 Features
 
 - Qblox scheduler backend: new `quantify/backends/qblox_scheduler/` module with hardware types, backend logic, IC component, and tests. ([!161](https://gitlab.com/quantify-os/quantify/-/merge_requests/161))
+- Instrument monitor: add "favorite parameters" support — mark parameters with a star to pin them to a Favorites group at the top of the current-state table, with a "favorites only" toggle. Favorites persist across restarts. (closes [#165](https://gitlab.com/quantify-os/quantify/-/issues/165))
 
 ### 🐛 Bug fixes
 

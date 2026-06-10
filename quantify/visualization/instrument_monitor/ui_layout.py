@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from bokeh.layouts import column, row
-from bokeh.models.widgets.buttons import Button
+from bokeh.models.widgets.buttons import Button, Toggle
 from bokeh.models.widgets.inputs import TextInput
 from bokeh.models.widgets.markups import Div
 
@@ -86,6 +86,20 @@ def create_filter_widgets(
     return filter_label, filter_input, clear_filter_button
 
 
+def create_favorites_toggle(
+    on_toggle_favorites: Callable[[bool], None],
+) -> Toggle:
+    """Create the "show favorites only" toggle and attach its callback."""
+    favorites_toggle = Toggle(
+        label="★ Favorites only",
+        active=False,
+        width=140,
+        styles=STYLES["button_secondary"],
+    )
+    favorites_toggle.on_click(on_toggle_favorites)
+    return favorites_toggle
+
+
 def create_value_editor_widgets(
     on_apply_value: Callable[[], None],
 ) -> tuple[Div, Div, TextInput, Button, Div]:
@@ -126,6 +140,8 @@ def create_current_state_card(
     filter_label: Div,
     filter_input: TextInput,
     clear_filter_button: Button,
+    favorites_toggle: Toggle,
+    favorites_signal: TextInput,
     selected_parameter: Div,
     value_editor_label: Div,
     value_input: TextInput,
@@ -138,6 +154,7 @@ def create_current_state_card(
     filter_row = row(
         filter_input,
         clear_filter_button,
+        favorites_toggle,
         sizing_mode="stretch_width",
         styles=INPUT_ACTION_ROW_STYLES,
     )
@@ -163,6 +180,8 @@ def create_current_state_card(
         value_editor_label,
         value_editor_row,
         edit_feedback,
+        # Hidden bridge widget carrying star-click events from JS to Python.
+        favorites_signal,
         table_container,
         sizing_mode="stretch_both",
         styles=CARD_STYLES,
