@@ -130,7 +130,7 @@ def gen_tuid(time_stamp: datetime.datetime | None = None) -> TUID:
     if time_stamp is None:
         time_stamp = datetime.datetime.now()
     # time_stamp gives microseconds by default
-    (date_time, micro) = time_stamp.strftime("%Y%m%d-%H%M%S-.%f").split(".")
+    date_time, micro = time_stamp.strftime("%Y%m%d-%H%M%S-.%f").split(".")
     # this ensures the string is formatted correctly as some systems return 0 for micro
     date_time = f"{date_time}{int(int(micro) / 1000):03d}-"
     # the tuid is composed of the timestamp and a 6 character uuid.
@@ -996,22 +996,15 @@ def _to_gridded_fast_2d(
     (fast-varying) coordinate and ``coords_names[1]`` is the outer
     (slow-varying) coordinate, matching :meth:`.MeasurementControl.setpoints_grid`.
     """
-    if len(coords_names) != 2:
+    can_use_fast_2d = _can_use_fast_2d(dataset, dimension, coords_names)
+    if can_use_fast_2d is None:
         return None
 
     inner_name, outer_name = coords_names  # x0=inner (fast), x1=outer (slow)
 
-    inner_unique = np.unique(dataset[inner_name].values)
-    outer_unique = np.unique(dataset[outer_name].values)
+    inner_unique, outer_unique = can_use_fast_2d
     n_inner = len(inner_unique)
     n_outer = len(outer_unique)
-
-    # Skip the check when the dataset was produced by setpoints_grid (guaranteed
-    # rectangular), otherwise verify n_inner * n_outer == total points.
-    if not dataset.attrs.get("grid_2d") and n_inner * n_outer != len(
-        dataset[dimension]
-    ):
-        return None
 
     # xarray's unstack orders dimensions alphabetically — match that.
     sorted_dims = sorted(coords_names)
@@ -1037,6 +1030,51 @@ def _to_gridded_fast_2d(
         coords={dim: uniq[dim] for dim in sorted_dims},
         attrs=dataset.attrs,
     )
+
+
+def _can_use_fast_2d(
+    dataset: xr.Dataset,
+    dimension: str,
+    coords_names: list[str],
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """Return the 2-D coordinate axes if dataset is suitable for fast 2-D reshape."""
+    if len(coords_names) != 2:
+        return None
+
+    inner_name, outer_name = coords_names
+    inner_vals = dataset[inner_name].values
+    outer_vals = dataset[outer_name].values
+
+    inner_unique = np.unique(inner_vals)
+    outer_unique = np.unique(outer_vals)
+    n_inner = len(inner_unique)
+    n_outer = len(outer_unique)
+
+    # Must be a complete 2-D rectangle.
+    if n_inner * n_outer != len(dataset[dimension]):
+        return None
+
+    # Must follow setpoints_grid flattening order: inner fast, outer slow.
+    if not np.array_equal(inner_vals, np.tile(inner_unique, n_outer)):
+        return None
+    if not np.array_equal(outer_vals, np.repeat(outer_unique, n_inner)):
+        return None
+
+    # Fast path does not preserve extra coordinates that depend on `dimension`.
+    if any(
+        coord_name not in coords_names and dimension in coord_da.dims
+        for coord_name, coord_da in dataset.coords.items()
+    ):
+        return None
+
+    # Fast path expects variables to be 1-D along `dimension`.
+    if any(
+        dimension in data_array.dims and len(data_array.dims) != 1
+        for data_array in dataset.data_vars.values()
+    ):
+        return None
+
+    return inner_unique, outer_unique
 
 
 def to_gridded_dataset(
