@@ -19,7 +19,7 @@ import xarray as xr
 
 from quantify.analysis.base_analysis import BasicAnalysis
 import quantify.data.handling as dh
-from quantify.data.handling import _to_gridded_fast_2d
+from quantify.data.handling import _can_use_fast_2d, _to_gridded_fast_2d
 from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl
 from tests.fixtures.data import *  # noqa: F403
@@ -771,6 +771,16 @@ class TestToGriddedFast2D:
         ds = _make_flat_2d_dataset(n_inner, n_outer, grid_2d=True)
         result = dh.to_gridded_dataset(ds, "dim_0", coords_names=["x0", "x1"])
         assert result.attrs.get("grid_2d") is False
+
+    def test_can_use_fast_2d_true_for_convention_dataset(self):
+        ds = _make_flat_2d_dataset(5, 3)
+        result = _can_use_fast_2d(ds, "dim_0", ["x0", "x1"])
+        assert result is not None
+
+    def test_can_use_fast_2d_false_for_extra_dim_coordinate(self):
+        ds = _make_flat_2d_dataset(5, 3)
+        ds = ds.assign_coords(current=xr.DataArray(ds["x1"].values, dims=["dim_0"]))
+        assert _can_use_fast_2d(ds, "dim_0", ["x0", "x1"]) is None
 
 
 def mk_dataset_complex_array(complex_float=1.0 + 5.0j, complex_int=1 + 4j):
