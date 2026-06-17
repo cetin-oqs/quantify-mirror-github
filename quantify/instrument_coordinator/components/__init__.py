@@ -9,8 +9,14 @@
       - Maps to
     * - :class:`!quantify.instrument_coordinator.components.InstrumentCoordinatorComponentBase`
       - :class:`.InstrumentCoordinatorComponentBase`
+    * - :class:`!quantify.instrument_coordinator.components.QbloxSchedulerInstrumentCoordinatorComponent`
+      - :class:`.QbloxSchedulerInstrumentCoordinatorComponent`
 """  # noqa: E501
 
 from .base import InstrumentCoordinatorComponentBase
+from .qblox_scheduler import QbloxSchedulerInstrumentCoordinatorComponent
 
-__all__ = ["InstrumentCoordinatorComponentBase"]
+__all__ = [
+    "InstrumentCoordinatorComponentBase",
+    "QbloxSchedulerInstrumentCoordinatorComponent",
+]

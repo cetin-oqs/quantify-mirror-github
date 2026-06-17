@@ -71,6 +71,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+qblox-scheduler = [
+    "qblox-scheduler @ git+https://gitlab.com/qblox/packages/software/qblox-scheduler.git@main",
+]
+
 dev = [
     "pre-commit >= 4.5.1",
     "pre-commit-hooks >= 6.0.0",
@@ -79,6 +83,7 @@ dev = [
 ]
 
 docs = [
+    "quantify[qblox-scheduler]",
     "hvplot >= 0.12.2",
     "jupyter-sphinx >= 0.5.3",
     "jupytext >= 1.19.1",
@@ -102,6 +107,7 @@ docs = [
 ]
 
 test = [
+    "quantify[qblox-scheduler]",
     "diff-cover >= 10.2.0",
     "pytest >= 9.0.2",
     "pytest-cov >= 7.0.0",
@@ -266,6 +272,7 @@ dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
     "ARG002",  # Unused method argument
     "FBT001",  # Boolean positional arg
     "PT011",   # pytest.raises without match
+    "PLC0415", # Import not at top of file (needed for optional deps)
 ]
 
 [tool.ruff.lint.mccabe]

@@ -33,6 +33,8 @@ experiments.
       - :class:`!quantify.InstrumentCoordinator`
     * - :class:`.GenericInstrumentCoordinatorComponent`
       - :class:`!quantify.GenericInstrumentCoordinatorComponent`
+    * - :class:`.QbloxSchedulerInstrumentCoordinatorComponent`
+      - :class:`!quantify.QbloxSchedulerInstrumentCoordinatorComponent`
     * - :class:`.SerialCompiler`
       - :class:`!quantify.SerialCompiler`
     * - :class:`.MockLocalOscillator`
@@ -85,6 +87,9 @@ from quantify.device_under_test import BasicTransmonElement, QuantumDevice
 from quantify.instrument_coordinator.components.generic import (
     GenericInstrumentCoordinatorComponent,
 )
+from quantify.instrument_coordinator.components.qblox_scheduler import (
+    QbloxSchedulerInstrumentCoordinatorComponent,
+)
 from quantify.instrument_coordinator.instrument_coordinator import InstrumentCoordinator
 from quantify.measurement.types import Settable
 from quantify.operations import Operation
@@ -123,6 +128,7 @@ __all__ = [
     "InstrumentCoordinator",
     "MeasurementControl",
     "Operation",
+    "QbloxSchedulerInstrumentCoordinatorComponent",
     "QuantumDevice",
     "Resource",
     "Schedule",

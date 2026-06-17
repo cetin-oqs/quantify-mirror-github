@@ -6,7 +6,19 @@
   before_script:
     - mkdir -p .cache/pip
     - python -m pip install "pip>=25.3" "setuptools>=80.10.1" "wheel>=0.46.3"
-    - python -m pip install dist/*.whl
+    - |
+      PY_TAG="cp$(echo $PYTHON_VERSION | tr -d '.')"
+      WHEEL="$(find dist -name "*-${PY_TAG}-*.whl" | head -n 1 || true)"
+      if [ -z "$WHEEL" ]; then
+        WHEEL="$(find dist -name "*-py3-none-any.whl" | head -n 1 || true)"
+      fi
+      if [ -z "$WHEEL" ]; then
+        echo "ERROR No suitable wheel found for Python $PYTHON_VERSION"
+        ls -la dist/ || true
+        exit 1
+      fi
+      echo "Installing wheel $WHEEL"
+      pip install "$WHEEL[test]"
     - python -m pip install pre-commit
   script:
     - pre-commit run --all-files --show-diff-on-failure

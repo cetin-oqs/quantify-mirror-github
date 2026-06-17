@@ -1,12 +1,12 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
 """
-Standard library of commonly used backends.
+Backend package for compilation and hardware backends.
 
-This module contains the following class:
-    - :class:`.SerialCompiler`.
+The package root intentionally exposes only lightweight, stable entry points.
+Backend-specific functionality should be imported from the relevant subpackage.
 """
 
-from quantify.backends.graph_compilation import SerialCompiler
+from .graph_compilation import SerialCompiler
 
 __all__ = ["SerialCompiler"]

@@ -915,8 +915,8 @@ class Basic2DAnalysis(BaseAnalysis):
                 # use the default colormap specified
                 cmap = plt.get_cmap()
                 norm = matplotlib.colors.Normalize(  # type: ignore
-                    vmin=np.min(gridded_dataset["x1"]),
-                    vmax=np.max(gridded_dataset["x1"]),
+                    vmin=np.min(np.array(gridded_dataset["x1"])),
+                    vmax=np.max(np.array(gridded_dataset["x1"])),
                 )
                 line.set_color(cmap(norm(z_value)))
                 line.set_label(f"{z_value:.3g}")
