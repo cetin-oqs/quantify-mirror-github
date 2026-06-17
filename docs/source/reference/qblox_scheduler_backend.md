@@ -114,10 +114,12 @@ instrument_coordinator.add_component(
 quantum_device.instr_instrument_coordinator(instrument_coordinator.name)
 ```
 
-The component creates its own `QbloxSchedulerBackendInstrument` automatically.
+The component auto-creates an instrument named ``'qblox_scheduler'``.
+If you pass your own instrument it **must** carry that exact name - a ``ValueError``
+is raised otherwise.
 The compilation pass stores the execution payload under
-`compiled_instructions["qblox_scheduler"]`, and the instrument name matches
-this key by default.
+``compiled_instructions["qblox_scheduler"]``, and the instrument name must match
+this key for the coordinator to route the program correctly.
 
 ## Backend implementation
 
@@ -304,11 +306,11 @@ time.
 
 ```{mermaid}
 flowchart TD
-    A["Quantify Schedule\n(compiled gates → pulses)"] --> B["1. Flatten\nnested sub-schedules"]
-    B --> C["2. Split\nmixed pulse+acquisition ops"]
-    C --> D["3. Unwrap\nlist → dict"]
-    D --> E["4. Strip\nresource serialization wrappers"]
-    E --> F["qblox-scheduler\nTimeableSchedule"]
+    A["Quantify Schedule (compiled gates → pulses)"] --> B["1. Flatten nested sub-schedules"]
+    B --> C["2. Split mixed pulse+acquisition ops"]
+    C --> D["3. Unwrap list → dict"]
+    D --> E["4. Strip resource serialization wrappers"]
+    E --> F["qblox-scheduler TimeableSchedule"]
 ```
 
 All four steps happen inside `build_timeable_schedule()`. The result is a

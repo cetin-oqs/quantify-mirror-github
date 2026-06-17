@@ -24,6 +24,18 @@ from quantify.data.types import TUID
 from quantify.measurement.control import MeasurementControl
 from tests.fixtures.data import *  # noqa: F403
 
+
+@pytest.fixture(scope="function", autouse=True)
+def close_all_instruments_at_start():
+    """
+    This fixture closes all instruments at the start of each test to prevent unexpected
+    KeyError from qcodes.Instrument, e.g.'Another instrument has the name: q5', that may
+    arise when a previous test already created an instance of an Instrument with that
+    name.
+    """
+    Instrument.close_all()
+
+
 TUID_1D_1PLOT = "20200430-170837-001-315f36"
 
 
