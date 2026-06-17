@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### 🚀 Features
+
+- Qblox scheduler backend: new `quantify/backends/qblox_scheduler/` module with hardware types, backend logic, IC component, and tests. ([!161](https://gitlab.com/quantify-os/quantify/-/merge_requests/161))
+
+### 🐛 Bug fixes
+
+- Data handling: check dataset suitability before attempting fast 2-D reshape. ([!202](https://gitlab.com/quantify-os/quantify/-/merge_requests/202), closes [#177](https://gitlab.com/quantify-os/quantify/-/issues/177))
+
+### 📚 Documentation
+
+- Juice docs: correct MeasurementControl import path. ([!197](https://gitlab.com/quantify-os/quantify/-/merge_requests/197))
+
 ## Release v26.24.0 (2026-06-09)
 
 ### 🚀 Features

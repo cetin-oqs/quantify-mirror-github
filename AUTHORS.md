@@ -36,3 +36,4 @@
 - Victor Gervilla Palomar ([GitLab](https://gitlab.com/v_palomar))
 - Viacheslav Ostroukh ([GitLab](https://gitlab.com/slavoutich))
 - Victor Negirneac ([GitLab](https://gitlab.com/caenrigen))
+- Wiggert Vermeer ([GitLab](https://gitlab.com/WVermeer))
