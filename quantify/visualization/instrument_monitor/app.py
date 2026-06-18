@@ -11,6 +11,7 @@ from bokeh.application import Application
 from bokeh.application.handlers import FunctionHandler
 
 from quantify.visualization.instrument_monitor.discovery import InstrumentDiscovery
+from quantify.visualization.instrument_monitor.favorites import FavoritesStore
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
 from quantify.visualization.instrument_monitor.parameter_setter import (
     set_parameter_from_text,
@@ -111,6 +112,8 @@ class InstrumentMonitorApp:
         self._poller_started = False
         self._should_start_poller = start_poller and self.poller is not None
         self._set_value_handler = set_value_handler or self._set_parameter_from_ui
+        # Shared across browser sessions so favorites persist consistently.
+        self._favorites = FavoritesStore()
         # Backward-compatible references to the latest created session models.
         # Do not use these for periodic updates because multiple sessions may exist.
         self.ui: InstrumentMonitorUI | None = None
@@ -124,7 +127,7 @@ class InstrumentMonitorApp:
 
         # Create a fresh UI per session and keep session-local references in
         # callbacks to avoid cross-session document mutations.
-        ui = InstrumentMonitorUI()
+        ui = InstrumentMonitorUI(favorites=self._favorites)
         ui.set_value_handler(self._set_value_handler)
 
         # Create layout
@@ -141,6 +144,11 @@ class InstrumentMonitorApp:
             ui.snapshot_tree.bind_python_toggle_handler()
         except Exception:
             logger.warning("Failed to bind tree events", exc_info=True)
+        try:
+            ui.current_state_table.bind_js(doc)
+            ui.current_state_table.bind_python_toggle_handler()
+        except Exception:
+            logger.warning("Failed to bind favorite events", exc_info=True)
 
         # Start background polling only once per server lifetime
         self._ensure_poller_started()

@@ -21,6 +21,7 @@ from quantify.visualization.instrument_monitor.logging_setup import get_logger
 from quantify.visualization.instrument_monitor.ui_js import instrument_monitor_ready_js
 from quantify.visualization.instrument_monitor.ui_layout import (
     create_current_state_card,
+    create_favorites_toggle,
     create_filter_widgets,
     create_logs_card,
     create_root_layout,
@@ -32,6 +33,8 @@ if TYPE_CHECKING:
     from bokeh.document import Document
     from bokeh.models.layouts import Row
 
+    from quantify.visualization.instrument_monitor.favorites import FavoritesStore
+
 
 logger = get_logger(__name__)
 
@@ -41,9 +44,17 @@ SetValueHandler = Callable[[str, str, object], tuple[bool, str]]
 class InstrumentMonitorUI:
     """Bokeh UI with minimal, responsive interaction controls."""
 
-    def __init__(self) -> None:
-        """Initialize the UI components."""
-        self.current_state_table = CurrentStateTable()
+    def __init__(self, favorites: FavoritesStore | None = None) -> None:
+        """Initialize the UI components.
+
+        Parameters
+        ----------
+        favorites
+            Shared store of favorited parameters, passed through to the
+            current-state table. Defaults to a fresh store.
+
+        """
+        self.current_state_table = CurrentStateTable(favorites=favorites)
         self.snapshot_tree = SnapshotTree()
         self.action_log_panel = ActionLogPanel()
 
@@ -163,6 +174,16 @@ class InstrumentMonitorUI:
                 exc_info=True,
             )
 
+    def _on_toggle_favorites(self, active: bool) -> None:
+        try:
+            self.current_state_table.set_show_favorites_only(active)
+        except Exception as e:
+            logger.error(
+                "Error toggling favorites-only view",
+                extra={"error": str(e)},
+                exc_info=True,
+            )
+
     def _clear_filter(self) -> None:
         try:
             if self._filter_input.value:
@@ -181,6 +202,7 @@ class InstrumentMonitorUI:
         self._filter_label, self._filter_input, self._clear_filter_button = (
             create_filter_widgets(self._on_filter_change, self._clear_filter)
         )
+        self._favorites_toggle = create_favorites_toggle(self._on_toggle_favorites)
         (
             self._selected_parameter,
             self._value_editor_label,
@@ -193,6 +215,8 @@ class InstrumentMonitorUI:
             filter_label=self._filter_label,
             filter_input=self._filter_input,
             clear_filter_button=self._clear_filter_button,
+            favorites_toggle=self._favorites_toggle,
+            favorites_signal=self.current_state_table.fav_signal,
             selected_parameter=self._selected_parameter,
             value_editor_label=self._value_editor_label,
             value_input=self._value_input,
