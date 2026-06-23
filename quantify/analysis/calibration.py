@@ -97,8 +97,8 @@ def has_calibration_points(
     # center of the IQ plane. This is necessary for the arg_max and arg_min of the
     # magnitude to correspond to the "segment" extremities.
     s21_shifted: np.ndarray = s21 - s21[arg_max_no_cal].mean()
-    maybe_cal_pnts_0: np.ndarray = s21_shifted[indices_state_0_arr].mean()
-    maybe_cal_pnts_1: np.ndarray = s21_shifted[indices_state_1_arr].mean()
+    maybe_cal_pnts_0: complex = s21_shifted[indices_state_0_arr].mean()
+    maybe_cal_pnts_1: complex = s21_shifted[indices_state_1_arr].mean()
 
     magnitude: np.ndarray = np.abs(s21_shifted)
     arg_max: list = list(_arg_max_n(magnitude, 3))
@@ -133,7 +133,7 @@ def has_calibration_points(
         maybe_cal_pnts_1,  # type: ignore
         s21_shifted,  # type: ignore
     )
-    data_close_enough_to_line: bool = dist_to_line.mean() < cal_dist / 4
+    data_close_enough_to_line: bool = bool(dist_to_line.mean() < cal_dist / 4)
 
     good_angle: bool = angles_diff > 90
     has_cal_pnts: bool = bool(far_enough and good_angle and data_close_enough_to_line)

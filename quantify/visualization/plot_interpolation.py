@@ -82,7 +82,10 @@ def interpolate_heatmap(
     lbrt = lbrt[0][0], lbrt[0][1], lbrt[1][0], lbrt[1][1]
 
     xy_mean = np.mean([lbrt[0], lbrt[2]]), np.mean([lbrt[1], lbrt[3]])
-    xy_scale = np.ptp([lbrt[0], lbrt[2]]), np.ptp([lbrt[1], lbrt[3]])
+    xy_scale = (
+        np.float64(np.ptp([lbrt[0], lbrt[2]])),
+        np.float64(np.ptp([lbrt[1], lbrt[3]])),
+    )
 
     # interpolation needs to happen on a rescaled grid, this is somewhat akin
     # to an assumption in the interpolation that the scale of the experiment
