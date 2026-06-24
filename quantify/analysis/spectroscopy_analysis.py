@@ -683,7 +683,7 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
             # Build text box at the same time
             text_msg += format_value_string(
                 f"sweetspot {root_index}",
-                float(root),
+                root,
                 unit=self.dataset_processed.Offset.units,
                 end_char="\n",
             )
