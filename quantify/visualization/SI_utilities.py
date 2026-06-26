@@ -523,6 +523,7 @@ def format_value_string(
         | uncertainties.core.Variable
         | uncertainties.core.AffineScalarFunc
         | float
+        | np.generic
     ),
     end_char: str = "",
     unit: str | None = None,
@@ -575,7 +576,7 @@ def format_value_string(
     val = value * scale_factor
     stderr = stderr * scale_factor if stderr is not None else None
 
-    (val_format_specifier, err_format_specifier) = value_precision(val, stderr)
+    val_format_specifier, err_format_specifier = value_precision(val, stderr)
 
     fmt = SafeFormatter(missing="NaN")
     if stderr is not None:
