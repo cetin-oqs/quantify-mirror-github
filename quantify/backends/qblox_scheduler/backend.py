@@ -110,6 +110,9 @@ def build_timeable_schedule(comp_sched_data):
 
     from qblox_scheduler import Schedule as TimeableSchedule  # noqa: PLC0415
     from qblox_scheduler.enums import BinMode as QbloxBinMode  # noqa: PLC0415
+    from qblox_scheduler.operations.control_flow_library import (  # noqa: PLC0415
+        LoopOperation as QBSLoopOperation,
+    )
     from qblox_scheduler.operations.operation import (  # noqa: PLC0415
         Operation as QBSOperation,
     )
@@ -137,6 +140,26 @@ def build_timeable_schedule(comp_sched_data):
     for schedulable_entry in schedulable_info.values():
         op_id = str(schedulable_entry.get("operation_id"))
         operation = operation_info[op_id]
+
+        # Control-flow operations carry their payload in control_flow_info, not
+        # pulse_info/acquisition_info. Translate them into the qblox-scheduler
+        # equivalent; otherwise they would become empty operations and later fail
+        # circuit-to-device with KeyError 'device_elements'.
+        control_flow_info = operation.get("control_flow_info")
+        if control_flow_info:
+            if "repetitions" not in control_flow_info:
+                raise NotImplementedError(
+                    f"Control flow operation '{operation['name']}' is not supported"
+                    " by the qblox-scheduler backend."
+                )
+            timeable_schedule.add(
+                QBSLoopOperation(
+                    body=build_timeable_schedule(control_flow_info["body"]),
+                    repetitions=control_flow_info["repetitions"],
+                    t0=control_flow_info.get("t0", 0.0),
+                )
+            )
+            continue
 
         qbs_op = QBSOperation(operation["name"])
         # as required by QBS, we now insist that there is only one pulse info
