@@ -1,4 +1,5 @@
 import contextlib
+from datetime import datetime, timezone
 from unittest import mock
 
 import pytest
@@ -70,7 +71,7 @@ def test_start_experiment_updates_tuid_and_cache(app, mock_services):
     app._re_render = mock.Mock()
     mock_services.cache.get.return_value = {}
     mock_services.cache.set.return_value = None
-    app.start_experiment("tuid1", "2024-01-01")
+    app.start_experiment("tuid1", "2024-01-01_00-00-00.000")
     assert "tuid1" in app._tuid_data.tuids
     assert app._tuid_data.active_tuid == "tuid1"
     app.session_manager.update_sources.assert_called()
@@ -239,10 +240,15 @@ def test_check_for_update_normal_update(app):
         return inner
 
     app.data_queue.empty.side_effect = empty_side_effect()
-    app.data_queue.get.return_value = ("plot", "tuid", {"x": [1]})
+    app.data_queue.get.return_value = (
+        "plot",
+        "tuid",
+        {"x": [1], "timestamp": [datetime.fromtimestamp(1, timezone.utc)]},
+    )
     app.data_queue.task_done = mock.Mock()
     app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
     app._safe_callback = mock.Mock()
+    app.cache_last_updated_map = {"tuid": datetime.fromtimestamp(0, timezone.utc)}
     app.check_for_update()
     app._safe_callback.assert_called()
     app.data_queue.task_done.assert_called()
