@@ -51,6 +51,31 @@ class TestBuildTimeableSchedule:
         # All should be flattened to top level.
         assert len(result.operations) >= 2
 
+    def test_translates_loop_operation_to_qblox_loop(self):
+        # Regression: a LoopOperation previously fell through to an empty
+        # operation with no gate_info, which later crashed the qblox
+        # circuit-to-device pass with KeyError 'device_elements'.
+        from qblox_scheduler.operations.control_flow_library import (
+            LoopOperation as QBSLoopOperation,
+        )
+
+        from quantify.operations.control_flow_library import LoopOperation
+
+        body = Schedule("loop-body")
+        body.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
+
+        sched = Schedule("with-loop")
+        sched.add(LoopOperation(body=body, repetitions=5))
+
+        result = build_timeable_schedule(sched)
+
+        loop_ops = [
+            op for op in result.operations.values() if isinstance(op, QBSLoopOperation)
+        ]
+        assert len(loop_ops) == 1
+        assert loop_ops[0].repetitions == 5
+        assert len(loop_ops[0].body.operations) >= 1
+
     def test_preserves_wf_func_strings(self):
         sched = Schedule("test")
         op = Operation("drag")
