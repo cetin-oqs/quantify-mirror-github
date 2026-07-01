@@ -31,6 +31,8 @@ from quantify.visualization.plotmon.utils.communication import ParamInfo, Plotmo
 from quantify.visualization.plotmon.utils.figures import PlotType
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
 
+_logger = logging.getLogger(__name__)
+
 
 class PlotmonApp(Handler):
     """
@@ -67,6 +69,7 @@ class PlotmonApp(Handler):
         self._update_callback = None
         self.titles: dict[int, str] = {}
         self.current_index: int = -1
+        self.cache_last_updated_map: dict[str, datetime.datetime] = {}
         self._rerender_callback: dict[int | ID, SessionCallback] = {}
         if self.config:
             base_sources = graph_builder.create_sources(self.config.graph_configs)
@@ -222,6 +225,15 @@ class PlotmonApp(Handler):
                     data = data_processor.extract_data(cached_data, plot_type, config)
                     data = data_processor.process(plot_type, data, config)
                     source.data = data  # type: ignore[assignment]
+                metadata = self.cache.get(f"{self.data_source_name}_{tuid}_meta")
+                if metadata is None:
+                    raise ValueError("metadata does not exist, should not be possible")
+                cache_last_updated = (
+                    datetime.datetime.fromisoformat(metadata["last_updated"])
+                    if metadata.get("last_updated", None)
+                    else datetime.datetime.fromtimestamp(0, datetime.timezone.utc)
+                )
+                self.cache_last_updated_map[tuid] = cache_last_updated
 
     def check_for_update(self) -> None:
         """
@@ -247,12 +259,30 @@ class PlotmonApp(Handler):
         count = 0
         while not self.data_queue.empty() and count < self.MAX_QUEUE_ITEMS:
             plot_name, tuid, data = self.data_queue.get()
-            for identifier, doc in self.session_manager.all_sessions():
-                self._safe_callback(
-                    doc,
-                    lambda pn=plot_name, d=data, i=identifier, t=tuid: (
-                        self._update_plots(pn, d, i, t)
-                    ),
+
+            # Skip if event timestamp is older than last update in cache
+            # or if the tuid no longer exists
+            if (
+                self.cache_last_updated_map.get(tuid, None)
+                and data["timestamp"][0] >= self.cache_last_updated_map[tuid]
+            ):
+                data.pop("timestamp")
+                for identifier, doc in self.session_manager.all_sessions():
+                    self._safe_callback(
+                        doc,
+                        lambda pn=plot_name, d=data, i=identifier, t=tuid: (
+                            self._update_plots(pn, d, i, t)
+                        ),
+                    )
+            else:
+                _logger.debug(
+                    "queue data skipped,"  # noqa: G003
+                    + (
+                        f"timestamp was {data['timestamp'][0]}"
+                        f"compared to {self.cache_last_updated_map[tuid]}"  # noqa: G003
+                        if self.cache_last_updated_map.get(tuid, None)
+                        else "experiment was already finished"
+                    )
                 )
             self.data_queue.task_done()
             count += 1
@@ -289,6 +319,9 @@ class PlotmonApp(Handler):
             {
                 **meta,
                 "start_date": timestamp,
+                "last_updated": datetime.datetime.strptime(
+                    timestamp, "%Y-%m-%d_%H-%M-%S.%f"
+                ).isoformat(),
             },
         )
         logging.info("New experiment started with TUID: %s", tuid)

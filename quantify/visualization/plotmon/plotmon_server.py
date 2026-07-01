@@ -5,6 +5,7 @@ The module sets up and runs a Bokeh server for the Plotmon application,
  handling incoming messages via ZMQ.
 """
 
+from datetime import datetime
 import logging
 
 from quantify.visualization.plotmon.caching.base_cache import BaseCache
@@ -54,8 +55,16 @@ def process_message(msg: Message, handler: PlotmonApp, cache: BaseCache) -> None
                 data_point = {key: value[i] for key, value in dump}
                 old_data[seq_id] = data_point
             cache.set(f"{event.data_source_name}_{event.tuid}_{plot_name}", old_data)
+            metadata = cache.get(f"{event.data_source_name}_{event.tuid}_meta") or {}
+            metadata["last_updated"] = msg.timestamp
+            cache.set(f"{event.data_source_name}_{event.tuid}_meta", metadata)
             handler.enqueue_data(
-                plot_name, event.tuid, data.model_dump(exclude={"sequence_ids"})
+                plot_name,
+                event.tuid,
+                {
+                    **data.model_dump(exclude={"sequence_ids"}),
+                    "timestamp": [datetime.fromisoformat(msg.timestamp)],
+                },
             )
         case PlotmonConfig():
             if handler.current_index != -1:
