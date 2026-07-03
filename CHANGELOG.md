@@ -1,19 +1,26 @@
 # Changelog
 
-## Unreleased
+## Release v26.27.0 (2026-07-03)
 
 ### 🚀 Features
 
 - Qblox scheduler backend: new `quantify/backends/qblox_scheduler/` module with hardware types, backend logic, IC component, and tests. ([!161](https://gitlab.com/quantify-os/quantify/-/merge_requests/161))
-- Instrument monitor: add "favorite parameters" support — mark parameters with a star to pin them to a Favorites group at the top of the current-state table, with a "favorites only" toggle. Favorites persist across restarts. (closes [#165](https://gitlab.com/quantify-os/quantify/-/issues/165))
+- Qblox scheduler backend: support control-flow operations (`LoopOperation`). ([!206](https://gitlab.com/quantify-os/quantify/-/merge_requests/206))
+- Instrument monitor: add "favorite parameters" support; mark parameters with a star to pin them to a Favorites group at the top of the current-state table, with a "favorites only" toggle. Favorites persist across restarts. ([!201](https://gitlab.com/quantify-os/quantify/-/merge_requests/201), closes [#165](https://gitlab.com/quantify-os/quantify/-/issues/165))
 
 ### 🐛 Bug fixes
 
+- Plotmon: fix plots having an additional line from end to start caused by historical plot data. ([!184](https://gitlab.com/quantify-os/quantify/-/merge_requests/184), closes [#126](https://gitlab.com/quantify-os/quantify/-/issues/126))
 - Data handling: check dataset suitability before attempting fast 2-D reshape. ([!202](https://gitlab.com/quantify-os/quantify/-/merge_requests/202), closes [#177](https://gitlab.com/quantify-os/quantify/-/issues/177))
+- Packaging: depend on qblox-scheduler `>= 1.0.0b5` from PyPI instead of a direct git URL, fixing PyPI uploads. ([!208](https://gitlab.com/quantify-os/quantify/-/merge_requests/208))
 
 ### 📚 Documentation
 
 - Juice docs: correct MeasurementControl import path. ([!197](https://gitlab.com/quantify-os/quantify/-/merge_requests/197))
+
+### 🔧 Other
+
+- Typing: resolve pyright issues across the codebase. ([!205](https://gitlab.com/quantify-os/quantify/-/merge_requests/205))
 
 ## Release v26.24.0 (2026-06-09)
 
