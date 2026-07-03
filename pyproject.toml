@@ -72,7 +72,7 @@ dependencies = [
 
 [project.optional-dependencies]
 qblox-scheduler = [
-    "qblox-scheduler @ git+https://gitlab.com/qblox/packages/software/qblox-scheduler.git@main",
+    "qblox-scheduler >= 1.0.0b5",
 ]
 
 dev = [
