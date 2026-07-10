@@ -28,9 +28,6 @@ warnings.filterwarnings(
     module=r"myst_nb(\.|$)",
 )
 
-# Avoid noisy warnings during docs build (used by notebook kernels too).
-os.environ.setdefault("QUANTIFY_SUPPRESS_PY310_WARNING", "1")
-
 # -- Path setup --------------------------------------------------------------
 
 # add project root (quantify/) to sys.path so autodoc can find your modules

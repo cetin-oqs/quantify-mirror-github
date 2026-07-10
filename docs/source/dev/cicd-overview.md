@@ -232,7 +232,7 @@ graph TD
 ### `.gitlab/ci/test_linux.yaml`
 
 - Job: `pytest-linux`.
-- Runs tests on Linux for several Python versions (`3.10`, `3.11`, `3.12`, `3.13`) using a matrix.
+- Runs tests on Linux for several Python versions (`3.11`, `3.12`, `3.13`, `3.14`) using a matrix.
 - Uses `venv` to install the built `quantify` wheel and run `pytest`.
 - Produces JUnit XML so GitLab can show test results in the merge request UI.
 
