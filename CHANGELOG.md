@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## Release v26.28.0 (2026-07-10)
+
+### 🐛 Bug fixes
+
+- Plotmon: bound juice cache snapshot size. ([!210](https://gitlab.com/quantify-os/quantify/-/merge_requests/210), closes [#178](https://gitlab.com/quantify-os/quantify/-/issues/178))
 
 ### 🔧 Other
 
