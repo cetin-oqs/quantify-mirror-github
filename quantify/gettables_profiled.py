@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 import matplotlib.pyplot as plt
 import numpy as np
-from qcodes.instrument.instrument import Instrument
+from qcodes.instrument import Instrument
 
 from quantify.gettables import ScheduleGettable
 from quantify.instrument_coordinator.instrument_coordinator import (

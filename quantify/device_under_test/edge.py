@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from qcodes.instrument.base import Instrument
+from qcodes.instrument import Instrument
 import ruamel.yaml as ry
 
 from quantify.device_under_test.device_element import DeviceElement

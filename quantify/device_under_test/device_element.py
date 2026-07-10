@@ -7,9 +7,9 @@ from __future__ import annotations
 import inspect
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
-from qcodes.instrument.base import Instrument
-from qcodes.instrument.parameter import ManualParameter
-from qcodes.utils import validators
+from qcodes import validators
+from qcodes.instrument import Instrument
+from qcodes.parameters import ManualParameter
 import ruamel.yaml as ry
 
 from quantify.helpers.importers import export_python_object_to_path_string

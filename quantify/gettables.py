@@ -50,7 +50,7 @@ class ScheduleGettable:
         function is required to have the ``repetitions`` keyword argument.
     schedule_kwargs
         The schedule function keyword arguments, when a value in this dictionary is
-        a :class:`~qcodes.instrument.parameter.Parameter`, this parameter will be
+        a :class:`~qcodes.parameters.Parameter`, this parameter will be
         evaluated every time :code:`.get()` is called before being passed to the
         :code:`schedule_function`.
     num_channels
@@ -355,7 +355,7 @@ def _evaluate_parameter_dict(parameters: dict[str, Any]) -> dict[str, Any]:
     ----------
     parameters
         A dictionary containing a mix of
-        :class:`~qcodes.instrument.parameter.Parameter`\s and normal values.
+        :class:`~qcodes.parameters.Parameter`\s and normal values.
 
     Returns
     -------

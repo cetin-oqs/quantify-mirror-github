@@ -2,9 +2,9 @@
 # Licensed according to the LICENSE file on the main branch
 """Module containing Mock Instruments."""
 
-from qcodes.instrument.instrument import Instrument
-from qcodes.instrument.parameter import ManualParameter
-from qcodes.utils import validators
+from qcodes import validators
+from qcodes.instrument import Instrument
+from qcodes.parameters import ManualParameter
 
 
 class MockLocalOscillator(Instrument):

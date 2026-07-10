@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
-from qcodes.instrument.parameter import ManualParameter
+from qcodes.parameters import ManualParameter
 from xarray import DataArray, Dataset
 
 from quantify import Schedule

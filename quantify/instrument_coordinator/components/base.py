@@ -7,8 +7,9 @@ from __future__ import annotations
 from abc import abstractmethod
 from typing import TYPE_CHECKING, Any
 
-from qcodes.instrument import Instrument, InstrumentBase, parameter
-from qcodes.utils import validators
+from qcodes import validators
+from qcodes.instrument import Instrument, InstrumentBase
+from qcodes.parameters import InstrumentRefParameter, ManualParameter
 
 if TYPE_CHECKING:
     from xarray import Dataset
@@ -80,7 +81,7 @@ class InstrumentCoordinatorComponentBase(Instrument):
         """
         super().__init__(instrument_to_component_name(instrument.name), **kwargs)
 
-        self.instrument_ref = parameter.InstrumentRefParameter(
+        self.instrument_ref = InstrumentRefParameter(
             "instrument_ref",
             initial_value=instrument.name,
             docstring="A reference of an instrument associated to this component.",
@@ -88,7 +89,7 @@ class InstrumentCoordinatorComponentBase(Instrument):
             instrument=self,
         )
 
-        self.force_set_parameters = parameter.ManualParameter(
+        self.force_set_parameters = ManualParameter(
             "force_set_parameters",
             initial_value=False,
             docstring=(

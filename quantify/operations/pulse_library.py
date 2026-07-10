@@ -16,7 +16,7 @@ from quantify.resources import BasebandClockResource, DigitalClockResource
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
-    from qcodes.instrument.channel import InstrumentChannel
+    from qcodes.instrument import InstrumentChannel
 
 
 @dataclass

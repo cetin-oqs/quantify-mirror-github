@@ -443,7 +443,7 @@ This information is used in the compilation backends to assign the pulses and ac
 ## Different kinds of instruments
 
 In order to execute a schedule, one needs both physical instruments to execute the compiled instructions as well as a way to manage the calibration parameters used to compile the schedule.
-Although one could use manually written configuration files and send the compiled files directly to the hardware, the Quantify framework provides different kinds of {class}`~qcodes.instrument.base.Instrument`s to control the experiments and the management of the configuration files ({numref}`instruments_overview`).
+Although one could use manually written configuration files and send the compiled files directly to the hardware, the Quantify framework provides different kinds of {class}`~qcodes.instrument.Instrument`s to control the experiments and the management of the configuration files ({numref}`instruments_overview`).
 
 ```{figure} /images/instruments-overview.svg
 :align: center
@@ -480,7 +480,7 @@ The knowledge of the system is described by the {class}`~quantify.device_under_t
 The {class}`~quantify.device_under_test.quantum_device.QuantumDevice` directly represents the device under test (DUT) and contains a description of the connectivity to the control hardware as well as parameters specifying quantities like cross talk, attenuation and calibrated cable-delays.
 The {class}`~quantify.device_under_test.quantum_device.QuantumDevice` also contains references to individual {code}`DeviceElement`s, representations of elements on a device (e.g, a transmon qubit) containing the (calibrated) control-pulse parameters.
 
-Because the {class}`~quantify.device_under_test.quantum_device.QuantumDevice` and the {code}`DeviceElement`s are an {class}`~qcodes.instrument.base.Instrument`, the parameters used to generate the configuration files can be easily managed and are stored in the snapshot containing the experiment's metadata.
+Because the {class}`~quantify.device_under_test.quantum_device.QuantumDevice` and the {code}`DeviceElement`s are an {class}`~qcodes.instrument.Instrument`, the parameters used to generate the configuration files can be easily managed and are stored in the snapshot containing the experiment's metadata.
 
 (sec-user-guide-experiment-flow)=
 
@@ -522,11 +522,11 @@ This experiment is then repeated for different {math}`\tau` and averaged.
 
 In terms of settables and gettables to use with the `quantify.measurement.control.MeasurementControl`, the settable in this experiment is the delay time {math}`\tau`, and the gettable is the execution of the schedule.
 
-We represent the settable as a {class}`qcodes.instrument.parameter.ManualParameter`:
+We represent the settable as a {class}`qcodes.parameters.ManualParameter`:
 
 ```{code-cell} ipython3
 
-from qcodes.instrument.parameter import ManualParameter
+from qcodes.parameters import ManualParameter
 
 tau = ManualParameter("tau", label=r"Delay time", initial_value=0, unit="s")
 

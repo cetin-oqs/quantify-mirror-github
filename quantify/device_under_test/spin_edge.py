@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qcodes.instrument import InstrumentChannel
-from qcodes.instrument.parameter import ManualParameter
+from qcodes.parameters import ManualParameter
 
 from quantify.backends.graph_compilation import OperationCompilationConfig
 from quantify.device_under_test.edge import Edge
@@ -20,7 +20,7 @@ from quantify.operations.pulse_factories import (
 )
 
 if TYPE_CHECKING:
-    from qcodes.instrument.base import InstrumentBase
+    from qcodes.instrument import InstrumentBase
 
 
 class PortSpinEdge(InstrumentChannel):

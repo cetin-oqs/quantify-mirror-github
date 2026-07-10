@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qcodes.instrument import InstrumentChannel
-from qcodes.instrument.parameter import ManualParameter
+from qcodes.parameters import ManualParameter
 
 from quantify.backends.graph_compilation import OperationCompilationConfig
 from quantify.device_under_test.edge import Edge
@@ -16,7 +16,7 @@ from quantify.operations.pulse_factories import composite_square_pulse
 from quantify.resources import BasebandClockResource
 
 if TYPE_CHECKING:
-    from qcodes.instrument.base import InstrumentBase
+    from qcodes.instrument import InstrumentBase
 
 
 class CZ(InstrumentChannel):

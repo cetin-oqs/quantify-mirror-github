@@ -13,7 +13,7 @@ import dateutil
 import numpy as np
 import pytest
 from qcodes import Instrument, InstrumentChannel, ManualParameter
-from qcodes.utils.helpers import NumpyJSONEncoder
+from qcodes.utils import NumpyJSONEncoder
 import uncertainties
 import xarray as xr
 
