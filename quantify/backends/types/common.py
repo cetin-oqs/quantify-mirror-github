@@ -5,18 +5,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import sys
 from typing import (
     TYPE_CHECKING,
     Any,
     ClassVar,
     Literal,
+    Self,
 )
-
-if sys.version_info < (3, 11):
-    from typing_extensions import Self
-else:
-    from typing import Self
 
 from matplotlib.patches import Rectangle
 import matplotlib.pyplot as plt

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 🔧 Other
+
+- Packaging: drop support for Python 3.10; Python 3.11 or newer is now required. ([!211](https://gitlab.com/quantify-os/quantify/-/merge_requests/211))
+
 ## Release v26.27.0 (2026-07-03)
 
 ### 🚀 Features
