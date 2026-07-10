@@ -20,6 +20,7 @@ _logger = logging.getLogger(__name__)
 
 
 _PLOTMON_FOLDER_NAME = "plotmon"
+_DEFAULT_MAX_BYTES = 64 * 1024 * 1024
 
 
 def _get_representation_file_name(
@@ -56,18 +57,29 @@ def load_representation(
 class Cache:
     """Saves past experiments to the disk."""
 
-    def __init__(self, max_experiments: int = 5, max_representations: int = 3) -> None:
+    def __init__(
+        self,
+        max_representations: int = 3,
+        max_runs: int = 3,
+        max_bytes: int | None = _DEFAULT_MAX_BYTES,
+    ) -> None:
         """Initialize the cache.
 
         Args:
-            max_experiments: Number of past experiments to keep in the cache.
             max_representations: Number of representations to keep in the cache.
+                Saved on disk as a rolling window of snapshots.
+            max_runs: Rolling window of experiments in total to keep in the cache.
+            max_bytes: Byte budget for a single serialized snapshot file.
         """
-        self._max_experiments = max_experiments
-        self._experiments_deque = deque[PlotmonExperiments](maxlen=max_experiments)
         self._max_representations = max_representations
+        self._max_runs = max_runs
+        self._max_bytes = max_bytes
         self._current_representation: int = 0
+        self._experiment: PlotmonExperiments | None = None
         self._current_messages = PlotmonExperiments(messages=[])
+        self._current_runs: deque[list[PlotmonMessageEvent]] = deque(
+            [[]], maxlen=max_runs
+        )
 
     def record_experiment(self, message: PlotmonMessageEvent) -> None:
         """Record messages and save experiments when a new graph config is received.
@@ -75,16 +87,22 @@ class Cache:
         Args:
             message: The Plotmon message event to record.
         """
-        if message.event.event_type == CommandType.GRAPH_CONFIG:
+        event_type = message.event.event_type
+        if event_type == CommandType.GRAPH_CONFIG:
             self._current_messages = PlotmonExperiments(messages=[])
+            self._experiment = self._current_messages
+            self._current_runs = deque([[]], maxlen=self._max_runs)
+        elif event_type == CommandType.START:
+            # New experiment run; oldest run drops once the window is full.
+            self._current_runs.append([])
 
-            self._experiments_deque.append(self._current_messages)
-
-        self._current_messages.messages.append(message)
+        self._current_runs[-1].append(message)
+        self._current_messages.messages = [
+            msg for run in self._current_runs for msg in run
+        ]
 
     def save(self) -> None:
         """Save the current messages to disk as a representation."""
-        # Generate a random filename
         self._current_representation += 1
 
         folder_path = Path(SHARED_RUNTIME_PATH)
@@ -93,10 +111,55 @@ class Cache:
         filename = plotmon_dir / _get_representation_file_name(
             self._current_representation, self._max_representations
         )
-        experiment_list = list(self._experiments_deque)
-        representation = PlotmonRepresentation(experiments=experiment_list)
+        payload = self._prune_to_budget()
         with open(filename, mode="w") as f:
-            f.write(representation.model_dump_json())
+            f.write(payload)
+
+    def _serialized_payload(self) -> str:
+        """Serialize the current cache contents to JSON."""
+        experiments = [] if self._experiment is None else [self._experiment]
+        representation = PlotmonRepresentation(experiments=experiments)
+        return representation.model_dump_json()
+
+    def _prune_to_budget(self) -> str:
+        """Prune live queues until the serialized snapshot fits ``max_bytes``."""
+        payload = self._serialized_payload()
+        if self._max_bytes is None:
+            return payload
+
+        # Experiment over budget: drop its oldest complete runs.
+        while len(payload.encode("utf-8")) > self._max_bytes:
+            removed = self._drop_oldest_complete_run()
+            if removed is None:
+                _logger.warning(
+                    "Plotmon snapshot still over %d byte budget with no complete "
+                    "run left to drop; keeping remaining data intact.",
+                    self._max_bytes,
+                )
+                break
+            _logger.warning(
+                "Plotmon snapshot over %d byte budget; dropped oldest complete "
+                "run (%d messages).",
+                self._max_bytes,
+                removed,
+            )
+            payload = self._serialized_payload()
+
+        return payload
+
+    def _drop_oldest_complete_run(self) -> int | None:
+        """Drop the oldest complete run of the current experiment from memory."""
+        runs = list(self._current_runs)
+        for idx in range(1, len(runs)):
+            run = runs[idx]
+            if any(m.event.event_type == CommandType.STOP for m in run):
+                del runs[idx]
+                self._current_runs = deque(runs, maxlen=self._max_runs)
+                self._current_messages.messages = [
+                    msg for bucket in runs for msg in bucket
+                ]
+                return len(run)
+        return None
 
     def get_representation(self, data_source_name: str) -> PlotmonRepresentationEvent:
         """Get the current representation event.

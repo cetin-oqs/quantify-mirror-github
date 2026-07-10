@@ -19,8 +19,11 @@ from quantify.juice.plotmon.schemas import (
 )
 from quantify.visualization.plotmon.utils.commands import CommandType
 from quantify.visualization.plotmon.utils.communication import (
+    Data,
     PlotmonConfig,
     StartExperimentMessage,
+    StopExperimentMessage,
+    UpdateDataMessage,
 )
 
 
@@ -41,22 +44,25 @@ def make_message(event_type: CommandType, idx: int = 0) -> PlotmonMessageEvent:
     """Helper to create a PlotmonMessageEvent."""
     match event_type:
         case CommandType.GRAPH_CONFIG:
-            return PlotmonMessageEvent(
-                timestamp="2025-10-28T12:00:00",
-                event=PlotmonConfig(data_source_name="test_source", graph_configs=[]),
+            event = PlotmonConfig(data_source_name="test_source", graph_configs=[])
+        case CommandType.STOP:
+            event = StopExperimentMessage(data_source_name="test_source", tuid=str(idx))
+        case CommandType.UPDATE_DATA:
+            event = UpdateDataMessage(
+                data_source_name="test_source",
+                tuid=str(idx),
+                plot_name="plot",
+                data=Data(sequence_ids=[idx], tuid=[str(idx)]),
             )
         case _:
-            return PlotmonMessageEvent(
-                timestamp="2025-10-28T12:00:00",
-                event=StartExperimentMessage(
-                    data_source_name="test_source",
-                    tuid=str(idx),
-                ),
+            event = StartExperimentMessage(
+                data_source_name="test_source", tuid=str(idx)
             )
+    return PlotmonMessageEvent(timestamp="2025-10-28T12:00:00", event=event)
 
 
 def test_record_and_save_experiment_internal_logic():
-    cache = Cache(max_experiments=3)
+    cache = Cache()
     msg1 = make_message(CommandType.GRAPH_CONFIG, 1)
     msg2 = make_message(CommandType.UPDATE_DATA, 2)
     msg3 = make_message(CommandType.UPDATE_DATA, 3)
@@ -71,13 +77,12 @@ def test_record_and_save_experiment_internal_logic():
         mock_file.assert_called()
 
     # Check internal state
-    assert len(cache._experiments_deque) == 1
-    assert isinstance(cache._current_messages, type(cache._experiments_deque[0]))
+    assert cache._experiment is cache._current_messages
     assert all(
         isinstance(m, PlotmonMessageEvent) for m in cache._current_messages.messages
     )
 
-    # Record another experiment
+    # Recording a new experiment replaces the sole cached experiment.
     cache.record_experiment(make_message(CommandType.GRAPH_CONFIG, 4))
     cache.record_experiment(make_message(CommandType.UPDATE_DATA, 5))
     with (
@@ -86,14 +91,14 @@ def test_record_and_save_experiment_internal_logic():
         cache.save()
         mock_file.assert_called()
 
-    assert len(cache._experiments_deque) == 2
-    for exp in cache._experiments_deque:
-        assert hasattr(exp, "messages")
-        assert all(isinstance(m, PlotmonMessageEvent) for m in exp.messages)
+    assert cache._experiment is cache._current_messages
+    assert all(
+        isinstance(m, PlotmonMessageEvent) for m in cache._current_messages.messages
+    )
 
 
 def test_load_current_representation_internal_logic():
-    cache = Cache(max_experiments=2)
+    cache = Cache()
     # Record and save two experiments
     cache.record_experiment(make_message(CommandType.GRAPH_CONFIG, 1))
     cache.record_experiment(make_message(CommandType.UPDATE_DATA, 2))
