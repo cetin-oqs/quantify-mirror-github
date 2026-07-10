@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from quantify.visualization.instrument_monitor.models import Reading
 from quantify.visualization.instrument_monitor.ui import InstrumentMonitorUI
@@ -22,7 +22,7 @@ def test_selecting_parameter_row_focuses_tree_immediately() -> None:
             parameter="mod0.param0",
             value=1.23,
             unit="V",
-            ts=datetime.now(timezone.utc),
+            ts=datetime.now(UTC),
         )
     ]
 
@@ -59,7 +59,7 @@ def test_clear_filter_restores_current_state_rows_immediately() -> None:
             parameter="mod0.param0",
             value=1.23,
             unit="V",
-            ts=datetime.now(timezone.utc),
+            ts=datetime.now(UTC),
         )
     ]
     ui.current_state_table.update_readings(readings)
@@ -98,7 +98,7 @@ def test_apply_value_uses_dotted_full_name_when_qcodes_name_exists() -> None:
             parameter="mod0.param0",
             value=1.23,
             unit="V",
-            ts=datetime.now(timezone.utc),
+            ts=datetime.now(UTC),
         )
     ]
 

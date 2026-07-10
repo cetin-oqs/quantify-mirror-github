@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
@@ -17,7 +17,7 @@ class _ModelWithAny(BaseModel):
 def test_to_jsonable_serializes_numpy_array_from_pydantic_model() -> None:
     payload = _ModelWithAny(
         value=np.array([1.0, 2.0, 3.0]),
-        ts=datetime(2025, 1, 1, tzinfo=timezone.utc),
+        ts=datetime(2025, 1, 1, tzinfo=UTC),
     )
 
     serialized = to_jsonable(payload)

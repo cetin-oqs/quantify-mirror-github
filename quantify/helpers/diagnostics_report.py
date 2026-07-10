@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from importlib.metadata import distribution
 from importlib.metadata import version as get_version
 import json
@@ -127,7 +127,7 @@ def _generate_diagnostics_report(
     ) as zip_file:
         zip_file.writestr(
             "timestamp.txt",
-            datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z"),
+            datetime.now(UTC).strftime("%Y-%m-%d_%H-%M-%S_%Z"),
         )
         zip_file.writestr(
             "dependency_versions.json", json.dumps(_get_dependency_versions())

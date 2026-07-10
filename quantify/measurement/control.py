@@ -22,6 +22,7 @@ from typing import (
     Any,
     Literal,
     Protocol,
+    Self,
     TypeVar,
     cast,
 )
@@ -34,7 +35,6 @@ from qcodes import validators as vals
 from qcodes.instrument import Instrument, InstrumentChannel
 from qcodes.parameters import InstrumentRefParameter, ManualParameter
 from tqdm.auto import tqdm
-from typing_extensions import Self
 import xarray as xr
 
 from quantify.data.experiment import QuantifyExperiment

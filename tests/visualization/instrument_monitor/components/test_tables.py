@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from quantify.visualization.instrument_monitor.components.tables import (
@@ -31,7 +31,7 @@ def _reading(
         parameter=parameter,
         value=value,
         unit=unit,
-        ts=datetime.now(timezone.utc),
+        ts=datetime.now(UTC),
     )
 
 

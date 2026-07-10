@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from quantify.visualization.instrument_monitor.config import IngestionConfig
 from quantify.visualization.instrument_monitor.models import Reading
@@ -19,7 +19,7 @@ def _reading(parameter: str, value: object) -> Reading:
         parameter=parameter,
         value=value,
         unit="V",
-        ts=datetime.now(timezone.utc),
+        ts=datetime.now(UTC),
     )
 
 

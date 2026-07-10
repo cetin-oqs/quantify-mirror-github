@@ -4,16 +4,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 from qcodes.instrument import Instrument
 from qcodes.instrument.instrument_meta import InstrumentMeta
 import ruamel.yaml as ry
-from typing_extensions import Self
 
 from quantify.data.handling import get_datadir
 
@@ -133,7 +132,7 @@ class YAMLSerializable(metaclass=YAMLSerializableMeta):
         name = self.name  # pyright: ignore
 
         if add_timestamp:
-            timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")
+            timestamp = datetime.now(UTC).strftime("%Y-%m-%d_%H-%M-%S_%Z")
             filename = os.path.join(path, f"{name}_{timestamp}.yaml")
         else:
             filename = os.path.join(path, f"{name}.yaml")

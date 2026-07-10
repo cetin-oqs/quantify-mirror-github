@@ -8,7 +8,7 @@ swapped in the future without touching the rest of the pipeline.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import threading
 from typing import TYPE_CHECKING
 
@@ -68,7 +68,7 @@ class GlobalParameterCallbackManager:
                     parameter=parameter_path,
                     value=value,
                     unit=unit if isinstance(unit, str) else None,
-                    ts=datetime.now(timezone.utc),
+                    ts=datetime.now(UTC),
                 )
                 self._on_change(reading)
             except Exception as e:

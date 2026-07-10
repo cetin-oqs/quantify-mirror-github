@@ -14,7 +14,7 @@ isolation, and makes `InstrumentDiscovery` stateless w.r.t. readings.
 from __future__ import annotations
 
 from collections import deque
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import threading
 
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
@@ -40,7 +40,7 @@ class StateStore:
         Returns change events; also appends them to the internal buffer.
         """
         change_events: list[ChangeEvent] = []
-        current_time = datetime.now(timezone.utc)
+        current_time = datetime.now(UTC)
 
         with self._lock:
             for reading in new_readings:
@@ -66,7 +66,7 @@ class StateStore:
         Intended for post-warmup callback mode, where changes are detected at
         the source (e.g., QCoDeS Parameter callbacks).
         """
-        current_time = datetime.now(timezone.utc)
+        current_time = datetime.now(UTC)
 
         change_events: list[ChangeEvent] = []
 

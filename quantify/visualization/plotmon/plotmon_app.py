@@ -231,7 +231,7 @@ class PlotmonApp(Handler):
                 cache_last_updated = (
                     datetime.datetime.fromisoformat(metadata["last_updated"])
                     if metadata.get("last_updated", None)
-                    else datetime.datetime.fromtimestamp(0, datetime.timezone.utc)
+                    else datetime.datetime.fromtimestamp(0, datetime.UTC)
                 )
                 self.cache_last_updated_map[tuid] = cache_last_updated
 
@@ -571,7 +571,7 @@ class PlotmonApp(Handler):
 
     def get_current_timestamp(self) -> str:
         """Get the current timestamp in ISO format."""
-        now = datetime.datetime.now(datetime.timezone.utc)
+        now = datetime.datetime.now(datetime.UTC)
         # Format: YYYY-MM-DD_HH-MM-SS.mmm_UTC
         return now.strftime("%Y-%m-%d_%H-%M-%S") + f".{now.microsecond // 1000:03d}"
 

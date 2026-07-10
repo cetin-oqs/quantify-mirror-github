@@ -7,7 +7,7 @@ This module is pure logic (no state, no I/O) to keep ingestion modular.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
@@ -56,9 +56,9 @@ def _process_parameters(
         ts = None
         if ts_str:
             try:
-                ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+                ts = datetime.fromisoformat(ts_str)
                 if ts.tzinfo is None:
-                    ts = ts.replace(tzinfo=timezone.utc)
+                    ts = ts.replace(tzinfo=UTC)
             except Exception:
                 ts = None
 
