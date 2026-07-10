@@ -9,13 +9,10 @@ import contextlib
 import queue
 import socket
 import threading
-
-# Self is not available in typing for Python 3.10; import from typing_extensions
-from typing import Any, Literal, TypeAlias
+from typing import Any, Literal, Self, TypeAlias
 import webbrowser
 
 from bokeh.server.server import Server
-from typing_extensions import Self
 
 from quantify.visualization.instrument_monitor.app import create_instrument_monitor_app
 from quantify.visualization.instrument_monitor.config import (

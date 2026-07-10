@@ -15,7 +15,7 @@ import logging
 import os
 from pathlib import Path
 from textwrap import wrap
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, Self, overload
 import warnings
 
 from IPython.display import display
@@ -26,7 +26,6 @@ import matplotlib.pyplot as plt
 from methodtools import lru_cache
 import numpy as np
 from qcodes.utils import NumpyJSONEncoder
-from typing_extensions import Self
 from uncertainties import ufloat
 import xarray as xr
 

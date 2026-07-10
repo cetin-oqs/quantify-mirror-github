@@ -3,11 +3,10 @@
 """Configuration class for device and instruments settings. To be expanded later."""
 
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Self
 
 from orangeqs.juice.settings import Configurable
 from pydantic import model_validator
-from typing_extensions import Self
 
 
 class JuiceExtensionConfig(Configurable):

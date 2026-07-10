@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from inspect import signature
 import json
 from pathlib import Path
@@ -23,7 +23,7 @@ def test_to_jsonable_serializes_numpy_array_from_pydantic_model():
         "parameter": "frequency_response",
         "value": np.array([1.0, 2.0, 3.0]),
         "unit": "V",
-        "ts": datetime(2025, 1, 1, tzinfo=timezone.utc),
+        "ts": datetime(2025, 1, 1, tzinfo=UTC),
     }
     if "qcodes_full_name" in signature(Reading).parameters:
         reading_kwargs["qcodes_full_name"] = reading_kwargs["full_name"]
@@ -42,7 +42,7 @@ def test_to_jsonable_serializes_complex_numpy_array_values():
         "parameter": "trace_complex",
         "value": np.array([1 + 2j, 3 + 4j]),
         "unit": None,
-        "ts": datetime(2025, 1, 1, tzinfo=timezone.utc),
+        "ts": datetime(2025, 1, 1, tzinfo=UTC),
     }
     if "qcodes_full_name" in signature(Reading).parameters:
         reading_kwargs["qcodes_full_name"] = reading_kwargs["full_name"]
@@ -70,7 +70,7 @@ def test_save_snapshot_to_disk_serializes_numpy_values(
         "parameter": "trace",
         "value": np.array([10, 20, 30]),
         "unit": None,
-        "ts": datetime(2025, 1, 1, tzinfo=timezone.utc),
+        "ts": datetime(2025, 1, 1, tzinfo=UTC),
     }
     if "qcodes_full_name" in signature(Reading).parameters:
         reading_kwargs["qcodes_full_name"] = reading_kwargs["full_name"]
@@ -97,7 +97,7 @@ def test_to_jsonable_serializes_numpy_scalar_values():
         "parameter": "int_value",
         "value": np.int64(42),
         "unit": "",
-        "ts": datetime(2025, 1, 1, tzinfo=timezone.utc),
+        "ts": datetime(2025, 1, 1, tzinfo=UTC),
     }
     if "qcodes_full_name" in signature(Reading).parameters:
         reading_kwargs["qcodes_full_name"] = reading_kwargs["full_name"]

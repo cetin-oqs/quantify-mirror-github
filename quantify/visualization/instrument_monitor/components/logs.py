@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from html import escape
 from typing import Any, cast
 
@@ -112,7 +112,7 @@ class ActionLogPanel:
         data: dict[str, list[Any]] = {
             str(key): list(values) for key, values in self.source.data.items()
         }
-        data["time"].append(datetime.now(timezone.utc).strftime("%H:%M:%S"))
+        data["time"].append(datetime.now(UTC).strftime("%H:%M:%S"))
         data["full_name"].append(full_name)
         data["old_value"].append(old_value)
         data["new_value"].append(new_value)

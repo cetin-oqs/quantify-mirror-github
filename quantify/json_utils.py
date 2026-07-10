@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 import functools
 import json
@@ -26,8 +26,7 @@ from quantify.helpers.importers import import_python_object_from_string
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    from typing_extensions import Self
+    from typing import Self
 
     from quantify.operations import Operation
 
@@ -481,7 +480,7 @@ class JSONSerializable:
         name = self.name  # pyright: ignore
 
         if add_timestamp:
-            timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H-%M-%S_%Z")
+            timestamp = datetime.now(UTC).strftime("%Y-%m-%d_%H-%M-%S_%Z")
             filename = os.path.join(path, f"{name}_{timestamp}.json")
         else:
             filename = os.path.join(path, f"{name}.json")

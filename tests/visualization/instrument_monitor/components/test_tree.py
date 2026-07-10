@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from bokeh.document import Document
 
@@ -26,7 +26,7 @@ def test_focus_on_qcodes_full_name_expands_corresponding_dot_path() -> None:
             parameter="chan0.frequency",
             value=1.0,
             unit="Hz",
-            ts=datetime.now(timezone.utc),
+            ts=datetime.now(UTC),
         )
     ]
     tree.update_readings(readings)
@@ -82,7 +82,7 @@ def test_tree_event_bridge_toggles_group_node_from_js_payload() -> None:
             parameter="modA.param0",
             value=1.0,
             unit="V",
-            ts=datetime.now(timezone.utc),
+            ts=datetime.now(UTC),
         )
     ]
     tree.update_readings(readings)
@@ -104,7 +104,7 @@ def test_tree_group_rows_expose_toggle_metadata() -> None:
             parameter="modA.param0",
             value=1.0,
             unit="V",
-            ts=datetime.now(timezone.utc),
+            ts=datetime.now(UTC),
         )
     ]
     tree.update_readings(readings)

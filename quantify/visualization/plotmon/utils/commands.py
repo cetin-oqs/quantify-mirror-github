@@ -2,10 +2,10 @@
 # Licensed according to the LICENSE file on the main branch
 """Utility command enumerations for plot monitoring."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class CommandType(str, Enum):
+class CommandType(StrEnum):
     """Enumeration of command types for plot monitoring."""
 
     START = "start_experiment"
@@ -29,7 +29,7 @@ class CommandType(str, Enum):
                 raise ValueError(f"Unknown command type: {label}")
 
 
-class ExperimentState(str, Enum):
+class ExperimentState(StrEnum):
     """Enumeration of experiment states."""
 
     STARTED = "started"

@@ -2,22 +2,11 @@
 # Licensed according to the LICENSE file on the main branch
 """Enums for quantify."""
 
-from enum import Enum, unique
-
-
-class StrEnum(str, Enum):
-    """Enum that can be directly serialized to string."""
-
-    def __str__(self) -> str:
-        """Return the string representation of the enum value.
-
-        Needed for compatibility with qcodes cache.
-        """
-        return str(self.value)
+from enum import StrEnum, unique
 
 
 @unique
-class BinMode(StrEnum):  # type: ignore
+class BinMode(StrEnum):
     """
     Describes how to handle `Acquisitions` that write to the same `AcquisitionIndex`.
 
@@ -49,7 +38,7 @@ class BinMode(StrEnum):  # type: ignore
     # currently supported by any backend.
 
 
-class TimeSource(StrEnum):  # type: ignore
+class TimeSource(StrEnum):
     """
     Selects the timetag data source for timetag (trace) acquisitions.
 
@@ -62,7 +51,7 @@ class TimeSource(StrEnum):  # type: ignore
     LAST = "last"
 
 
-class TimeRef(StrEnum):  # type: ignore
+class TimeRef(StrEnum):
     """
     Selects the event that counts as a time reference (i.e. t=0) for timetags.
 
@@ -77,14 +66,14 @@ class TimeRef(StrEnum):  # type: ignore
     PORT = "port"
 
 
-class TriggerCondition(StrEnum):  # type: ignore
+class TriggerCondition(StrEnum):
     """Comparison condition for the thresholded trigger count acquisition."""
 
     LESS_THAN = "less_than"
     GREATER_THAN_EQUAL_TO = "greater_than_equal_to"
 
 
-class DualThresholdedTriggerCountLabels(StrEnum):  # type: ignore
+class DualThresholdedTriggerCountLabels(StrEnum):
     """
     All suffixes for the feedback trigger labels that can be used by
     DualThresholdedTriggerCount.

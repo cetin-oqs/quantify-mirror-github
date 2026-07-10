@@ -1,5 +1,5 @@
 import contextlib
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest import mock
 
 import pytest
@@ -243,12 +243,12 @@ def test_check_for_update_normal_update(app):
     app.data_queue.get.return_value = (
         "plot",
         "tuid",
-        {"x": [1], "timestamp": [datetime.fromtimestamp(1, timezone.utc)]},
+        {"x": [1], "timestamp": [datetime.fromtimestamp(1, UTC)]},
     )
     app.data_queue.task_done = mock.Mock()
     app.session_manager.all_sessions = mock.Mock(return_value=[(1, doc)])
     app._safe_callback = mock.Mock()
-    app.cache_last_updated_map = {"tuid": datetime.fromtimestamp(0, timezone.utc)}
+    app.cache_last_updated_map = {"tuid": datetime.fromtimestamp(0, UTC)}
     app.check_for_update()
     app._safe_callback.assert_called()
     app.data_queue.task_done.assert_called()
