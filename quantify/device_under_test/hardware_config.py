@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from qcodes.instrument.parameter import ManualParameter
+from qcodes.parameters import ManualParameter
 
 if TYPE_CHECKING:
     from quantify.device_under_test.quantum_device import QuantumDevice

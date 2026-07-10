@@ -1,8 +1,8 @@
 from deepdiff import DeepDiff
 import numpy as np
 import pytest
+from qcodes import validators
 from qcodes.instrument import Instrument, InstrumentChannel, ManualParameter
-from qcodes.utils import validators
 
 from quantify.data.handling import load_snapshot, set_datadir, snapshot
 from quantify.utilities.experiment_helpers import (

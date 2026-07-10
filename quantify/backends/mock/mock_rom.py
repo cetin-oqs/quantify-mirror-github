@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 from pydantic import Field
-from qcodes.instrument.base import InstrumentBase
+from qcodes.instrument import InstrumentBase
 import xarray as xr
 
 from quantify.backends.graph_compilation import (

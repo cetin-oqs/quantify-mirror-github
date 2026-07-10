@@ -8,7 +8,7 @@ import importlib
 import json
 from typing import TYPE_CHECKING, Any
 
-from qcodes.instrument.base import InstrumentBase
+from qcodes.instrument import InstrumentBase
 from xarray import Dataset
 
 from quantify.backends.qblox_scheduler import COMPONENT_NAME

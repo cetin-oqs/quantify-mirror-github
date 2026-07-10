@@ -5,9 +5,8 @@
 from __future__ import annotations
 
 import pytest
-from qcodes.instrument.base import Instrument
-from qcodes.instrument.channel import InstrumentChannel
-from qcodes.instrument.parameter import ManualParameter
+from qcodes.instrument import Instrument, InstrumentChannel
+from qcodes.parameters import ManualParameter
 
 from quantify.instrument_coordinator import utility
 from tests.fixtures.mock_setup import *  # noqa: F403

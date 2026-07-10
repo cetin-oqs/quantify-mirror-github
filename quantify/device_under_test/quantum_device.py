@@ -7,9 +7,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from qcodes.instrument.base import Instrument
-from qcodes.instrument.parameter import InstrumentRefParameter, ManualParameter
-from qcodes.utils import validators
+from qcodes import validators
+from qcodes.instrument import Instrument
+from qcodes.parameters import InstrumentRefParameter, ManualParameter
 
 from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,

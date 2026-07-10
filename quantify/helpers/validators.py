@@ -5,8 +5,8 @@
 from collections.abc import Hashable
 
 import numpy as np
-from qcodes.utils import validators
-from qcodes.utils.validators import Validator
+from qcodes import validators
+from qcodes.validators import Validator
 from qcodes.validators.validators import numbertypes
 
 

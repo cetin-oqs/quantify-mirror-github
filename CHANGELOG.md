@@ -4,8 +4,9 @@
 
 ### 🔧 Other
 
-- Packaging: drop support for Python 3.10; Python 3.11 or newer is now required. ([!211](https://gitlab.com/quantify-os/quantify/-/merge_requests/211))
+- Packaging: update qcodes to `>=0.56.0,<0.57.0` and migrate imports to the current qcodes module layout. ([!214](https://gitlab.com/quantify-os/quantify/-/merge_requests/214), closes [#136](https://gitlab.com/quantify-os/quantify/-/issues/136))
 - Code style: modernize the codebase for Python 3.11 (ruff target py311, stdlib StrEnum). ([!212](https://gitlab.com/quantify-os/quantify/-/merge_requests/212))
+- Packaging: drop support for Python 3.10; Python 3.11 or newer is now required. ([!211](https://gitlab.com/quantify-os/quantify/-/merge_requests/211))
 
 ## Release v26.27.0 (2026-07-03)
 

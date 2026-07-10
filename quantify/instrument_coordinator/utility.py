@@ -8,14 +8,14 @@ import logging
 from typing import TYPE_CHECKING
 
 import numpy as np
-from qcodes.parameters.parameter import Parameter
+from qcodes.parameters import Parameter
 import xarray
 from xarray import DataArray
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
 
-    from qcodes.instrument.base import InstrumentBase
+    from qcodes.instrument import InstrumentBase
 
 logger = logging.getLogger(__name__)
 

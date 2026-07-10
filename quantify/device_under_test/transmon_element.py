@@ -8,12 +8,12 @@ import math
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
+from qcodes import validators
 from qcodes.instrument import InstrumentChannel
-from qcodes.instrument.parameter import (
+from qcodes.parameters import (
     ManualParameter,
     Parameter,
 )
-from qcodes.utils import validators
 
 from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
@@ -34,7 +34,7 @@ from quantify.operations import (
 if TYPE_CHECKING:
     from collections.abc import Hashable
 
-    from qcodes.instrument.base import InstrumentBase
+    from qcodes.instrument import InstrumentBase
 
 
 class Ports(InstrumentChannel):

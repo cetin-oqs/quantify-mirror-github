@@ -122,7 +122,7 @@ def heterodyne_spec_sched_nco(
         .. jupyter-execute::
 
             import numpy as np
-            from qcodes.instrument.parameter import ManualParameter
+            from qcodes.parameters import ManualParameter
 
             from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice
@@ -373,7 +373,7 @@ def two_tone_spec_sched_nco(
         .. jupyter-execute::
 
             import numpy as np
-            from qcodes.instrument.parameter import ManualParameter
+            from qcodes.parameters import ManualParameter
 
             from quantify.gettables import ScheduleGettable
             from quantify.device_under_test.quantum_device import QuantumDevice

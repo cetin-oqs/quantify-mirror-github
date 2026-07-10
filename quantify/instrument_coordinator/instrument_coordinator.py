@@ -7,9 +7,9 @@ from __future__ import annotations
 import warnings
 
 import numpy as np
-from qcodes.instrument import base as qcodes_base
-from qcodes.instrument import parameter
-from qcodes.utils import validators
+from qcodes.instrument import Instrument
+from qcodes.parameters import ManualParameter
+from qcodes.validators import Lists, Numbers, Strings
 from xarray import Dataset
 
 from quantify.instrument_coordinator.components import base, generic
@@ -19,7 +19,7 @@ from quantify.instrument_coordinator.utility import (
 from quantify.schedules.schedule import CompiledSchedule
 
 
-class InstrumentCoordinator(qcodes_base.Instrument):
+class InstrumentCoordinator(Instrument):
     """
     The :class:`~.InstrumentCoordinator` serves as
     the central interface of the hardware abstraction layer.
@@ -99,20 +99,20 @@ class InstrumentCoordinator(qcodes_base.Instrument):
 
         """
         super().__init__(name)
-        self.components = parameter.ManualParameter(
+        self.components = ManualParameter(
             "components",
             initial_value=[],
-            vals=validators.Lists(validators.Strings()),
+            vals=Lists(Strings()),
             docstring="A list containing the names of all components that"
             " are part of this InstrumentCoordinator.",
             instrument=self,
         )
 
-        self.timeout = parameter.ManualParameter(
+        self.timeout = ManualParameter(
             "timeout",
             unit="s",
             initial_value=60,
-            vals=validators.Numbers(min_value=0),
+            vals=Numbers(min_value=0),
             docstring="The timeout used for waiting for the experiment to complete "
             "when retrieving acquisitions.",
             instrument=self,

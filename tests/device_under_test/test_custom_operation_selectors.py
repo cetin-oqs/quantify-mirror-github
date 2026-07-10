@@ -24,7 +24,7 @@ from quantify.device_under_test.transmon_element import (
 from quantify.operations import measurement_factories
 
 if TYPE_CHECKING:
-    from qcodes.instrument.base import InstrumentBase
+    from qcodes.instrument import InstrumentBase
 
 
 class _TransmonWithAltMeasure(BasicTransmonElement):

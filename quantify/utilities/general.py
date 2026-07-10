@@ -14,7 +14,7 @@ import os
 import pathlib
 from typing import IO, Any, Literal, TypeVar
 
-from qcodes.utils.json_utils import NumpyJSONEncoder
+from qcodes.utils import NumpyJSONEncoder
 
 JSONType = dict[str, Any] | list[Any] | str | int | float | bool | None
 

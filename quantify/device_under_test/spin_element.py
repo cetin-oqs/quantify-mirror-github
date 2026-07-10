@@ -7,9 +7,9 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
+from qcodes import validators
 from qcodes.instrument import InstrumentChannel
-from qcodes.instrument.parameter import ManualParameter
-from qcodes.utils import validators
+from qcodes.parameters import ManualParameter
 
 from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
@@ -34,7 +34,7 @@ from quantify.operations import (
 )
 
 if TYPE_CHECKING:
-    from qcodes.instrument.base import InstrumentBase
+    from qcodes.instrument import InstrumentBase
 
 
 class PortsChargeSensor(InstrumentChannel):
