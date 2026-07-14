@@ -116,6 +116,43 @@ docs/jupyter_execute/
 jupyter_execute/
 .jupyter_cache/
 
+# ====================================================================
+# 9. AI coding assistant files (local only)
+# --------------------------------------------------------------------
+# Claude Code
+.claude/
+CLAUDE.md
+CLAUDE.local.md
 
-# add uv.lock
+# OpenAI Codex
+.codex/
+AGENTS.md
+
+# Cursor
+.cursor/
+.cursorrules
+.cursorignore
+.cursorindexingignore
+
+# Aider
+.aider*
+
+# Gemini CLI
+.gemini/
+GEMINI.md
+
+# Other assistants
+.continue/
+.cline/
+.clinerules
+.windsurf/
+.windsurfrules
+.github/copilot-instructions.md
+WARP.md
+CRUSH.md
+QWEN.md
+
+# ====================================================================
+# 10. Lockfiles
+# --------------------------------------------------------------------
 uv.lock
