@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import logging
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -229,6 +230,79 @@ def test_run_failure_propagates_and_clears_pending(
     prepared_component.start()
     prepared_component.wait_done(timeout_sec=10)
     assert len(mock_hardware_agent.run_calls) == 2
+
+
+def test_replacing_hardware_agent_closes_stale_instruments(mocker, caplog):
+    class FakeInstrument:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    class FakeHardwareAgent:
+        instances: list[FakeHardwareAgent] = []
+
+        def __init__(self, **kwargs):
+            _ = kwargs
+            self.measurement_control = FakeInstrument()
+            self.instrument_coordinator = FakeInstrument()
+            self.quantum_device = FakeInstrument()
+            type(self).instances.append(self)
+
+        def run(self, **kwargs):
+            _ = kwargs
+            return xr.Dataset()
+
+    original_import_module = importlib.import_module
+
+    def _fake_import_module(module_name: str, package: str | None = None):
+        if module_name == "qblox_scheduler.qblox.hardware_agent":
+            return SimpleNamespace(HardwareAgent=FakeHardwareAgent)
+        return original_import_module(module_name, package)
+
+    mocker.patch(
+        "quantify.instrument_coordinator.components.qblox_scheduler"
+        ".importlib.import_module",
+        side_effect=_fake_import_module,
+    )
+
+    component = QbloxSchedulerInstrumentCoordinatorComponent()
+
+    def _run_with_hardware_configuration(hardware_configuration):
+        component.prepare(
+            {
+                "timeable_schedule": "fake-timeable-schedule",
+                "hardware_configuration": hardware_configuration,
+            }
+        )
+        component.start()
+        component.wait_done(timeout_sec=10)
+
+    _run_with_hardware_configuration({"hardware_description": {"version": 1}})
+    _run_with_hardware_configuration({"hardware_description": {"version": 1}})
+    assert len(FakeHardwareAgent.instances) == 1
+
+    with caplog.at_level(
+        logging.INFO,
+        logger="quantify.instrument_coordinator.components.qblox_scheduler",
+    ):
+        _run_with_hardware_configuration({"hardware_description": {"version": 2}})
+    assert len(FakeHardwareAgent.instances) == 2
+    assert "Hardware configuration changed" in caplog.text
+
+    stale_agent, active_agent = FakeHardwareAgent.instances
+    assert stale_agent.measurement_control.closed
+    assert stale_agent.instrument_coordinator.closed
+    assert stale_agent.quantum_device.closed
+    assert not active_agent.measurement_control.closed
+    assert not active_agent.instrument_coordinator.closed
+    assert not active_agent.quantum_device.closed
+
+    component.close()
+    assert active_agent.measurement_control.closed
+    assert active_agent.instrument_coordinator.closed
+    assert active_agent.quantum_device.closed
 
 
 @pytest.mark.usefixtures("_require_qblox_scheduler")

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import logging
 from typing import TYPE_CHECKING, Any
 
 from qcodes.instrument import InstrumentBase
@@ -18,6 +19,8 @@ from quantify.instrument_coordinator.components.base import (
 
 if TYPE_CHECKING:
     from quantify.schedules.schedule import CompiledSchedule
+
+logger = logging.getLogger(__name__)
 
 _MISSING_QBLOX_SCHEDULER_MSG = (
     "The qblox-scheduler backend requires optional dependencies. Install with:\n"
@@ -148,13 +151,53 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
         _ = compiled_schedule
         return None
 
+    def close(self) -> None:
+        """Close the component and the instruments owned by its hardware agent."""
+        self._close_hardware_agent_instruments()
+        super().close()
+
     def _get_or_create_hardware_agent(self, program: dict[str, Any]) -> Any:
         cache_key = _stable_key_fragment(program["hardware_configuration"])
         if self._hardware_agent is not None and self._hardware_agent_key == cache_key:
             return self._hardware_agent
+        if self._hardware_agent is not None:
+            logger.info(
+                "Hardware configuration changed; recreating the qblox-scheduler "
+                "hardware agent. The cluster connection will be re-established."
+            )
+        self._close_hardware_agent_instruments()
         self._hardware_agent = self._create_hardware_agent(program)
         self._hardware_agent_key = cache_key
         return self._hardware_agent
+
+    def _close_hardware_agent_instruments(self) -> None:
+        """Close the qcodes instruments created by the current hardware agent.
+
+        ``HardwareAgent`` instantiates its own ``InstrumentCoordinator``,
+        ``MeasurementControl`` and ``QuantumDevice`` and never closes them, so
+        replacing an agent without closing these leaks qcodes instruments.
+        """
+        agent = self._hardware_agent
+        self._hardware_agent = None
+        self._hardware_agent_key = None
+        if agent is None:
+            return
+        for attribute in (
+            "measurement_control",
+            "instrument_coordinator",
+            "quantum_device",
+        ):
+            instrument = getattr(agent, attribute, None)
+            if instrument is None:
+                continue
+            try:
+                instrument.close()
+            except Exception:
+                logger.warning(
+                    "Failed to close %s of the replaced hardware agent.",
+                    attribute,
+                    exc_info=True,
+                )
 
     def _create_hardware_agent(self, program: dict[str, Any]) -> Any:
         try:
