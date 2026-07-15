@@ -68,6 +68,7 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
         self._program: dict[str, Any] | None = None
         self._dataset: Dataset | None = None
         self._is_running: bool = False
+        self._pending: bool = False
         self._hardware_agent: Any = None
         self._hardware_agent_key: str | None = None
 
@@ -82,14 +83,50 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
             raise TypeError("Program must be a dict.")
         self._program = program
         self._dataset = None
+        self._pending = False
 
     def start(self) -> None:
-        """Execute the prepared program via HardwareAgent."""
+        """Mark the prepared program as pending execution.
+
+        The program is executed in :meth:`wait_done`, which receives the
+        instrument coordinator's ``timeout`` parameter.
+        """
         if self._program is None:
             raise RuntimeError(
                 "Attempting to start a qblox-scheduler component that was not "
                 "prepared. Call `.prepare(...)` first."
             )
+        self._pending = True
+
+    def stop(self) -> None:
+        """Stop execution by discarding any pending program."""
+        self._pending = False
+
+    def retrieve_acquisition(self) -> Dataset:
+        """Return the dataset produced by the most recent execution."""
+        if self._dataset is None:
+            raise RuntimeError(
+                "No acquisition data found. Call `.start()` and `.wait_done(...)` "
+                "before retrieval."
+            )
+        return self._dataset
+
+    def wait_done(self, timeout_sec: int = 10) -> None:
+        """Execute the pending program via HardwareAgent.
+
+        ``timeout_sec`` is forwarded to ``HardwareAgent.run()``. When called
+        through :meth:`InstrumentCoordinator.retrieve_acquisition`, it carries
+        the coordinator's ``timeout`` parameter. A no-op when no program is
+        pending, so repeated calls do not re-execute.
+
+        Parameters
+        ----------
+        timeout_sec
+            The maximum amount of time in seconds before a timeout.
+
+        """
+        if not self._pending or self._program is None:
+            return
 
         hardware_agent = self._get_or_create_hardware_agent(self._program)
 
@@ -97,26 +134,14 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
         try:
             result = hardware_agent.run(
                 schedule=self._program["timeable_schedule"],
+                timeout=int(timeout_sec),
             )
             if not isinstance(result, Dataset):
                 raise TypeError(f"Expected xarray.Dataset, got {type(result)}")
             self._dataset = result
         finally:
             self._is_running = False
-
-    def stop(self) -> None:
-        """Stop execution."""
-
-    def retrieve_acquisition(self) -> Dataset:
-        """Return the dataset produced by the most recent execution."""
-        if self._dataset is None:
-            raise RuntimeError(
-                "No acquisition data found. Execute `.start()` before retrieval."
-            )
-        return self._dataset
-
-    def wait_done(self, timeout_sec: int = 10) -> None:
-        """Wait until execution is done."""
+            self._pending = False
 
     def get_hardware_log(self, compiled_schedule: CompiledSchedule) -> dict | None:
         """Return hardware logs if available."""

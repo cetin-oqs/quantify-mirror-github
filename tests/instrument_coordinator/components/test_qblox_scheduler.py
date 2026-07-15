@@ -36,7 +36,7 @@ def _close_all_instruments():
     Instrument.close_all()
 
 
-def test_start_raises_clear_error_when_qblox_scheduler_is_missing(mocker):
+def test_wait_done_raises_clear_error_when_qblox_scheduler_is_missing(mocker):
     component = QbloxSchedulerInstrumentCoordinatorComponent()
     component.prepare(
         {
@@ -58,8 +58,9 @@ def test_start_raises_clear_error_when_qblox_scheduler_is_missing(mocker):
         side_effect=_raise_module_not_found,
     )
 
+    component.start()
     with pytest.raises(ModuleNotFoundError, match="pip install --pre"):
-        component.start()
+        component.wait_done(timeout_sec=10)
 
     component.close()
 
@@ -103,13 +104,131 @@ def test_component_executes_with_mocked_hardware_agent(mocker):
     )
 
     component.start()
+    component.wait_done(timeout_sec=123)
     dataset = component.retrieve_acquisition()
 
     assert isinstance(dataset, xr.Dataset)
     assert FakeHardwareAgent.last_run_kwargs is not None
     assert FakeHardwareAgent.last_run_kwargs["schedule"] == fake_schedule
+    assert FakeHardwareAgent.last_run_kwargs["timeout"] == 123
 
     component.close()
+
+
+class _RecordingHardwareAgent:
+    """Fake HardwareAgent recording run() calls; class attrs reset per test."""
+
+    run_calls: list[dict] = []
+    run_side_effect: Exception | None = None
+
+    def __init__(self, **kwargs):
+        _ = kwargs
+
+    def run(self, **kwargs):
+        type(self).run_calls.append(kwargs)
+        if type(self).run_side_effect is not None:
+            raise type(self).run_side_effect
+        return xr.Dataset(
+            data_vars={"acq0": (["acq_index_acq0"], [1.0])},
+            coords={"acq_index_acq0": [0]},
+        )
+
+
+@pytest.fixture
+def mock_hardware_agent(mocker):
+    _RecordingHardwareAgent.run_calls = []
+    _RecordingHardwareAgent.run_side_effect = None
+    original_import_module = importlib.import_module
+
+    def _fake_import_module(module_name: str, package: str | None = None):
+        if module_name == "qblox_scheduler.qblox.hardware_agent":
+            return SimpleNamespace(HardwareAgent=_RecordingHardwareAgent)
+        return original_import_module(module_name, package)
+
+    mocker.patch(
+        "quantify.instrument_coordinator.components.qblox_scheduler"
+        ".importlib.import_module",
+        side_effect=_fake_import_module,
+    )
+    return _RecordingHardwareAgent
+
+
+@pytest.fixture
+def prepared_component():
+    component = QbloxSchedulerInstrumentCoordinatorComponent()
+    component.prepare(
+        {
+            "timeable_schedule": "fake-timeable-schedule",
+            "hardware_configuration": {
+                "config_type": "QbloxHardwareCompilationConfig",
+            },
+        }
+    )
+    yield component
+    component.close()
+
+
+def test_start_does_not_execute(mock_hardware_agent, prepared_component):
+    prepared_component.start()
+
+    assert mock_hardware_agent.run_calls == []
+
+
+def test_wait_done_executes_once_with_timeout(mock_hardware_agent, prepared_component):
+    """Execution happens exactly once per started program.
+
+    The first ``wait_done`` call runs the pending program and clears the
+    pending flag, so the second call does nothing. This mirrors the
+    coordinator flow where both ``retrieve_acquisition()`` and an explicit
+    ``wait_done()`` may be called without running the schedule twice.
+    """
+    prepared_component.start()
+    prepared_component.wait_done(timeout_sec=400)
+    prepared_component.wait_done(timeout_sec=400)
+
+    assert len(mock_hardware_agent.run_calls) == 1
+    assert mock_hardware_agent.run_calls[0]["timeout"] == 400
+
+
+def test_wait_done_without_start_does_nothing(mock_hardware_agent, prepared_component):
+    prepared_component.wait_done(timeout_sec=10)
+
+    assert mock_hardware_agent.run_calls == []
+
+
+def test_stop_discards_pending_program(mock_hardware_agent, prepared_component):
+    prepared_component.start()
+    prepared_component.stop()
+    prepared_component.wait_done(timeout_sec=10)
+
+    assert mock_hardware_agent.run_calls == []
+
+
+def test_retrieve_acquisition_before_wait_done_raises(
+    mock_hardware_agent, prepared_component
+):
+    prepared_component.start()
+    with pytest.raises(RuntimeError, match="wait_done"):
+        prepared_component.retrieve_acquisition()
+
+
+def test_run_failure_propagates_and_clears_pending(
+    mock_hardware_agent, prepared_component
+):
+    mock_hardware_agent.run_side_effect = TimeoutError("sequencer did not stop")
+
+    prepared_component.start()
+    with pytest.raises(TimeoutError, match="sequencer did not stop"):
+        prepared_component.wait_done(timeout_sec=10)
+
+    assert prepared_component.is_running is False
+    mock_hardware_agent.run_side_effect = None
+    prepared_component.wait_done(timeout_sec=10)
+    assert len(mock_hardware_agent.run_calls) == 1
+
+    prepared_component.start()
+    prepared_component.wait_done(timeout_sec=10)
+    assert len(mock_hardware_agent.run_calls) == 2
 
 
 @pytest.mark.usefixtures("_require_qblox_scheduler")
@@ -163,6 +282,7 @@ def test_compile_and_execute_via_instrument_coordinator(mocker):
     )
     component = QbloxSchedulerInstrumentCoordinatorComponent()
     instrument_coordinator.add_component(component)
+    instrument_coordinator.timeout(400)
 
     instrument_coordinator.prepare(compiled_schedule)
     instrument_coordinator.start()
@@ -170,3 +290,4 @@ def test_compile_and_execute_via_instrument_coordinator(mocker):
 
     assert isinstance(dataset, xr.Dataset)
     assert FakeHardwareAgent.last_run_kwargs is not None
+    assert FakeHardwareAgent.last_run_kwargs["timeout"] == 400

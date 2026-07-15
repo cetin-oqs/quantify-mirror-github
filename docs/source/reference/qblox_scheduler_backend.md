@@ -338,7 +338,10 @@ sequenceDiagram
     User->>Q: instrument_coordinator.prepare(compiled_schedule)
     Q->>DC: Pass payload to component
     User->>Q: instrument_coordinator.start()
-    DC->>QBS: HardwareAgent.run(TimeableSchedule)
+    Q->>DC: Mark program pending
+    User->>Q: instrument_coordinator.retrieve_acquisition()
+    Q->>DC: wait_done(timeout)
+    DC->>QBS: HardwareAgent.run(TimeableSchedule, timeout)
     QBS->>QBS: Compile pulses to hardware instructions
     QBS->>HW: Execute on clusters
     HW-->>QBS: Acquisition data
@@ -346,6 +349,12 @@ sequenceDiagram
     DC-->>Q: xarray.Dataset
     Q-->>User: Results dataset
 ```
+
+The execution timeout is taken from the instrument coordinator's `timeout`
+parameter (default 60 s) when results are retrieved via
+`retrieve_acquisition()`. For long schedules, increase it before running:
+`instrument_coordinator.timeout(400)`. A direct `wait_done()` call uses its
+own `timeout_sec` argument (default 10 s) instead.
 
 ### Import paths
 
