@@ -497,6 +497,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
     def _reset(self, save_data=True) -> None:
         """Resets all experiment specific variables for a new run."""
         self._nr_acquired_values = 0
+        self._adaptive_acquired_values = 0
         self._loop_count = 0
         self._begintime = time.time()
         self._batch_size_last = None
@@ -613,6 +614,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         name,
         params,
         lazy_set: bool | None = None,
+        return_all_gettables: bool = False,
+        verbose_batched: bool = False,
     ) -> xr.Dataset:
         """
         Starts a data acquisition loop using an adaptive function.
@@ -634,34 +637,111 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             of the settable will not be called for that iteration.
             If this argument is ``None``, the ``.lazy_set()`` ManualParameter is used
             instead (which by default is ``False``).
+        return_all_gettables
+            If ``True``, all data variables are returned for each adaptive function
+            evaluation. If ``False``, only the first data variable (``y0``) will be
+            returned instead.
+        verbose_batched
+            If ``True``, prints the update messages of of each batched experiment. Since
+            this can pollute the output, it is recommended to keep this ``False``.
 
         """
         lazy_set = lazy_set if lazy_set is not None else self.lazy_set()
 
-        def measure(vec) -> float:
+        def measure(vec) -> float | NDArray[np.floating]:
             """
             This function executes the measurement and is passed to the adaptive
             function (often a minimization algorithm) to be evaluated many times.
 
             Although the measure function acquires (and stores) all gettable parameters,
-            only the first value is returned to match the function signature for a valid
-            measurement function.
+            only the values of the first gettable are returned to match the function
+            signature for a valid measurement function.
+
+            The returned data type depends on the mode of the measurement:
+            - Scalar for iterative mode
+            - 1D array for batched mode, one value per setpoint
+
+            ``vec`` is either:
+
+            - A scalar, in case of 1D iterative optimization (the most regular use case)
+            - A 1D array, in case of ND iterative optimization (the same as above, but
+              with multiple settables)
+            - A 1D array, in case of 1D batched optimization
+            - A 2D array, in case of multi-dimensional optimization. In this case, the
+              for axis represents the settables, and the second axis represents the
+              setpoints.
             """
-            if len(self._dataset["y0"]) == self._nr_acquired_values:
+            if self._dataset is None:
+                raise ValueError("Dataset must be initialized before adaptive loop.")
+            is_batched = self._get_is_batched()
+            nr_settables = len(self._settable_pars)
+            if np.isscalar(vec):
+                # 1D sweep of iterable settable return a single value, wrap in a list
+                vec = [vec]
+            elif is_batched and np.ndim(vec) == 1 and nr_settables == 1:
+                # 1D sweep of batched settable returns a single vector. Turn into a 2D
+                # array of shape (Nsettables, Nsetpoints)
+                vec = [vec]
+            elif is_batched and np.ndim(vec) == 2:
+                if len(vec) != nr_settables:
+                    # Batched mode optimization requires (Nsettables, Nsetpoints) shape,
+                    # so we raise an exception if this is the case. Else, just pass
+                    raise ValueError(
+                        "Batched mode `run_adaptive` requires the length of the "
+                        f"setpoints ({len(vec)}) to equal the number of settables "
+                        f"({nr_settables})."
+                    )
+            elif not is_batched and np.ndim(vec) == 1 and nr_settables > 1:
+                # Single vector of one setpoint per iterable (iterative ND optimization)
+                # No need to change shape
+                pass
+            elif np.ndim(vec) > 2:
+                raise ValueError("Expect vector of points to be at most dim 2")
+            else:
+                raise ValueError(
+                    "The setpoints must be a scalar, a 1D array or a 2D array."
+                    f"but got {np.ndim(vec)} dimensions instead."
+                )
+
+            # The determine the indices for this new set of datapoints.
+            required_new_points = np.shape(vec)[1] if is_batched else 1
+            batch_index_start = self._adaptive_acquired_values
+            batch_index_end = batch_index_start + required_new_points
+
+            # Grow dataset until it fits all new datapoints
+            while len(self._dataset["y0"]) < batch_index_end:
                 self._dataset = grow_dataset(self._dataset)
 
-            #  1D sweeps return single values, wrap in a list
-            if np.isscalar(vec):
-                vec = [vec]
+            # Run the requested data point(s)
+            if is_batched:
+                # Reset the number of acquired value for this subrun
+                self._nr_acquired_values = 0
 
-            self._iterative_set_and_get(vec, self._nr_acquired_values, lazy_set)
-            # only y0 is returned so as to match the function signature for a valid
-            # measurement function.
-            ret = self._dataset["y0"].values[self._nr_acquired_values]
-            self._nr_acquired_values += 1
+                # Run the experiment in batched mode. Setting _setpoints is required to
+                # make them accessible in self._run_batched()
+                self._setpoints = vec  # pyright: ignore
+                self._run_batched(batch_index_start, verbose=verbose_batched)
+
+                # Update the setpoints in the dataset. self._iterative_set_and_get does
+                # this already for iterative mode, but self._run_batched does not, so we
+                # need to do it here
+                for i, setpoints in enumerate(vec):
+                    self._dataset[f"x{i}"].values[batch_index_start:batch_index_end] = (
+                        setpoints
+                    )
+            else:
+                # Iterative measurement
+                self._iterative_set_and_get(vec, batch_index_start, lazy_set)
+
+            # Select the data corresponding to these last setpoints
+            ret = self._dataset.isel(dim_0=slice(batch_index_start, batch_index_end))
             self._update(".")
             self._interrupt_manager.raise_if_interrupted()
-            return ret
+            self._adaptive_acquired_values += ret.sizes["dim_0"]
+
+            return reshape_adaptive_measure_return(
+                ret, return_all=return_all_gettables, is_batched=is_batched
+            )
 
         def subroutine() -> None:
             self._prepare_settables()
@@ -729,14 +809,18 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._dataarray_cache = None
             self._loop_count += 1
 
-    def _run_batched(self) -> None:  # pylint: disable=too-many-locals
+    def _run_batched(
+        self, gettable_index_offset: int = 0, verbose: bool | None = None
+    ) -> None:  # pylint: disable=too-many-locals
         batch_size = self._get_batch_size()
         where_batched = self._get_where_batched()
         where_iterative = self._get_where_iterative()
         batched_settables = self._get_batched_settables()
         iterative_settables = self._get_iterative_settables()
 
-        if self.verbose():
+        verbose = self.verbose() if verbose is None else verbose
+
+        if verbose:
             print(
                 "Iterative settable(s) [outer loop(s)]:\n\t",
                 ", ".join(par.name for par in iterative_settables) or "--- (None) ---",
@@ -788,12 +872,13 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
                 for row in new_data:
                     yi_name = f"y{y_off}"
-                    slice_len = setpoint_idx + len(row)  # the slice we will be updating
-                    old_vals = self._dataset[yi_name].values[setpoint_idx:slice_len]
+                    slice_start = setpoint_idx + gettable_index_offset
+                    slice_len = slice_start + len(row)  # the slice we will be updating
+                    old_vals = self._dataset[yi_name].values[slice_start:slice_len]
                     old_vals[np.isnan(old_vals)] = (
                         0  # will be full of NaNs on the first iteration, change to 0
                     )
-                    self._dataset[yi_name].values[setpoint_idx:slice_len] = (
+                    self._dataset[yi_name].values[slice_start:slice_len] = (
                         self._build_data(row, old_vals)
                     )
                     y_off += 1
@@ -809,7 +894,10 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         return (new_data + old_data * self._loop_count) / (1 + self._loop_count)
 
     def _iterative_set_and_get(
-        self, setpoints: np.ndarray, idx: int, lazy_set: bool = False
+        self,
+        setpoints: np.ndarray | list[np.number | float | int],
+        idx: int,
+        lazy_set: bool = False,
     ) -> None:
         """
         Processes one row of setpoints. Sets all settables, gets all gettables, encodes
@@ -1331,3 +1419,53 @@ class _KeyboardInterruptManager:
         """
         if self.n_interrupts > 0:
             raise KeyboardInterrupt("Measurement interrupted")
+
+
+def reshape_adaptive_measure_return(
+    dataset: Dataset, *, return_all: bool, is_batched: bool
+) -> np.ndarray | float:
+    """
+    Reshape the dataset returned by the adaptive measurement to the correct shape.
+
+    The returned data has any of the following shapes, depending on the and number
+    of data variables in the dataset.
+
+    |             | Do not return all or 1 var | Return all and multiple vars      |
+    | ----------- | -------------------------- | --------------------------------- |
+    | Not batched | 0D (float)                 | 1D ``(N_gettables,)``             |
+    | Batched     | 1D ``(N_setpoints,)``      | 2D ``(N_gettables, N_setpoints)`` |
+
+    Parameters
+    ----------
+    dataset
+        The dataset returned by the adaptive measurement, with just the datapoints
+        corresponding to the latest batch.
+    return_all
+        If ``True``, all data variables are returned for each adaptive function
+        evaluation. If ``False``, only the first data variable (``y0``) will be
+        returned instead. If only one data variable is present in the dataset, this
+        parameter has no effect, and the returned data will be as if ``return_all`` was
+        ``False``.
+    is_batched
+        If ``True``, the measurement was run in batched mode. If ``False``, the
+        measurement was run in iterative mode. This affects the shape of the returned
+        data.
+
+    Returns
+    -------
+    np.ndarray | float
+        The reshaped dataset.
+    """
+    ret_data_vars = ["y0"] if not return_all else list(dataset.data_vars)
+    ret = np.array([dataset[data_var].values for data_var in ret_data_vars])
+
+    # Return single value for iterative mode, or array for batched mode
+    if not is_batched and not return_all:
+        # Return scalar
+        return float(ret[0, 0])
+    elif is_batched and return_all and len(ret_data_vars) > 1:
+        # Keep as 2D array
+        return ret
+    else:
+        # Cast to 1D array of shape (N_setpoints,) or (N_gettables,)
+        return ret.reshape(-1)
