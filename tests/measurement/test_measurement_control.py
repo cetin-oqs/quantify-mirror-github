@@ -26,7 +26,11 @@ from xarray import Dataset
 from quantify import __version__ as _quantify_version
 import quantify.data.handling as dh
 from quantify.data.types import TUID
-from quantify.measurement.control import MeasurementControl, grid_setpoints
+from quantify.measurement.control import (
+    MeasurementControl,
+    grid_setpoints,
+    reshape_adaptive_measure_return,
+)
 from quantify.utilities.experiment_helpers import load_settings_onto_instrument
 from quantify.utilities.general import without
 
@@ -150,6 +154,56 @@ class DummyParHolder(Instrument):
 def dummy_parabola():
     yield (instrument := DummyParHolder("parabola"))
     instrument.close()
+
+
+@pytest.fixture(scope="module")
+def dummy_batched_parabola():
+    instrument = DummyParHolder("parabola_batched")
+    instrument.parabola.batched = True
+    instrument.x.vals = vals.MultiType(instrument.x.vals, vals.Arrays())
+    instrument.y.vals = vals.MultiType(instrument.y.vals, vals.Arrays())
+    yield instrument
+    instrument.close()
+
+
+def custom_adaptive_batched(
+    cost_func,
+    max_iterations: int = 3,
+    bounds: tuple[tuple[float, float], ...] = ((-50, 50), (-50, 50)),
+    npts: tuple[int, int] = (10, 20),
+    initial_guess: tuple[float, ...] = (0, 0),
+):
+    """Simple batched adaptive function.
+
+    This function runs a batched measurement, and repositions the grid around the
+    measurement minimum after each iteration. The grid is scaled down in each
+    subsequent iteration, to zoom in on the minimum.
+
+    Args:
+        cost_func: The cost function to minimize.
+        max_iterations: The maximum number of iterations to run.
+        bounds: The initial bounds for the setpoints.
+        npts: The number of points to sample in each dimension.
+        initial_guess: The initial guess for the minimum.
+    """
+    minimum = initial_guess
+    for iteration in range(max_iterations):
+        # Define the setpoints for this iteration.
+        scale = 1 / (1 + iteration)
+        x = minimum[0] + scale * np.linspace(*bounds[0], npts[0])
+        y = minimum[1] + scale * np.linspace(*bounds[1], npts[1])
+
+        # Grid the setpoints
+        xgrid, ygrid = np.meshgrid(x, y)
+        xgrid = xgrid.flatten()
+        ygrid = ygrid.flatten()
+
+        # Run the cost function on the grid in one go
+        iteration_values = cost_func([xgrid, ygrid])
+
+        # Determine the 'optimum' based on the cost function for the next iteration
+        minimum_idx = np.argmin(iteration_values)
+        minimum = (float(xgrid[minimum_idx]), float(ygrid[minimum_idx]))
 
 
 def batched_mock_values(setpoints):
@@ -1751,3 +1805,68 @@ def test_process_acquired_data_thresholded_acq(meas_ctrl):
     expected_data = [np.array([mock_number], dtype=np.float64)]
 
     np.testing.assert_array_almost_equal(processed_data, expected_data, decimal=5)
+
+
+@pytest.mark.parametrize(
+    "x_batched,y_batched",
+    [(True, False), (False, True), (True, True)],
+)
+def test_run_adaptive_batched_mode(
+    meas_ctrl, dummy_batched_parabola, x_batched: bool, y_batched: bool
+):
+    dummy_batched_parabola.x.batched = x_batched
+    dummy_batched_parabola.y.batched = y_batched
+
+    # Configure validators such that non-batched settables will raise an exception if
+    # they are set to an array
+    multitype_val = vals.MultiType(vals.Numbers(), vals.Arrays())
+    dummy_batched_parabola.x.vals = vals.Numbers() if not x_batched else multitype_val
+    dummy_batched_parabola.y.vals = vals.Numbers() if not y_batched else multitype_val
+
+    meas_ctrl.settables([dummy_batched_parabola.x, dummy_batched_parabola.y])
+    meas_ctrl.gettables(dummy_batched_parabola.parabola)
+
+    npts = (10, 20)
+    max_iterations = 2
+    af_pars = {
+        "adaptive_function": custom_adaptive_batched,
+        "npts": npts,
+        "max_iterations": max_iterations,
+    }
+    dset = meas_ctrl.run_adaptive("adaptive_batched", af_pars)
+
+    assert set(dset.coords) == {"x0", "x1"}
+    assert set(dset.data_vars) == {"y0"}
+    expected_size = npts[0] * npts[1] * max_iterations
+    assert dset.sizes["dim_0"] == expected_size
+
+
+@pytest.mark.parametrize("return_all", [True, False])
+@pytest.mark.parametrize("is_batched", [True, False])
+@pytest.mark.parametrize("nr_data_vars", [1, 3])
+@pytest.mark.parametrize("batch_size", [10, 32])
+def test_adaptive_reshape_return_data(
+    return_all: bool, is_batched: bool, nr_data_vars: int, batch_size: int
+):
+    """Test the reshaping of the returned data of adaptive runs."""
+    # Create a dummy dataset with some data variables
+    orig_shape_per_var = (1,) if not is_batched else (batch_size,)
+    dummy_dataset = Dataset(
+        data_vars={
+            f"y{i}": ("dim_0", np.random.random(orig_shape_per_var))
+            for i in range(nr_data_vars)
+        }
+    )
+
+    reshaped_data = reshape_adaptive_measure_return(
+        dummy_dataset, return_all=return_all, is_batched=is_batched
+    )
+
+    if is_batched and return_all and nr_data_vars > 1:
+        assert np.shape(reshaped_data) == (nr_data_vars, batch_size)
+    elif is_batched and (not return_all or nr_data_vars == 1):
+        assert np.shape(reshaped_data) == (batch_size,)
+    elif not is_batched and return_all:
+        assert np.shape(reshaped_data) == (nr_data_vars,)
+    else:
+        assert np.shape(reshaped_data) == ()
