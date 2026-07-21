@@ -131,13 +131,13 @@ class Cache:
         while len(payload.encode("utf-8")) > self._max_bytes:
             removed = self._drop_oldest_complete_run()
             if removed is None:
-                _logger.warning(
+                _logger.debug(
                     "Plotmon snapshot still over %d byte budget with no complete "
                     "run left to drop; keeping remaining data intact.",
                     self._max_bytes,
                 )
                 break
-            _logger.warning(
+            _logger.debug(
                 "Plotmon snapshot over %d byte budget; dropped oldest complete "
                 "run (%d messages).",
                 self._max_bytes,
