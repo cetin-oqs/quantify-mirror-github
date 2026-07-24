@@ -1,0 +1,43 @@
+# git-cliff builds CHANGELOG.md. Docs: https://git-cliff.org/docs/
+#
+# Each merge request becomes one commit, and its title is a Conventional Commit
+# (for example `fix(core): handle an edge case`). git-cliff sorts these commits
+# into sections by type and adds a link to each merge request.
+
+# https://git-cliff.org/docs/configuration/changelog
+[changelog]
+header = "# Changelog"
+body = """
+
+## Release {{ version }}{% if timestamp %} ({{ timestamp | date(format="%Y-%m-%d") }}){% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {{ commit.message | upper_first | trim }}{% if commit.remote.pr_number %} ([!{{ commit.remote.pr_number }}](https://gitlab.com/quantify-os/quantify/-/merge_requests/{{ commit.remote.pr_number }})){% endif %}
+{%- endfor %}
+{% endfor -%}
+"""
+trim = false
+
+# https://git-cliff.org/docs/configuration/git
+[git]
+conventional_commits = true
+filter_unconventional = false
+tag_pattern = "v[0-9]*"
+commit_parsers = [
+  { message = "^Merge", skip = true },
+  { message = "^chore\\((release|changelog)\\)", skip = true },
+  { message = "^feat", group = "<!-- 0 -->🚀 Features" },
+  # Packaging and dependency updates go under Other, by project convention.
+  { message = "^fix ?\\(deps\\)", group = "<!-- 3 -->🔧 Other" },
+  { message = "^fix", group = "<!-- 1 -->🐛 Bug fixes" },
+  { message = "^docs", group = "<!-- 2 -->📚 Documentation" },
+  { message = "^(chore|refactor|style|perf|test|ci|build)", group = "<!-- 3 -->🔧 Other" },
+  # Anything else still shows up under Other, so nothing is ever dropped.
+  { message = ".*", group = "<!-- 3 -->🔧 Other" },
+]
+
+# https://git-cliff.org/docs/configuration/remote
+[remote.gitlab]
+owner = "quantify-os"
+repo = "quantify"
