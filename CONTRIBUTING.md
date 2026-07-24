@@ -75,3 +75,39 @@ on a single issue. Before submitting, make sure:
    `uv run ruff format .`, `uv run pyright`).
 3. Documentation is updated where needed (docs, docstrings, or examples).
 4. The CI pipeline is green for the merge request.
+
+### Merge request titles
+
+Merge requests are squashed when merged, so each one becomes **a single commit**
+on `main` and its **title becomes that commit message**. That same title becomes
+the entry in `CHANGELOG.md` at the next release. So the title must follow the
+[Conventional Commits](https://www.conventionalcommits.org/) format:
+
+```text
+type(scope): short description
+```
+
+- `type` is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
+  `build`, `ci`, `chore`, `revert`.
+- `scope` is optional, for example `(core)` or `(io)`.
+- Add a `!` to mark a breaking change, for example `feat(api)!: ...`.
+
+Examples: `feat(core): add a new option`, `fix(io): handle an empty file`,
+`docs: fix a broken link`.
+
+GitLab blocks the merge if the title does not match this format. To close an
+issue when the request merges, add `Closes #123` to the description.
+
+**Maintainers:** this check is a GitLab setting, not code. It lives in
+**Settings → Merge requests → Merge request title**, as an RE2 pattern:
+
+```text
+^(Draft: )?(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?(!)?: .+
+```
+
+Edit that field (and its title example) to change the allowed types or format.
+In the pattern, `(Draft: )?` lets draft titles pass, `(\([^)]+\))?` is the
+optional scope, and `(!)?` marks a breaking change.
+
+For how the changelog is generated from these titles, see
+[`.gitlab/ci/README.md`](.gitlab/ci/README.md).
