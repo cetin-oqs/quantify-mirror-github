@@ -788,7 +788,6 @@ sched.add(
     ref_pt="start",
     rel_time=200e-9,
 )
-
 ```
 
 **Expected result.** The recorded trace shows the demodulated I and Q of the
@@ -869,7 +868,6 @@ sched.add(
     ref_op=pulse_A,
     ref_pt="start",
 )
-
 ```
 
 We use two different amplitudes (`1.0` and `0.5`) so that the two pulses are
@@ -970,7 +968,6 @@ for acq_idx, freq in enumerate(frequencies):
         ref_pt="start",
         rel_time=4e-9,
     )
-
 ```
 
 **Expected result.** Plot the complex acquisition as magnitude and phase
@@ -1041,7 +1038,6 @@ sched = heterodyne_spec_sched_nco(
     port="q0:res",
     clock="q0.ro",
 )
-
 ```
 
 **Expected result.** On a real resonator, plotting magnitude and phase versus

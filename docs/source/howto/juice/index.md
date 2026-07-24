@@ -37,7 +37,7 @@ from qcodes import ManualParameter, Parameter
 import quantify.data.handling as data_handling
 from quantify.juice.measurement_control.measurement_control import Measurement_Control
 
-data_handling.set_datadir(Path.home() / "shared" / "data" /"quantify")
+data_handling.set_datadir(Path.home() / "shared" / "data" / "quantify")
 
 meas_ctrl = MeasurementControl("my_ctrl")
 
@@ -46,7 +46,9 @@ meas_ctrl.attach_plotmon()
 # ----------------------------------
 
 x_param = ManualParameter(name="x", label="X", unit="s")
-signal = Parameter(name="signal", label="Signal", unit="V", get_cmd=lambda: np.sin(x_param()))
+signal = Parameter(
+    name="signal", label="Signal", unit="V", get_cmd=lambda: np.sin(x_param())
+)
 
 meas_ctrl.settables([x_param])
 meas_ctrl.setpoints(np.linspace(0, 1, 51))

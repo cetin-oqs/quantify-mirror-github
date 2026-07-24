@@ -60,7 +60,7 @@ class PlotmonApp(Handler):
 
         """
         super().__init__()
-        self.config: None | PlotmonConfig = None
+        self.config: PlotmonConfig | None = None
         self.cache = cache
         self.data_source_name = data_source_name
         self.session_manager = SessionManager()
@@ -161,7 +161,7 @@ class PlotmonApp(Handler):
         self,
         doc: Document,
         sources: dict[str, ColumnDataSource],
-        layout: None | FlexBox,
+        layout: FlexBox | None,
     ) -> None:
         """Set up the Bokeh document with the application layout and periodic callbacks.
 

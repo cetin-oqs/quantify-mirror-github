@@ -45,14 +45,19 @@ def handler(update):
 ```python
 import json
 
+
 def handler(update):
     for event in update.change_events:
-        print(json.dumps({
-            "ts": event.ts.isoformat() if event.ts else None,
-            "name": event.reading.full_name,
-            "value": event.reading.value,
-            "unit": event.reading.unit,
-        }))
+        print(
+            json.dumps(
+                {
+                    "ts": event.ts.isoformat() if event.ts else None,
+                    "name": event.reading.full_name,
+                    "value": event.reading.value,
+                    "unit": event.reading.unit,
+                }
+            )
+        )
 ```
 
 ### Async Offload

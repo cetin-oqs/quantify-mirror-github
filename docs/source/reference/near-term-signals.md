@@ -290,14 +290,16 @@ quantum_device.instr_instrument_coordinator("ic")
 # The hardware config's connectivity graph resolves a port to the "vna"
 # instrument (and hence to its IC component), the same way it resolves
 # ports for pulsed schedules.
-quantum_device.hardware_config({
-    "hardware_description": {
-        "vna": {"instrument_type": "VNA"},
-    },
-    "connectivity": {
-        "graph": [("q0:res", "vna.input")],
-    },
-})
+quantum_device.hardware_config(
+    {
+        "hardware_description": {
+            "vna": {"instrument_type": "VNA"},
+        },
+        "connectivity": {
+            "graph": [("q0:res", "vna.input")],
+        },
+    }
+)
 
 meas_ctrl = MeasurementControl("meas_ctrl")
 

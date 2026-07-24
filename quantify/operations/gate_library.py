@@ -920,7 +920,7 @@ class Measure(Operation):
     ) -> None:
         """Initialize a measure operation."""
         device_elements = qubits
-        acq_index: int | None | Iterable[int] | Iterable[None] = (
+        acq_index: int | Iterable[int] | Iterable[None] | None = (
             _generate_acq_indices_for_gate(
                 device_elements=device_elements, acq_index=acq_index
             )

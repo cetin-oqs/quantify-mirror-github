@@ -110,7 +110,7 @@ class CRCount(Operation):
     ) -> None:
         """Initialize a CRCount operation."""
         device_elements = qubits
-        gen_acq_index: int | None | Iterable[int] | Iterable[None] = (
+        gen_acq_index: int | Iterable[int] | Iterable[None] | None = (
             _generate_acq_indices_for_gate(
                 device_elements=list(device_elements), acq_index=acq_index
             )

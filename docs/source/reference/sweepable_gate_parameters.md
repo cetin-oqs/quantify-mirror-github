@@ -42,12 +42,12 @@ This functionality is available for all gates outlined in `quantify.operations`.
 To know the list of parameters that can be swept for each gate, you can run the following
 
 ```python
-
 from quantify import BasicTransmonElement
 
+
 def sweepable_params(element):
-    dev_cfg = element.generate_device_config()          # public method
-    elem_cfg = dev_cfg.elements[element.name]           # dict[str, OperationCompilationConfig]
+    dev_cfg = element.generate_device_config()  # public method
+    elem_cfg = dev_cfg.elements[element.name]  # dict[str, OperationCompilationConfig]
     out = {}
     for gate, op in elem_cfg.items():
         factory_keys = list((op.factory_kwargs or {}).keys())
@@ -57,6 +57,7 @@ def sweepable_params(element):
             "gate_info_kwargs": gate_info_keys,
         }
     return out
+
 
 # Example
 q0 = BasicTransmonElement("q0")
