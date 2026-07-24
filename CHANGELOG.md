@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 📚 Documentation
+
+- Qblox scheduler backend: update backend reference documentation to match the current implementation. ([!209](https://gitlab.com/quantify-os/quantify/-/merge_requests/209))
+
 ## Release v26.28.0 (2026-07-10)
 
 ### 🐛 Bug fixes
