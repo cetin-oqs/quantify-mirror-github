@@ -1,0 +1,53 @@
+# Changelog automation.
+
+# Build the changelog for a release and open a merge request with it.
+generate-changelog-mr:
+  stage: Changelog
+  image: $CI_IMAGE
+  variables:
+    # git-cliff reads the local git history, so we need the full history and tags.
+    GIT_DEPTH: 0
+  rules:
+    # Run only for release tags (same pattern as the PyPI release jobs).
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]{1,2}\.[0-9]{1,2}\.[0-9]+$/'
+      when: on_success
+    - when: never
+  before_script:
+    - python -m pip install "pip==26.1.2" "git-cliff==2.13.1"
+  script:
+    - |
+      if [ -z "$CHANGELOG_TOKEN" ]; then
+        echo "Error: CHANGELOG_TOKEN is not set."
+        exit 1
+      fi
+    - git config user.name "changelog-automation"
+    - git config user.email "project_21501319_bot_6d600a6c275dbd72f517eb6091f62ef0@noreply.gitlab.com"
+    - git fetch --tags origin
+    - git fetch origin main
+
+    # A tag pipeline is not on a branch, so start a fresh branch from main.
+    - BRANCH="changelog-${CI_COMMIT_TAG}"
+    - git switch -C "$BRANCH" origin/main
+
+    # Build only the new section (commits since the last tag) and add it to the
+    # top of CHANGELOG.md, leaving older entries as they are. The token lets
+    # git-cliff add the merge request link to each line.
+    - GITLAB_TOKEN="$CHANGELOG_TOKEN" git cliff --unreleased --tag "$CI_COMMIT_TAG" --prepend CHANGELOG.md
+    # Remove the extra blank line git-cliff leaves at the top.
+    - cat -s CHANGELOG.md > CHANGELOG.tmp && mv -f CHANGELOG.tmp CHANGELOG.md
+
+    - |
+      if git diff --quiet; then
+        echo "No changes"
+        exit 0
+      fi
+
+    - git add ./CHANGELOG.md
+    - 'git commit -m "chore(changelog): update for ${CI_COMMIT_TAG}"'
+    - git remote set-url origin "https://oauth2:${CHANGELOG_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+
+    - |
+      git push origin "$BRANCH" \
+        -o merge_request.create \
+        -o merge_request.target=main \
+        -o merge_request.title="chore(changelog): update for ${CI_COMMIT_TAG}"

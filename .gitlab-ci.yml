@@ -21,6 +21,7 @@ stages:
   - Docs
   - Deploy
   - Release
+  - Changelog
 
 include:
   # Shared defaults
@@ -42,6 +43,9 @@ include:
 
   # Release
   - local: .gitlab/ci/release.yaml
+
+  # Changelog automation
+  - local: .gitlab/ci/changelog.yaml
 
 .needs-build:
   needs:
