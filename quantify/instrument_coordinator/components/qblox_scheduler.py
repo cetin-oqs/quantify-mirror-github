@@ -23,8 +23,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _MISSING_QBLOX_SCHEDULER_MSG = (
-    "The qblox-scheduler backend requires optional dependencies. Install with:\n"
-    '  pip install --pre "qblox-scheduler>=1.0.0b3"'
+    "The qblox-scheduler backend requires optional dependencies. Install with uv"
+    " if you have uv in your environment, otherwise use without uv the following"
+    " command:\n"
+    '  uv pip install --pre "qblox-scheduler>=1.0.0b5"'
 )
 
 

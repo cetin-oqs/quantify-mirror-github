@@ -6,8 +6,24 @@ This backend integrates Quantify with [`qblox-scheduler`](https://docs.qblox.com
 through **direct construction**
 (see {ref}`sec-hardware-backends` for how backends work in Quantify).
 Quantify compiles gates to pulses. The backend reads the compiled schedule data and
-directly builds a `qblox-scheduler` `TimeableSchedule`. `qblox-scheduler` then compiles
-pulses to hardware instructions and executes on Qblox clusters.
+directly builds a `qblox_scheduler.Schedule` (qblox-scheduler's "high-level hybrid
+schedule"). `qblox-scheduler` then compiles pulses to hardware instructions and
+executes on Qblox clusters.
+
+:::{note}
+**Naming.** The builder function is `build_timeable_schedule()` and the execution
+payload key is `"timeable_schedule"`, but the object it builds is a
+`qblox_scheduler.Schedule` (imported in this codebase as
+`from qblox_scheduler import Schedule as TimeableSchedule`). qblox-scheduler also
+ships a *different* class actually named `TimeableSchedule`; the backend does **not**
+build that one.
+
+This distinction matters at execution time. `HardwareAgent.run()` accepts a
+`Schedule`, a `TimeableSchedule`, or a `CompiledSchedule`. A `qblox_scheduler.Schedule`
+runs directly; a `TimeableSchedule` or `CompiledSchedule` is first wrapped in a
+`Schedule` via `ExecuteSchedule` and then run. Because this backend builds a
+`qblox_scheduler.Schedule`, its output takes the direct path.
+:::
 
 (qblox-backend-one-picture-summary)=
 
@@ -27,7 +43,7 @@ flowchart LR
 Read this left to right:
 
 - Experiments are described in Quantify.
-- Direct construction builds a `TimeableSchedule` from the compiled schedule data.
+- Direct construction builds a `qblox_scheduler.Schedule` from the compiled schedule data.
 - `qblox-scheduler` compiles to hardware instructions and runs on Qblox clusters.
 - Data comes back as a standard Quantify dataset.
 
@@ -35,17 +51,19 @@ Read this left to right:
 
 ### Installation
 
-Install the optional extra:
+Install the optional extra (if you have `uv` in your environment, otherwise use the command below without `uv`):
 
 ```bash
-pip install -e ".[qblox-scheduler]"
+uv pip install -e ".[qblox-scheduler]"
 ```
 
-or install directly:
+or install directly (if you have `uv` in your environment, otherwise use the command below without `uv`):
 
 ```bash
-pip install --pre "qblox-scheduler>=1.0.0b3"
+uv pip install --pre "qblox-scheduler>=1.0.0b5"
 ```
+
+(qblox-backend-hardware-config)=
 
 ### Hardware configuration
 
@@ -58,7 +76,8 @@ Use this `config_type` in `QuantumDevice.hardware_config`:
 `QbloxHardwareCompilationConfig` is the base schema - it defines the
 `hardware_description`, `hardware_options`, and `connectivity` fields but has no
 compilation passes. `QbloxSchedulerHardwareCompilationConfig` extends it by adding a
-compilation pass that builds a `TimeableSchedule` and delegates to `qblox-scheduler`.
+compilation pass that builds a `qblox_scheduler.Schedule` and delegates to
+`qblox-scheduler`.
 
 Users should always use `QbloxSchedulerHardwareCompilationConfig` as their `config_type`.
 `QbloxHardwareCompilationConfig` is the base schema and is not meant to be used directly.
@@ -78,8 +97,8 @@ If it is missing or `None`, `HardwareAgent` falls back to a simulated (dummy)
 cluster. The dummy accepts all programming without errors but returns `NaN` for
 every acquisition.
 
-When the IP is missing, a `UserWarning` is emitted:
-`"Trying to instantiate cluster with ip 'None'. Creating a dummy cluster."`
+When the IP is missing, a `UserWarning` is emitted (for a cluster named `cluster0`):
+`"cluster0: Trying to instantiate cluster with ip 'None'. Creating a dummy cluster."`
 This is easy to miss if `warnings.filterwarnings("ignore")` is active.
 :::
 
@@ -114,6 +133,11 @@ instrument_coordinator.add_component(
 quantum_device.instr_instrument_coordinator(instrument_coordinator.name)
 ```
 
+Clusters are not instantiated here. They are declared in the
+`hardware_description` (see {ref}`qblox-backend-hardware-config` above,
+e.g. the `cluster0` entry with its `ip`), and `qblox-scheduler`'s `HardwareAgent`
+creates and connects them at run time from that description.
+
 The component auto-creates an instrument named ``'qblox_scheduler'``.
 If you pass your own instrument it **must** carry that exact name - a ``ValueError``
 is raised otherwise.
@@ -131,7 +155,7 @@ this key for the coordinator to route the program correctly.
     - compilation pass orchestration
     - instrument coordinator lifecycle
 - **Direct construction** (this module):
-    - reads compiled schedule data and builds a `TimeableSchedule` directly
+    - reads compiled schedule data and builds a `qblox_scheduler.Schedule` directly
     - converts hardware config to qblox-scheduler format
 - **qblox-scheduler:**
     - hardware compilation (pulses to hardware instructions)
@@ -144,24 +168,22 @@ this key for the coordinator to route the program correctly.
 
 Quantify and `qblox-scheduler` both represent schedules, operations, and resources -
 but they use **different data formats**. The job of `build_timeable_schedule()` is to
-read a compiled Quantify schedule and build an equivalent `qblox-scheduler`
-`TimeableSchedule` from it.
+read a compiled Quantify schedule and build an equivalent `qblox_scheduler.Schedule`
+from it.
 
 Think of it as a translator between two languages that describe the same experiment.
 
 **Input:** a Quantify `Schedule` (already compiled from gates to pulses).
-**Output:** a `qblox-scheduler` `TimeableSchedule`.
+**Output:** a `qblox_scheduler.Schedule`.
 
-The conversion handles four specific format differences, described below.
-Each one is shown with a before (Quantify format) and after (qblox-scheduler format)
-example.
+The conversion handles the format differences described below.
 
 #### Step 1: Flatten sub-schedules
 
 **The problem:** Some Quantify operations compile into *nested schedules*. For example,
-`Measure("q0")` becomes a sub-schedule that contains a readout pulse and an
-acquisition - each as its own inner operation. These sub-schedules can be nested
-arbitrarily deep.
+`Measure("q0")` becomes a sub-schedule (named `dispersive_measurement`) that contains
+a clock-phase reset, a readout pulse, and an acquisition - each as its own inner
+operation. These sub-schedules can be nested arbitrarily deep.
 
 While `qblox-scheduler` has its own measure operation and a similar compilation
 process, it is much easier to correctly cycle operations on a flattened schedule.
@@ -170,83 +192,83 @@ Flattening up front avoids ambiguity and keeps the per-operation logic simple.
 **What the code does:** Walk through every schedulable (a named slot in the schedule that
 points to an operation) in order. If an operation is itself a schedule (it has its own
 `operation_dict` and `schedulables`), recurse into it and pull all inner operations up
-to the top level. Labels are prefixed to stay unique.
+to the top level. While flattening:
 
-**Before** (Quantify - nested):
+- The first inner schedulable inherits the sub-schedule's timing constraints
+  (`ref_schedulable`, `ref_pt`, `ref_pt_new`, `rel_time`).
+- Timing references from later schedulables to the sub-schedule are remapped to its
+  **last** inner schedulable.
+- Inner `abs_time` values are shifted by the parent's `abs_time`.
+- Inner labels are kept as-is. Only on a name collision is a schedulable renamed to a
+  fresh UUID (universally unique identifier); the rename is tracked so timing
+  references stay correct.
+
+**Before** (Quantify - nested; structure of a device-compiled
+`Reset("q0")` + `Measure("q0")` schedule with a `BasicTransmonElement` and its
+default parameters):
 
 ```text
 Schedule "my_experiment"
-├── schedulable "reset_0" → operation "Reset"
-│       pulse_info: [{wf_func: "square", duration: 200e-9, ...}]
-└── schedulable "measure_0" → operation "Measure" (sub-schedule)
-        ├── schedulable "<uuid-1>" → operation "SquarePulse"
-        │       pulse_info: [{wf_func: "square", duration: 1e-6, ...}]
-        └── schedulable "<uuid-2>" → operation "SSBIntegrationComplex"
+├── schedulable "<uuid-1>" → operation "Reset q0"
+│       pulse_info: [{wf_func: None, duration: 200e-6, ...}]
+└── schedulable "<uuid-2>" → operation "dispersive_measurement" (sub-schedule)
+        ├── schedulable "<uuid-3>" → operation "ResetClockPhase"
+        │       pulse_info: [{wf_func: None, duration: 0, ...}]
+        ├── schedulable "<uuid-4>" → operation "SquarePulse"
+        │       pulse_info: [{wf_func: "quantify.waveforms.square", duration: 3e-7, ...}]
+        └── schedulable "<uuid-5>" → operation "SSBIntegrationComplex"
                 acquisition_info: [{protocol: "SSBIntegrationComplex", ...}]
 ```
 
-Inner schedulable labels are auto-generated UUIDs because `Schedule.add()` is called
-without an explicit label inside the sub-schedule.
+Quantify's `Schedule.add()` assigns a random UUID as the schedulable label when no
+explicit `label` is given, at the top level and inside sub-schedules alike
+(`qblox_scheduler`'s `Schedule.add()` behaves the same). The **Before** tree is a
+Quantify schedule, so those labels are Quantify's; flattening keeps them as-is
+(renaming only on a collision), so the same UUIDs carry into the flattened tree
+rather than readable names.
 
 **After** (flattened):
 
 ```text
-TimeableSchedule "my_experiment"
-├── "reset_0"             → Reset                 (pulse_info: {...})
-├── "measure_0_<uuid-1>"  → SquarePulse           (pulse_info: {...})
-└── "measure_0_<uuid-2>"  → SSBIntegrationComplex (acquisition_info: {...})
+qblox_scheduler.Schedule "my_experiment"
+├── "<uuid-1>" → Reset q0               (pulse_info: {...})
+├── "<uuid-3>" → ResetClockPhase        (pulse_info: {...})
+├── "<uuid-4>" → SquarePulse            (pulse_info: {...})
+└── "<uuid-5>" → SSBIntegrationComplex  (acquisition_info: {...})
 ```
 
-Everything is at one level. Each inner label is prefixed with its parent's label so
-the origin remains traceable.
+Everything is at one level. Inner labels are **not** renamed or prefixed unless they
+collide with an existing label, in which case they get a fresh UUID.
 
-#### Step 2: Split operations that contain both a pulse and an acquisition
+#### Step 2: Translate control-flow operations
 
-**The problem:** In Quantify, a single operation can contain **both** `pulse_info` and
-`acquisition_info`. For example, an operation might say "play this pulse AND acquire at the same time."
+**The problem:** Control-flow operations (e.g. Quantify's `LoopOperation`) carry their
+payload in `control_flow_info`, not in `pulse_info`/`acquisition_info`. Passed through
+untranslated they would become empty operations and later crash qblox-scheduler's
+circuit-to-device pass with `KeyError: 'device_elements'`.
 
-`qblox-scheduler` requires pulse data and acquisition data to live in **separate**
-operations. One operation = one type of thing (pulse or acquisition, not both).
+**What the code does:** If an operation has `control_flow_info` with a `repetitions`
+field, the backend creates a `qblox_scheduler` `LoopOperation` whose body is built by
+calling `build_timeable_schedule()` recursively on the loop body. Any other
+control-flow operation raises `NotImplementedError`.
 
-:::{todo}
-Verify whether `qblox-scheduler` can actually hold more than one pulse or acquisition
-entry per operation. If it can, this step may be unnecessary or only needed in specific
-cases.
-:::
-
-**What the code does:** If an operation has both `pulse_info` entries and
-`acquisition_info` entries, split it into multiple operations - one per entry. Each
-gets a suffix (`_0`, `_1`, ...) on both the operation name and the schedulable label.
-
-**Before** (Quantify - mixed operation):
-
-```text
-"readout_pulse" → {
-    pulse_info:       [{wf_func: "square", duration: 1e-6, port: "q0:res", ...}],
-    acquisition_info: [{protocol: "SSBIntegration", duration: 1e-6, port: "q0:res", ...}]
-}
-```
-
-**After** (split into two operations):
-
-```text
-"readout_pulse_0" → {pulse_info: {wf_func: "square", duration: 1e-6, port: "q0:res", ...}}
-"readout_pulse_1" → {acquisition_info: {protocol: "SSBIntegration", duration: 1e-6, port: "q0:res", ...}}
-```
-
-The same splitting also applies when an operation has **multiple** pulse entries or
-**multiple** acquisition entries - each entry becomes its own operation.
-
-#### Step 3: Unwrap pulse/acquisition info from list to dict
+#### Step 3: Enforce single entries and unwrap list to dict
 
 **The problem:** Quantify stores `pulse_info` and `acquisition_info` as a
-**list of dicts** (because one operation *can* hold multiple entries).
-`qblox-scheduler` expects a single **dict** per operation (after Step 2 has ensured
-there is only one entry per operation).
+**list of dicts** (one operation *can* hold multiple entries). The backend supports
+only a single entry of each kind per operation, stored as a plain **dict**.
 
-**What the code does:** After splitting, each operation has at most one pulse or
-acquisition entry. The code takes that single entry out of the list and stores it
-directly as a dict.
+**What the code does:** For each operation:
+
+- At most **one** `pulse_info` entry and **one** `acquisition_info` entry is allowed.
+  More than one of either raises `ValueError`. The backend does **not** split
+  multi-entry operations.
+- One operation **may** carry one pulse entry and one acquisition entry together;
+  both are copied onto the same qblox-scheduler operation. qblox-scheduler's
+  hardware compilation assigns pulse and acquisition data from the same operation
+  independently (`assign_pulse_and_acq_info_to_devices` uses two separate `if`
+  branches).
+- The single entry is taken out of the list and stored directly as a dict.
 
 **Before** (Quantify - list):
 
@@ -262,60 +284,47 @@ operation.data["pulse_info"] = {"wf_func": "square", "duration": 1e-6, ...}
 
 The only change is `[{...}]` → `{...}`. The content inside is identical.
 
-#### Step 4: Strip resource serialization wrappers
+#### Step 4: Normalize the acquisition bin mode
 
-**The problem:** When Quantify serializes resources (like clocks), it wraps them in a
-serialization wrapper that includes a `deserialization_type` field. This tells
-Quantify how to reconstruct the Python object later.
+**What the code does:** If an acquisition's `bin_mode` contains `"average"` and its
+protocol is not a Trace protocol, the bin mode is rewritten to qblox-scheduler's
+`BinMode.AVERAGE_APPEND`. All other bin modes pass through unchanged.
 
-`qblox-scheduler` does not know about Quantify's serialization format. It just wants
-the plain resource data.
+#### Step 5: Rebuild timing constraints instance by instance
 
-**What the code does:** For each resource, if its value has a `data` key, strip the
-outer wrapper and keep only the `data` dict. If there is no `data` key (the resource
-is already a plain dict), leave it as-is. This also recurses into sub-schedules to
-collect their resources.
-
-**Before** (Quantify - with serialization wrapper):
-
-```python
-"resource_dict": {
-    "q0.01": {
-        "deserialization_type": "quantify.resources.ClockResource",
-        "data": {"name": "q0.01", "freq": 6e9, "phase": 0}
-    }
-}
-```
-
-**After** (plain dict):
-
-```python
-"resource_dict": {
-    "q0.01": {"name": "q0.01", "freq": 6e9, "phase": 0}
-}
-```
+Quantify stores N scheduled instances pointing to M unique operations (N >= M).
+`qblox_scheduler.Schedule.add()` does **not** deduplicate: every call creates one
+schedulable. The backend therefore adds one operation per scheduled instance, in the
+same order as the Quantify schedule, then copies each schedulable's timing constraint
+(`ref_pt`, `ref_pt_new`, `rel_time`) and remaps `ref_schedulable` by position.
+Exactly one timing-constraint entry per schedulable is required; anything else raises
+`ValueError`.
 
 #### What passes through unchanged
 
-`wf_func` strings (e.g. `"quantify.waveforms.drag"`, `"quantify.waveforms.square"`)
-are **not modified** by the conversion. They pass through as-is. `qblox-scheduler`
-resolves these strings to actual Python functions via `importlib` at its own compile
-time.
+- `wf_func` strings (e.g. `"quantify.waveforms.drag"`, `"quantify.waveforms.square"`)
+  are **not modified** by the conversion. They pass through as-is. `qblox-scheduler`
+  resolves these strings to actual Python functions via `importlib` at its own compile
+  time.
+- Resources: the `resource_dict` (clocks etc.) is merged from the schedule and all of
+  its sub-schedules and assigned to the `qblox_scheduler.Schedule` **unmodified** -
+  no unwrapping, re-serialization, or conversion.
 
 #### Summary
 
 ```{mermaid}
 flowchart TD
     A["Quantify Schedule (compiled gates → pulses)"] --> B["1. Flatten nested sub-schedules"]
-    B --> C["2. Split mixed pulse+acquisition ops"]
-    C --> D["3. Unwrap list → dict"]
-    D --> E["4. Strip resource serialization wrappers"]
-    E --> F["qblox-scheduler TimeableSchedule"]
+    B --> C["2. Translate control flow to LoopOperation"]
+    C --> D["3. Enforce single entries, unwrap list → dict"]
+    D --> E["4. Normalize acquisition bin mode"]
+    E --> F["5. Rebuild timing constraints"]
+    F --> G["qblox_scheduler.Schedule"]
 ```
 
-All four steps happen inside `build_timeable_schedule()`. The result is a
-`TimeableSchedule` that `qblox-scheduler` can compile to hardware instructions and
-execute on Qblox clusters.
+All steps happen inside `build_timeable_schedule()`. The result is a
+`qblox_scheduler.Schedule` that `qblox-scheduler` can compile to hardware instructions
+and execute on Qblox clusters.
 
 (qblox-backend-runtime-flow)=
 
@@ -333,15 +342,15 @@ sequenceDiagram
     User->>Q: Create schedule and config
     Q->>Q: Compile gates to pulses
     Q->>DC: Run compilation pass
-    DC->>DC: Build TimeableSchedule from schedule data
-    DC-->>Q: Compiled schedule with TimeableSchedule
+    DC->>DC: Build qblox_scheduler.Schedule from schedule data
+    DC-->>Q: Compiled schedule with execution payload
     User->>Q: instrument_coordinator.prepare(compiled_schedule)
     Q->>DC: Pass payload to component
     User->>Q: instrument_coordinator.start()
     Q->>DC: Mark program pending
     User->>Q: instrument_coordinator.retrieve_acquisition()
     Q->>DC: wait_done(timeout)
-    DC->>QBS: HardwareAgent.run(TimeableSchedule, timeout)
+    DC->>QBS: HardwareAgent.run(qblox_scheduler.Schedule, timeout)
     QBS->>QBS: Compile pulses to hardware instructions
     QBS->>HW: Execute on clusters
     HW-->>QBS: Acquisition data
@@ -378,7 +387,8 @@ For the [qblox-scheduler API](https://docs.qblox.com/en/main/products/qblox_sche
 #### `reference_magnitude` can be a dict
 
 qblox-scheduler serializes `ReferenceMagnitude` via `__getstate__`, so after
-a round-trip the value may be a plain dict (`{"value": 0, "unit": "dBm"}`)
+a round-trip the value may be a plain dict
+(`{"value": 0, "unit": "dBm", "deserialization_type": "qblox_scheduler.operations.pulse_library.ReferenceMagnitude"}`)
 instead of an object. Code that reads `.value` / `.unit` needs to handle both:
 
 ```python
