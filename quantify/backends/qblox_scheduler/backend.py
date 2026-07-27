@@ -8,17 +8,18 @@ Builds a ``TimeableSchedule`` directly from the compiled quantify schedule data.
 from __future__ import annotations
 
 from copy import deepcopy
+import logging
 from uuid import uuid4
 
-from pydantic import Field
+from pydantic import TypeAdapter, ValidationError
 
 from quantify.backends.graph_compilation import (
     CompilationConfig,  # noqa: TC001
-    SimpleNodeConfig,  # noqa: TC001
 )
 from quantify.backends.qblox_scheduler import COMPONENT_NAME
-from quantify.backends.qblox_scheduler.types import QbloxHardwareCompilationConfig
 from quantify.schedules.schedule import Schedule as QSchedule
+
+logger = logging.getLogger(__name__)
 
 
 def _extract_schedule_info(
@@ -235,54 +236,15 @@ def build_timeable_schedule(comp_sched_data):
     return timeable_schedule
 
 
-class QbloxSchedulerHardwareCompilationConfig(QbloxHardwareCompilationConfig):
-    """Hardware compilation config for the ``qblox-scheduler`` backend.
-
-    Example::
-
-        config = QbloxSchedulerHardwareCompilationConfig.model_validate(
-            {
-                # Identifies this config class (optional, defaults to this class).
-                "config_type": (
-                    "quantify.backends.qblox_scheduler.backend"
-                    ".QbloxSchedulerHardwareCompilationConfig"
-                ),
-                # Maps instrument names to their type (required).
-                "hardware_description": {
-                    "cluster0": {"instrument_type": "Cluster"}
-                },
-                # Per-port signal options such as mixer corrections (required).
-                "hardware_options": {},
-                # Maps schedule ports/clocks to physical hardware channels (required).
-                "connectivity": {"graph": []},
-            }
-        )
-
-    See :ref:`sec-compilation` for background on hardware compilation configs.
-    """
-
-    config_type: type[QbloxSchedulerHardwareCompilationConfig] = Field(  # type: ignore
-        default="quantify.backends.qblox_scheduler.backend.QbloxSchedulerHardwareCompilationConfig",
-        validate_default=True,
-    )
-    compilation_passes: list[SimpleNodeConfig] = Field(  # type: ignore
-        default=[
-            {
-                "name": "qblox_scheduler_prepare_execution",
-                "compilation_func": (
-                    "quantify.backends.qblox_scheduler.backend."
-                    "prepare_qblox_scheduler_execution_program"
-                ),
-            }
-        ],
-        validate_default=True,
-    )
-
-
 def prepare_qblox_scheduler_execution_program(
     schedule: QSchedule, config: CompilationConfig
 ) -> QSchedule:
     """Build a ``TimeableSchedule`` and store it in ``compiled_instructions``."""
+
+    from qblox_scheduler.backends.types.qblox import (  # noqa: PLC0415
+        QbloxHardwareDescription,
+    )
+
     if config.hardware_compilation_config is None:
         raise ValueError("hardware_compilation_config is required.")
 
@@ -290,9 +252,25 @@ def prepare_qblox_scheduler_execution_program(
     timeable_schedule = build_timeable_schedule(schedule)
 
     hardware_configuration = backend_config.model_dump(
-        mode="json", exclude={"compilation_passes"}
+        mode="json", exclude={"compilation_passes"}, exclude_none=True
     )
     hardware_configuration["config_type"] = "QbloxHardwareCompilationConfig"
+
+    # ignore entries not part of QbloxHardwareDescription
+    clean_hd = {}
+    adapter = TypeAdapter(QbloxHardwareDescription)
+    for key, value in hardware_configuration["hardware_description"].items():
+        try:
+            adapter.validate_python(value)
+            clean_hd[key] = value
+        except ValidationError:
+            logger.warning(
+                f"Hardware description for '{key}' is not valid as "
+                "per QbloxHardwareDescription. This entry will be dropped "
+                "from the hardware configuration."
+            )
+            # drop non-qblox entry generically
+    hardware_configuration["hardware_description"] = clean_hd
 
     if "compiled_instructions" not in schedule:
         schedule["compiled_instructions"] = {}
@@ -301,6 +279,3 @@ def prepare_qblox_scheduler_execution_program(
         "hardware_configuration": hardware_configuration,
     }
     return schedule
-
-
-QbloxSchedulerHardwareCompilationConfig.model_rebuild()

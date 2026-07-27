@@ -13,19 +13,17 @@ correctly.
 """
 
 from .backend import (
-    QbloxSchedulerHardwareCompilationConfig,
     build_timeable_schedule,
     prepare_qblox_scheduler_execution_program,
 )
 from .types import (
-    QbloxHardwareCompilationConfig,
     QbloxHardwareDescription,
     QbloxHardwareOptions,
+    QbloxSchedulerHardwareCompilationConfig,
 )
 
 __all__ = [
     "COMPONENT_NAME",
-    "QbloxHardwareCompilationConfig",
     "QbloxHardwareDescription",
     "QbloxHardwareOptions",
     "QbloxSchedulerHardwareCompilationConfig",

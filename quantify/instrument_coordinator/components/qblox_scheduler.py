@@ -9,7 +9,7 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any
 
-from qcodes.instrument import InstrumentBase
+from qcodes.instrument import Instrument
 from xarray import Dataset
 
 from quantify.backends.qblox_scheduler import COMPONENT_NAME
@@ -39,9 +39,8 @@ def _stable_key_fragment(value: Any) -> str:
 class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponentBase):
     """Executes schedules through ``qblox-scheduler``'s ``HardwareAgent``.
 
-    Creates an ``InstrumentBase`` named ``'qblox_scheduler'`` automatically if no
-    instrument is provided. If an instrument is passed explicitly, its name must be
-    ``'qblox_scheduler'`` - the
+    Creates an ``Instrument`` named ``'qblox_scheduler'`` automatically.
+    This instrument is named ``'qblox_scheduler'`` as the
     :class:`~quantify.instrument_coordinator.InstrumentCoordinator` routes
     compiled instructions by matching the instrument name to the key in
     ``compiled_instructions``, and that key is fixed to
@@ -51,23 +50,17 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
     _DEFAULT_INSTRUMENT_NAME = COMPONENT_NAME
 
     def __new__(
-        cls, instrument: InstrumentBase | None = None
+        cls,
     ) -> InstrumentCoordinatorComponentBase:
-        if instrument is None:
-            instrument = InstrumentBase(name=cls._DEFAULT_INSTRUMENT_NAME)
+
+        instrument = Instrument(name=cls._DEFAULT_INSTRUMENT_NAME)
         return super().__new__(cls, instrument)
 
-    def __init__(self, instrument: InstrumentBase | None = None) -> None:
+    def __init__(self) -> None:
+        instrument = self._no_gc_instances.get(self._DEFAULT_INSTRUMENT_NAME)
         if instrument is None:
-            stored = self._no_gc_instances.get(self._DEFAULT_INSTRUMENT_NAME)
-            if not isinstance(stored, InstrumentBase):
-                raise RuntimeError(
-                    "No instrument provided and auto-created instrument not found."
-                )
-            instrument = stored
-        elif instrument.name != COMPONENT_NAME:
-            raise ValueError(
-                f"Instrument name must be '{COMPONENT_NAME}', got '{instrument.name}'."
+            raise RuntimeError(
+                f"Missing instrument instance for '{self._DEFAULT_INSTRUMENT_NAME}'."
             )
         super().__init__(instrument)
         self._program: dict[str, Any] | None = None

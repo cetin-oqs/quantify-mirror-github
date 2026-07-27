@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from quantify.backends.qblox_scheduler import QbloxSchedulerHardwareCompilationConfig
 from quantify.backends.qblox_scheduler.types import (
-    QbloxHardwareCompilationConfig,
     QbloxHardwareDistortionCorrection,
 )
 
@@ -9,7 +9,7 @@ from quantify.backends.qblox_scheduler.types import (
 def test_qblox_hardware_compilation_config_model_validate():
     config = {
         "config_type": (
-            "quantify.backends.qblox_scheduler.types.QbloxHardwareCompilationConfig"
+            "quantify.backends.qblox_scheduler.QbloxSchedulerHardwareCompilationConfig"
         ),
         "hardware_description": {
             "cluster0": {
@@ -40,7 +40,7 @@ def test_qblox_hardware_compilation_config_model_validate():
         "connectivity": {"graph": [["cluster0.module1.complex_output_0", "q0:mw"]]},
     }
 
-    parsed = QbloxHardwareCompilationConfig.model_validate(config)
-    assert parsed.config_type is QbloxHardwareCompilationConfig
+    parsed = QbloxSchedulerHardwareCompilationConfig.model_validate(config)
+    assert parsed.config_type is QbloxSchedulerHardwareCompilationConfig
     correction = parsed.hardware_options.distortion_corrections["q0:fl-cl0.baseband"]
     assert isinstance(correction, QbloxHardwareDistortionCorrection)

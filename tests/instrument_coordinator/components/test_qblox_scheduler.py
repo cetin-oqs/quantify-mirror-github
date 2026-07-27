@@ -10,7 +10,7 @@ from qcodes import Instrument
 import xarray as xr
 
 from quantify.backends.graph_compilation import SerialCompilationConfig, SerialCompiler
-from quantify.backends.qblox_scheduler.backend import (
+from quantify.backends.qblox_scheduler import (
     QbloxSchedulerHardwareCompilationConfig,
 )
 from quantify.instrument_coordinator import InstrumentCoordinator
@@ -21,7 +21,7 @@ from quantify.operations.gate_library import Reset
 from quantify.schedules.schedule import Schedule
 
 _CONFIG_TYPE = (
-    "quantify.backends.qblox_scheduler.backend.QbloxSchedulerHardwareCompilationConfig"
+    "quantify.backends.qblox_scheduler.QbloxSchedulerHardwareCompilationConfig"
 )
 
 

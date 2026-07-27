@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from quantify.backends.graph_compilation import SerialCompilationConfig
-from quantify.backends.qblox_scheduler.backend import (
+from quantify.backends.qblox_scheduler import (
     QbloxSchedulerHardwareCompilationConfig,
     build_timeable_schedule,
     prepare_qblox_scheduler_execution_program,
@@ -110,14 +110,51 @@ class TestBuildTimeableSchedule:
     def test_config_accepts_standard_hardware_fields(self):
         config = QbloxSchedulerHardwareCompilationConfig.model_validate(
             {
-                "config_type": "quantify.backends.qblox_scheduler.backend"
+                "config_type": "quantify.backends.qblox_scheduler"
                 ".QbloxSchedulerHardwareCompilationConfig",
-                "hardware_description": {"cluster0": {"instrument_type": "Cluster"}},
+                "hardware_description": {
+                    "cluster0": {
+                        "instrument_type": "Cluster",
+                        "ref": "internal",
+                    },
+                    "cluster1": {
+                        "instrument_type": "Cluster",
+                        "ref": "internal",
+                    },
+                },
                 "hardware_options": {},
                 "connectivity": {"graph": []},
             }
         )
         assert "cluster0" in config.hardware_description
+        assert "cluster1" in config.hardware_description
+
+    def test_config_accepts_qblox_specific_hardware_options(self):
+        config = QbloxSchedulerHardwareCompilationConfig.model_validate(
+            {
+                "config_type": "quantify.backends.qblox_scheduler"
+                ".QbloxSchedulerHardwareCompilationConfig",
+                "hardware_description": {
+                    "cluster0": {
+                        "instrument_type": "Cluster",
+                        "ref": "internal",
+                    }
+                },
+                "hardware_options": {
+                    "mixer_corrections": {
+                        "q0:res-q0.ro": {
+                            "auto_lo_cal": "on_lo_interm_freq_change",
+                            "auto_sideband_cal": "on_interm_freq_change",
+                        }
+                    },
+                    "modulation_frequencies": {"q0:res-q0.ro": {"interm_freq": 50e6}},
+                },
+                "connectivity": {"graph": []},
+            }
+        )
+        hardware_options = config.hardware_options.model_dump(exclude_none=True)
+        assert "mixer_corrections" in hardware_options
+        assert "modulation_frequencies" in hardware_options
 
     def test_prepare_stores_timeable_schedule_in_compiled_instructions(self):
         from qblox_scheduler import Schedule as TimeableSchedule
@@ -127,7 +164,7 @@ class TestBuildTimeableSchedule:
 
         hw_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
             {
-                "config_type": "quantify.backends.qblox_scheduler.backend"
+                "config_type": "quantify.backends.qblox_scheduler"
                 ".QbloxSchedulerHardwareCompilationConfig",
                 "hardware_description": {},
                 "hardware_options": {},
@@ -147,6 +184,45 @@ class TestBuildTimeableSchedule:
         assert (
             program["hardware_configuration"]["config_type"]
             == "QbloxHardwareCompilationConfig"
+        )
+
+    def test_prepare_drops_invalid_hardware_description_entries(self, caplog):
+        sched = Schedule("test")
+        sched.add(Reset("q0"))
+
+        hw_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
+            {
+                "config_type": "quantify.backends.qblox_scheduler"
+                ".QbloxSchedulerHardwareCompilationConfig",
+                "hardware_description": {
+                    "cluster0": {
+                        "instrument_type": "Cluster",
+                        "ref": "internal",
+                    },
+                    # Invalid for QbloxHardwareDescription: missing instrument_type
+                    "test_device": {"instrument_type": "NotACluster"},
+                },
+                "hardware_options": {},
+                "connectivity": {"graph": []},
+            }
+        )
+        config = SerialCompilationConfig(
+            name="test-config",
+            hardware_compilation_config=hw_cfg,
+        )
+
+        with caplog.at_level("WARNING"):
+            result = prepare_qblox_scheduler_execution_program(sched, config)
+
+        hd = result["compiled_instructions"]["qblox_scheduler"][
+            "hardware_configuration"
+        ]["hardware_description"]
+
+        assert "cluster0" in hd
+        assert "test_device" not in hd
+        assert any(
+            "not valid as per QbloxHardwareDescription" in rec.message
+            for rec in caplog.records
         )
 
     def test_default_timing_preserved(self):
