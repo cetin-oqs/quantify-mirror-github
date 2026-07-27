@@ -1,10 +1,22 @@
 # Changelog
 
-## Unreleased
+## Release v26.31.0 (2026-07-27)
+
+### 🚀 Features
+
+- Measurement control: support batched mode and multi-gettable returns in `run_adaptive`. ([!207](https://gitlab.com/quantify-os/quantify/-/merge_requests/207))
+
+### 🐛 Bug fixes
+
+- Qblox scheduler backend: propagate instrument coordinator timeout to `HardwareAgent`. ([!217](https://gitlab.com/quantify-os/quantify/-/merge_requests/217))
+- Qblox scheduler backend: close stale hardware agent instruments on replacement. ([!218](https://gitlab.com/quantify-os/quantify/-/merge_requests/218))
+- Qblox scheduler backend: support multiple clusters; misc fixes. ([!215](https://gitlab.com/quantify-os/quantify/-/merge_requests/215))
+- Measurement control: quiet plotmon cache budget logs. ([!219](https://gitlab.com/quantify-os/quantify/-/merge_requests/219))
 
 ### 📚 Documentation
 
 - Qblox scheduler backend: update backend reference documentation to match the current implementation. ([!209](https://gitlab.com/quantify-os/quantify/-/merge_requests/209))
+- Contributing: require Conventional Commit merge request titles. ([!224](https://gitlab.com/quantify-os/quantify/-/merge_requests/224))
 
 ## Release v26.28.0 (2026-07-10)
 
