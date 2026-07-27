@@ -70,21 +70,18 @@ uv pip install --pre "qblox-scheduler>=1.0.0b5"
 Use this `config_type` in `QuantumDevice.hardware_config`:
 
 ```python
-"quantify.backends.qblox_scheduler.backend.QbloxSchedulerHardwareCompilationConfig"
+"quantify.backends.qblox_scheduler.QbloxSchedulerHardwareCompilationConfig"
 ```
 
-`QbloxHardwareCompilationConfig` is the base schema - it defines the
-`hardware_description`, `hardware_options`, and `connectivity` fields but has no
-compilation passes. `QbloxSchedulerHardwareCompilationConfig` extends it by adding a
+`QbloxSchedulerHardwareCompilationConfig` defines the
+`hardware_description`, `hardware_options`, and `connectivity` fields. It also adds a
 compilation pass that builds a `qblox_scheduler.Schedule` and delegates to
 `qblox-scheduler`.
 
-Users should always use `QbloxSchedulerHardwareCompilationConfig` as their `config_type`.
-`QbloxHardwareCompilationConfig` is the base schema and is not meant to be used directly.
-
+An example of the hardware config entry from a user has been given below.
 ```python
 quantum_device.hardware_config({
-    "config_type": "quantify.backends.qblox_scheduler.backend.QbloxSchedulerHardwareCompilationConfig",
+    "config_type": "quantify.backends.qblox_scheduler.QbloxSchedulerHardwareCompilationConfig",
     "hardware_description": {"cluster0": {...}},
     "hardware_options": {...},
     "connectivity": {...},
@@ -139,11 +136,16 @@ e.g. the `cluster0` entry with its `ip`), and `qblox-scheduler`'s `HardwareAgent
 creates and connects them at run time from that description.
 
 The component auto-creates an instrument named ``'qblox_scheduler'``.
-If you pass your own instrument it **must** carry that exact name - a ``ValueError``
-is raised otherwise.
+
 The compilation pass stores the execution payload under
-``compiled_instructions["qblox_scheduler"]``, and the instrument name must match
-this key for the coordinator to route the program correctly.
+``compiled_instructions["qblox_scheduler"]``, and the auto-created instrument is used
+to route the program correctly.
+
+:::{note}
+If Users wish to create `Cluster` object to configure settings onto them, then the created `Cluster` objects should have the same name as the ones within `hardware_description` entry of `quantum_device.hardware_config()`. On execution, the `HardwareAgent` will close the previously created `Cluster`, copy its settings to the newly created object. Users can access the newly created objects with `HardwareAgent` methods. The `HardwareAgent` instance can be accessed using -
+`QbloxSchedulerInstrumentCoordinatorComponent()._hardware_agent`.
+:::
+
 
 ## Backend implementation
 

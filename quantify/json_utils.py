@@ -47,13 +47,17 @@ DEFAULT_TYPES = [
     np.int64,
 ]
 
+JSONSchemaDefinition = dict[str, Any] | bool
 
-def validate_json(data: dict, schema: str) -> object:
+
+def validate_json(data: dict, schema: JSONSchemaDefinition) -> object:
     """Validate schema using jsonschema-rs."""
     return fastjsonschema.validate(schema, data)
 
 
-def load_json_schema(relative_to: str | pathlib.Path, filename: str) -> str:
+def load_json_schema(
+    relative_to: str | pathlib.Path, filename: str
+) -> JSONSchemaDefinition:
     """
     Load a JSON schema from file. Expects a 'schemas' directory in the same directory
     as ``relative_to``.
@@ -72,7 +76,7 @@ def load_json_schema(relative_to: str | pathlib.Path, filename: str) -> str:
 
     Returns
     -------
-    dict
+    dict | bool
         the schema
 
     """

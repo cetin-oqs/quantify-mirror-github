@@ -1,24 +1,34 @@
 # Repository: https://gitlab.com/quantify-os/quantify
 # Licensed according to the LICENSE file on the main branch
+
+# pyright: reportIncompatibleVariableOverride=false
+
 """Qblox backend-specific data structures."""
 
 from __future__ import annotations
 
 from pydantic import ConfigDict, Field
 
-from quantify.backends.graph_compilation import SimpleNodeConfig
+from quantify.backends.graph_compilation import SimpleNodeConfig  # noqa: TC001
 from quantify.backends.types.common import (
     Connectivity,
     HardwareCompilationConfig,
     HardwareDescription,
     HardwareDistortionCorrection,
     HardwareOptions,
+    MixerCorrections,
     SoftwareDistortionCorrection,
 )
 from quantify.structure.model import DataStructure
 
 SAMPLING_RATE = 1e9
 """Default sample rate used for Qblox waveform and distortion settings."""
+
+
+class QbloxDigitizationThresholds(DataStructure):
+    """The settings that determine when an analog voltage is counted as a pulse."""
+
+    analog_threshold: float | None = None
 
 
 class QbloxRealInputGain(DataStructure):
@@ -48,8 +58,32 @@ class QbloxHardwareDistortionCorrection(HardwareDistortionCorrection):
     fir_coeffs: list[float] | None = None
 
 
+class QbloxMixerCorrections(MixerCorrections):
+    """
+    Mixer correction settings with defaults set to None.
+
+    Ported from qblox-scheduler.
+    Strict checking done within qblox-scheduler validation
+
+    For information on the different settings options,
+    refer qblox-scheduler API reference
+
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    dc_offset_i: float | None = None
+    dc_offset_q: float | None = None
+    amp_ratio: float | None = None
+    phase_error: float | None = None
+    auto_lo_cal: str | None = None
+    auto_sideband_cal: str | None = None
+
+
 class QbloxHardwareOptions(HardwareOptions):
     """Hardware options used by Qblox-based hardware configs."""
+
+    model_config = ConfigDict(extra="allow", validate_assignment=True)
 
     output_att: dict[str, int] | None = None
     input_att: dict[str, int] | None = None
@@ -57,13 +91,21 @@ class QbloxHardwareOptions(HardwareOptions):
     sequencer_options: dict[str, QbloxSequencerOptions] | None = None
     # Qblox accepts backend-specific hardware corrections in addition to the
     # generic software corrections from the base schema.
-    distortion_corrections: (  # pyright: ignore[reportIncompatibleVariableOverride]
+    distortion_corrections: (
         dict[
             str,
             SoftwareDistortionCorrection | QbloxHardwareDistortionCorrection,
         ]
         | None
     ) = None
+
+    mixer_corrections: dict[str, QbloxMixerCorrections] | None = None
+    digitization_thresholds: dict[str, QbloxDigitizationThresholds] | None = None
+    source_mode: dict[str, str] | None = None
+    measure_mode: dict[str, str] | None = None
+    slew_rate: dict[str, float] | None = None
+    integration_time: dict[str, float] | None = None
+    safe_voltage_range: dict[str, tuple[float, float]] | None = None
 
 
 class QbloxHardwareDescription(HardwareDescription):
@@ -77,30 +119,64 @@ class QbloxHardwareDescription(HardwareDescription):
     model_config = ConfigDict(extra="allow", validate_assignment=True)
 
 
-class QbloxHardwareCompilationConfig(HardwareCompilationConfig):
-    """Hardware compilation config schema for Qblox-like setups."""
+class QbloxSchedulerHardwareCompilationConfig(HardwareCompilationConfig):
+    """Hardware compilation config for the ``qblox-scheduler`` backend.
 
-    config_type: type[QbloxHardwareCompilationConfig] = Field(  # type: ignore
-        default="quantify.backends.qblox_scheduler.types.QbloxHardwareCompilationConfig",
+    Example::
+
+        config = QbloxSchedulerHardwareCompilationConfig.model_validate(
+            {
+                # Identifies this config class (optional, defaults to this class).
+                "config_type": (
+                    "quantify.backends.qblox_scheduler"
+                    ".QbloxSchedulerHardwareCompilationConfig"
+                ),
+                # Maps instrument names to their type (required).
+                "hardware_description": {
+                    "cluster0": {"instrument_type": "Cluster"}
+                },
+                # Per-port signal options such as mixer corrections (required).
+                "hardware_options": {},
+                # Maps schedule ports/clocks to physical hardware channels (required).
+                "connectivity": {"graph": []},
+            }
+        )
+
+    See :ref:`sec-compilation` for background on hardware compilation configs.
+    """
+
+    config_type: type[QbloxSchedulerHardwareCompilationConfig] = Field(  # type: ignore
+        default="quantify.backends.qblox_scheduler.types.QbloxSchedulerHardwareCompilationConfig",
         validate_default=True,
     )
-    hardware_description: dict[str, HardwareDescription | QbloxHardwareDescription]
+    hardware_description: dict[str, QbloxHardwareDescription]
     # Narrow the generic base field to the Qblox-specific options model.
-    hardware_options: QbloxHardwareOptions  # pyright: ignore[reportIncompatibleVariableOverride]
+    hardware_options: QbloxHardwareOptions
     connectivity: Connectivity | dict
+    compilation_passes: list[SimpleNodeConfig] = Field(  # type: ignore
+        default=[
+            {
+                "name": "qblox_scheduler_prepare_execution",
+                "compilation_func": (
+                    "quantify.backends.qblox_scheduler.backend."
+                    "prepare_qblox_scheduler_execution_program"
+                ),
+            }
+        ],
+        validate_default=True,
+    )
 
 
-QbloxHardwareCompilationConfig.model_rebuild(
-    _types_namespace={"SimpleNodeConfig": SimpleNodeConfig}
-)
-
+QbloxSchedulerHardwareCompilationConfig.model_rebuild()
 
 __all__ = [
-    "QbloxHardwareCompilationConfig",
+    "QbloxSchedulerHardwareCompilationConfig",
     "QbloxHardwareDescription",
     "QbloxHardwareDistortionCorrection",
     "QbloxHardwareOptions",
     "QbloxRealInputGain",
     "QbloxSequencerOptions",
+    "QbloxDigitizationThresholds",
+    "QbloxMixerCorrections",
     "SAMPLING_RATE",
 ]
