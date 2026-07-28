@@ -218,6 +218,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         label: str = "",
         settings_overwrite: dict | None = None,
         plot_figures: bool = True,
+        dry_run: bool = False,
     ) -> None:
         """
         Initializes the variables used in the analysis and to which data is stored.
@@ -249,6 +250,11 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             See `Settings schema` above for available settings.
         plot_figures:
             Option to create and save figures for analysis.
+        dry_run:
+            Option to run the analysis without writing anything to disk, e.g.
+            figures, the processed dataset, quantities of interest, fit results,
+            and a copy of the raw dataset (when a ``dataset`` is passed in
+            directly). When ``True``, nothing is written to disk.
 
         """
         # NB at least logging.basicConfig() needs to be called in the python kernel
@@ -281,6 +287,7 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         self.fit_results = {}
 
         self.plot_figures = plot_figures
+        self.dry_run = dry_run
 
     def __repr__(self) -> str:
         """
@@ -511,15 +518,30 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         """
         Returns a tuple with the ordered methods to be called by run analysis.
         Only return the figures methods if :code:`self.plot_figures` is :code:`True`.
+        Only return the saving methods if :code:`self.dry_run` is :code:`False`.
         """
-        if self.plot_figures:
-            return tuple(getattr(self, elm.value) for elm in self.analysis_steps)
-
         return tuple(
             getattr(self, elm.value)
             for elm in self.analysis_steps
-            if "figures" not in elm.value
+            if self._should_execute_step(elm.value)
         )
+
+    def _should_execute_step(self, step: str) -> bool:
+        """
+        Returns True if the step should be executed based on the current settings.
+
+        Parameters
+        ----------
+        step:
+            The name of the step to check.
+
+        """
+        is_save_step = "save" in step
+        is_figures_step = "figures" in step
+
+        if is_save_step and self.dry_run:
+            return False
+        return not (is_figures_step and not self.plot_figures)
 
     def extract_data(self) -> None:
         """
@@ -538,16 +560,19 @@ class BaseAnalysis(metaclass=AnalysisMeta):
             # an experiment container is required to store output of the analysis.
             # it is possible for this not to exist for a custom dataset as it can
             # come from a source outside of the data directory.
-            try:
-                locate_experiment_container(self.tuid)
-            except FileNotFoundError:
-                # if the file did not exist, an experiment folder is created
-                # and a copy of the dataset is stored there.
-                exp_folder = create_exp_folder(tuid=self.tuid, name=self.dataset.name)
-                write_dataset(
-                    path=os.path.join(exp_folder, DATASET_NAME),
-                    dataset=self.dataset,
-                )
+            if not self.dry_run:
+                try:
+                    locate_experiment_container(self.tuid)
+                except FileNotFoundError:
+                    # if the file did not exist, an experiment folder is created
+                    # and a copy of the dataset is stored there.
+                    exp_folder = create_exp_folder(
+                        tuid=self.tuid, name=self.dataset.name
+                    )
+                    write_dataset(
+                        path=os.path.join(exp_folder, DATASET_NAME),
+                        dataset=self.dataset,
+                    )
 
         if self.dataset is None:
             # if no TUID is specified use the label to search for the latest file with

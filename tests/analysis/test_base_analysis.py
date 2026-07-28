@@ -4,6 +4,7 @@
 # pylint: disable=missing-function-docstring
 import os
 from pathlib import Path
+from shutil import rmtree
 
 from jsonschema import ValidationError
 import lmfit
@@ -352,6 +353,62 @@ def test_dataset_input(tmp_test_data_dir):
 
     # test that the right figures get created.
     assert set(a_obj.figs_mpl.keys()) == {"Line plot x0-y0"}  # type: ignore
+
+
+def test_basic_analysis_dry_run(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+
+    tuid = TUID_1D_1PLOT
+    exp_dir = Path(dh.locate_experiment_container(tuid, dh.get_datadir()))  # type: ignore
+
+    # Other tests reuse this TUID and may have already run an analysis on it,
+    # leaving an `analysis_BasicAnalysis` dir behind. Remove it (but keep the
+    # raw dataset and other experiment files) so this test starts from a
+    # known, analysis-free state regardless of test execution order. Without
+    # this, a `dry_run=True` that fails to skip writing (e.g. only overwrites
+    # existing files rather than creating new ones) could pass unnoticed.
+    analysis_dir = exp_dir / "analysis_BasicAnalysis"
+    if analysis_dir.exists():
+        rmtree(analysis_dir)
+
+    contents_before = set(exp_dir.rglob("*"))
+
+    ba.settings["mpl_fig_formats"] = ["png", "svg"]
+    try:
+        ba.BasicAnalysis(tuid=tuid, dry_run=True).run()
+    finally:
+        ba.settings["mpl_fig_formats"] = []  # disabled again after running analysis
+
+    # `dry_run=True` must not write anything (figures, quantities of interest,
+    # processed dataset, fit results, ...) to the experiment container.
+    assert set(exp_dir.rglob("*")) == contents_before
+
+
+def test_basic_analysis_dry_run_custom_dataset(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+
+    # Create a custom dataset with a TUID unused elsewhere, so that no
+    # experiment container exists for it yet.
+    x0 = np.linspace(0, 2 * np.pi, 31)
+    y0 = np.cos(x0)
+    x0r = xr.DataArray(
+        x0, name="x0", attrs={"name": "t", "long_name": "Time", "units": "s"}
+    )
+    y0r = xr.DataArray(
+        y0, name="y0", attrs={"name": "A", "long_name": "Amplitude", "units": "V"}
+    )
+    dset = xr.Dataset(
+        {"x0": x0r, "y0": y0r},
+        attrs={"name": "custom cosine", "tuid": "20210417-191934-749-41de75"},
+    )
+    dset = dset.set_coords(["x0"])
+
+    a_obj = ba.BasicAnalysis(dataset=dset, dry_run=True).run()
+
+    # With `dry_run=True`, not even a copy of the raw input dataset should be
+    # written, so no experiment container should have been created at all.
+    with pytest.raises(FileNotFoundError):
+        dh.locate_experiment_container(a_obj.tuid, dh.get_datadir())  # type: ignore
 
 
 def test_lmfit_par_to_ufloat():
