@@ -5,9 +5,13 @@ import random
 import string
 from unittest.mock import MagicMock, patch
 
+import numpy as np
 import pytest
+from qcodes.parameters import ManualParameter
 
+import quantify.data.handling as dh
 from quantify.juice.measurement_control.measurement_control import (
+    ExperimentRun,
     MeasurementControl,
     PlotmonUI,
 )
@@ -72,6 +76,85 @@ def measurement_control() -> MeasurementControl:
 def uitool_ext() -> PlotmonUI:
     """Fixture for PlotmonUI instance."""
     return PlotmonUI()
+
+
+class _DummyGettable:
+    """Minimal gettable used to drive a real MeasurementControl.run()."""
+
+    name = "sig"
+    label = "Signal"
+    unit = "V"
+    batched = False
+
+    def get(self) -> float:
+        return 1.0
+
+
+def _run_minimal_measurement(
+    measurement_control: MeasurementControl, tmp_path: object
+) -> None:
+    dh.set_datadir(str(tmp_path))
+    t = ManualParameter("t", initial_value=1, unit="s", label="Time")
+    measurement_control.settables(t)
+    measurement_control.setpoints(np.array([0, 1, 2]))
+    measurement_control.gettables(_DummyGettable())
+    measurement_control.run("test_run")
+
+
+def test_init_links_tuid_to_run_id_when_available(
+    measurement_control: MeasurementControl, tmp_path: object
+) -> None:
+    """When a Juice run ID is available, the tuid is linked to it in InfluxDB."""
+    write_api = MagicMock()
+    with (
+        patch(
+            "quantify.juice.measurement_control.measurement_control.current_run_id",
+            return_value="run_device_20260722120000",
+        ),
+        patch(
+            "quantify.juice.measurement_control.measurement_control.influxdb2_write_api",
+            return_value=write_api,
+        ),
+    ):
+        _run_minimal_measurement(measurement_control, tmp_path)
+
+    write_api.write.assert_called_once()
+    _, kwargs = write_api.write.call_args
+    assert kwargs["bucket"] == "service-device"
+
+
+def test_init_does_not_raise_without_run_id(
+    measurement_control: MeasurementControl, tmp_path: object
+) -> None:
+    """Without a Juice run context, the measurement must still complete normally."""
+    with patch(
+        "quantify.juice.measurement_control.measurement_control.current_run_id",
+        side_effect=ValueError("no run context"),
+    ):
+        _run_minimal_measurement(measurement_control, tmp_path)
+
+
+def test_init_does_not_raise_when_influxdb_unreachable(
+    measurement_control: MeasurementControl, tmp_path: object
+) -> None:
+    """If InfluxDB/pubsub is unreachable, the measurement must still complete."""
+    with (
+        patch(
+            "quantify.juice.measurement_control.measurement_control.current_run_id",
+            return_value="run_device_20260722120000",
+        ),
+        patch(
+            "quantify.juice.measurement_control.measurement_control.influxdb2_write_api",
+            side_effect=ConnectionError("unreachable"),
+        ),
+    ):
+        _run_minimal_measurement(measurement_control, tmp_path)
+
+
+def test_experiment_run_marks_run_id_as_tag() -> None:
+    """run_id must be an InfluxDB tag so it can be filtered on in queries."""
+    event = ExperimentRun(tuid="20260722-000000-000-abc123", run_id="run_device_x")
+    assert "run_id" in event.__record_tag_keys__
 
 
 def test_attach_plotmon(measurement_control: MeasurementControl) -> None:

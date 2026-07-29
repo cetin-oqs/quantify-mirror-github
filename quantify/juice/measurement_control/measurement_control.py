@@ -6,8 +6,12 @@ import asyncio
 import logging
 import threading
 
+from orangeqs.juice.client.influxdb2 import influxdb2_write_api
 from orangeqs.juice.client.pubsub import publisher_async
+from orangeqs.juice.identifiers.run_id import current_run_id
 
+from quantify.juice.measurement_control._schemas import ExperimentRun
+from quantify.juice.measurement_control._utilities import bucket_name_for_run
 from quantify.juice.measurement_control.cache import (
     Cache,
 )
@@ -111,3 +115,29 @@ class MeasurementControl(_MeasurementControl):
             ui_tool: An instance of UITool to be attached.
         """
         super().attach_plotmon(ui_tool)
+
+    def _init(self, name: str) -> None:
+        """Initialize MC, then link the new experiment's TUID to the current run ID.
+
+        Args:
+            name: Name of the experiment.
+        """
+        super()._init(name)
+        if self._dataset is None:
+            return
+        tuid = self._dataset.attrs["tuid"]
+        try:
+            run_id = current_run_id()
+            ExperimentRun(tuid=tuid, run_id=run_id).write(
+                influxdb2_write_api(), bucket_name_for_run(run_id)
+            )
+        except Exception:
+            # No Juice run context available (not running as a Juice service,
+            # no run ID has been generated yet, or InfluxDB/pubsub is unreachable).
+            # This is best-effort instrumentation, so measurements must not fail
+            # because of it.
+            _logger.debug(
+                "Not linking tuid %s to a Juice run ID (no run context available)",
+                tuid,
+                exc_info=True,
+            )
