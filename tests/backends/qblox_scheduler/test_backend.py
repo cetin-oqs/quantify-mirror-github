@@ -277,3 +277,53 @@ class TestBuildTimeableSchedule:
         assert all(np.isclose(tau, rel_times).any() for tau in times), (
             f"Expected taus {times.tolist()} to be present in {rel_times}"
         )
+
+    def test_multiple_pulses_raises_with_operation_name(self):
+        sched = Schedule("test")
+        op = Operation("drag")
+        op.data["pulse_info"] = [
+            {
+                "wf_func": "quantify.waveforms.drag",
+                "duration": 20e-9,
+                "clock": "q0.01",
+                "port": "q0:mw",
+                "t0": 0,
+            },
+            {
+                "wf_func": "quantify.waveforms.drag",
+                "duration": 20e-9,
+                "clock": "q0.01",
+                "port": "q0:mw",
+                "t0": 20e-9,
+            },
+        ]
+        op.data["acquisition_info"] = []
+        sched.add(op)
+
+        with pytest.raises(ValueError, match="'drag' contains 2 pulses"):
+            build_timeable_schedule(sched)
+
+    def test_multiple_acquisitions_raises_with_operation_name(self):
+        sched = Schedule("test")
+        op = Operation("acquisition")
+        op.data["acquisition_info"] = [
+            {
+                "wf_func": "quantify.waveforms.drag",
+                "duration": 20e-9,
+                "clock": "q0.01",
+                "port": "q0:mw",
+                "t0": 0,
+            },
+            {
+                "wf_func": "quantify.waveforms.drag",
+                "duration": 20e-9,
+                "clock": "q0.01",
+                "port": "q0:mw",
+                "t0": 20e-9,
+            },
+        ]
+        op.data["pulse_info"] = []
+        sched.add(op)
+
+        with pytest.raises(ValueError, match="'acquisition' contains 2 acquisitions"):
+            build_timeable_schedule(sched)
