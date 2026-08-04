@@ -169,16 +169,18 @@ def build_timeable_schedule(comp_sched_data):
         if pulse_info:
             if len(pulse_info) != 1:
                 raise ValueError(
-                    "Pulse information is limited to one entry for QBlox"
-                    " Scheduler backend per Operation"
+                    "Pulse information is limited to one entry for QBlox Scheduler "
+                    f"backend per Operation. Operation '{operation['name']}' contains "
+                    f"{len(pulse_info)} pulses."
                 )
             qbs_op["pulse_info"] = operation["pulse_info"][0]
         acquisition_info = operation.get("acquisition_info", {})
         if acquisition_info:
             if len(acquisition_info) != 1:
                 raise ValueError(
-                    "Acquisition info limited to one entry for QBlox"
-                    " Scheduler backend per Operation"
+                    "Acquisition info limited to one entry for QBlox Scheduler backend "
+                    f"per Operation. Operation '{operation['name']}' contains "
+                    f"{len(acquisition_info)} acquisitions."
                 )
             operation_acquisition_info = operation["acquisition_info"][0]
             if (
