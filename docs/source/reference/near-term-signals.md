@@ -1,0 +1,346 @@
+(near-term-signals)=
+
+# Near-term signals
+
+Near-term signals are continuous-wave (CW) or DC signals configured directly
+on an instrument, rather than executed as part of a timed pulse sequence.
+Instead of a compiled waveform program, the instrument is simply set to a
+fixed configuration, such as a sweep range or a bias level, that holds for
+the duration of the experiment.
+
+Because there is no sequence of timed pulses or gates, there is nothing for the
+timed-schedule compiler to schedule, a single static configuration cannot be
+expressed as a waveform program, so near-term signals bypass the
+timed-schedule compilation pipeline entirely. They are, however, still
+coordinated through the same {class}`~.InstrumentCoordinator` and
+{class}`.ScheduleGettable` interface as pulsed experiments.
+
+Typical use cases include:
+
+- A vector network analyser (VNA) performing a frequency sweep.
+- A DC source holding a bias voltage during an experiment.
+- Any instrument whose configuration is a simple parameter dict rather than a
+  compiled waveform sequence.
+
+```{figure} /images/near_term_signals.svg
+:align: center
+:name: near_term_signals
+:width: 900px
+
+The {class}`.ScheduleGettable` pipeline. The `Schedule` and `CW kwargs` inputs
+(left) are compiled into a `CompiledSchedule` and `CompiledSettings`
+respectively, the former holding the compiled waveform program when
+`schedule_function`/`schedule_kwargs` are given, the latter holding the
+evaluated `cw_kwargs` parameter dict when it is given (either one is empty if
+its corresponding argument is omitted). The {class}`~.InstrumentCoordinator`
+dispatches each to the matching per-instrument component (`ICC`) and its
+`Driver`.
+```
+
+## Three execution modes
+
+{class}`.ScheduleGettable` supports three modes depending on which arguments are
+provided.
+
+### Timed-only
+
+```python
+gettable = ScheduleGettable(
+    quantum_device=quantum_device,
+    schedule_function=my_schedule_function,
+    schedule_kwargs={"port": "q0:res", ...},
+)
+```
+
+This is the `ScheduleGettable`'s standard behaviour. The schedule is
+compiled through the hardware backend and executed by the
+{class}`~.InstrumentCoordinator`.
+
+### CW-only
+
+```python
+gettable = ScheduleGettable(
+    quantum_device=quantum_device,
+    cw_kwargs={"q0:res": {"span": 500e6, "center": 2e9, "power": 20}},
+    batched=True,
+)
+```
+
+No schedule is compiled. The `cw_kwargs` dict maps **ports** to parameter
+dicts, the same way `schedule_kwargs` does. A port is resolved to its physical
+instrument through the hardware config's `connectivity` graph, the same
+mechanism used to route a pulsed schedule's ports to instrument output
+channels, so experiment code never has to name a physical instrument
+directly. The resolved instrument name is then matched to its
+{class}`InstrumentCoordinatorComponent <.InstrumentCoordinatorComponentBase>`
+on the {class}`~.InstrumentCoordinator` (following the `ic_{name}` naming
+convention of {func}`.instrument_to_component_name`).
+
+```{note}
+This keeps `ScheduleGettable` hardware-agnostic in the same way as
+`schedule_kwargs`: user code refers to ports/qubits, and only the hardware
+config binds those to a specific physical instrument.
+
+**Status:** port-based resolution is the target design; it is not yet
+implemented (tracked for a follow-up branch). The currently implemented
+behaviour keys `cw_kwargs` directly by instrument name.
+```
+
+### Mixed
+
+```python
+gettable = ScheduleGettable(
+    quantum_device=quantum_device,
+    schedule_function=my_schedule_function,
+    schedule_kwargs={"port": "q0:res", "acq_channel": 1, ...},
+    cw_kwargs={"q0:res": {"param_a": 1.0}},
+)
+```
+
+Both a timed schedule and CW settings are provided. Both components are
+prepared, started, and their acquisitions merged into the same output dataset.
+
+```{note}
+In mixed mode the `acq_channel` values used by the timed schedule and the CW
+component **must not overlap**. Assign distinct acquisition channels to each
+source to avoid a {exc}`RuntimeError` from
+{func}`.check_already_existing_acquisition`.
+```
+
+## The `cw_kwargs` format
+
+```python
+cw_kwargs = {
+    "port_name": {
+        "key_1": value_1,
+        "key_2": value_2,
+    }
+}
+```
+
+- The outer key is a **port** on the quantum device (e.g. `"q0:vna"`) — the
+  same port namespace used by `schedule_kwargs`, not a physical instrument
+  name. It is resolved to an instrument via the hardware config's
+  `connectivity` graph, then to the matching
+  {class}`InstrumentCoordinatorComponent <.InstrumentCoordinatorComponentBase>`
+  (e.g. instrument `"vna"` → component `"ic_vna"`, following the `ic_{name}`
+  naming convention of {func}`.instrument_to_component_name`).
+- The inner keys are the **configuration settings** the target instrument
+  should be set to (e.g. `"start_frequency"`, `"npts"`, `"power"`). They are
+  not interpreted by `ScheduleGettable`: the whole inner dict is forwarded
+  verbatim to the component's `prepare()` method, which decides what each key
+  means and applies it to the instrument. The accepted keys are therefore
+  defined by the component (see below), not by quantify.
+- Values that are QCoDeS {class}`~qcodes.instrument.parameter.Parameter`
+  instances are evaluated to their current value before being forwarded
+  (same behaviour as `schedule_kwargs`).
+- Multiple ports (and their instruments) can be targeted simultaneously by
+  adding more top-level keys.
+
+````{admonition} Writing an IC component for a CW instrument
+:class: note
+
+A CW instrument coordinator component must implement the
+{class}`.InstrumentCoordinatorComponentBase` interface:
+
+```python
+from typing import Any
+import xarray as xr
+from quantify.instrument_coordinator.components.base import (
+    InstrumentCoordinatorComponentBase,
+)
+
+
+class MyCWComponent(InstrumentCoordinatorComponentBase):
+
+    @property
+    def is_running(self) -> bool:
+        return False
+
+    def prepare(self, params_config: dict[str, Any]) -> None:
+        self.instrument.set_frequency(params_config["frequency"])
+        self._params_config = params_config
+
+    def start(self) -> None:
+        self.instrument.enable_output()
+
+    def stop(self) -> None:
+        self.instrument.disable_output()
+
+    def retrieve_acquisition(self) -> xr.Dataset:
+        data = self.instrument.get_trace()
+        # The top-level key is the acquisition channel (integer).
+        # Use a unique acq_channel to avoid collisions with other components.
+        return xr.Dataset({
+            0: xr.DataArray(
+                data.reshape(1, -1),
+                dims=["acq_index_0", "trace_index_0"],
+                attrs={"acq_protocol": "SSBIntegrationComplex"},
+            )
+        })
+
+    def wait_done(self, timeout_sec: int = 10) -> None:
+        pass
+
+    def get_hardware_log(self):
+        return None
+```
+
+Add the component to the {class}`~.InstrumentCoordinator` as usual:
+
+```python
+ic.add_component(MyCWComponent(my_cw_instrument))
+```
+
+The port(s) this instrument services must also be declared in the hardware
+config's `connectivity` graph, so that a `cw_kwargs` port key can be resolved
+to `my_cw_instrument` (and from there to `MyCWComponent`) at compile time.
+````
+
+## Relevant APIs
+
+### `CompiledSettings`
+
+A {class}`.CompiledSettings` dataclass in
+`quantify.instrument_coordinator.components.generic` wraps the CW parameter
+dict and is the CW counterpart to {class}`.CompiledSchedule`:
+
+```python
+from quantify.instrument_coordinator.components.generic import CompiledSettings
+
+cw_settings = CompiledSettings({"vna": {"s_params": ["S21"], "npts": 1000}})
+```
+
+Note the key here is the **instrument name** (`"vna"`), not a port: compiling
+`cw_kwargs` resolves each port key to its instrument via the hardware config's
+`connectivity` graph, so `CompiledSettings` (like `CompiledSchedule`) is
+already instrument-resolved by the time it reaches the
+{class}`~.InstrumentCoordinator`.
+
+### `ScheduleGettable`
+
+| Argument | Before | After |
+|---|---|---|
+| `schedule_function` | required | optional (`None`) |
+| `schedule_kwargs` | required | optional (`None`) |
+| `cw_kwargs` | — | new, optional (`None`) |
+
+Both are optional, but at least one must be given: passing neither
+`schedule_function` nor `cw_kwargs` raises a `ValueError`.
+
+`compile()` now returns `tuple[CompiledSchedule, CompiledSettings]` in all
+three modes:
+
+- **Timed-only** — `CompiledSettings` wraps an empty dict; `CompiledSchedule`
+  carries the full compiled program.
+- **CW-only** — `CompiledSchedule` wraps an empty schedule (a sentinel); `CompiledSettings`
+  carries the evaluated `cw_kwargs`.
+- **Mixed** — both are fully populated.
+
+`initialize()` routes the right objects to `IC.prepare()`:
+
+```python
+compiled_schedule = self._compiled_schedule if self.schedule_function else None
+instr_coordinator.prepare(compiled_schedule, self._compiled_settings)
+```
+
+### `InstrumentCoordinator.prepare()`
+
+```python
+def prepare(
+    self,
+    compiled_schedule: CompiledSchedule | None = None,
+    compiled_settings: CompiledSettings | None = None,
+) -> None:
+```
+
+| Call | Effect |
+|---|---|
+| `prepare(compiled_schedule)` | Timed-only: unchanged behaviour |
+| `prepare(None, compiled_settings)` | CW-only: stores cw settings, skips schedule path |
+| `prepare(compiled_schedule, compiled_settings)` | Mixed: prepares both component sets |
+
+`start()` and `retrieve_acquisition()` dispatch on the same state:
+
+| `compiled_schedule` | `compiled_settings` | Behaviour |
+|---|---|---|
+| not `None` | `None` | Timed path only |
+| `None` | not `None` | CW-only path |
+| not `None` | not `None` | Timed path + CW path |
+
+## Full example: VNA sweep (CW-only)
+
+```python
+from quantify import InstrumentCoordinator, QuantumDevice
+from quantify.gettables import ScheduleGettable
+from quantify.measurement.control import MeasurementControl
+from qcodes import ManualParameter
+import numpy as np
+from quantify.instrument_coordinator.components.rohde_schwarz_znl_vna import (
+    VNAInstrumentCoordinatorComponent,
+)
+
+# --- setup (done once) ---
+ic = InstrumentCoordinator("ic")
+ic.add_component(VNAInstrumentCoordinatorComponent(vna))
+
+quantum_device = QuantumDevice("DUT")
+quantum_device.instr_instrument_coordinator("ic")
+
+# The hardware config's connectivity graph resolves a port to the "vna"
+# instrument (and hence to its IC component), the same way it resolves
+# ports for pulsed schedules.
+quantum_device.hardware_config({
+    "hardware_description": {
+        "vna": {"instrument_type": "VNA"},
+    },
+    "connectivity": {
+        "graph": [("q0:res", "vna.input")],
+    },
+})
+
+meas_ctrl = MeasurementControl("meas_ctrl")
+
+# --- CW measurement ---
+start, stop, npts = 4e9, 8e9, 1001
+
+cw_kwargs = {
+    "q0:res": {
+        "s_params": ["S21"],
+        "sweep_type": "Linear",
+        "start_frequency": start,
+        "stop_frequency": stop,
+        "npts": npts,
+        "power": -30.0,
+        "bandwidth": 1e3,
+        "acquisition_type": "DBPhase",
+        "electrical_delay": 0,
+    }
+}
+
+ro_freq = ManualParameter("ro_freq", label="Frequency", unit="Hz")
+ro_freq.batched = True
+
+gettable = ScheduleGettable(
+    quantum_device=quantum_device,
+    cw_kwargs=cw_kwargs,
+    batched=True,
+)
+
+meas_ctrl.settables(ro_freq)
+meas_ctrl.setpoints(np.linspace(start, stop, npts))
+meas_ctrl.gettables(gettable)
+dataset = meas_ctrl.run("VNA S21 sweep")
+```
+
+```{admonition} Background
+:class: dropdown
+
+Prior to this feature, `ScheduleGettable` required a `schedule_function` and
+`schedule_kwargs` and always produced a `CompiledSchedule`. This model was
+insufficient for experiments driven entirely or partially by continuous-wave
+signals. The `cw_kwargs` argument and the `CompiledSettings` abstraction
+decouple instrument configuration from the timed-schedule compilation pipeline,
+enabling all three modes above without changing the existing pulsed-experiment
+interface.
+```
