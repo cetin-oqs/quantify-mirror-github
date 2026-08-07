@@ -37,6 +37,7 @@ ENV/
 .nox/
 .hatch/
 .pdm-build/
+.env
 
 # ====================================================================
 # 3. Tooling / test / CI / cache artifacts

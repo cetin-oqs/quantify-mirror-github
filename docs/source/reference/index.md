@@ -19,4 +19,5 @@ sweepable_gate_parameters
 acquisition_framework
 acquisition_protocols
 control_flow
+near-term-signals
 ```
