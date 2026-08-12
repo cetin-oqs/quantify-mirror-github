@@ -71,7 +71,7 @@ dependencies = [
 
 [project.optional-dependencies]
 qblox-scheduler = [
-    "qblox-scheduler >= 1.0.0b5",
+    "qblox-scheduler >= 1.0.0b6",
 ]
 
 dev = [

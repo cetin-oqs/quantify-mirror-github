@@ -18,6 +18,7 @@ from quantify.backends.circuit_to_device import (
     set_pulse_and_acquisition_clock,
 )
 from quantify.backends.graph_compilation import SerialCompilationConfig
+from quantify.compilation import _determine_absolute_timing
 from quantify.device_under_test.composite_square_edge import (
     CompositeSquareEdge,
 )
@@ -28,7 +29,7 @@ from quantify.device_under_test.mock_setup import (
 from quantify.device_under_test.quantum_device import QuantumDevice
 from quantify.device_under_test.spin_edge import SpinEdge
 from quantify.device_under_test.spin_element import BasicSpinElement
-from quantify.enums import BinMode
+from quantify.enums import BinMode, SchedulingStrategy
 from quantify.operations import SSBIntegrationComplex
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import (
@@ -475,6 +476,119 @@ def test_reset_operations_compile(device_cfg_transmon_example):
     )
 
 
+def test_multiplexed_operations_share_start_and_next_op_waits_for_longest(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    Multiplexed operations start at the same time and the operation scheduled
+    after them starts only once each of them has finished, also when the
+    per-element operations have different durations.
+    """
+    mock_setup = mock_setup_basic_transmon_with_standard_params
+    mock_setup["q0"].reset.duration(200e-6)
+    mock_setup["q1"].reset.duration(50e-6)
+    config = SerialCompilationConfig(
+        name="test",
+        device_compilation_config=mock_setup["quantum_device"].generate_device_config(),
+    )
+
+    sched = Schedule("Test schedule")
+    sched.add(Reset("q0", "q1"))
+    sched.add(X("q0"))
+
+    compiled = _determine_absolute_timing(
+        compile_circuit_to_device_with_config_validation(sched, config=config),
+        time_unit="physical",
+        config=config,
+    )
+
+    mux_schedulable, next_schedulable = compiled.schedulables.values()
+    mux_schedule = compiled.operations[mux_schedulable["operation_id"]]
+    assert isinstance(mux_schedule, Schedule)
+
+    inner_durations = [
+        mux_schedule.operations[schedulable["operation_id"]].duration
+        for schedulable in mux_schedule.schedulables.values()
+    ]
+    assert set(inner_durations) == {50e-6, 200e-6}
+    # Both idle pulses start together...
+    assert {s["abs_time"] for s in mux_schedule.schedulables.values()} == {0.0}
+    # ...and the next operation waits for the longest of them.
+    assert next_schedulable["abs_time"] == 200e-6
+
+
+def test_multiplexed_operations_compile_under_alap(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    Regression: the inner schedule of a multiplexed operation anchors all of its
+    entries on one of them. The timing pass fills in a default reference to the
+    previous schedulable under ASAP but to the next one under ALAP, so anchoring
+    on the first entry under ALAP left that entry referring back to an entry that
+    referred to it, and compilation failed while validating the reference graph.
+    """
+    mock_setup = mock_setup_basic_transmon_with_standard_params
+    mock_setup["q0"].reset.duration(200e-6)
+    mock_setup["q1"].reset.duration(50e-6)
+    mock_setup["quantum_device"].scheduling_strategy(SchedulingStrategy.ALAP)
+    config = SerialCompilationConfig(
+        name="test",
+        device_compilation_config=mock_setup["quantum_device"].generate_device_config(),
+    )
+
+    sched = Schedule("Test schedule")
+    sched.add(Reset("q0", "q1"))
+    sched.add(X("q0"))
+
+    compiled = _determine_absolute_timing(
+        compile_circuit_to_device_with_config_validation(sched, config=config),
+        time_unit="physical",
+        config=config,
+    )
+
+    mux_schedulable, next_schedulable = compiled.schedulables.values()
+    mux_schedule = compiled.operations[mux_schedulable["operation_id"]]
+    assert isinstance(mux_schedule, Schedule)
+    # Both idle pulses still start together...
+    assert {s["abs_time"] for s in mux_schedule.schedulables.values()} == {0.0}
+    # ...and the next operation still waits for the longest of them.
+    assert next_schedulable["abs_time"] == 200e-6
+
+
+def test_multiplexed_operation_keeps_extra_timing_constraints(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    Anchoring the entries of the inner schedule only rewrites the constraints of
+    the entries created for it. A schedulable of the schedule being compiled keeps
+    every timing constraint it was given, also when it holds a multiplexed
+    operation.
+    """
+    mock_setup = mock_setup_basic_transmon_with_standard_params
+    config = SerialCompilationConfig(
+        name="test",
+        device_compilation_config=mock_setup["quantum_device"].generate_device_config(),
+    )
+
+    sched = Schedule("Test schedule")
+    first = sched.add(X("q0"))
+    sched.add(X("q1"))
+    mux = sched.add(Reset("q0", "q1"))
+    mux.add_timing_constraint(ref_schedulable=first)
+
+    compiled = compile_circuit_to_device_with_config_validation(sched, config=config)
+
+    mux_schedulable = compiled.schedulables[str(mux)]
+    assert len(mux_schedulable.data["timing_constraints"]) == 2
+
+    mux_schedule = compiled.operations[mux_schedulable["operation_id"]]
+    assert isinstance(mux_schedule, Schedule)
+    assert all(
+        len(schedulable.data["timing_constraints"]) == 1
+        for schedulable in mux_schedule.schedulables.values()
+    )
+
+
 def test_qubit_not_in_config_raises(device_cfg_transmon_example):
     sched = Schedule("Test schedule")
     sched.add(Rxy(90, 0, qubit="q20"))
@@ -704,12 +818,21 @@ def test_config_with_callables():
 
     sched = Schedule("Test callable op")
     sched.add(Reset("q0", "q1"))
-    _ = compile_circuit_to_device_with_config_validation(
+    compiled_sched = compile_circuit_to_device_with_config_validation(
         sched,
         config=SerialCompilationConfig(
             name="test", device_compilation_config=simple_config
         ),
     )
+
+    # Multiplexed operations must compile to a subschedule with one operation
+    # per device element, not to one operation carrying multiple pulses.
+    assert len(compiled_sched.operations) == 1
+    mux_reset = next(iter(compiled_sched.operations.values()))
+    assert isinstance(mux_reset, Schedule)
+    assert len(mux_reset.schedulables) == 2
+    for op in mux_reset.operations.values():
+        assert len(op.data["pulse_info"]) == 1
 
 
 def test_config_validation():
