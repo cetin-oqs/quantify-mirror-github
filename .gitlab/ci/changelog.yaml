@@ -32,7 +32,7 @@ generate-changelog-mr:
     # Build only the new section (commits since the last tag) and add it to the
     # top of CHANGELOG.md, leaving older entries as they are. The token lets
     # git-cliff add the merge request link to each line.
-    - GITLAB_TOKEN="$CHANGELOG_TOKEN" git cliff --unreleased --tag "$CI_COMMIT_TAG" --prepend CHANGELOG.md
+    - GITLAB_TOKEN="$CHANGELOG_TOKEN" git cliff --latest --prepend CHANGELOG.md
     # Remove the extra blank line git-cliff leaves at the top.
     - cat -s CHANGELOG.md > CHANGELOG.tmp && mv -f CHANGELOG.tmp CHANGELOG.md
 

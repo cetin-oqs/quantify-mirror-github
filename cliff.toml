@@ -23,7 +23,7 @@ trim = false
 [git]
 conventional_commits = true
 filter_unconventional = false
-tag_pattern = "v[0-9]*"
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 commit_parsers = [
   { message = "^Merge", skip = true },
   { message = "^chore\\((release|changelog)\\)", skip = true },
