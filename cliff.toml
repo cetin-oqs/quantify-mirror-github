@@ -1,8 +1,14 @@
 # git-cliff builds CHANGELOG.md. Docs: https://git-cliff.org/docs/
 #
-# Each merge request becomes one commit, and its title is a Conventional Commit
-# (for example `fix(core): handle an edge case`). git-cliff sorts these commits
-# into sections by type and adds a link to each merge request.
+# Entries come from the merge commits on main, not from the squashed commits. GitLab
+# records the merge request on the merge commit, so that is the only commit git-cliff
+# can turn into a `([!123](...))` link. The merge commit carries the merge request
+# title - a Conventional Commit, see CONTRIBUTING.md - in its body, and the
+# preprocessor below promotes that title to the subject so the entry can be grouped
+# by type.
+#
+# Consequence: a commit pushed straight to main has no merge commit and so never
+# reaches the changelog. Release chores (`chore(release): vX`) land that way.
 
 # https://git-cliff.org/docs/configuration/changelog
 [changelog]
@@ -24,8 +30,23 @@ trim = false
 conventional_commits = true
 filter_unconventional = false
 tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+
+# Rewrite `Merge branch 'x' into 'main'\n\n<title>\n\n<rest>` as
+# `<title>\n\nFrom a merge request.\n\n<rest>`.
+#
+# The added sentence keeps the body non-empty. Without it, a body that begins with a
+# footer such as `Closes #180` parses as footers only, the body reads as empty, and
+# the entry would be thrown away by the first rule below. Neither the sentence nor
+# the rest of the body is rendered, only the promoted title is.
+commit_preprocessors = [
+  { pattern = "^Merge branch '[^']*' into '[^']*'\n\n([^\n]+)", replace = "${1}\n\nFrom a merge request." },
+]
+
 commit_parsers = [
-  { message = "^Merge", skip = true },
+  # A squashed commit duplicates its merge commit and carries no merge request
+  # number. Such commits are the only ones on main with an empty body, so drop them
+  # here and keep the merge commit instead.
+  { body = "^$", skip = true },
   { message = "^chore\\((release|changelog)\\)", skip = true },
   { message = "^feat", group = "<!-- 0 -->🚀 Features" },
   # Packaging and dependency updates go under Other, by project convention.
