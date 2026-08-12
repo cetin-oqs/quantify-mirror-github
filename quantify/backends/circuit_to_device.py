@@ -18,6 +18,7 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
+from quantify.enums import SchedulingStrategy
 from quantify.operations.control_flow_library import ControlFlowOperation
 from quantify.operations.gate_library import Measure
 from quantify.operations.pulse_compensation_library import (
@@ -478,12 +479,12 @@ def _compile_multiplexed(
     device_overrides: dict,
 ) -> Operation | Schedule:
     """
-    Compiles gate with multiple device elements.
+    Compile a gate that targets multiple device elements.
 
-    Note: it updates the `operation`, if it can directly add pulse representation.
+    Multiplexed operations are always represented as a subschedule containing one
+    operation (or subschedule) per targeted device element.
     """
-    inner_subschedules: list = []
-    operation_has_device_representation: bool = False
+    inner_operations: list[Operation | Schedule] = []
 
     for mux_idx, device_element in enumerate(device_elements):
         if device_element not in device_cfg.elements:
@@ -515,7 +516,7 @@ def _compile_multiplexed(
         new_device_overrides = {**device_op_device_overrides, **device_overrides}
 
         if isinstance(device_op, ScheduleBase):
-            inner_subschedules.append(
+            inner_operations.append(
                 _compile_circuit_to_device(
                     operation=device_op,
                     device_cfg=device_cfg,
@@ -523,44 +524,57 @@ def _compile_multiplexed(
                 )
             )
         else:
-            operation.add_device_representation(device_op)
-            operation_has_device_representation = True
+            inner_operations.append(device_op)
 
-    if len(inner_subschedules) != 0:
-        inner_schedule: Schedule = Schedule(f"Inner schedule for {operation!s}")
-        # All operations in the inner schedule
-        # should happen at the same time;
-        # this reference time is the start time
-        # of the `ref_schedulable` operation / schedule
-        ref_schedulable: Schedulable | None = None
-        if operation_has_device_representation:
-            ref_schedulable = inner_schedule.add(operation)
+    inner_schedule: Schedule = Schedule(f"Inner schedule for {operation!s}")
+    inner_schedulables: list[Schedulable] = [
+        inner_schedule.add(operation=inner_operation)
+        for inner_operation in inner_operations
+    ]
 
-        for inner_subschedule in inner_subschedules:
-            if ref_schedulable is not None:
-                inner_schedule.add(
-                    operation=inner_subschedule,
-                    rel_time=0,
-                    ref_op=ref_schedulable,
-                    ref_pt="start",
-                )
-            else:
-                ref_schedulable = inner_schedule.add(operation=inner_subschedule)
-        # Aggregate next_operation_delay from inner subschedules.
-        # For MUX RO, we want the next operation to start after the longest
-        # integration window has finished, so we take the minimum (most negative) delay.
-        # We then remove the delays from the individual subschedules to prevent
-        # them from affecting subschedule alignment within the inner_schedule.
-        next_operation_delays = []
-        for subschedule in inner_subschedules:
-            if "next_operation_delay" in subschedule.data:
-                next_operation_delays.append(subschedule.data["next_operation_delay"])
-                del subschedule.data["next_operation_delay"]
-        if next_operation_delays:
-            inner_schedule.data["next_operation_delay"] = min(next_operation_delays)
-        return inner_schedule
-    else:
-        return operation
+    # All entries in the inner schedule should start at the same time, so they are
+    # all anchored on one of them. Which one depends on the scheduling strategy:
+    # the timing pass fills in a default reference to the previous schedulable
+    # under ASAP and to the next one under ALAP, so the anchor has to be the entry
+    # that receives no default. Anchoring on the other end leaves the anchor
+    # pointing back at an entry that points at it, and compilation then fails while
+    # validating the reference graph.
+    if inner_schedulables:
+        anchor = (
+            inner_schedulables[-1]
+            if device_cfg.scheduling_strategy == SchedulingStrategy.ALAP
+            else inner_schedulables[0]
+        )
+        for schedulable in inner_schedulables:
+            if schedulable is anchor:
+                continue
+            # Every entry here was created by inner_schedule.add() just above, and
+            # a freshly added schedulable carries exactly one timing constraint.
+            # Schedulables of the schedule being compiled are never reached by this
+            # loop, so a user schedulable with several constraints keeps all of them.
+            (timing_constraint,) = schedulable.data["timing_constraints"]
+            timing_constraint.ref_schedulable = str(anchor)
+            timing_constraint.ref_pt = "start"
+            timing_constraint.ref_pt_new = "start"
+            timing_constraint.rel_time = 0
+
+    # Aggregate next_operation_delay from inner subschedules.
+    # For MUX RO, we want the next operation to start after the longest
+    # integration window has finished, so we take the minimum (most negative) delay.
+    # We then remove the delays from the individual subschedules to prevent
+    # them from affecting subschedule alignment within the inner_schedule.
+    next_operation_delays = []
+    for inner_operation in inner_operations:
+        if (
+            isinstance(inner_operation, ScheduleBase)
+            and "next_operation_delay" in inner_operation.data
+        ):
+            next_operation_delays.append(inner_operation.data["next_operation_delay"])
+            del inner_operation.data["next_operation_delay"]
+    if next_operation_delays:
+        inner_schedule.data["next_operation_delay"] = min(next_operation_delays)
+
+    return inner_schedule
 
 
 def _compile_single_device_element(

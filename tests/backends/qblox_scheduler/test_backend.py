@@ -1,28 +1,39 @@
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 import pytest
+from qblox_scheduler import Schedule as TimeableSchedule
+from qblox_scheduler.operations.control_flow_library import (
+    LoopOperation as QBSLoopOperation,
+)
 
+from quantify.backends.circuit_to_device import (
+    compile_circuit_to_device_with_config_validation,
+)
 from quantify.backends.graph_compilation import SerialCompilationConfig
 from quantify.backends.qblox_scheduler import (
     QbloxSchedulerHardwareCompilationConfig,
     build_timeable_schedule,
     prepare_qblox_scheduler_execution_program,
 )
+from quantify.compilation import _determine_absolute_timing
 from quantify.device_under_test.quantum_device import QuantumDevice
 from quantify.device_under_test.transmon_element import BasicTransmonElement
-from quantify.operations.gate_library import Measure, Reset
+from quantify.operations.control_flow_library import LoopOperation
+from quantify.operations.gate_library import Measure, Reset, X
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import SquarePulse
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 from quantify.schedules.timedomain_schedules import t1_sched
+from tests.fixtures.mock_setup import *  # noqa: F403
+
 
 # ---------------------------------------------------------------------------
 # Integration tests (require qblox-scheduler)
 # ---------------------------------------------------------------------------
-
-
 @pytest.fixture
 def _require_qblox_scheduler():
     pytest.importorskip("qblox_scheduler.schedules.schedule")
@@ -31,7 +42,6 @@ def _require_qblox_scheduler():
 @pytest.mark.usefixtures("_require_qblox_scheduler")
 class TestBuildTimeableSchedule:
     def test_returns_timeable_schedule(self):
-        from qblox_scheduler import Schedule as TimeableSchedule
 
         sched = Schedule("test")
         sched.add(Reset("q0"))
@@ -51,15 +61,212 @@ class TestBuildTimeableSchedule:
         # All should be flattened to top level.
         assert len(result.operations) >= 2
 
+    def test_multi_qubit_reset_builds_one_pulse_per_operation(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # Regression: a two-qubit Reset used to device-compile into a single
+        # operation holding one idle pulse per qubit, which QBS rejects (it allows
+        # only one pulse per operation). It must instead become one idle-pulse
+        # operation per qubit so each has a single pulse_info entry.
+
+        device_config = mock_setup_basic_transmon_with_standard_params[
+            "quantum_device"
+        ].generate_device_config()
+
+        sched = Schedule("test")
+        sched.add(Reset("q0", "q1"))
+        compiled = compile_circuit_to_device_with_config_validation(
+            sched,
+            config=SerialCompilationConfig(
+                name="test",
+                device_compilation_config=device_config,
+            ),
+        )
+
+        result = build_timeable_schedule(compiled)
+
+        # Two separate idle-pulse instances (one per qubit), not one merged
+        # operation carrying two pulses. Identical idle pulses deduplicate to a
+        # single operation, so assert on the schedulables (instances).
+        assert len(result.schedulables) == 2
+        for op in result.operations.values():
+            pulse_info = op.data.get("pulse_info")
+            if pulse_info:
+                # QBS stores a single pulse dict per operation, never a list.
+                assert isinstance(pulse_info, dict)
+
+    def test_multi_qubit_measure_resolves_ref_schedulables(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # Regression: a multiplexed Measure compiles to per-qubit sub-schedules
+        # that reference one another. Flattening used to leave a dangling
+        # ref_schedulable, so build_timeable_schedule raised
+        # "ValueError: '<uuid>' is not in list". Each qubit's acquisition must
+        # survive as its own single-entry operation.
+
+        device_config = mock_setup_basic_transmon_with_standard_params[
+            "quantum_device"
+        ].generate_device_config()
+
+        sched = Schedule("test")
+        sched.add(Measure("q0", "q1", acq_index=0))
+        compiled = compile_circuit_to_device_with_config_validation(
+            sched,
+            config=SerialCompilationConfig(
+                name="test",
+                device_compilation_config=device_config,
+            ),
+        )
+
+        result = build_timeable_schedule(compiled)
+
+        acquisitions = [
+            op for op in result.operations.values() if op.data.get("acquisition_info")
+        ]
+        assert len(acquisitions) == 2
+        for op in acquisitions:
+            # QBS stores a single acquisition dict per operation, never a list.
+            assert isinstance(op.data["acquisition_info"], dict)
+
+    def test_multi_qubit_reset_next_op_refers_to_last_finishing_inner_op(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # Regression: flattening mapped external references to the *last inserted*
+        # child of a sub-schedule. Multiplexed operations start together but may
+        # differ in duration, so an "end" reference to the multiplexed operation
+        # must resolve to the child that finishes last. qblox-scheduler re-derives
+        # absolute timing from these references, so getting this wrong silently
+        # moves the next operation earlier.
+
+        mock_setup = mock_setup_basic_transmon_with_standard_params
+        mock_setup["q0"].reset.duration(200e-6)
+        mock_setup["q1"].reset.duration(50e-6)
+        config = SerialCompilationConfig(
+            name="test",
+            device_compilation_config=mock_setup[
+                "quantum_device"
+            ].generate_device_config(),
+        )
+
+        sched = Schedule("test")
+        sched.add(Reset("q0", "q1"))
+        sched.add(X("q0"))
+        compiled = _determine_absolute_timing(
+            compile_circuit_to_device_with_config_validation(sched, config=config),
+            time_unit="physical",
+            config=config,
+        )
+
+        result = build_timeable_schedule(compiled)
+
+        schedulables = result.data["schedulables"]
+        assert len(schedulables) == 3
+        next_op_constraint = list(schedulables.values())[-1]["timing_constraints"][0]
+        referenced = schedulables[next_op_constraint.ref_schedulable]
+        referenced_op = result.operations[str(referenced["operation_id"])]
+        assert next_op_constraint.ref_pt == "end"
+        assert referenced_op.duration == 200e-6
+
+    def test_single_qubit_measure_next_op_refers_to_last_finishing_inner_op(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # The same flattening bug is not specific to multiplexed operations: any
+        # sub-schedule whose last added operation is not the last one to finish was
+        # affected. A readout pulse that outlives its acquisition makes a
+        # single-element Measure hit it.
+
+        mock_setup = mock_setup_basic_transmon_with_standard_params
+        mock_setup["q0"].measure.acq_delay(0)
+        mock_setup["q0"].measure.pulse_duration(4e-6)
+        mock_setup["q0"].measure.integration_time(1e-7)
+        config = SerialCompilationConfig(
+            name="test",
+            device_compilation_config=mock_setup[
+                "quantum_device"
+            ].generate_device_config(),
+        )
+
+        sched = Schedule("test")
+        sched.add(Measure("q0", acq_index=0))
+        sched.add(X("q0"))
+        compiled = _determine_absolute_timing(
+            compile_circuit_to_device_with_config_validation(sched, config=config),
+            time_unit="physical",
+            config=config,
+        )
+
+        result = build_timeable_schedule(compiled)
+
+        schedulables = result.data["schedulables"]
+        next_op_constraint = list(schedulables.values())[-1]["timing_constraints"][0]
+        referenced = schedulables[next_op_constraint.ref_schedulable]
+        referenced_op = result.operations[str(referenced["operation_id"])]
+        assert next_op_constraint.ref_pt == "end"
+        # The 4 us readout pulse, not the 0.1 us acquisition added after it.
+        assert referenced_op.duration == 4e-6
+
+    def test_center_reference_to_subschedule_raises(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # A flattened sub-schedule has no single inner operation spanning it, so
+        # ref_pt="center" cannot be expressed as a reference to one child. Silently
+        # resolving it to an edge mistimes the next operation (0.5 us late for a
+        # sub-schedule of two back-to-back 1 us pulses), so it must be rejected.
+
+        mock_setup = mock_setup_basic_transmon_with_standard_params
+        config = SerialCompilationConfig(
+            name="test",
+            device_compilation_config=mock_setup[
+                "quantum_device"
+            ].generate_device_config(),
+        )
+
+        sched = Schedule("test")
+        reset = sched.add(Reset("q0", "q1"))
+        sched.add(X("q0"), ref_op=reset, ref_pt="center", rel_time=0)
+        compiled = _determine_absolute_timing(
+            compile_circuit_to_device_with_config_validation(sched, config=config),
+            time_unit="physical",
+            config=config,
+        )
+
+        with pytest.raises(NotImplementedError, match=r'ref_pt="center"'):
+            build_timeable_schedule(compiled)
+
+    def test_untimed_subschedule_flattening_warns(
+        self, mock_setup_basic_transmon_with_standard_params, caplog
+    ):
+        # Without absolute timing the finishing order of the children is unknown, so
+        # resolution falls back to insertion order. That is exactly the behaviour
+        # this backend works around, so it must not happen silently.
+
+        mock_setup = mock_setup_basic_transmon_with_standard_params
+        config = SerialCompilationConfig(
+            name="test",
+            device_compilation_config=mock_setup[
+                "quantum_device"
+            ].generate_device_config(),
+        )
+
+        sched = Schedule("test")
+        sched.add(Reset("q0", "q1"))
+        compiled = compile_circuit_to_device_with_config_validation(
+            sched, config=config
+        )
+
+        with caplog.at_level(
+            logging.WARNING, logger="quantify.backends.qblox_scheduler.backend"
+        ):
+            build_timeable_schedule(compiled)
+
+        assert any(
+            "no absolute timing" in record.getMessage() for record in caplog.records
+        )
+
     def test_translates_loop_operation_to_qblox_loop(self):
         # Regression: a LoopOperation previously fell through to an empty
         # operation with no gate_info, which later crashed the qblox
         # circuit-to-device pass with KeyError 'device_elements'.
-        from qblox_scheduler.operations.control_flow_library import (
-            LoopOperation as QBSLoopOperation,
-        )
-
-        from quantify.operations.control_flow_library import LoopOperation
 
         body = Schedule("loop-body")
         body.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
@@ -157,7 +364,6 @@ class TestBuildTimeableSchedule:
         assert "modulation_frequencies" in hardware_options
 
     def test_prepare_stores_timeable_schedule_in_compiled_instructions(self):
-        from qblox_scheduler import Schedule as TimeableSchedule
 
         sched = Schedule("test")
         sched.add(Reset("q0"))
