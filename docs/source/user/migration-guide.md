@@ -36,7 +36,7 @@ A user can manually replace all relevant imports or they can call a quantify-pro
 NOTE: This utility function only looks at .py files. Other files such as .md or .ipynb files using quantify-scheduler and quantify-core imports will NOT be replaced.
 
 ```python
-root_dir = "path/to/your/codebase" # Specify the root directory of your codebase
+root_dir = "path/to/your/codebase"  # Specify the root directory of your codebase
 
 from quantify.utilities.general import replace_imports
 

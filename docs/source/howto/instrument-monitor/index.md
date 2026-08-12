@@ -14,7 +14,7 @@ from quantify.visualization.instrument_monitor import launch_instrument_monitor
 
 handle = launch_instrument_monitor(
     host="localhost",
-    port=None,          # auto-select free port
+    port=None,  # auto-select free port
     open_browser=True,
     log_level="INFO",
 )
@@ -66,7 +66,9 @@ editor, enter a new value, and click **Apply**.
 from quantify.visualization.instrument_monitor import launch_instrument_monitor
 
 
-def queue_write(full_name: str, raw_value: str, current_value: object) -> tuple[bool, str]:
+def queue_write(
+    full_name: str, raw_value: str, current_value: object
+) -> tuple[bool, str]:
     # Replace this with your RPC, queue, permission check, or scheduler hook.
     _ = (full_name, raw_value, current_value)
     return True, f"Queued write for {full_name}."

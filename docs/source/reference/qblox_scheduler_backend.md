@@ -80,12 +80,14 @@ compilation pass that builds a `qblox_scheduler.Schedule` and delegates to
 
 An example of the hardware config entry from a user has been given below.
 ```python
-quantum_device.hardware_config({
-    "config_type": "quantify.backends.qblox_scheduler.QbloxSchedulerHardwareCompilationConfig",
-    "hardware_description": {"cluster0": {...}},
-    "hardware_options": {...},
-    "connectivity": {...},
-})
+quantum_device.hardware_config(
+    {
+        "config_type": "quantify.backends.qblox_scheduler.QbloxSchedulerHardwareCompilationConfig",
+        "hardware_description": {"cluster0": {...}},
+        "hardware_options": {...},
+        "connectivity": {...},
+    }
+)
 ```
 
 :::{warning}
@@ -124,9 +126,7 @@ from quantify.instrument_coordinator.components import (
 instrument_coordinator = InstrumentCoordinator(
     "instrument_coordinator", add_default_generic_icc=False
 )
-instrument_coordinator.add_component(
-    QbloxSchedulerInstrumentCoordinatorComponent()
-)
+instrument_coordinator.add_component(QbloxSchedulerInstrumentCoordinatorComponent())
 quantum_device.instr_instrument_coordinator(instrument_coordinator.name)
 ```
 

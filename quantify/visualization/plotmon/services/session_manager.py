@@ -31,7 +31,7 @@ class SessionManager:
 
     def get_doc_and_sources(
         self, doc: Document
-    ) -> tuple[Document, dict[str, ColumnDataSource], None | FlexBox]:
+    ) -> tuple[Document, dict[str, ColumnDataSource], FlexBox | None]:
         """Retrieve or create a unique set of data sources for the given document.
         This ensures that each document has its own copy of the data sources to prevent
         cross-document interference.
@@ -74,7 +74,7 @@ class SessionManager:
             return {}
         return self._sources.get(identifier, {})
 
-    def delete_session(self, session_id: None | int | ID) -> None:
+    def delete_session(self, session_id: int | ID | None) -> None:
         """Delete the document and sources associated with the given session ID."""
         if session_id is None:
             logging.info("Session ID is None, cannot delete session.")
@@ -111,7 +111,7 @@ class SessionManager:
         session_id = self.get_current_session_id(doc)
         self._layouts[session_id] = layout
 
-    def get_layout(self, doc: Document) -> None | FlexBox:
+    def get_layout(self, doc: Document) -> FlexBox | None:
         """Get the layout for a specific document's session."""
         session_id = self.get_current_session_id(doc)
         return self._layouts.get(session_id, None)

@@ -61,11 +61,17 @@ import time
 from orangeqs.juice.client.pubsub import publisher_async
 from quantify.juice.plotmon.schemas import PlotmonMessageEvent
 from quantify.visualization.plotmon.utils.communication import (
-    PlotmonConfig, StartExperimentMessage, StopExperimentMessage,
-    UpdateDataMessage, Data, Message, CommandType
+    PlotmonConfig,
+    StartExperimentMessage,
+    StopExperimentMessage,
+    UpdateDataMessage,
+    Data,
+    Message,
+    CommandType,
 )
 
 from quantify.juice.measurement_control.measurement_control import PlotmonUI
+
 
 def stream_to_plotmon():
     # 1. Instatiate helper tool which sends data to Plot Monitor
@@ -77,7 +83,7 @@ def stream_to_plotmon():
         data_source_name="client",
         graph_configs=[
             [{"plot_name": "my_plot", "type": "1d", "xlabel": "x", "ylabel": "y"}]
-        ]
+        ],
     )
     msg_config = Message(
         event=plotmon_config,
@@ -87,8 +93,7 @@ def stream_to_plotmon():
 
     # 3. Send StartExperimentMessage to start the experiment
     start_msg = StartExperimentMessage(
-        data_source_name="client",
-        tuid="unique-experiment-id"
+        data_source_name="client", tuid="unique-experiment-id"
     )
     msg_start = Message(
         event=start_msg,
@@ -102,13 +107,7 @@ def stream_to_plotmon():
             data_source_name="client",
             tuid="unique-experiment-id",
             plot_name="my_plot",
-            data=Data(
-                sequence_ids=[i],
-                tuid=["unique-experiment-id"],
-                x=[i],
-                y=[i**2]
-
-            ),
+            data=Data(sequence_ids=[i], tuid=["unique-experiment-id"], x=[i], y=[i**2]),
         )
         msg_update = Message(
             event=update_msg,
@@ -118,14 +117,14 @@ def stream_to_plotmon():
         time.sleep(1)
     # 5. Send StopExperimentMessage to end the experiment
     stop_msg = StopExperimentMessage(
-        data_source_name="client",
-        tuid="unique-experiment-id"
+        data_source_name="client", tuid="unique-experiment-id"
     )
     msg_stop = Message(
         event=stop_msg,
         timestamp=str(time.time()),
     )
     ui.callback(msg_stop)
+
 
 stream_to_plotmon()
 ```

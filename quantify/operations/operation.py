@@ -368,7 +368,7 @@ class Operation(JSONSchemaValMixin, UserDict):
 
 def _generate_acq_indices_for_gate(
     device_elements: list[str], acq_index: Sequence[int] | Sequence[None] | int | None
-) -> int | None | Iterable[int] | Iterable[None]:
+) -> int | Iterable[int] | Iterable[None] | None:
     # This if else statement a workaround to support multiplexed measurements (#262);
     # this snippet has some automatic behaviour that is error prone; see #262.
     if len(device_elements) == 1:

@@ -119,7 +119,7 @@ class SoftwareDistortionCorrection(DataStructure):
     @classmethod
     def _only_two_clipping_values(
         cls, clipping_values: list | None
-    ) -> list | None | ValueError:
+    ) -> list | ValueError | None:
         if clipping_values and len(clipping_values) != 2:
             raise KeyError(
                 f"Clipping values should contain only two values, min and max.\n"
