@@ -136,7 +136,7 @@ def create_plotmon_doc(
         }
     # get_data_source_document(template_variables, doc)
     _singleton["plotmon_app"].modify_document(doc)
-    doc.title = "Quantify Plotmon"
+    doc.title = "Plot Monitor"
     base_dir = str(files("orangeqs.juice.dashboard"))
     env = Environment(
         loader=FileSystemLoader(base_dir), autoescape=select_autoescape("html")
@@ -146,6 +146,7 @@ def create_plotmon_doc(
     # Set template and variables for Bokeh document
     doc.template = template
     template_variables["content"] = None
+    template_variables.setdefault("page_title", doc.title)
     doc.template_variables.update(template_variables)
     doc.theme = BOKEH_THEME
 
