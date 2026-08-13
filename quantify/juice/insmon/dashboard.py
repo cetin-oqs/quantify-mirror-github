@@ -39,6 +39,7 @@ def _apply_dashboard_chrome(doc: Document, template_variables: dict[str, Any]) -
 
     merged_template_variables = dict(template_variables)
     merged_template_variables.setdefault("content", None)
+    merged_template_variables.setdefault("page_title", doc.title)
     doc.template_variables.update(merged_template_variables)
 
     doc.theme = Theme(
