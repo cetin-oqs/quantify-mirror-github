@@ -3,8 +3,10 @@ from __future__ import annotations
 import importlib
 import logging
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from pydantic import ValidationError
 import pytest
 from qcodes import Instrument
 import xarray as xr
@@ -19,6 +21,9 @@ from quantify.instrument_coordinator.components.qblox_scheduler import (
 )
 from quantify.operations.gate_library import Reset
 from quantify.schedules.schedule import Schedule
+
+if TYPE_CHECKING:
+    from qblox_scheduler.qblox.hardware_agent import HardwareAgent
 
 _CONFIG_TYPE = (
     "quantify.backends.qblox_scheduler.QbloxSchedulerHardwareCompilationConfig"
@@ -289,7 +294,7 @@ def test_replacing_hardware_agent_closes_stale_instruments(mocker, caplog):
     ):
         _run_with_hardware_configuration({"hardware_description": {"version": 2}})
     assert len(FakeHardwareAgent.instances) == 2
-    assert "Hardware configuration changed" in caplog.text
+    assert "Hardware description changed" in caplog.text
 
     stale_agent, active_agent = FakeHardwareAgent.instances
     assert stale_agent.measurement_control.closed
@@ -365,3 +370,258 @@ def test_compile_and_execute_via_instrument_coordinator(mocker):
     assert isinstance(dataset, xr.Dataset)
     assert FakeHardwareAgent.last_run_kwargs is not None
     assert FakeHardwareAgent.last_run_kwargs["timeout"] == 400
+
+
+def _hardware_configuration(
+    *,
+    interm_freq: float = 50e6,
+    channel: str = "complex_output_0",
+    module_type: str = "QCM_RF",
+) -> dict:
+    """Build a valid Qblox hardware configuration for the fake agent."""
+    return {
+        "config_type": "QbloxHardwareCompilationConfig",
+        "hardware_description": {
+            "cluster0": {
+                "instrument_type": "Cluster",
+                "ref": "internal",
+                "modules": {"1": {"instrument_type": module_type}},
+            }
+        },
+        "hardware_options": {
+            "modulation_frequencies": {"q0:mw-q0.01": {"interm_freq": interm_freq}}
+        },
+        "connectivity": {"graph": [[f"cluster0.module1.{channel}", "q0:mw"]]},
+    }
+
+
+class _ConfigHoldingHardwareAgent:
+    """Fake HardwareAgent that validates its configuration like the real one.
+
+    ``hardware_configuration`` raises ``TypeError`` until ``run()`` has
+    validated the raw dictionary, mirroring ``HardwareAgent`` before
+    ``connect_clusters()`` has been called.
+    """
+
+    instances: list[_ConfigHoldingHardwareAgent] = []
+    run_side_effect: Exception | None = None
+
+    def __init__(self, hardware_configuration, **kwargs):
+        _ = kwargs
+        self.raw_configuration = hardware_configuration
+        self.validated_configuration = None
+        type(self).instances.append(self)
+
+    @property
+    def hardware_configuration(self):
+        if self.validated_configuration is None:
+            raise TypeError(
+                "Hardware not initialized yet, please do so with `connect_clusters`"
+            )
+        return self.validated_configuration
+
+    def run(self, **kwargs):
+        _ = kwargs
+        if type(self).run_side_effect is not None:
+            raise type(self).run_side_effect
+        from qblox_scheduler.backends.qblox_backend import (
+            QbloxHardwareCompilationConfig,
+        )
+
+        self.validated_configuration = QbloxHardwareCompilationConfig.model_validate(
+            self.validated_configuration or self.raw_configuration
+        )
+        return xr.Dataset()
+
+
+@pytest.fixture
+def config_holding_agent(mocker):
+    _ConfigHoldingHardwareAgent.instances = []
+    _ConfigHoldingHardwareAgent.run_side_effect = None
+    original_import_module = importlib.import_module
+
+    def _fake_import_module(module_name: str, package: str | None = None):
+        if module_name == "qblox_scheduler.qblox.hardware_agent":
+            return SimpleNamespace(HardwareAgent=_ConfigHoldingHardwareAgent)
+        return original_import_module(module_name, package)
+
+    mocker.patch(
+        "quantify.instrument_coordinator.components.qblox_scheduler"
+        ".importlib.import_module",
+        side_effect=_fake_import_module,
+    )
+    return _ConfigHoldingHardwareAgent
+
+
+@pytest.fixture
+def component():
+    component = QbloxSchedulerInstrumentCoordinatorComponent()
+    yield component
+    component.close()
+
+
+def _run_configuration(component, hardware_configuration: dict) -> None:
+    component.prepare(
+        {
+            "timeable_schedule": "fake-timeable-schedule",
+            "hardware_configuration": hardware_configuration,
+        }
+    )
+    component.start()
+    component.wait_done(timeout_sec=10)
+
+
+@pytest.mark.usefixtures("_require_qblox_scheduler")
+def test_hardware_agent_is_reused_when_configuration_is_unchanged(
+    component,
+    config_holding_agent,
+    caplog,
+):
+    with caplog.at_level(
+        logging.DEBUG,
+        logger="quantify.instrument_coordinator.components.qblox_scheduler",
+    ):
+        _run_configuration(component, _hardware_configuration())
+        _run_configuration(component, _hardware_configuration())
+
+    assert len(config_holding_agent.instances) == 1
+    assert "Updated the hardware configuration" not in caplog.text
+
+
+@pytest.mark.usefixtures("_require_qblox_scheduler")
+def test_hardware_agent_is_reused_when_hardware_options_change(
+    component, config_holding_agent
+):
+    """A tuning value write must not replace the agent or its cluster."""
+    _run_configuration(component, _hardware_configuration(interm_freq=50e6))
+    agent = config_holding_agent.instances[0]
+    modulation_frequencies = (
+        agent.hardware_configuration.hardware_options.modulation_frequencies
+    )
+    assert modulation_frequencies["q0:mw-q0.01"].interm_freq == 50e6
+
+    _run_configuration(component, _hardware_configuration(interm_freq=99e6))
+
+    assert len(config_holding_agent.instances) == 1
+    agent = config_holding_agent.instances[0]
+    modulation_frequencies = (
+        agent.hardware_configuration.hardware_options.modulation_frequencies
+    )
+    assert modulation_frequencies["q0:mw-q0.01"].interm_freq == 99e6
+
+
+@pytest.mark.usefixtures("_require_qblox_scheduler")
+def test_cluster_survives_a_hardware_options_change(component):
+    """The qcodes Cluster object must not be closed by a tuning value write."""
+
+    def _agent_for(interm_freq: float) -> HardwareAgent:
+        component.prepare(
+            {
+                "timeable_schedule": "fake-timeable-schedule",
+                "hardware_configuration": _hardware_configuration(
+                    interm_freq=interm_freq
+                ),
+            }
+        )
+        agent = component._get_or_create_hardware_agent(component._program)
+        agent.connect_clusters()
+        return agent
+
+    with pytest.warns(UserWarning, match="dummy cluster"):
+        first_agent = _agent_for(50e6)
+    cluster_before = first_agent.get_clusters()["cluster0"]
+
+    second_agent = _agent_for(99e6)
+    cluster_after = second_agent.get_clusters()["cluster0"]
+
+    assert second_agent is first_agent
+    assert cluster_after is cluster_before
+    compilation_config = (
+        second_agent.quantum_device.generate_compilation_config()
+    ).hardware_compilation_config
+    assert (
+        compilation_config.hardware_options.modulation_frequencies[
+            "q0:mw-q0.01"
+        ].interm_freq
+        == 99e6
+    )
+
+
+@pytest.mark.usefixtures("_require_qblox_scheduler")
+def test_hardware_agent_is_reused_when_connectivity_changes(
+    component, config_holding_agent
+):
+    _run_configuration(component, _hardware_configuration(channel="complex_output_0"))
+    _run_configuration(component, _hardware_configuration(channel="complex_output_1"))
+
+    assert len(config_holding_agent.instances) == 1
+    agent = config_holding_agent.instances[0]
+    assert list(agent.hardware_configuration.connectivity.graph.edges) == [
+        ("cluster0.module1.complex_output_1", "q0:mw")
+    ]
+
+
+@pytest.mark.usefixtures("_require_qblox_scheduler")
+def test_hardware_agent_is_replaced_when_hardware_description_changes(
+    component, config_holding_agent, caplog
+):
+    _run_configuration(component, _hardware_configuration(module_type="QCM_RF"))
+    with caplog.at_level(
+        logging.INFO,
+        logger="quantify.instrument_coordinator.components.qblox_scheduler",
+    ):
+        _run_configuration(
+            component,
+            _hardware_configuration(module_type="QRM_RF"),
+        )
+
+    assert len(config_holding_agent.instances) == 2
+    assert "Hardware description changed" in caplog.text
+
+
+@pytest.mark.usefixtures("_require_qblox_scheduler")
+def test_hardware_agent_is_replaced_when_the_update_is_rejected(
+    component, config_holding_agent, caplog
+):
+    """A rejected update must not leave a broken configuration behind.
+
+    pydantic does not roll back a failed assignment, so the agent that saw it
+    is discarded and a later valid configuration must still run.
+    """
+    _run_configuration(component, _hardware_configuration())
+
+    with (
+        caplog.at_level(
+            logging.WARNING,
+            logger="quantify.instrument_coordinator.components.qblox_scheduler",
+        ),
+        pytest.raises(ValidationError),
+    ):
+        _run_configuration(component, _hardware_configuration(channel="real_output_0"))
+
+    assert "Could not apply the new hardware configuration" in caplog.text
+    assert len(config_holding_agent.instances) == 2
+
+    _run_configuration(component, _hardware_configuration(interm_freq=77e6))
+
+    agent = config_holding_agent.instances[-1]
+    modulation_frequencies = (
+        agent.hardware_configuration.hardware_options.modulation_frequencies
+    )
+    assert modulation_frequencies["q0:mw-q0.01"].interm_freq == 77e6
+
+
+@pytest.mark.usefixtures("_require_qblox_scheduler")
+def test_hardware_agent_is_replaced_when_it_never_connected(
+    component, config_holding_agent
+):
+    """An agent whose configuration was never validated is replaced, not updated."""
+    config_holding_agent.run_side_effect = TimeoutError("sequencer did not stop")
+    with pytest.raises(TimeoutError):
+        _run_configuration(component, _hardware_configuration())
+    assert len(config_holding_agent.instances) == 1
+
+    config_holding_agent.run_side_effect = None
+    _run_configuration(component, _hardware_configuration(interm_freq=88e6))
+
+    assert len(config_holding_agent.instances) == 2
