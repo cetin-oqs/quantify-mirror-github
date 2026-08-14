@@ -30,7 +30,7 @@ _MISSING_QBLOX_SCHEDULER_MSG = (
 )
 
 
-def _stable_key_fragment(value: Any) -> str:
+def _config_key(value: Any) -> str:
     if isinstance(value, dict):
         return json.dumps(value, sort_keys=True, default=str)
     return str(value)
@@ -68,7 +68,8 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
         self._is_running: bool = False
         self._pending: bool = False
         self._hardware_agent: Any = None
-        self._hardware_agent_key: str | None = None
+        self._hardware_description_key: str | None = None
+        self._other_config_key: str | None = None
 
     @property
     def is_running(self) -> bool:
@@ -152,18 +153,94 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
         super().close()
 
     def _get_or_create_hardware_agent(self, program: dict[str, Any]) -> Any:
-        cache_key = _stable_key_fragment(program["hardware_configuration"])
-        if self._hardware_agent is not None and self._hardware_agent_key == cache_key:
-            return self._hardware_agent
-        if self._hardware_agent is not None:
-            logger.info(
-                "Hardware configuration changed; recreating the qblox-scheduler "
-                "hardware agent. The cluster connection will be re-established."
+        hardware_configuration = program["hardware_configuration"]
+        hardware_description_key = _config_key(
+            hardware_configuration.get("hardware_description")
+        )
+        other_config_key = _config_key(
+            {
+                name: value
+                for name, value in hardware_configuration.items()
+                if name != "hardware_description"
+            }
+        )
+
+        if (
+            self._hardware_agent is None
+            or self._hardware_description_key != hardware_description_key
+        ):
+            if self._hardware_agent is not None:
+                logger.info(
+                    "Hardware description changed; replacing the qblox-scheduler "
+                    "hardware agent. The cluster connection will be re-established."
+                )
+            return self._replace_hardware_agent(
+                program, hardware_description_key, other_config_key
             )
+
+        if self._other_config_key == other_config_key:
+            return self._hardware_agent
+
+        config_updated = self._update_hardware_agent_config(
+            self._hardware_agent, hardware_configuration
+        )
+        if config_updated:
+            self._other_config_key = other_config_key
+            logger.debug(
+                "Updated the hardware configuration of the running "
+                "qblox-scheduler hardware agent."
+            )
+            return self._hardware_agent
+
+        return self._replace_hardware_agent(
+            program, hardware_description_key, other_config_key
+        )
+
+    def _replace_hardware_agent(
+        self,
+        program: dict[str, Any],
+        hardware_description_key: str,
+        other_config_key: str,
+    ) -> Any:
+        """Close the current hardware agent, if any, and build a new one."""
         self._close_hardware_agent_instruments()
         self._hardware_agent = self._create_hardware_agent(program)
-        self._hardware_agent_key = cache_key
+        self._hardware_description_key = hardware_description_key
+        self._other_config_key = other_config_key
         return self._hardware_agent
+
+    def _update_hardware_agent_config(
+        self, agent: Any, hardware_configuration: dict[str, Any]
+    ) -> bool:
+        """Write the new configuration onto a running hardware agent.
+
+        Everything except ``hardware_description`` is used at compile time
+        only, so it can be written onto the agent that is already connected.
+        Returns ``False`` when the caller has to replace the agent instead.
+        """
+        try:
+            live_configuration = agent.hardware_configuration
+        except (TypeError, AttributeError):
+            logger.debug(
+                "The qblox-scheduler hardware agent has no validated hardware "
+                "configuration yet; replacing it.",
+                exc_info=True,
+            )
+            return False
+
+        try:
+            for name, value in hardware_configuration.items():
+                if name == "hardware_description":
+                    continue
+                setattr(live_configuration, name, value)
+        except Exception:
+            logger.warning(
+                "Could not apply the new hardware configuration to the running "
+                "qblox-scheduler hardware agent; replacing it.",
+                exc_info=True,
+            )
+            return False
+        return True
 
     def _close_hardware_agent_instruments(self) -> None:
         """Close the qcodes instruments created by the current hardware agent.
@@ -174,7 +251,8 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
         """
         agent = self._hardware_agent
         self._hardware_agent = None
-        self._hardware_agent_key = None
+        self._hardware_description_key = None
+        self._other_config_key = None
         if agent is None:
             return
         for attribute in (

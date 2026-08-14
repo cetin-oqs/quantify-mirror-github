@@ -144,6 +144,13 @@ to route the program correctly.
 :::{note}
 If Users wish to create `Cluster` object to configure settings onto them, then the created `Cluster` objects should have the same name as the ones within `hardware_description` entry of `quantum_device.hardware_config()`. On execution, the `HardwareAgent` will close the previously created `Cluster`, copy its settings to the newly created object. Users can access the newly created objects with `HardwareAgent` methods. The `HardwareAgent` instance can be accessed using -
 `QbloxSchedulerInstrumentCoordinatorComponent()._hardware_agent`.
+
+This happens only when the `hardware_description` entry changes. A change to the
+rest of the hardware compilation config updates the configuration of the running
+`HardwareAgent` instead, so the existing `Cluster` object stays open and
+references to it remain valid. That covers `hardware_options`, for example a
+`lo_freq` under `modulation_frequencies` or a setting under `mixer_corrections`,
+as well as `connectivity`.
 :::
 
 
