@@ -68,12 +68,14 @@ def process_heatmap_data(
         logging.warning("Heatmap axes are empty. Returning a placeholder image.")
         return _get_placeholder_image(keys)
 
-    xlen, ylen = np.unique(x).shape[0], np.unique(y).shape[0]
     uniform_grid = config.grid_2d_uniformly_spaced
     uniform_settables = config.one_d_2_settables_uniformly_spaced
 
-    if uniform_grid and xlen and ylen:
-        return _process_uniform_grid_heatmap(x, y, z, xlen, ylen, keys)
+    if uniform_grid:
+        xlen = config.xlen or int(np.unique(x).shape[0])
+        ylen = config.ylen or int(np.unique(y).shape[0])
+        if xlen and ylen:
+            return _process_uniform_grid_heatmap(x, y, z, xlen, ylen, keys)
 
     if uniform_settables:
         return _process_uniform_settables_heatmap(x, y, z, keys)
@@ -121,7 +123,8 @@ def _process_uniform_grid_heatmap(
 ) -> dict[str, Sequence[Any]]:
     length = xlen * ylen
     z_vals = np.full((length,), np.nan)
-    z_vals[: len(z)] = z
+    fill = min(len(z), length)
+    z_vals[:fill] = z[:fill]
     z_matrix = np.reshape(z_vals, (xlen, ylen), order="F").T
     return _build_result(z_matrix, np.unique_values(x), np.unique_values(y), keys)
 

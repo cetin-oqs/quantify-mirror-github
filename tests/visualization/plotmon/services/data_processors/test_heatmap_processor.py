@@ -79,3 +79,30 @@ def test_process_uniform_settables_heatmap_string_bug():
     assert isinstance(result, dict)
     assert "image" in result
     assert result["image"][0].shape == (4, 4)
+
+
+def test_process_heatmap_data_duplicate_coords_does_not_crash():
+
+    data = {
+        "image": [1, 2, 3, 4, 5, 6],
+        "x": [0, 0, 1, 1, 1, 1],  # np.unique(x) == 2
+        "y": [0, 1, 0, 1, 0, 1],  # np.unique(y) == 2 -> 2*2 = 4 < 6
+    }
+    # Declared sweep dimensions from the dataset (3 x-points, 2 y-points).
+    config = HeatmapConfig(grid_2d_uniformly_spaced=True, xlen=3, ylen=2)
+    result = process_heatmap_data(data, config)  # must not raise
+    image = result["image"][0]
+    assert image.shape == (2, 3)  # (ylen, xlen) after transpose
+    # All six acquired z-values are preserved, none dropped.
+    assert np.count_nonzero(~np.isnan(image)) == 6
+
+
+def test_process_heatmap_data_degenerate_axis_does_not_crash():
+    data = {
+        "image": [1, 2, 3, 4],
+        "x": [0, 1, 2, 3],
+        "y": [7, 7, 7, 7],  # np.unique(y) == 1
+    }
+    config = HeatmapConfig(grid_2d_uniformly_spaced=True)  # no declared dims
+    result = process_heatmap_data(data, config)  # must not raise
+    assert result["image"][0].ndim == 2

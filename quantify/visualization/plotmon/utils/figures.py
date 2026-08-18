@@ -87,6 +87,16 @@ class HeatmapConfig(BaseModel):
         False,
         description="Whether the 1D data is on a uniformly spaced grid.",
     )
+    xlen: int = Field(
+        0,
+        description="Declared number of unique x setpoints of the sweep grid. "
+        "0 means unknown.",
+    )
+    ylen: int = Field(
+        0,
+        description="Declared number of unique y setpoints of the sweep grid. "
+        "0 means unknown.",
+    )
 
 
 class OneDFigureConfig(BaseModel):
