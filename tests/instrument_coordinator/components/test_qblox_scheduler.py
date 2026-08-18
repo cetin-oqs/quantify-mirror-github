@@ -5,10 +5,12 @@ import logging
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from uuid import uuid4
+import warnings
 
 from pydantic import ValidationError
 import pytest
 from qcodes import Instrument
+from qcodes.instrument import InstrumentBase
 import xarray as xr
 
 from quantify.backends.graph_compilation import SerialCompilationConfig, SerialCompiler
@@ -238,21 +240,42 @@ def test_run_failure_propagates_and_clears_pending(
 
 
 def test_replacing_hardware_agent_closes_stale_instruments(mocker, caplog):
-    class FakeInstrument:
-        def __init__(self):
+    class FakeInstrument(InstrumentBase):
+        def __init__(self, name):
+            super().__init__(name)
             self.closed = False
 
         def close(self):
             self.closed = True
 
+    class FakeQuantumDevice:
+        """Mimics qblox-scheduler's ``SchedulerBaseModel``: not a qcodes instrument.
+
+        Its ``close()`` is a no-op that warns, so it must never be called.
+        """
+
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            warnings.warn(
+                "QuantumDevice is not an instrument, no need to close it!",
+                UserWarning,
+                stacklevel=2,
+            )
+            self.closed = True
+
     class FakeHardwareAgent:
         instances: list[FakeHardwareAgent] = []
+        _num_instances_created = 0
 
         def __init__(self, **kwargs):
             _ = kwargs
-            self.measurement_control = FakeInstrument()
-            self.instrument_coordinator = FakeInstrument()
-            self.quantum_device = FakeInstrument()
+            FakeHardwareAgent._num_instances_created += 1
+            n = FakeHardwareAgent._num_instances_created
+            self.measurement_control = FakeInstrument(f"measurement_control_{n}")
+            self.instrument_coordinator = FakeInstrument(f"instrument_coordinator_{n}")
+            self.quantum_device = FakeQuantumDevice()
             type(self).instances.append(self)
 
         def run(self, **kwargs):
@@ -288,26 +311,35 @@ def test_replacing_hardware_agent_closes_stale_instruments(mocker, caplog):
     _run_with_hardware_configuration({"hardware_description": {"version": 1}})
     assert len(FakeHardwareAgent.instances) == 1
 
-    with caplog.at_level(
-        logging.INFO,
-        logger="quantify.instrument_coordinator.components.qblox_scheduler",
+    with (
+        caplog.at_level(
+            logging.DEBUG,
+            logger="quantify.instrument_coordinator.components.qblox_scheduler",
+        ),
+        warnings.catch_warnings(),
     ):
+        warnings.simplefilter("error")
         _run_with_hardware_configuration({"hardware_description": {"version": 2}})
     assert len(FakeHardwareAgent.instances) == 2
     assert "Hardware description changed" in caplog.text
+    assert "Skipping close of quantum_device" in caplog.text
 
     stale_agent, active_agent = FakeHardwareAgent.instances
     assert stale_agent.measurement_control.closed
     assert stale_agent.instrument_coordinator.closed
-    assert stale_agent.quantum_device.closed
+    assert not stale_agent.quantum_device.closed
     assert not active_agent.measurement_control.closed
     assert not active_agent.instrument_coordinator.closed
     assert not active_agent.quantum_device.closed
+    assert "Failed to close" not in caplog.text
 
-    component.close()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        component.close()
     assert active_agent.measurement_control.closed
     assert active_agent.instrument_coordinator.closed
-    assert active_agent.quantum_device.closed
+    assert not active_agent.quantum_device.closed
+    assert "Failed to close" not in caplog.text
 
 
 @pytest.mark.usefixtures("_require_qblox_scheduler")

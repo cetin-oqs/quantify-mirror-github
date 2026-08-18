@@ -9,7 +9,7 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any
 
-from qcodes.instrument import Instrument
+from qcodes.instrument import Instrument, InstrumentBase
 from xarray import Dataset
 
 from quantify.backends.qblox_scheduler import COMPONENT_NAME
@@ -245,9 +245,10 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
     def _close_hardware_agent_instruments(self) -> None:
         """Close the qcodes instruments created by the current hardware agent.
 
-        ``HardwareAgent`` instantiates its own ``InstrumentCoordinator``,
-        ``MeasurementControl`` and ``QuantumDevice`` and never closes them, so
-        replacing an agent without closing these leaks qcodes instruments.
+        ``HardwareAgent`` instantiates its own ``InstrumentCoordinator`` and
+        ``MeasurementControl`` and never closes them, so replacing an agent
+        without closing these leaks qcodes instruments. ``QuantumDevice`` is
+        not a qcodes instrument in qblox-scheduler and does not need closing.
         """
         agent = self._hardware_agent
         self._hardware_agent = None
@@ -261,7 +262,12 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
             "quantum_device",
         ):
             instrument = getattr(agent, attribute, None)
-            if instrument is None:
+            if not isinstance(instrument, InstrumentBase):
+                logger.debug(
+                    "Skipping close of %s: not a qcodes instrument (got %s).",
+                    attribute,
+                    type(instrument).__name__,
+                )
                 continue
             try:
                 instrument.close()
