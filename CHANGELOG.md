@@ -1,5 +1,30 @@
 # Changelog
 
+## Release v26.34.0 (2026-08-18)
+
+### 🚀 Features
+
+- Analysis: add a `dry_run` option to `BaseAnalysis` to skip disk writes. ([!228](https://gitlab.com/quantify-os/quantify/-/merge_requests/228))
+- Measurement control: link quantify TUIDs to the active juice run ID via an influxdb event. ([!223](https://gitlab.com/quantify-os/quantify/-/merge_requests/223))
+
+### 🐛 Bug fixes
+
+- Qblox scheduler backend: skip closing the qblox-scheduler `QuantumDevice` since it is not a qcodes instrument. ([!235](https://gitlab.com/quantify-os/quantify/-/merge_requests/235))
+- Instrument monitor/Plotmon: update juice extension tab names. ([!233](https://gitlab.com/quantify-os/quantify/-/merge_requests/233), closes [#197](https://gitlab.com/quantify-os/quantify/-/issues/197))
+- Qblox scheduler backend: keep the hardware agent cached when only compile settings change. ([!230](https://gitlab.com/quantify-os/quantify/-/merge_requests/230))
+- Qblox scheduler backend: include the offending operation in the multi-pulse compile `ValueError`. ([!229](https://gitlab.com/quantify-os/quantify/-/merge_requests/229))
+- Qblox scheduler backend: compile multiplexed operations via subschedules. ([!220](https://gitlab.com/quantify-os/quantify/-/merge_requests/220), closes [#191](https://gitlab.com/quantify-os/quantify/-/issues/191))
+
+### 📚 Documentation
+
+- Tutorials: clarify the required structure of the adaptive function in adaptive measurements. ([!234](https://gitlab.com/quantify-os/quantify/-/merge_requests/234))
+- ScheduleGettable: document the extra argument for DC signal handling. ([!190](https://gitlab.com/quantify-os/quantify/-/merge_requests/190))
+- Hardware backends: define backend API requirements for hardware providers. ([!171](https://gitlab.com/quantify-os/quantify/-/merge_requests/171))
+
+### 🔧 Other
+
+- Code style: upgrade ruff to 0.16.2. ([!226](https://gitlab.com/quantify-os/quantify/-/merge_requests/226))
+
 ## Release v26.31.0 (2026-07-27)
 
 ### 🚀 Features
