@@ -55,6 +55,8 @@ def _create_heatmap_figures(
     grid_2d: bool,
     grid_2d_uniformly_spaced: bool,
     settables_uniformly_spaced: bool,
+    xlen: int = 0,
+    ylen: int = 0,
 ) -> list[HeatmapConfig]:
     """Creates heatmap configs for each gettable against two settables."""
     (settable_key_1, settable_array_1) = settable_items[0]
@@ -79,6 +81,8 @@ def _create_heatmap_figures(
             grid_2d=grid_2d,
             grid_2d_uniformly_spaced=grid_2d_uniformly_spaced,
             one_d_2_settables_uniformly_spaced=settables_uniformly_spaced,
+            xlen=xlen,
+            ylen=ylen,
         )  # type: ignore
         configs.append(config)
     return configs
@@ -117,6 +121,8 @@ def get_config_from_dataset(
         grid_2d = dataset.grid_2d
         grid_2d_uniformly_spaced = dataset.grid_2d_uniformly_spaced
         settables_uniformly_spaced = dataset.attrs["1d_2_settables_uniformly_spaced"]
+        xlen = int(dataset.attrs.get("xlen", 0) or 0)
+        ylen = int(dataset.attrs.get("ylen", 0) or 0)
         graph_configs.append(
             _create_heatmap_figures(
                 gettables,  # pyright: ignore
@@ -124,6 +130,8 @@ def get_config_from_dataset(
                 grid_2d,
                 grid_2d_uniformly_spaced,
                 settables_uniformly_spaced,
+                xlen,
+                ylen,
             )
         )
 
