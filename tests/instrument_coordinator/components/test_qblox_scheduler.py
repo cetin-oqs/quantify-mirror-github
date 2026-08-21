@@ -131,6 +131,10 @@ class _RecordingHardwareAgent:
 
     def __init__(self, **kwargs):
         _ = kwargs
+        self.cluster = object()
+
+    def get_clusters(self):
+        return {"cluster0": self.cluster}
 
     def run(self, **kwargs):
         type(self).run_calls.append(kwargs)
@@ -657,3 +661,32 @@ def test_hardware_agent_is_replaced_when_it_never_connected(
     _run_configuration(component, _hardware_configuration(interm_freq=88e6))
 
     assert len(config_holding_agent.instances) == 2
+
+
+def test_hardware_agent_is_none_before_execution(prepared_component):
+    """The agent is built from the compiled program, so it exists only after a run."""
+    assert prepared_component.hardware_agent is None
+
+
+def test_hardware_agent_is_available_after_execution(
+    mock_hardware_agent, prepared_component
+):
+    prepared_component.start()
+    prepared_component.wait_done(timeout_sec=10)
+
+    assert isinstance(prepared_component.hardware_agent, mock_hardware_agent)
+
+
+def test_clusters_before_execution_raises(prepared_component):
+    with pytest.raises(RuntimeError, match="hardware agent is created when"):
+        _ = prepared_component.clusters
+
+
+def test_clusters_returns_the_clusters_of_the_hardware_agent(
+    mock_hardware_agent, prepared_component
+):
+    prepared_component.start()
+    prepared_component.wait_done(timeout_sec=10)
+
+    agent = prepared_component.hardware_agent
+    assert prepared_component.clusters == {"cluster0": agent.cluster}

@@ -76,6 +76,34 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
         """Return whether the component is currently executing."""
         return self._is_running
 
+    @property
+    def hardware_agent(self) -> Any:
+        """Return the ``HardwareAgent``, or ``None`` if no schedule has run yet.
+
+        The agent is built from the compiled hardware configuration, which the
+        component only receives in :meth:`prepare`, so it does not exist until
+        :meth:`wait_done` runs a program. That happens inside
+        :meth:`InstrumentCoordinator.retrieve_acquisition`, which
+        ``gettable.get()`` calls internally; compiling a schedule without
+        running it does not create the agent.
+        """
+        return self._hardware_agent
+
+    @property
+    def clusters(self) -> dict[str, Any]:
+        """Return the clusters owned by the hardware agent, keyed by name.
+
+        The names are the keys of the ``hardware_description`` entry of the
+        hardware configuration.
+        """
+        if self._hardware_agent is None:
+            raise RuntimeError(
+                "The hardware agent is created when "
+                "`instrument_coordinator.retrieve_acquisition()` runs (called by "
+                "`gettable.get()`). Run a schedule before accessing the clusters."
+            )
+        return self._hardware_agent.get_clusters()
+
     def prepare(self, program: Any) -> None:
         """Store the program to be executed."""
         if not isinstance(program, dict):
