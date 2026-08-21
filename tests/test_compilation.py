@@ -695,8 +695,15 @@ def test_multiple_timing_constraints_asap(
     )
 
 
-def test_delaying_next_operation(mock_setup_basic_transmon_with_standard_params):
+@pytest.mark.parametrize(
+    argnames="scheduling_strategy",
+    argvalues=[SchedulingStrategy.ASAP, SchedulingStrategy.ALAP],
+)
+def test_delaying_next_operation(
+    mock_setup_basic_transmon_with_standard_params, scheduling_strategy
+):
     quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    quantum_device.scheduling_strategy(scheduling_strategy)
 
     schedule = Schedule("Test schedule")
     schedule.add(Measure("q0", apply_acquisition_delay=False))
@@ -710,9 +717,45 @@ def test_delaying_next_operation(mock_setup_basic_transmon_with_standard_params)
     ]
     assert isinstance(measurement_schedule, Schedule)
     assert "next_operation_delay" in measurement_schedule.data
-    assert measurement_schedule.data.get("next_operation_delay") == -100e-9
+    assert measurement_schedule.data.get("next_operation_delay") == pytest.approx(
+        -100e-9
+    )
     x_schedulable = next(schedulables)
-    assert x_schedulable["timing_constraints"][0].rel_time == -100e-9
+    assert x_schedulable.data["abs_time"] == pytest.approx(1e-6)
+
+
+@pytest.mark.parametrize(
+    argnames="scheduling_strategy",
+    argvalues=[SchedulingStrategy.ASAP, SchedulingStrategy.ALAP],
+)
+def test_delaying_next_operation_acquisition_window_within_pulse(
+    mock_setup_basic_transmon_with_standard_params, scheduling_strategy
+):
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    quantum_device.scheduling_strategy(scheduling_strategy)
+
+    q0 = mock_setup_basic_transmon_with_standard_params["q0"]
+    q0.measure.pulse_duration(3e-6)
+    q0.measure.acq_delay(1e-6)
+    q0.measure.integration_time(2e-6)
+
+    schedule = Schedule("Test schedule")
+    schedule.add(Measure("q0", apply_acquisition_delay=False))
+    schedule.add(X90("q0"))
+    compiled_schedule = SerialCompiler().compile(
+        schedule, config=quantum_device.generate_compilation_config()
+    )
+    schedulables = iter(compiled_schedule.schedulables.values())
+    measurement_schedulable = next(schedulables)
+    measurement_schedule = compiled_schedule.operations[
+        measurement_schedulable["operation_id"]
+    ]
+    assert isinstance(measurement_schedule, Schedule)
+    assert "next_operation_delay" not in measurement_schedule.data
+
+    x_schedulable = next(schedulables)
+    assert x_schedulable["timing_constraints"][0].rel_time == pytest.approx(0)
+    assert x_schedulable.data["abs_time"] == pytest.approx(3e-6)
 
 
 def test_gate_merging(

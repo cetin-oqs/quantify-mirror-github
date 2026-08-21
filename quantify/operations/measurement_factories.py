@@ -235,6 +235,7 @@ class DispersiveMeasurementFactory:
                     reference_magnitude=reference_magnitude,
                 ),
                 ref_pt="start",
+                ref_pt_new="start",
             )
             return
         raise NotImplementedError(
@@ -262,6 +263,7 @@ class DispersiveMeasurementFactory:
                     reference_magnitude=reference_magnitude,
                 ),
                 ref_pt="start",
+                ref_pt_new="start",
             )
 
     def add_acquisition(
@@ -301,6 +303,7 @@ class DispersiveMeasurementFactory:
                     t0=acq_delay,
                 ),
                 ref_pt="start",
+                ref_pt_new="start",
             )
         elif acq_protocol in (
             "NumericalSeparatedWeightedIntegration",
@@ -340,6 +343,7 @@ class DispersiveMeasurementFactory:
                     acq_threshold=acq_threshold,
                 ),
                 ref_pt="start",
+                ref_pt_new="start",
             )
         elif acq_protocol == "Trace":
             subschedule.add(
@@ -353,6 +357,7 @@ class DispersiveMeasurementFactory:
                     t0=acq_delay,
                 ),
                 ref_pt="start",
+                ref_pt_new="start",
             )
         elif acq_protocol == "LongTimeTrace":
             self._add_long_time_trace(
@@ -429,6 +434,7 @@ class DispersiveMeasurementFactory:
                     t0=acq_delay,
                 ),
                 ref_pt="start",
+                ref_pt_new="start",
             )
         elif acq_protocol == "NumericalWeightedIntegration":
             subschedule.add(
@@ -445,6 +451,7 @@ class DispersiveMeasurementFactory:
                     t0=acq_delay,
                 ),
                 ref_pt="start",
+                ref_pt_new="start",
             )
         elif acq_protocol == "WeightedThresholdedAcquisition":
             subschedule.add(
@@ -463,6 +470,7 @@ class DispersiveMeasurementFactory:
                     acq_threshold=acq_threshold,
                 ),
                 ref_pt="start",
+                ref_pt_new="start",
             )
 
     def _add_long_time_trace(
@@ -522,7 +530,7 @@ class DispersiveMeasurementFactory:
             t0=0,
         )
         loop_subschedule.add(ResetClockPhase(clock=clock))
-        loop_subschedule.add(acquisition, ref_pt="start")
+        loop_subschedule.add(acquisition, ref_pt="start", ref_pt_new="start")
         subschedule.add(
             LoopOperation(
                 body=loop_subschedule,
@@ -530,6 +538,7 @@ class DispersiveMeasurementFactory:
             ),
             rel_time=acq_delay,
             ref_pt="start",
+            ref_pt_new="start",
         )
 
         pulse_op_off = VoltageOffset(

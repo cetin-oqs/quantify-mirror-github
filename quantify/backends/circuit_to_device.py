@@ -773,6 +773,26 @@ def _compile_circuit_to_device_pulse_compensation(
         )
 
 
+def _next_operation_delay_for_skipped_acquisition_delay(factory_kwargs: dict) -> float:
+    """
+    Compute ``next_operation_delay`` for a ``Measure`` with ``apply_acquisition_delay``
+    set to ``False``.
+
+    A ``Measure``'s duration is ``max(pulse_duration, acq_delay + acq_duration)``. To
+    skip the wait introduced by ``acq_delay``, the next operation should start as if
+    ``acq_delay`` were ``0``, i.e. at ``max(pulse_duration, acq_duration)`` after the
+    start of this ``Measure``. This returns the difference between that and the actual
+    duration, to be added as a (possibly 0 or positive) delay to the default timing
+    constraint of whatever follows this ``Measure``.
+    """
+    pulse_duration = factory_kwargs["pulse_duration"]
+    acq_delay = factory_kwargs["acq_delay"]
+    acq_duration = factory_kwargs["acq_duration"]
+    return max(pulse_duration, acq_duration) - max(
+        pulse_duration, acq_delay + acq_duration
+    )
+
+
 def _get_device_repr_from_cfg(
     operation: Operation,
     operation_cfg: OperationCompilationConfig,
@@ -788,7 +808,9 @@ def _get_device_repr_from_cfg(
         isinstance(operation, Measure)
         and not operation.data["gate_info"]["apply_acquisition_delay"]
     ):
-        factory_kwargs["next_operation_delay"] = -factory_kwargs["acq_delay"]
+        factory_kwargs["next_operation_delay"] = (
+            _next_operation_delay_for_skipped_acquisition_delay(factory_kwargs)
+        )
 
     # retrieve keyword args for parametrized operations from the gate info
     if operation_cfg.gate_info_factory_kwargs is not None:
@@ -849,7 +871,9 @@ def _get_device_repr_from_cfg_multiplexed(
         isinstance(operation, Measure)
         and not operation.data["gate_info"]["apply_acquisition_delay"]
     ):
-        factory_kwargs["next_operation_delay"] = -factory_kwargs["acq_delay"]
+        factory_kwargs["next_operation_delay"] = (
+            _next_operation_delay_for_skipped_acquisition_delay(factory_kwargs)
+        )
 
     # Add operation defined custom device overrides.
     for key, value in device_overrides.items():

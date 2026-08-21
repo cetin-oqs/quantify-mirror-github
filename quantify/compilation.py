@@ -162,7 +162,7 @@ def _determine_absolute_timing_schedule(
 
     schedulables_sorted_by_reference = nx.topological_sort(references_graph)
     schedulables_sorted_by_reference = _apply_operation_delays(
-        schedule, schedulables_sorted_by_reference
+        schedule, schedulables_sorted_by_reference, scheduling_strategy
     )
     for i, schedulable_name in enumerate(schedulables_sorted_by_reference):
         i: int
@@ -222,8 +222,16 @@ def _validate_schedulable_references(
 
 
 def _apply_operation_delays(
-    schedule: Schedule, schedulables_sorted_by_reference: Iterator[str]
+    schedule: Schedule,
+    schedulables_sorted_by_reference: Iterator[str],
+    strategy: SchedulingStrategy,
 ) -> Generator[str, None, None]:
+    # A schedulable's timing constraint describes its relation to its neighbor in
+    # add-order: under ASAP that neighbor is `ref_schedulable` (the predecessor), so a
+    # delay recorded for `ref_schedulable` describes the gap between it and this
+    # schedulable. Under ALAP, the neighbor referenced is the successor, so this
+    # schedulable's own constraint already represents its relation to what comes
+    # after it, meaning it is this schedulable's own delay that applies here instead.
     delays = {}
     for schedulable_name in schedulables_sorted_by_reference:
         schedulable: Schedulable = schedule.schedulables[schedulable_name]
@@ -231,8 +239,16 @@ def _apply_operation_delays(
         if "next_operation_delay" in operation.data:
             delays[schedulable_name] = operation.data["next_operation_delay"]
         for timing_constraint in schedulable.data["timing_constraints"]:
-            if timing_constraint.ref_schedulable in delays:
-                timing_constraint.rel_time += delays[timing_constraint.ref_schedulable]
+            delay_key = (
+                schedulable_name
+                if strategy == SchedulingStrategy.ALAP
+                else timing_constraint.ref_schedulable
+            )
+            if delay_key in delays:
+                if strategy == SchedulingStrategy.ALAP:
+                    timing_constraint.rel_time -= delays[delay_key]
+                else:
+                    timing_constraint.rel_time += delays[delay_key]
         yield schedulable_name
 
 
