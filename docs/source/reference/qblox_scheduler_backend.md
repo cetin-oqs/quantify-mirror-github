@@ -126,7 +126,8 @@ from quantify.instrument_coordinator.components import (
 instrument_coordinator = InstrumentCoordinator(
     "instrument_coordinator", add_default_generic_icc=False
 )
-instrument_coordinator.add_component(QbloxSchedulerInstrumentCoordinatorComponent())
+qblox_scheduler_component = QbloxSchedulerInstrumentCoordinatorComponent()
+instrument_coordinator.add_component(qblox_scheduler_component)
 quantum_device.instr_instrument_coordinator(instrument_coordinator.name)
 ```
 
@@ -142,19 +143,47 @@ The compilation pass stores the execution payload under
 to route the program correctly.
 
 :::{note}
-If Users wish to create `Cluster` object to configure settings onto them, then the created `Cluster` objects should have the same name as the ones within `hardware_description` entry of `quantum_device.hardware_config()`. On execution, the `HardwareAgent` will close the previously created `Cluster`, copy its settings to the newly created object. Users can access the newly created objects with `HardwareAgent` methods. The `HardwareAgent` instance can be accessed using -
-`QbloxSchedulerInstrumentCoordinatorComponent()._hardware_agent`.
+`qblox-scheduler`'s `HardwareAgent` creates the `Cluster` objects itself, from
+the `hardware_description` entry of `quantum_device.hardware_config()`. Quantify
+has no part in that connection, or in later replacing or closing it: the
+`HardwareAgent` owns the whole lifecycle of the `Cluster` instances it creates
+(see {ref}`qblox-backend-responsibility-boundary` for the full split of
+responsibilities between Quantify and qblox-scheduler).
 
-This happens only when the `hardware_description` entry changes. A change to the
-rest of the hardware compilation config updates the configuration of the running
-`HardwareAgent` instead, so the existing `Cluster` object stays open and
-references to it remain valid. That covers `hardware_options`, for example a
-`lo_freq` under `modulation_frequencies` or a setting under `mixer_corrections`,
-as well as `connectivity`.
+You can still create a `Cluster` yourself, for example to check the connection
+before running a schedule. Give it the same name as in `hardware_description`.
+When a schedule then runs, `HardwareAgent.connect_clusters()` creates each
+cluster through qcodes' `find_or_create_instrument` with `recreate=True`, which
+closes an instrument that already carries that name and constructs a new one in
+its place. Your variable then points to a closed instrument, so do not keep
+using it after a schedule has run.
+
+Reach the live objects through the component instead, using the
+`qblox_scheduler_component` from the minimal setup above. Both are available
+once `instrument_coordinator.retrieve_acquisition()` has run (`gettable.get()`
+calls this internally, after `.prepare()` and `.start()`):
+
+```python
+# the keys are the instrument names from `hardware_description`
+cluster0 = qblox_scheduler_component.clusters["cluster0"]
+cluster0.module12.in0_att(40)
+
+# the agent itself, for its other methods
+qblox_scheduler_component.hardware_agent
+```
+
+The replacement happens only when the `hardware_description` entry changes. A
+change to the rest of the hardware compilation config updates the configuration
+of the running `HardwareAgent` instead, so the existing `Cluster` object stays
+open and references to it remain valid. That covers `hardware_options`, for
+example a `lo_freq` under `modulation_frequencies` or a setting under
+`mixer_corrections`, as well as `connectivity`.
 :::
 
 
 ## Backend implementation
+
+(qblox-backend-responsibility-boundary)=
 
 ### Responsibility boundary
 
