@@ -151,6 +151,43 @@ def test_determine_absolute_timing_asap(
     assert root_schedulable == "reset"
 
 
+def test_determine_absolute_timing_recomputes_times_on_a_second_run():
+    """
+    Compiling a schedule writes `abs_time` onto every schedulable. Compiling the
+    same schedule object again must work the times out afresh instead of keeping
+    the ones the previous run left behind.
+
+    The ideal time unit gives every operation a length of 1, so the second
+    schedulable lands at 1.0. The physical time unit uses the real pulse length,
+    so it must land at 100 ns. A leftover 1.0 is larger, so it used to win.
+    """
+    sched = Schedule("recompiled schedule")
+    sched.add(
+        SquarePulse(
+            amp=0.1,
+            duration=100e-9,
+            port="q0:mw",
+            clock=BasebandClockResource.IDENTITY,
+        ),
+        label="first",
+    )
+    sched.add(
+        SquarePulse(
+            amp=0.1,
+            duration=40e-9,
+            port="q0:mw",
+            clock=BasebandClockResource.IDENTITY,
+        ),
+        label="second",
+    )
+
+    _determine_absolute_timing(sched, time_unit="ideal")
+    assert sched.schedulables["second"]["abs_time"] == 1.0
+
+    _determine_absolute_timing(sched, time_unit="physical")
+    assert sched.schedulables["second"]["abs_time"] == pytest.approx(100e-9)
+
+
 def test_missing_ref_op():
     sched = Schedule("test")
     q0, q1 = ("q0", "q1")
