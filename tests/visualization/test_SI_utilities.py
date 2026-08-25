@@ -15,6 +15,7 @@ from quantify.visualization.SI_utilities import (
     SI_prefix_and_scale_factor,
     SI_val_to_msg_str,
     adjust_axeslabels_SI,
+    format_complex_value_string,
     format_value_string,
     set_xlabel,
     set_ylabel,
@@ -345,6 +346,44 @@ def test_format_value_string_unit_aware() -> None:
     tau.stderr = 10
     formatted_string = format_value_string("tau", tau)
     assert formatted_string == r"tau: 5123$\pm$10 "
+
+
+def test_format_complex_value_string() -> None:
+    """
+    A complex value is displayed as magnitude/phase and I/Q, sharing a single SI
+    scale factor and prefix derived from the magnitude.
+    """
+    formatted_string = format_complex_value_string("S21", 3 + 4j)
+    assert formatted_string == "S21: 5 ∠ 53.1 deg\nS21 (I, Q): 3, 4"
+
+
+def test_format_complex_value_string_unit_aware() -> None:
+    formatted_string = format_complex_value_string("S21", 3 + 4j, unit="V")
+    assert formatted_string == "S21: 5 V ∠ 53.1 deg\nS21 (I, Q): 3, 4 V"
+
+    formatted_string = format_complex_value_string(
+        "S21", 0.0012 - 0.0034j, unit="V", end_char="\n"
+    )
+    assert formatted_string == "S21: 3.6056 mV ∠ -70.6 deg\nS21 (I, Q): 1.2, -3.4 mV\n"
+
+    formatted_string = format_complex_value_string(
+        "S21", 5123456.123456 + 1000000j, unit="Hz"
+    )
+    assert formatted_string == "S21: 5.2201 MHz ∠ 11.0 deg\nS21 (I, Q): 5.1235, 1 MHz"
+
+
+def test_format_complex_value_string_zero() -> None:
+    formatted_string = format_complex_value_string("S21", 0j, unit="V")
+    assert formatted_string == "S21: 0 V ∠ 0.0 deg\nS21 (I, Q): 0, 0 V"
+
+
+def test_format_complex_value_string_nan() -> None:
+    # Complex quantities of interest are set to nan on a failed fit; the formatter
+    # must not raise in that case.
+    formatted_string = format_complex_value_string(
+        "S21", complex(float("nan"), float("nan")), unit="V"
+    )
+    assert formatted_string == "S21: nan V ∠ nan deg\nS21 (I, Q): nan, nan V"
 
 
 def test_value_precision() -> None:

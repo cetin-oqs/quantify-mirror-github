@@ -590,6 +590,67 @@ def format_value_string(
     return val_string
 
 
+def format_complex_value_string(
+    par_name: str,
+    value: complex | np.complexfloating,
+    end_char: str = "",
+    unit: str | None = None,
+) -> str:
+    """
+    Format a complex value to a two-line string showing both its magnitude/phase
+    and real/imaginary (I/Q) representation.
+
+    This is intended for complex quantities that are read off directly (e.g. a
+    measured or fitted transmission :math:`S_{21}` point), rather than fitted
+    parameters with an uncertainty: unlike :func:`~.format_value_string`, no
+    standard error is reported.
+
+    The SI scale factor and prefix are derived once from the magnitude of
+    ``value`` and applied consistently to the magnitude and the I/Q components,
+    so every number in the string shares the same unit prefix.
+
+    Parameters
+    ----------
+    par_name:
+        A name of the parameter to use in the string.
+    value:
+        The complex value to format.
+    end_char:
+        A character that will be put at the end of the string.
+    unit:
+        A unit. If this is an SI unit it will be used in automatically
+        determining a prefix for the unit and rescaling accordingly.
+
+    Returns
+    -------
+    :
+        The magnitude/phase and I/Q representation of ``value``, formatted as a
+        two-line string.
+
+    """
+    value = complex(value)
+    magnitude = abs(value)
+    phase_deg = math.degrees(math.atan2(value.imag, value.real))
+
+    scale_factor, scaled_unit = SI_prefix_and_scale_factor(magnitude, unit)
+    scaled_magnitude = magnitude * scale_factor
+    scaled_real = value.real * scale_factor
+    scaled_imag = value.imag * scale_factor
+
+    val_format_specifier, _ = value_precision(scaled_magnitude)
+    unit_suffix = f" {scaled_unit}" if scaled_unit else ""
+
+    magn_phase_string = (
+        f"{par_name}: {val_format_specifier.format(scaled_magnitude)}{unit_suffix}"
+        f" ∠ {phase_deg:.1f} deg\n"
+    )
+    iq_string = (
+        f"{par_name} (I, Q): {val_format_specifier.format(scaled_real)}, "
+        f"{val_format_specifier.format(scaled_imag)}{unit_suffix}{end_char}"
+    )
+    return magn_phase_string + iq_string
+
+
 def value_precision(val: float, stderr=None) -> tuple[str, str]:
     """
     Calculate the precision to which a parameter is to be specified, according to
