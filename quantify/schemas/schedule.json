@@ -34,6 +34,9 @@
         "compiled_instructions": {
             "description": "A MutableMapping object containing compiled instructions."
         },
+        "compiled_settings": {
+            "description": "A MutableMapping object containing compiled settings for near-term (CW/DC) signal instruments."
+        },
         "duration": {
             "type": "number",
             "description": "Duration of the schedule."

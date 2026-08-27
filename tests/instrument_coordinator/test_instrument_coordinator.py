@@ -16,6 +16,7 @@ from quantify.instrument_coordinator import (
     InstrumentCoordinator,
 )
 from quantify.instrument_coordinator.components import base as base_component
+from quantify.instrument_coordinator.components.generic import CompiledSettings
 from quantify.schedules.schedule import CompiledSchedule, Schedule
 from tests.fixtures.mock_setup import *  # noqa: F403
 
@@ -328,3 +329,238 @@ def test_last_schedule(instrument_coordinator, dummy_components):
     last_sched = instrument_coordinator.last_schedule
 
     assert last_sched == compiled_sched
+
+
+# ---------------------------------------------------------------------------
+# Fixtures for CW / mixed tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="function", name="instrument_coordinator_clean")
+def fixture_instrument_coordinator_clean() -> InstrumentCoordinator:
+    """IC with no pre-set state — used for CW and mixed scenario tests."""
+    return InstrumentCoordinator("ic_0000", add_default_generic_icc=False)
+
+
+def _make_compiled_sched(
+    compiled_instructions: dict | None = None,
+    compiled_settings: dict | None = None,
+) -> CompiledSchedule:
+    sched = Schedule(name="test_schedule")
+    compiled_sched = CompiledSchedule(sched)
+    compiled_sched["compiled_instructions"] = compiled_instructions or {}
+    compiled_sched["compiled_settings"] = compiled_settings or {}
+    return compiled_sched
+
+
+# ---------------------------------------------------------------------------
+# CompiledSettings
+# ---------------------------------------------------------------------------
+
+
+def test_compiled_settings_stores_kwargs():
+    # Arrange / Act
+    settings = CompiledSettings({"dev0": {"freq": 5e9}, "dev1": {}})
+
+    # Assert
+    assert settings.kwargs == {"dev0": {"freq": 5e9}, "dev1": {}}
+
+
+def test_compiled_settings_empty():
+    settings = CompiledSettings({})
+    assert settings.kwargs == {}
+
+
+def test_compiled_schedule_compiled_settings_property():
+    # CompiledSchedule.compiled_settings wraps the raw dict in a CompiledSettings
+    compiled_sched = _make_compiled_sched(compiled_settings={"dev0": {"freq": 5e9}})
+
+    settings = compiled_sched.compiled_settings
+
+    assert isinstance(settings, CompiledSettings)
+    assert settings.kwargs == {"dev0": {"freq": 5e9}}
+
+
+# ---------------------------------------------------------------------------
+# prepare() — CW-only
+# ---------------------------------------------------------------------------
+
+
+def test_prepare_cw_only(instrument_coordinator_clean, dummy_components):
+    # Arrange
+    component1 = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component1)
+
+    compiled_sched = _make_compiled_sched(compiled_settings={"dev0": {"freq": 5e9}})
+
+    # Act
+    instrument_coordinator_clean.prepare(compiled_sched)
+
+    # Assert
+    component1.prepare.assert_called_once_with({"freq": 5e9})
+    assert instrument_coordinator_clean._compiled_schedule is compiled_sched
+
+
+# ---------------------------------------------------------------------------
+# prepare() — mixed (timed schedule + CW)
+# ---------------------------------------------------------------------------
+
+
+def test_prepare_mixed(instrument_coordinator_clean, dummy_components):
+    # Arrange — component1 is the timed instrument, component2 is the CW instrument
+    component1 = dummy_components.pop(0)
+    component2 = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component1)
+    instrument_coordinator_clean.add_component(component2)
+
+    compiled_sched = _make_compiled_sched(
+        compiled_instructions={"dev0": {"pulse_amp": 0.5}},
+        compiled_settings={"dev1": {"freq": 5e9}},
+    )
+
+    # Act
+    instrument_coordinator_clean.prepare(compiled_sched)
+
+    # Assert — each component receives its own args
+    component1.prepare.assert_called_once_with({"pulse_amp": 0.5})
+    component2.prepare.assert_called_once_with({"freq": 5e9})
+
+
+# ---------------------------------------------------------------------------
+# start() — CW-only and mixed
+# ---------------------------------------------------------------------------
+
+
+def test_start_cw_only(instrument_coordinator_clean, dummy_components):
+    # Arrange — component1 is the CW instrument, component2 is not used
+    component1 = dummy_components.pop(0)
+    component2 = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component1)
+    instrument_coordinator_clean.add_component(component2)
+
+    compiled_sched = _make_compiled_sched(compiled_settings={"dev0": {}})
+    instrument_coordinator_clean.prepare(compiled_sched)
+
+    # Act
+    instrument_coordinator_clean.start()
+
+    # Assert
+    component1.start.assert_called()
+    component2.start.assert_not_called()
+
+
+def test_start_mixed(instrument_coordinator_clean, dummy_components):
+    # Arrange — component1 timed, component2 CW, component3 unused
+    component1 = dummy_components.pop(0)
+    component2 = dummy_components.pop(0)
+    component3 = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component1)
+    instrument_coordinator_clean.add_component(component2)
+    instrument_coordinator_clean.add_component(component3)
+
+    compiled_sched = _make_compiled_sched(
+        compiled_instructions={"dev0": {}},
+        compiled_settings={"dev1": {}},
+    )
+    instrument_coordinator_clean.prepare(compiled_sched)
+
+    # Act
+    instrument_coordinator_clean.start()
+
+    # Assert
+    component1.start.assert_called()
+    component2.start.assert_called()
+    component3.start.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# retrieve_acquisition() — CW-only and mixed
+# ---------------------------------------------------------------------------
+
+
+def test_retrieve_acquisition_raises_without_instructions(
+    instrument_coordinator_clean,
+):
+    with pytest.raises(ValueError):
+        instrument_coordinator_clean.retrieve_acquisition()
+
+
+def test_retrieve_acquisition_cw_only(instrument_coordinator_clean, dummy_components):
+    # Arrange
+    component1 = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component1)
+
+    expected = Dataset({0: DataArray([1.0 + 2.0j], dims=["acq_index_0"])})
+    component1.retrieve_acquisition.return_value = expected
+
+    compiled_sched = _make_compiled_sched(compiled_settings={"dev0": {}})
+    instrument_coordinator_clean.prepare(compiled_sched)
+    instrument_coordinator_clean.start()
+
+    # Act
+    data = instrument_coordinator_clean.retrieve_acquisition()
+
+    # Assert
+    component1.retrieve_acquisition.assert_called()
+    assert data.equals(expected)
+
+
+def test_retrieve_acquisition_mixed(instrument_coordinator_clean, dummy_components):
+    # Arrange — timed component on acq_channel=0, CW component on acq_channel=1
+    component1 = dummy_components.pop(0)
+    component2 = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component1)
+    instrument_coordinator_clean.add_component(component2)
+
+    timed_data = Dataset({0: DataArray([1.0], dims=["acq_index_0"])})
+    cw_data = Dataset({1: DataArray([2.0], dims=["acq_index_1"])})
+    component1.retrieve_acquisition.return_value = timed_data
+    component2.retrieve_acquisition.return_value = cw_data
+
+    compiled_sched = _make_compiled_sched(
+        compiled_instructions={"dev0": {}},
+        compiled_settings={"dev1": {}},
+    )
+    instrument_coordinator_clean.prepare(compiled_sched)
+    instrument_coordinator_clean.start()
+
+    # Act
+    data = instrument_coordinator_clean.retrieve_acquisition()
+
+    # Assert — both channels present in the merged dataset
+    component1.retrieve_acquisition.assert_called()
+    component2.retrieve_acquisition.assert_called()
+    assert 0 in data
+    assert 1 in data
+    assert data[0].equals(timed_data[0])
+    assert data[1].equals(cw_data[1])
+
+
+def test_retrieve_acquisition_mixed_components_each_called_once(
+    instrument_coordinator_clean, dummy_components
+):
+    # Each component's retrieve_acquisition must be called exactly once, whether it
+    # was reached via the timed path or the CW path.
+    component1 = dummy_components.pop(0)
+    component2 = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component1)
+    instrument_coordinator_clean.add_component(component2)
+
+    component1.retrieve_acquisition.return_value = Dataset(
+        {0: DataArray([1.0], dims=["acq_index_0"])}
+    )
+    component2.retrieve_acquisition.return_value = Dataset(
+        {1: DataArray([2.0], dims=["acq_index_1"])}
+    )
+
+    compiled_sched = _make_compiled_sched(
+        compiled_instructions={"dev0": {}},
+        compiled_settings={"dev1": {}},
+    )
+    instrument_coordinator_clean.prepare(compiled_sched)
+    instrument_coordinator_clean.start()
+
+    instrument_coordinator_clean.retrieve_acquisition()
+
+    component1.retrieve_acquisition.assert_called_once()
+    component2.retrieve_acquisition.assert_called_once()

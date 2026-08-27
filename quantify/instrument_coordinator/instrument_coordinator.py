@@ -237,7 +237,8 @@ class InstrumentCoordinator(Instrument):
         It attempts to configure all instrument coordinator components for which
         compiled instructions, typically consisting of a combination of sequence
         programs, waveforms and other instrument settings, are available in the
-        compiled schedule.
+        compiled schedule. It does the same for the compiled settings of any
+        near-term (CW/DC) signal instruments.
 
 
         Parameters
@@ -264,12 +265,28 @@ class InstrumentCoordinator(Instrument):
         # the self.last_schedule property.
         self._last_schedule = self._compiled_schedule
 
-        compiled_instructions = self._compiled_schedule["compiled_instructions"]
+        compiled_instructions = self._compiled_schedule.get("compiled_instructions", {})
+        compiled_settings = self._compiled_schedule.get("compiled_settings", {})
+        overlapping_instruments = (
+            compiled_instructions.keys() & compiled_settings.keys()
+        )
+        if overlapping_instruments:
+            raise ValueError(
+                f"Instrument(s) {sorted(overlapping_instruments)} appear in both "
+                f"`compiled_instructions` and `compiled_settings` of the compiled "
+                f"schedule. Each instrument must be configured by only one of the two."
+            )
+
         # Compiled instructions are expected to follow the structure of a dict
         # with keys corresponding to instrument names (InstrumentCoordinatorComponent's)
         # and values containing instructions in the format specific to that type
         # of hardware. See also the specification in the CompiledSchedule class.
         for instrument_name, args in compiled_instructions.items():
+            self.get_component(
+                base.instrument_to_component_name(instrument_name)
+            ).prepare(args)
+
+        for instrument_name, args in compiled_settings.items():
             self.get_component(
                 base.instrument_to_component_name(instrument_name)
             ).prepare(args)
@@ -289,10 +306,17 @@ class InstrumentCoordinator(Instrument):
                 " > ic.prepare(compiled_schedule)\n"
                 " > ic.start()\n"
             )
+
         compiled_instructions = self._compiled_schedule.get("compiled_instructions", {})
         used_components = [
             base.instrument_to_component_name(name) for name in compiled_instructions
         ]
+
+        compiled_settings = self._compiled_schedule.get("compiled_settings", {})
+        used_components += [
+            base.instrument_to_component_name(name) for name in compiled_settings
+        ]
+
         for component_name in self.components():
             if component_name in used_components:
                 component = self.get_component(component_name)
@@ -349,6 +373,7 @@ class InstrumentCoordinator(Instrument):
         self.wait_done(timeout_sec=self.timeout())
 
         acquisitions: Dataset = Dataset()
+
         compiled_instructions = self._compiled_schedule.get("compiled_instructions", {})
         for instrument_name in compiled_instructions:
             component_acquisitions = self.get_component(
@@ -359,6 +384,18 @@ class InstrumentCoordinator(Instrument):
                     new_dataset=component_acquisitions, current_dataset=acquisitions
                 )
                 acquisitions = acquisitions.merge(component_acquisitions)
+
+        compiled_settings = self._compiled_schedule.get("compiled_settings", {})
+        for instrument_name in compiled_settings:
+            component_acquisitions = self.get_component(
+                base.instrument_to_component_name(instrument_name)
+            ).retrieve_acquisition()
+            if component_acquisitions is not None:
+                check_already_existing_acquisition(
+                    new_dataset=component_acquisitions, current_dataset=acquisitions
+                )
+                acquisitions = acquisitions.merge(component_acquisitions)
+
         return acquisitions
 
     def wait_done(self, timeout_sec: int = 10) -> None:

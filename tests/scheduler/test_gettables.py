@@ -14,6 +14,7 @@ from quantify.backends import SerialCompiler
 from quantify.gettables import ScheduleGettable
 from quantify.gettables_profiled import ProfiledScheduleGettable
 from quantify.helpers.generate_acq_channels_data import generate_acq_channels_data
+from quantify.instrument_coordinator.components.generic import CompiledSettings
 from quantify.schedules.schedule import CompiledSchedule
 from quantify.schedules.spectroscopy_schedules import (
     heterodyne_spec_sched,
@@ -425,8 +426,8 @@ def test_schedule_gettable_compile(compile_patch, mock_setup_basic_transmon):
     quantum_device = mock_setup_basic_transmon["quantum_device"]
 
     dummy_schedule = Schedule("test")
-    return_value = CompiledSchedule(dummy_schedule)
-    compile_patch.return_value = return_value
+    compiled_schedule = CompiledSchedule(dummy_schedule)
+    compile_patch.return_value = compiled_schedule
 
     def schedule_function(y="a", repetitions=1):
         return Schedule(y, repetitions=repetitions)
@@ -439,4 +440,190 @@ def test_schedule_gettable_compile(compile_patch, mock_setup_basic_transmon):
     )
 
     compiled = schedule_gettable.compile()
-    assert compiled is return_value
+    assert compiled is compiled_schedule
+    assert compiled.compiled_settings.kwargs == {}
+
+
+def test_schedule_gettable_cw_only_creation(mock_setup_basic_transmon):
+    """ScheduleGettable can be created with only cw_kwargs (no schedule_function)."""
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        cw_kwargs={"my_instrument": {"frequency": 1e9, "power": -10}},
+        real_imag=False,
+    )
+
+    assert gettable.schedule_function is None
+    assert gettable.cw_kwargs == {"my_instrument": {"frequency": 1e9, "power": -10}}
+    assert gettable.is_initialized is False
+
+
+def test_schedule_gettable_compile_cw_only(mock_setup_basic_transmon):
+    """compile() returns a CompiledSchedule with populated compiled_settings.
+
+    Verifies CW-only compilation populates settings and leaves the schedule's
+    compiled_instructions empty.
+    """
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+
+    cw_kwargs = {"vna": {"frequency": 5e9, "power": -20}}
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        cw_kwargs=cw_kwargs,
+        real_imag=False,
+    )
+
+    compiled_sched = gettable.compile()
+
+    assert isinstance(compiled_sched, CompiledSchedule)
+    assert compiled_sched.compiled_instructions == {}
+    assert isinstance(compiled_sched.compiled_settings, CompiledSettings)
+    assert compiled_sched.compiled_settings.kwargs == cw_kwargs
+
+
+def test_schedule_gettable_compile_cw_kwargs_evaluates_parameters(
+    mock_setup_basic_transmon,
+):
+    """_compile_cw_settings() evaluates QCoDeS Parameter values to scalars."""
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+
+    freq_param = ManualParameter("vna_freq", initial_value=6e9, unit="Hz")
+    cw_kwargs = {"vna": {"frequency": freq_param, "power": -10}}
+
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        cw_kwargs=cw_kwargs,
+        real_imag=False,
+    )
+
+    compiled_sched = gettable.compile()
+
+    assert compiled_sched.compiled_settings.kwargs == {
+        "vna": {"frequency": 6e9, "power": -10}
+    }
+
+
+@patch("quantify.backends.graph_compilation.SerialCompiler.compile")
+def test_schedule_gettable_compile_mixed(compile_patch, mock_setup_basic_transmon):
+    """compile() populates both compiled_instructions and compiled_settings.
+
+    Verifies that providing schedule_function + cw_kwargs populates both fields on
+    the single returned CompiledSchedule.
+    """
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+
+    dummy_schedule = Schedule("test")
+    compiled_schedule = CompiledSchedule(dummy_schedule)
+    compile_patch.return_value = compiled_schedule
+
+    cw_kwargs = {"dc_source": {"voltage": 0.5}}
+
+    def schedule_function(y="a", repetitions=1):
+        return Schedule(y, repetitions=repetitions)
+
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        schedule_function=schedule_function,
+        schedule_kwargs={"y": "schedule"},
+        cw_kwargs=cw_kwargs,
+        real_imag=False,
+    )
+
+    result_sched = gettable.compile()
+
+    assert result_sched is compiled_schedule
+    assert isinstance(result_sched.compiled_settings, CompiledSettings)
+    assert result_sched.compiled_settings.kwargs == cw_kwargs
+
+
+def test_schedule_gettable_initialize_cw_only_passes_schedule_with_settings(
+    mock_setup_basic_transmon, mocker
+):
+    """initialize() always passes a CompiledSchedule to IC.prepare(), even in CW-only
+    mode, with cw_kwargs carried under compiled_settings.
+    """
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+    ic = mock_setup_basic_transmon["instrument_coordinator"]
+
+    prepare_mock = mocker.patch.object(ic, "prepare")
+
+    cw_kwargs = {"vna": {"frequency": 5e9}}
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        cw_kwargs=cw_kwargs,
+        real_imag=False,
+    )
+
+    gettable.initialize()
+
+    prepare_mock.assert_called_once()
+    (passed_schedule,), _ = prepare_mock.call_args
+    assert isinstance(passed_schedule, CompiledSchedule)
+    assert passed_schedule.compiled_instructions == {}
+    assert passed_schedule.compiled_settings.kwargs == cw_kwargs
+
+
+@patch("quantify.backends.graph_compilation.SerialCompiler.compile")
+def test_schedule_gettable_initialize_mixed_passes_schedule_with_settings(
+    compile_patch, mock_setup_basic_transmon, mocker
+):
+    """initialize() passes a single CompiledSchedule carrying both fields in mixed
+    mode.
+    """
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+    ic = mock_setup_basic_transmon["instrument_coordinator"]
+
+    dummy_schedule = Schedule("test")
+    compiled_schedule = CompiledSchedule(dummy_schedule)
+    compile_patch.return_value = compiled_schedule
+
+    prepare_mock = mocker.patch.object(ic, "prepare")
+
+    cw_kwargs = {"dc_source": {"voltage": 0.5}}
+
+    def schedule_function(y="a", repetitions=1):
+        return Schedule(y, repetitions=repetitions)
+
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        schedule_function=schedule_function,
+        schedule_kwargs={"y": "schedule"},
+        cw_kwargs=cw_kwargs,
+        real_imag=False,
+    )
+
+    gettable.initialize()
+
+    prepare_mock.assert_called_once()
+    (passed_schedule,), _ = prepare_mock.call_args
+    assert passed_schedule is compiled_schedule
+    assert passed_schedule.compiled_settings.kwargs == cw_kwargs
+
+
+def test_schedule_gettable_get_cw_only(mock_setup_basic_transmon, mocker):
+    """get() completes in CW-only mode without raising 'No compiled schedule' error."""
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+    ic = mock_setup_basic_transmon["instrument_coordinator"]
+
+    mocker.patch.object(ic, "prepare")
+    mocker.patch.object(ic, "stop")
+    mocker.patch.object(ic, "start")
+
+    cw_data = Dataset(
+        {0: (["acq_index_0"], np.array([1.0 + 0.5j], dtype=np.complex64))}
+    )
+    mocker.patch.object(ic, "retrieve_acquisition", return_value=cw_data)
+
+    cw_kwargs = {"vna": {"frequency": 5e9}}
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        cw_kwargs=cw_kwargs,
+        real_imag=True,
+        return_xarray=True,
+    )
+
+    result = gettable.get()
+
+    assert isinstance(result, Dataset)
+    assert 0 in result

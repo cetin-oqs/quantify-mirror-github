@@ -165,3 +165,16 @@ class GenericInstrumentCoordinatorComponent(base.InstrumentCoordinatorComponentB
     def wait_done(self, timeout_sec: int = 10) -> None:
         """Wait till done."""
         _ = timeout_sec  # Unused argument
+
+
+class CompiledSettings:
+    """
+    Dataclass wrapping compiled settings for near-term (CW/DC) signal instruments.
+
+    This is the CW counterpart to :class:`~.CompiledSchedule`: it carries the
+    evaluated ``cw_kwargs`` parameter dict, keyed by instrument name.
+    """
+
+    def __init__(self, kwargs: dict[str, Any]):
+        """Parse a dict of kwargs into a {class}`CompiledSettings` instance."""
+        self.kwargs = kwargs
