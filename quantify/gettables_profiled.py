@@ -109,8 +109,10 @@ class ProfiledInstrumentCoordinator(InstrumentCoordinator):
     @profiler
     def prepare(
         self,
-        compiled_schedule: CompiledSchedule,
+        compiled_schedule: CompiledSchedule | None = None,
     ) -> None:
+        if not compiled_schedule:
+            raise ValueError("A compiled schedule must be provided for profiling.")
         self.profile["schedule"].append(compiled_schedule.get_schedule_duration())
         self.parent_ic.prepare(compiled_schedule)
 

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from qcodes.parameters import Parameter
 
 from quantify.helpers.diagnostics_report import _generate_diagnostics_report
-from quantify.schedules.schedule import CompiledSchedule
+from quantify.schedules.schedule import CompiledSchedule, Schedule
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     import numpy as np
 
     from quantify.device_under_test.quantum_device import QuantumDevice
-    from quantify.schedules.schedule import Schedule
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +52,14 @@ class ScheduleGettable:
         a :class:`~qcodes.parameters.Parameter`, this parameter will be
         evaluated every time :code:`.get()` is called before being passed to the
         :code:`schedule_function`.
+    cw_kwargs
+        The continous waves signal arguments. The `cw_kwargs` must contain a key
+        `instrument_name` containing the instrument's name to apply the settings
+        to. Its contents are evaluated and stored under the `compiled_settings`
+        field of the compiled schedule, alongside the `compiled_instructions`
+        field populated from `schedule_kwargs`/`schedule_function`. Either or both
+        may be provided; the `compile` method always returns a single
+        `CompiledSchedule`.
     num_channels
         The number of channels to expect in the acquisition data.
     data_labels
@@ -79,8 +86,9 @@ class ScheduleGettable:
     def __init__(
         self,
         quantum_device: QuantumDevice,
-        schedule_function: Callable[..., Schedule],
-        schedule_kwargs: dict[str, Any],
+        schedule_function: Callable[..., Schedule] | None = None,
+        schedule_kwargs: dict[str, Any] | None = None,
+        cw_kwargs: dict[str, Any] | None = None,
         num_channels: int = 1,
         data_labels: list[str] | None = None,
         real_imag: bool = True,
@@ -90,7 +98,6 @@ class ScheduleGettable:
         return_xarray: bool = False,
     ) -> None:
         self._data_labels_specified = data_labels is not None
-
         self.always_initialize = always_initialize
         self.is_initialized = False
         self._compiled_schedule: CompiledSchedule | None = None
@@ -128,7 +135,9 @@ class ScheduleGettable:
         # schedule arguments
         self.schedule_function = schedule_function
         self.schedule_kwargs = schedule_kwargs
+        self.cw_kwargs = cw_kwargs
         self._evaluated_sched_kwargs = {}
+        self._evaluated_cw_kwargs = {}
 
         # the quantum device object containing setup configuration information
         self.quantum_device = quantum_device
@@ -148,32 +157,65 @@ class ScheduleGettable:
     def compile(self) -> CompiledSchedule:
         """
         Compile the schedule without preparing and running it.
-        The returned compiled schedule can be used to
-        plot the circuit or pulse diagrams for example.
 
         Returns
         -------
-        :
-            The compiled schedule.
-
+        CompiledSchedule
+            The compiled schedule. Depending on which arguments are provided, either
+            or both of its `compiled_instructions` and `compiled_settings` fields are
+            populated:
+                - timed instructions only: the `schedule_kwargs` and `schedule_function`
+                arguments are provided, only `compiled_instructions` is populated.
+                - CW settings only: the `cw_kwargs` argument is provided, only
+                `compiled_settings` is populated, on an otherwise empty schedule.
+                - Mixed: the `cw_kwargs`, `schedule_kwargs` and `schedule_function`
+                arguments are provided, both fields are populated.
         """
-        schedule = self.schedule_function(
-            **self._evaluated_sched_kwargs,
-            repetitions=self.quantum_device.cfg_sched_repetitions(),
-        )
-        compilation_config = self.quantum_device.generate_compilation_config()
-        compilation_config.debug_mode = self._debug_mode
+        compiled_sched = self._compile_timed_schedule()
+        compiled_sched["compiled_settings"] = self._compile_cw_settings()
 
-        # made into a private variable for debugging and future caching functionality
-        self._backend = compilation_config.backend(name=compilation_config.name)
-        compiled_result = self._backend.compile(
-            schedule=schedule, config=compilation_config
-        )
+        if not isinstance(compiled_sched, CompiledSchedule):
+            raise TypeError(f"Expected CompiledSchedule, got {type(compiled_sched)}")
+
+        self._compiled_schedule = compiled_sched
+        return compiled_sched
+
+    def _compile_timed_schedule(self) -> CompiledSchedule:
+        """Compile the timed schedule."""
+        if self.schedule_function:
+            schedule = self.schedule_function(
+                **self._evaluated_sched_kwargs,
+                repetitions=self.quantum_device.cfg_sched_repetitions(),
+            )
+            compilation_config = self.quantum_device.generate_compilation_config()
+            compilation_config.debug_mode = self._debug_mode
+
+            # Stored for debugging / future caching
+            self._backend = compilation_config.backend(name=compilation_config.name)
+            compiled_result = self._backend.compile(
+                schedule=schedule,
+                config=compilation_config,
+            )
+        else:
+            schedule = Schedule(name="empty_schedule", repetitions=1)
+            compiled_result = CompiledSchedule(schedule=schedule)
+
         if isinstance(compiled_result, CompiledSchedule):
-            self._compiled_schedule = compiled_result
-            return self._compiled_schedule
+            return compiled_result
         else:
             raise TypeError(f"Expected CompiledSchedule, got {type(compiled_result)}")
+
+    def _compile_cw_settings(self) -> dict[str, Any]:
+        """Evaluate `cw_kwargs` into a settings dict keyed by instrument name."""
+        if not self.cw_kwargs:
+            self._evaluated_cw_kwargs = {}
+        else:
+            self._evaluated_cw_kwargs = {
+                instrument_name: _evaluate_parameter_dict(params)
+                for instrument_name, params in self.cw_kwargs.items()
+            }
+
+        return self._evaluated_cw_kwargs
 
     def initialize(self) -> None:
         """
@@ -181,7 +223,10 @@ class ScheduleGettable:
         hardware using the instrument coordinator.
         """
         logger.debug("Initializing schedule gettable.")
-        self._evaluated_sched_kwargs = _evaluate_parameter_dict(self.schedule_kwargs)
+        if self.schedule_kwargs:
+            self._evaluated_sched_kwargs = _evaluate_parameter_dict(
+                self.schedule_kwargs
+            )
 
         # generate a schedule using the evaluated keyword arguments dict
         self.compile()
@@ -316,13 +361,17 @@ class ScheduleGettable:
         gettable_config = {
             "repetitions": self.quantum_device.cfg_sched_repetitions(),
             "evaluated_schedule_kwargs": self._evaluated_sched_kwargs,
+            "evaluated_cw_kwargs": self._evaluated_cw_kwargs,
         }
 
         try:
-            schedule = self.schedule_function(
-                **self._evaluated_sched_kwargs,
-                repetitions=self.quantum_device.cfg_sched_repetitions(),
-            )
+            if self.schedule_function:
+                schedule = self.schedule_function(
+                    **self._evaluated_sched_kwargs,
+                    repetitions=self.quantum_device.cfg_sched_repetitions(),
+                )
+            else:
+                schedule = Schedule(name="empty_schedule", repetitions=1)
         except TypeError:  # Not tested, included for guiding users with common
             # MeasurementControl mistake
             raise TypeError(

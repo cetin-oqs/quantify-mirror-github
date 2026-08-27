@@ -28,12 +28,12 @@ Typical use cases include:
 :width: 900px
 
 The {class}`.ScheduleGettable` pipeline. The `Schedule` and `CW kwargs` inputs
-(left) are compiled into a `CompiledSchedule` and `CompiledSettings`
-respectively, the former holding the compiled waveform program when
-`schedule_function`/`schedule_kwargs` are given, the latter holding the
-evaluated `cw_kwargs` parameter dict when it is given (either one is empty if
-its corresponding argument is omitted). The {class}`~.InstrumentCoordinator`
-dispatches each to the matching per-instrument component (`ICC`) and its
+(left) are compiled into a single `CompiledSchedule`: its `compiled_instructions`
+field holds the compiled waveform program when `schedule_function`/`schedule_kwargs`
+are given, and its `compiled_settings` field (a {class}`.CompiledSettings`) holds
+the evaluated `cw_kwargs` parameter dict when it is given (either field is empty
+if its corresponding argument is omitted). The {class}`~.InstrumentCoordinator`
+dispatches each field to the matching per-instrument component (`ICC`) and its
 `Driver`.
 ```
 
@@ -66,7 +66,9 @@ gettable = ScheduleGettable(
 )
 ```
 
-No schedule is compiled. The `cw_kwargs` dict maps **ports** to parameter
+No schedule is compiled through the hardware backend. An empty
+`CompiledSchedule` is still returned, carrying the evaluated `cw_kwargs` under
+its `compiled_settings` field. The `cw_kwargs` dict maps **ports** to parameter
 dicts, the same way `schedule_kwargs` does. A port is resolved to its physical
 instrument through the hardware config's `connectivity` graph, the same
 mechanism used to route a pulsed schedule's ports to instrument output
@@ -203,17 +205,18 @@ to `my_cw_instrument` (and from there to `MyCWComponent`) at compile time.
 
 A {class}`.CompiledSettings` dataclass in
 `quantify.instrument_coordinator.components.generic` wraps the CW parameter
-dict and is the CW counterpart to {class}`.CompiledSchedule`:
+dict. It is not passed around as a separate object: it lives under
+`CompiledSchedule.compiled_settings`, the CW counterpart to the existing
+`CompiledSchedule.compiled_instructions`:
 
 ```python
-from quantify.instrument_coordinator.components.generic import CompiledSettings
-
-cw_settings = CompiledSettings({"vna": {"s_params": ["S21"], "npts": 1000}})
+compiled_schedule.compiled_settings
+# CompiledSettings({"vna": {"s_params": ["S21"], "npts": 1000}})
 ```
 
 Note the key here is the **instrument name** (`"vna"`), not a port: compiling
 `cw_kwargs` resolves each port key to its instrument via the hardware config's
-`connectivity` graph, so `CompiledSettings` (like `CompiledSchedule`) is
+`connectivity` graph, so `compiled_settings` (like `compiled_instructions`) is
 already instrument-resolved by the time it reaches the
 {class}`~.InstrumentCoordinator`.
 
@@ -225,23 +228,24 @@ already instrument-resolved by the time it reaches the
 | `schedule_kwargs` | required | optional (`None`) |
 | `cw_kwargs` | — | new, optional (`None`) |
 
-Both are optional, but at least one must be given: passing neither
-`schedule_function` nor `cw_kwargs` raises a `ValueError`.
+Both are optional; if neither is given, `compile()` returns a fully empty
+`CompiledSchedule` rather than raising.
 
-`compile()` now returns `tuple[CompiledSchedule, CompiledSettings]` in all
-three modes:
+`compile()` always returns a single `CompiledSchedule` — never a tuple — in
+all three modes:
 
-- **Timed-only** — `CompiledSettings` wraps an empty dict; `CompiledSchedule`
-  carries the full compiled program.
-- **CW-only** — `CompiledSchedule` wraps an empty schedule (a sentinel); `CompiledSettings`
-  carries the evaluated `cw_kwargs`.
-- **Mixed** — both are fully populated.
+- **Timed-only** — `compiled_instructions` carries the full compiled program;
+  `compiled_settings` is empty.
+- **CW-only** — `compiled_schedule` wraps an empty schedule (a sentinel), so
+  `compiled_instructions` is empty; `compiled_settings` carries the evaluated
+  `cw_kwargs`.
+- **Mixed** — both fields are populated.
 
-`initialize()` routes the right objects to `IC.prepare()`:
+`initialize()` passes that single schedule to `IC.prepare()`:
 
 ```python
-compiled_schedule = self._compiled_schedule if self.schedule_function else None
-instr_coordinator.prepare(compiled_schedule, self._compiled_settings)
+compiled_schedule = self.compile()
+instr_coordinator.prepare(compiled_schedule)
 ```
 
 ### `InstrumentCoordinator.prepare()`
@@ -249,24 +253,24 @@ instr_coordinator.prepare(compiled_schedule, self._compiled_settings)
 ```python
 def prepare(
     self,
-    compiled_schedule: CompiledSchedule | None = None,
-    compiled_settings: CompiledSettings | None = None,
+    compiled_schedule: CompiledSchedule,
 ) -> None:
 ```
 
-| Call | Effect |
-|---|---|
-| `prepare(compiled_schedule)` | Timed-only: unchanged behaviour |
-| `prepare(None, compiled_settings)` | CW-only: stores cw settings, skips schedule path |
-| `prepare(compiled_schedule, compiled_settings)` | Mixed: prepares both component sets |
+`InstrumentCoordinator` only ever takes a single `CompiledSchedule` — there is
+no separate CW argument. The CW settings are read from
+`compiled_schedule.compiled_settings`, alongside the existing
+`compiled_schedule.compiled_instructions`; each is dispatched to its matching
+component.
 
-`start()` and `retrieve_acquisition()` dispatch on the same state:
-
-| `compiled_schedule` | `compiled_settings` | Behaviour |
+| Mode | `compiled_instructions` | `compiled_settings` |
 |---|---|---|
-| not `None` | `None` | Timed path only |
-| `None` | not `None` | CW-only path |
-| not `None` | not `None` | Timed path + CW path |
+| Timed-only | populated | empty |
+| CW-only | empty | populated |
+| Mixed | populated | populated |
+
+`start()` and `retrieve_acquisition()` dispatch on the same two fields, always
+read off the single `self._compiled_schedule` stored by `.prepare()`.
 
 ## Full example: VNA sweep (CW-only)
 
@@ -341,8 +345,9 @@ dataset = meas_ctrl.run("VNA S21 sweep")
 Prior to this feature, `ScheduleGettable` required a `schedule_function` and
 `schedule_kwargs` and always produced a `CompiledSchedule`. This model was
 insufficient for experiments driven entirely or partially by continuous-wave
-signals. The `cw_kwargs` argument and the `CompiledSettings` abstraction
-decouple instrument configuration from the timed-schedule compilation pipeline,
-enabling all three modes above without changing the existing pulsed-experiment
-interface.
+signals. The `cw_kwargs` argument and the `CompiledSettings` abstraction,
+stored under `CompiledSchedule.compiled_settings`, decouple instrument
+configuration from the timed-schedule compilation pipeline, enabling all three
+modes above without changing the existing pulsed-experiment interface or the
+single-argument `InstrumentCoordinator.prepare()` signature.
 ```

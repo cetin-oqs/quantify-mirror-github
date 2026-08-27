@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg
-   width="2259.5095"
-   height="802.34772"
-   viewBox="0 0 2259.5095 802.34772"
+   width="2276.1157"
+   height="865.41479"
+   viewBox="0 0 2276.1157 865.4148"
    version="1.1"
    id="svg37"
    sodipodi:docname="near_term_signals.svg"
@@ -20,9 +20,9 @@
      inkscape:pageopacity="0.0"
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="0.35494086"
-     inkscape:cx="1163.5741"
-     inkscape:cy="518.39622"
+     inkscape:zoom="0.21664719"
+     inkscape:cx="987.78112"
+     inkscape:cy="826.22813"
      inkscape:window-width="1712"
      inkscape:window-height="1045"
      inkscape:window-x="0"
@@ -42,6 +42,44 @@
   <defs
      id="defs1">
     <marker
+       style="overflow:visible"
+       id="marker18"
+       refX="0"
+       refY="0"
+       orient="auto-start-reverse"
+       inkscape:stockid="Triangle arrow"
+       markerWidth="1"
+       markerHeight="1"
+       viewBox="0 0 1 1"
+       inkscape:isstock="true"
+       inkscape:collect="always"
+       preserveAspectRatio="xMidYMid">
+      <path
+         transform="scale(0.5)"
+         style="fill:context-stroke;fill-rule:evenodd;stroke:context-stroke;stroke-width:1pt"
+         d="M 5.77,0 -2.88,5 V -5 Z"
+         id="path18" />
+    </marker>
+    <marker
+       style="overflow:visible"
+       id="Triangle"
+       refX="0"
+       refY="0"
+       orient="auto-start-reverse"
+       inkscape:stockid="Triangle arrow"
+       markerWidth="1"
+       markerHeight="1"
+       viewBox="0 0 1 1"
+       inkscape:isstock="true"
+       inkscape:collect="always"
+       preserveAspectRatio="xMidYMid">
+      <path
+         transform="scale(0.5)"
+         style="fill:context-stroke;fill-rule:evenodd;stroke:context-stroke;stroke-width:1pt"
+         d="M 5.77,0 -2.88,5 V -5 Z"
+         id="path135" />
+    </marker>
+    <marker
        id="arrowhead"
        markerWidth="10"
        markerHeight="7"
@@ -49,18 +87,11 @@
        refY="3.5"
        orient="auto">
       <polygon
-         points="10,3.5 0,7 0,0 "
+         points="0,0 10,3.5 0,7 "
          fill="#000000"
          id="polygon1" />
     </marker>
   </defs>
-  <rect
-     style="opacity:1;fill:#ffffff;stroke:#eb6e19;stroke-width:1.348;stroke-linecap:round;stroke-dasharray:1.348, 4.044"
-     id="rect2"
-     width="2274.7678"
-     height="811.67059"
-     x="-7.6291504"
-     y="-4.661438" />
   <!-- Left container -->
   <!-- Top document -->
   <!-- Bottom document -->
@@ -73,141 +104,148 @@
   <!-- Middle branch -->
   <!-- Bottom branch -->
   <g
-     id="g53"
-     transform="translate(165.91167,106.84776)">
+     id="g51">
     <rect
-       x="-164.41167"
-       y="-105.34776"
+       style="fill:#ffffff;stroke:#eb6e19;stroke-width:1.348;stroke-linecap:round;stroke-dasharray:1.348, 4.044"
+       id="rect2"
+       width="2274.7678"
+       height="864.06677"
+       x="0.67400002"
+       y="0.67400002" />
+    <rect
+       x="9.803153"
+       y="6.8354349"
        width="410"
        height="799.34772"
        class="box"
        id="rect1" />
     <text
-       x="-59.411663"
-       y="-36.809792"
+       x="114.80316"
+       y="75.373413"
        class="text title"
        id="text1">Schedule</text>
     <text
-       x="-59.411663"
-       y="13.190208"
+       x="114.80316"
+       y="125.37341"
        class="text title"
        id="text2">gettable</text>
     <text
-       x="-112.41166"
-       y="294"
+       x="61.803162"
+       y="406.1832"
        class="text label"
        id="text3">Schedule</text>
     <path
-       d="m -84.411662,319 v 105 h 55 v -60 l -30,-30 h -25 z"
+       d="m 89.803158,431.1832 v 105 h 55.000002 v -60 l -30,-30 H 89.803158 Z"
        class="box"
        id="path3" />
     <path
-       d="m -59.411662,334 v 30 h 30"
+       d="m 114.80316,446.1832 v 30 h 30"
        class="box"
        id="path4" />
     <line
-       x1="-72.411659"
-       y1="369"
-       x2="-44.411663"
-       y2="369"
+       x1="101.80316"
+       y1="481.1832"
+       x2="129.80316"
+       y2="481.1832"
        class="box"
        id="line4" />
     <line
-       x1="-72.411659"
-       y1="384"
-       x2="-44.411663"
-       y2="384"
+       x1="101.80316"
+       y1="496.1832"
+       x2="129.80316"
+       y2="496.1832"
        class="box"
        id="line5" />
     <line
-       x1="-72.411659"
-       y1="399"
-       x2="-44.411663"
-       y2="399"
+       x1="101.80316"
+       y1="511.1832"
+       x2="129.80316"
+       y2="511.1832"
        class="box"
        id="line6" />
     <text
-       x="-104.41166"
-       y="489"
+       x="69.803162"
+       y="601.18323"
        class="text label"
        id="text6">Hardware</text>
     <text
-       x="-104.41166"
-       y="529"
+       x="69.803162"
+       y="641.18323"
        class="text label"
        id="text7">config</text>
     <path
-       d="m -84.411662,554 v 105 h 55 v -60 l -30,-30 h -25 z"
+       d="m 89.803158,666.1832 v 105 h 55.000002 v -60 l -30,-30 H 89.803158 Z"
        class="box"
        id="path7" />
     <path
-       d="m -59.411662,569 v 30 h 30"
+       d="m 114.80316,681.1832 v 30 h 30"
        class="box"
        id="path8" />
     <line
-       x1="-72.411659"
-       y1="604"
-       x2="-44.411663"
-       y2="604"
+       x1="101.80316"
+       y1="716.18323"
+       x2="129.80316"
+       y2="716.18323"
        class="box"
        id="line8" />
     <line
-       x1="-72.411659"
-       y1="619"
-       x2="-44.411663"
-       y2="619"
+       x1="101.80316"
+       y1="731.18323"
+       x2="129.80316"
+       y2="731.18323"
        class="box"
        id="line9" />
     <line
-       x1="-72.411659"
-       y1="634"
-       x2="-44.411663"
-       y2="634"
+       x1="101.80316"
+       y1="746.18323"
+       x2="129.80316"
+       y2="746.18323"
        class="box"
        id="line10" />
     <line
-       x1="35.588337"
-       y1="369"
-       x2="135.58833"
-       y2="369"
+       x1="209.80315"
+       y1="481.1832"
+       x2="309.80316"
+       y2="481.1832"
        class="arrow"
        id="line11" />
     <line
-       x1="135.58833"
-       y1="369"
-       x2="135.58833"
-       y2="454"
+       x1="309.80316"
+       y1="481.1832"
+       x2="309.80316"
+       y2="566.18323"
        class="arrow"
        id="line12" />
     <line
-       x1="35.588337"
-       y1="604"
-       x2="135.58833"
-       y2="604"
+       x1="209.80315"
+       y1="716.18323"
+       x2="309.80316"
+       y2="716.18323"
        class="arrow"
        id="line13" />
     <line
-       x1="135.58833"
-       y1="370"
-       x2="315.58835"
-       y2="370"
+       x1="309.80316"
+       y1="482.1832"
+       x2="489.80319"
+       y2="482.1832"
        class="arrow"
        marker-end="url(#arrowhead)"
        id="line14" />
     <rect
-       x="315.58835"
-       y="300"
+       x="489.80319"
+       y="412.1832"
        width="270"
        height="135"
        class="box"
        id="rect14" />
     <text
-       x="350.58835"
-       y="387"
+       x="524.80316"
+       y="499.1832"
        class="text title"
        id="text14">Compiler</text>
     <g
-       id="g49">
+       id="g49"
+       transform="translate(188.72423,332.99976)">
       <text
          x="766.78894"
          y="79.809891"
@@ -248,281 +286,273 @@
          class="box"
          id="line19" />
     </g>
-    <line
-       x1="688.6297"
-       y1="214.1707"
-       x2="778.66022"
-       y2="214.1707"
-       class="arrow"
-       marker-end="url(#arrowhead)"
-       id="line20" />
     <rect
-       x="1117.0978"
-       y="300"
+       x="1291.3125"
+       y="412.1832"
        width="270"
        height="135"
        class="box"
        id="rect20" />
     <text
-       x="1152.0978"
-       y="387"
+       x="1326.3125"
+       y="499.1832"
        class="text title"
        id="text20">Ins Coord</text>
     <line
-       x1="1387.0978"
-       y1="370"
-       x2="1487.0978"
-       y2="370"
+       x1="1561.3125"
+       y1="482.1832"
+       x2="1661.3125"
+       y2="482.1832"
        class="arrow"
        id="line21" />
     <line
-       x1="1487.0978"
-       y1="150"
-       x2="1487.0978"
-       y2="590"
+       x1="1661.3125"
+       y1="262.1832"
+       x2="1661.3125"
+       y2="702.18323"
        class="arrow"
        id="line22" />
     <line
-       x1="1487.0978"
-       y1="150"
-       x2="1537.0978"
-       y2="150"
+       x1="1661.3125"
+       y1="262.1832"
+       x2="1711.3125"
+       y2="262.1832"
        class="arrow"
        id="line23" />
     <text
-       x="1492.0978"
-       y="90"
+       x="1666.3125"
+       y="202.1832"
        class="text small"
        id="text23">Instructions</text>
     <path
-       d="m 1537.0977,102 v 75 h 38 v -42 l -20,-20 h -18 z"
+       d="m 1711.3126,214.1832 v 75 h 38 v -42 l -20,-20 h -18 z"
        class="box"
        id="path23" />
     <path
-       d="m 1555.0977,115 v 20 h 20"
+       d="m 1729.3126,227.1832 v 20 h 20"
        class="box"
        id="path24" />
     <line
-       x1="1545.0978"
-       y1="145"
-       x2="1567.0978"
-       y2="145"
+       x1="1719.3125"
+       y1="257.1832"
+       x2="1741.3125"
+       y2="257.1832"
        class="box"
        id="line24" />
     <line
-       x1="1545.0978"
-       y1="156"
-       x2="1567.0978"
-       y2="156"
+       x1="1719.3125"
+       y1="268.1832"
+       x2="1741.3125"
+       y2="268.1832"
        class="box"
        id="line25" />
     <line
-       x1="1575.0978"
-       y1="150"
-       x2="1657.0978"
-       y2="150"
+       x1="1749.3125"
+       y1="262.1832"
+       x2="1831.3125"
+       y2="262.1832"
        class="arrow"
        marker-end="url(#arrowhead)"
        id="line26" />
     <rect
-       x="1657.0978"
-       y="80"
+       x="1831.3125"
+       y="192.1832"
        width="130"
        height="135"
        class="box"
        id="rect26" />
     <text
-       x="1687.0978"
-       y="165"
+       x="1861.3125"
+       y="277.1832"
        class="text title"
        id="text26">ICC</text>
     <line
-       x1="1787.0978"
-       y1="150"
-       x2="1922.0978"
-       y2="150"
+       x1="1961.3125"
+       y1="262.1832"
+       x2="2096.3127"
+       y2="262.1832"
        class="arrow"
        marker-end="url(#arrowhead)"
        id="line27" />
     <rect
-       x="1922.0978"
-       y="80"
+       x="2096.3127"
+       y="192.1832"
        width="170"
        height="135"
        class="box"
        id="rect27" />
     <text
-       x="1952.0978"
-       y="165"
+       x="2126.3127"
+       y="277.1832"
        class="text title"
        id="text27">Driver</text>
     <line
-       x1="1487.0978"
-       y1="370"
-       x2="1547.0978"
-       y2="370"
+       x1="1661.3125"
+       y1="482.1832"
+       x2="1721.3125"
+       y2="482.1832"
        class="arrow"
        id="line28" />
     <text
-       x="1492.0978"
-       y="315"
+       x="1666.3125"
+       y="427.1832"
        class="text small"
        id="text28">Instructions</text>
     <path
-       d="m 1547.0977,322 v 75 h 38 v -42 l -20,-20 h -18 z"
+       d="m 1721.3126,434.1832 v 75 h 38 v -42 l -20,-20 h -18 z"
        class="box"
        id="path28" />
     <path
-       d="m 1565.0977,335 v 20 h 20"
+       d="m 1739.3126,447.1832 v 20 h 20"
        class="box"
        id="path29" />
     <line
-       x1="1555.0978"
-       y1="365"
-       x2="1577.0978"
-       y2="365"
+       x1="1729.3125"
+       y1="477.1832"
+       x2="1751.3125"
+       y2="477.1832"
        class="box"
        id="line29" />
     <line
-       x1="1555.0978"
-       y1="376"
-       x2="1577.0978"
-       y2="376"
+       x1="1729.3125"
+       y1="488.1832"
+       x2="1751.3125"
+       y2="488.1832"
        class="box"
        id="line30" />
     <line
-       x1="1585.0978"
-       y1="370"
-       x2="1657.0978"
-       y2="370"
+       x1="1759.3125"
+       y1="482.1832"
+       x2="1831.3125"
+       y2="482.1832"
        class="arrow"
        marker-end="url(#arrowhead)"
        id="line31" />
     <rect
-       x="1657.0978"
-       y="300"
+       x="1831.3125"
+       y="412.1832"
        width="130"
        height="135"
        class="box"
        id="rect31" />
     <text
-       x="1687.0978"
-       y="385"
+       x="1861.3125"
+       y="497.1832"
        class="text title"
        id="text31">ICC</text>
     <line
-       x1="1787.0978"
-       y1="370"
-       x2="1922.0978"
-       y2="370"
+       x1="1961.3125"
+       y1="482.1832"
+       x2="2096.3127"
+       y2="482.1832"
        class="arrow"
        marker-end="url(#arrowhead)"
        id="line32" />
     <rect
-       x="1922.0978"
-       y="300"
+       x="2096.3127"
+       y="412.1832"
        width="170"
        height="135"
        class="box"
        id="rect32" />
     <text
-       x="1952.0978"
-       y="385"
+       x="2126.3127"
+       y="497.1832"
        class="text title"
        id="text32">Driver</text>
     <line
-       x1="1487.0978"
-       y1="590"
-       x2="1557.0978"
-       y2="590"
+       x1="1661.3125"
+       y1="702.18323"
+       x2="1731.3125"
+       y2="702.18323"
        class="arrow"
        id="line33" />
     <text
-       x="1507.0978"
-       y="650"
+       x="1681.3125"
+       y="762.18323"
        class="text small"
        id="text33">Instructions</text>
     <path
-       d="m 1557.0977,542 v 75 h 38 v -42 l -20,-20 h -18 z"
+       d="m 1731.3126,654.1832 v 75 h 38 v -42 l -20,-20 h -18 z"
        class="box"
        id="path33" />
     <path
-       d="m 1575.0977,555 v 20 h 20"
+       d="m 1749.3126,667.1832 v 20 h 20"
        class="box"
        id="path34" />
     <line
-       x1="1565.0978"
-       y1="585"
-       x2="1587.0978"
-       y2="585"
+       x1="1739.3125"
+       y1="697.18323"
+       x2="1761.3125"
+       y2="697.18323"
        class="box"
        id="line34" />
     <line
-       x1="1565.0978"
-       y1="596"
-       x2="1587.0978"
-       y2="596"
+       x1="1739.3125"
+       y1="708.18323"
+       x2="1761.3125"
+       y2="708.18323"
        class="box"
        id="line35" />
     <line
-       x1="1595.0978"
-       y1="590"
-       x2="1657.0978"
-       y2="590"
+       x1="1769.3125"
+       y1="702.18323"
+       x2="1831.3125"
+       y2="702.18323"
        class="arrow"
        marker-end="url(#arrowhead)"
        id="line36" />
     <rect
-       x="1657.0978"
-       y="520"
+       x="1831.3125"
+       y="632.18323"
        width="130"
        height="135"
        class="box"
        id="rect36" />
     <text
-       x="1687.0978"
-       y="605"
+       x="1861.3125"
+       y="717.18323"
        class="text title"
        id="text36">ICC</text>
     <line
-       x1="1787.0978"
-       y1="590"
-       x2="1922.0978"
-       y2="590"
+       x1="1961.3125"
+       y1="702.18323"
+       x2="2096.3127"
+       y2="702.18323"
        class="arrow"
        marker-end="url(#arrowhead)"
        id="line37" />
     <rect
-       x="1922.0978"
-       y="520"
+       x="2096.3127"
+       y="632.18323"
        width="170"
        height="135"
        class="box"
        id="rect37" />
     <text
-       x="1952.0978"
-       y="605"
+       x="2126.3127"
+       y="717.18323"
        class="text title"
        id="text37">Driver</text>
     <path
        style="fill:#000000;stroke:#000000;stroke-width:5;stroke-dasharray:none;stroke-opacity:1"
-       d="M 135.58834,604.65157 V 449.21433"
+       d="M 309.80316,716.83477 V 561.39753"
        id="path37" />
     <line
-       x1="-72.411659"
-       y1="399"
-       x2="-44.411663"
-       y2="399"
+       x1="101.80316"
+       y1="511.1832"
+       x2="129.80316"
+       y2="511.1832"
        class="box"
        id="line38" />
     <text
-       x="-112.41166"
-       y="90.954277"
+       x="61.803162"
+       y="203.13747"
        class="text label"
        id="text39">CW kwargs</text>
     <g
        id="g44"
-       transform="translate(-194.41166,84)">
+       transform="translate(-20.19684,196.1832)">
       <path
          d="M 110,31.954278 V 136.95428 h 55 V 76.954278 l -30,-30 h -25 z"
          class="box"
@@ -562,18 +592,18 @@
     </g>
     <path
        style="fill:#000000;stroke:#000000;stroke-width:5.00001;stroke-dasharray:none;stroke-opacity:1"
-       d="M 135.58833,368.99999 V 167.69165"
+       d="M 309.80315,481.18319 V 279.87485"
        id="path43" />
     <line
-       x1="35.588337"
-       y1="169.20428"
-       x2="135.58833"
-       y2="169.20428"
+       x1="209.80315"
+       y1="281.38748"
+       x2="309.80316"
+       y2="281.38748"
        class="arrow"
        id="line44" />
     <g
        id="g50"
-       transform="translate(34.934082,-1.5247754)">
+       transform="translate(108.57512,242.69946)">
       <text
          x="716.78894"
          y="457.98053"
@@ -615,52 +645,93 @@
          id="line48" />
     </g>
     <line
-       x1="586.1297"
-       y1="369"
-       x2="686.1297"
-       y2="369"
+       x1="760.3446"
+       y1="481.18323"
+       x2="936.32635"
+       y2="481.18323"
        class="arrow"
-       id="line49" />
-    <path
-       style="fill:#000000;stroke:#000000;stroke-width:5.00001;stroke-dasharray:none;stroke-opacity:1"
-       d="M 686.12971,368.99999 V 210.67072"
-       id="path49" />
-    <path
-       style="fill:#000000;stroke:#000000;stroke-width:5.00001;stroke-dasharray:none;stroke-opacity:1"
-       d="M 686.12971,527.32926 V 368.99999"
-       id="path50" />
+       id="line49"
+       style="marker-end:url(#Triangle)" />
     <line
-       x1="688.6297"
-       y1="524.82928"
-       x2="778.66022"
-       y2="524.82928"
+       x1="1099.1534"
+       y1="481.18317"
+       x2="1261.0646"
+       y2="481.18317"
        class="arrow"
-       marker-end="url(#arrowhead)"
+       id="line53"
+       style="marker-end:url(#marker18)" />
+    <g
+       id="g16"
+       transform="translate(352.6707,242.69946)">
+      <text
+         x="716.78894"
+         y="457.98053"
+         class="text label"
+         id="text4">Compiled</text>
+      <text
+         x="716.78894"
+         y="497.98053"
+         class="text label"
+         id="text5">Instructions</text>
+      <path
+         d="m 751.78893,512.98052 v 105 h 55 v -60 l -30,-30 h -25 z"
+         class="box"
+         id="path5" />
+      <path
+         d="m 776.78893,527.98052 v 30 h 30"
+         class="box"
+         id="path6" />
+      <line
+         x1="763.78894"
+         y1="562.98053"
+         x2="791.78894"
+         y2="562.98053"
+         class="box"
+         id="line7" />
+      <line
+         x1="763.78894"
+         y1="577.98053"
+         x2="791.78894"
+         y2="577.98053"
+         class="box"
+         id="line15" />
+      <line
+         x1="763.78894"
+         y1="592.98053"
+         x2="791.78894"
+         y2="592.98053"
+         class="box"
+         id="line16" />
+    </g>
+    <line
+       x1="896.70929"
+       y1="614.09387"
+       x2="896.70929"
+       y2="652.16443"
+       class="arrow"
+       id="line20"
+       style="marker-end:url(#marker18)" />
+    <line
+       x1="1156.5763"
+       y1="614.09387"
+       x2="1156.5763"
+       y2="652.16443"
+       class="arrow"
+       id="line39"
+       style="marker-end:url(#marker18)" />
+    <line
+       x1="894.01752"
+       y1="611.59381"
+       x2="1159.2177"
+       y2="611.59381"
+       class="arrow"
+       id="line45" />
+    <line
+       x1="1026.6177"
+       y1="612.50897"
+       x2="1026.6177"
+       y2="586.35999"
+       class="arrow"
        id="line50" />
-    <path
-       style="fill:#000000;stroke:#000000;stroke-width:5.00002;stroke-dasharray:none;stroke-opacity:1"
-       d="M 1014.7157,528.11577 V 211.78212"
-       id="path51" />
-    <line
-       x1="913.05225"
-       y1="214.1707"
-       x2="1013.0522"
-       y2="214.1707"
-       class="arrow"
-       id="line51" />
-    <line
-       x1="913.05225"
-       y1="524.82928"
-       x2="1013.0522"
-       y2="524.82928"
-       class="arrow"
-       id="line52" />
-    <line
-       x1="1015.5978"
-       y1="369"
-       x2="1115.5978"
-       y2="369"
-       class="arrow"
-       id="line53" />
   </g>
 </svg>

@@ -37,6 +37,8 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
     import plotly.graph_objects as go
 
+    from quantify.instrument_coordinator.components.generic import CompiledSettings
+
 DictOrdered = dict
 """
 An ordered dictionary type hint,
@@ -1080,6 +1082,7 @@ class CompiledSchedule(ScheduleBase):
 
         # ensure keys exist
         self["compiled_instructions"] = {}
+        self["compiled_settings"] = {}
 
         self.data.update(schedule.data)
 
@@ -1098,6 +1101,23 @@ class CompiledSchedule(ScheduleBase):
         definitions, and parameters to configure on the instrument.
         """
         return self["compiled_instructions"]
+
+    @property
+    def compiled_settings(self) -> CompiledSettings:
+        """
+        The compiled settings for near-term (CW/DC) signal instruments.
+
+        This is the CW counterpart to :attr:`~.compiled_instructions`: it is
+        populated by :class:`~.ScheduleGettable` when ``cw_kwargs`` are provided,
+        and consumed by the :class:`~.InstrumentCoordinator` to prepare, start,
+        and retrieve acquisitions from the corresponding components.
+        """
+        # imported here to avoid a circular import at module load time
+        from quantify.instrument_coordinator.components.generic import (  # noqa: PLC0415
+            CompiledSettings,
+        )
+
+        return CompiledSettings(self["compiled_settings"])
 
     @classmethod
     def is_valid(cls, object_to_be_validated: Any) -> bool:
