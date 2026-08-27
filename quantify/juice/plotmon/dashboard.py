@@ -145,9 +145,10 @@ def create_plotmon_doc(
 
     # Set template and variables for Bokeh document
     doc.template = template
-    template_variables["content"] = None
-    template_variables.setdefault("page_title", doc.title)
-    doc.template_variables.update(template_variables)
+    merged_template_variables = dict(template_variables)
+    merged_template_variables["content"] = None
+    merged_template_variables.setdefault("page_title", doc.title)
+    doc.template_variables.update(merged_template_variables)
     doc.theme = BOKEH_THEME
 
     # Store background tasks to prevent them from being garbage collected
