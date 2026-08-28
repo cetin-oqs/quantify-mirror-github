@@ -175,7 +175,7 @@ def scale_axis_or_color_bar(
         if math.isfinite(fv) and fv != 0:
             vals.append(abs(fv))
     if not vals:
-        return
+        return old_scaling_exp
 
     max_val = max(vals)
 
@@ -189,8 +189,10 @@ def scale_axis_or_color_bar(
         # find the largest multiple of 3 that does not exceed it
         new_exp = exp - (exp % 3)
         if old_scaling_exp == new_exp:
-            return
+            return old_scaling_exp
         _update_scaling(new_exp, axis_or_color_bar)
+        return new_exp
+    return old_scaling_exp
 
 
 def _update_si_prefix(label: str, new_prefix: str) -> str:
@@ -198,7 +200,7 @@ def _update_si_prefix(label: str, new_prefix: str) -> str:
     match = re.search(r"\(([^)]+)\)\s*$", label)
 
     if not match:
-        _logger.warning("Label must contain units in parentheses")
+        _logger.warning(f"Label `{label}` must contain units in parentheses")
         _logger.warning("Label prefix will not be changed.")
         return label
     if new_prefix not in SI_PREFIX_TO_POWER:

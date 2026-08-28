@@ -75,7 +75,7 @@ def test_create_rows_creates_rows(configs):
         active_tuid="",
         session_id=-1,
     )
-    rows = graph_builder._create_rows(configs.graph_configs, sources, tuid_data)
+    rows = graph_builder._create_rows(configs.graph_configs, sources, tuid_data, None)
     assert isinstance(rows, list)
     assert all(isinstance(row, Row) for row in rows)
     assert len(rows) == 1
@@ -128,7 +128,7 @@ def test_build_layout_returns_column(monkeypatch, configs):
     # on_history_select: Callable,
     # titles: dict[int, str],
     layout = graph_builder.build_layout(
-        configs, sources, tuid_data, meta_data, on_select, on_select, {}
+        configs, sources, tuid_data, meta_data, on_select, on_select, {}, None
     )
     assert isinstance(layout, Column)
     assert any(isinstance(child, Column) for child in layout.children)

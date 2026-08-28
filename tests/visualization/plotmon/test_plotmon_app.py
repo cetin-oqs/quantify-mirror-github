@@ -241,7 +241,7 @@ def test_check_for_update_normal_update(app):
 
     app.data_queue.empty.side_effect = empty_side_effect()
     app.data_queue.get.return_value = (
-        "plot",
+        "test_plot",
         "tuid",
         {"x": [1], "timestamp": [datetime.fromtimestamp(1, UTC)]},
     )

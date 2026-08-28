@@ -7,6 +7,7 @@ Plotmon applications.
 
 from collections.abc import Callable
 
+from bokeh.document import Document
 from bokeh.models.layouts import FlexBox, Row
 from bokeh.models.ranges import DataRange1d
 from bokeh.models.sources import ColumnDataSource
@@ -45,31 +46,43 @@ _ROW_STYLE_NO_BORDER = {
 }
 
 
+def get_prev_rows_from_layout(current_layout: FlexBox | None) -> list[Row] | None:
+    """Extract the previous DataTable from the current layout if it exists."""
+    if not (current_layout and current_layout.document):
+        return None
+    rows = list(current_layout.document.select({"name": "plot_row"}))
+    return rows or None  # pyright: ignore[reportReturnType]
+
+
 def _create_rows(
     configs: list[list[ParamInfo]],
     sources: dict[str, ColumnDataSource],
     tuid_data: TuidData,
-    current_rows: list | None = None,
+    doc: Document | None,
 ) -> list[Row]:
     shared_ranges = _create_shared_ranges(configs)
     rows: list[Row] = []
-    if current_rows is None:
-        current_rows = [None] * len(configs)
-    for row_config, row_obj in zip(configs, current_rows):
-        figures = []
-        row_elements = [None] * len(row_config) if row_obj is None else row_obj.children
+    for row_config in configs:
         last_config = None
-        for config, fig in zip(row_config, row_elements):
+        figs = []
+        for config in row_config:
             ranges = {
                 "x_range": shared_ranges[config.x_key],
                 "y_range": shared_ranges[config.y_key],
             }
-            f = _build_figure(config, sources, tuid_data, ranges, fig)
-            figures.append(f)
+            f = _build_figure(
+                config,
+                sources,
+                tuid_data,
+                ranges,
+                doc.get_model_by_name(config.plot_name) if doc else None,  # pyright: ignore[reportArgumentType]
+            )
+            figs.append(f)
             last_config = config
         rows.append(
             row(
-                *figures,
+                *figs,
+                name="plot_row",
                 styles={**_ROW_STYLE_NO_BORDER},
                 height=last_config.height if last_config else 0,
             )
@@ -154,7 +167,9 @@ def build_layout(
     on_select: Callable,
     on_history_select: Callable,
     titles: dict[int, str],
+    doc: Document | None,
     current_layout: FlexBox | None = None,
+    opts: dict[str, bool] | None = None,
 ) -> FlexBox:
     """
     Build a Bokeh layout from the given configurations and data sources.
@@ -177,6 +192,10 @@ def build_layout(
         Dictionary mapping indices to experiment titles.
     current_layout : Column | None
         Existing layout to update, or None to create a new one.
+    opts : dict[str, bool] | None
+        Additional options to selectively update parts of the page.
+        Defaults to {'rows': True, 'table': True, 'selector': True}
+        (update everything).
 
     Returns
     -------
@@ -185,21 +204,13 @@ def build_layout(
 
     """
     configs = config.graph_configs
+    opts = {e: True for e in ["rows", "table", "selector"]} | (opts or {})
 
-    row_children = None
-    if (
-        current_layout
-        and isinstance(current_layout.children[0], FlexBox)
-        and isinstance(current_layout.children[0].children[1], FlexBox)
-    ):
-        row_children = current_layout.children[0].children[1].children
-
-    rows = _create_rows(
-        configs,
-        sources,
-        tuid_data,
-        row_children,
-    )
+    prev_rows = get_prev_rows_from_layout(current_layout)
+    if not opts["rows"] and prev_rows is not None:
+        rows = prev_rows
+    else:
+        rows = _create_rows(configs, sources, tuid_data, doc)
 
     header = Div(
         text=f'<h1 style="margin-top: 8px; margin-bottom: 0px">Experiment: \
@@ -207,21 +218,27 @@ def build_layout(
         styles={"margin-left": "20px", "margin-top": "0px", "margin-bottom": "0px"},
     )
     prev_table = table_builder.get_prev_table_from_layout(current_layout)
-    table = table_builder.create_table(
-        sources,
-        on_select,
-        tuid_data,
-        meta_data,
-        prev_table,
-    )
+    if not opts["table"] and prev_table is not None:
+        table = prev_table
+    else:
+        table = table_builder.create_table(
+            sources,
+            on_select,
+            tuid_data,
+            meta_data,
+            prev_table,
+        )
 
     prev_selector = selector_builder.get_prev_selector_from_layout(current_layout)
-    selector = selector_builder.build_selector(
-        tuid_data,
-        selector=prev_selector,
-        titles=titles,
-        on_select_callback=on_history_select,
-    )
+    if not opts["selector"] and prev_selector:
+        selector = prev_selector
+    else:
+        selector = selector_builder.build_selector(
+            tuid_data,
+            selector=prev_selector,
+            titles=titles,
+            on_select_callback=on_history_select,
+        )
 
     nav_column = column(
         row(header, selector, sizing_mode="stretch_width", styles={"margin": "0px"}),
@@ -295,7 +312,7 @@ def create_sources(
                         config.y_key: [0],
                         config.dw_key: [1],
                         config.dh_key: [1],
-                        "tuid": [""],
+                        "tuid": [tuid],
                     }
                 )
             else:

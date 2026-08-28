@@ -11,7 +11,6 @@ from bokeh.models.annotations.labels import Title
 from bokeh.models.annotations.legends import ColorBar
 from bokeh.models.mappers import LinearColorMapper
 from bokeh.models.ranges import DataRange1d
-from bokeh.models.renderers.glyph_renderer import GlyphRenderer
 from bokeh.models.sources import ColumnDataSource
 from bokeh.models.tools import HoverTool
 from bokeh.plotting import figure
@@ -57,6 +56,7 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         ranges.clear()
         if fig is None:
             fig = figure(
+                name=config.plot_name,
                 title=config.title,
                 x_axis_label=f"{config.x_label} ({config.x_units})",
                 y_axis_label=f"{config.y_label} ({config.y_units})",
@@ -81,16 +81,20 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                     fig.title = config.title
             fig.xaxis.axis_label = f"{config.x_label} ({config.x_units})"
             fig.yaxis.axis_label = f"{config.y_label} ({config.y_units})"
-            if isinstance(fig.renderers[0], GlyphRenderer):
-                fig.renderers[0].data_source = source
-            return fig
+            fig.renderers = []
+            fig.right = [r for r in fig.right if not isinstance(r, ColorBar)]
+            fig.tools = [t for t in fig.tools if not isinstance(t, HoverTool)]
 
         # Scale axes and units
         current_scaling_exp = {"x": 0, "y": 0}
 
         def update_axes_scaling(_attr, _old, new):
-            x_vals = new.get(config.x_key, [])
-            y_vals = new.get(config.y_key, [])
+            x0 = new.get(config.x_key, [0])[0]
+            dw = new.get(config.dw_key, [0])[0]
+            y0 = new.get(config.y_key, [0])[0]
+            dh = new.get(config.dh_key, [0])[0]
+            x_vals = [x0, x0 + dw]
+            y_vals = [y0, y0 + dh]
             scale_axis_or_color_bar(x_vals, fig.xaxis, current_scaling_exp["x"])
             scale_axis_or_color_bar(y_vals, fig.yaxis, current_scaling_exp["y"])
 
@@ -105,8 +109,8 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             dw=config.dw_key,
             dh=config.dh_key,
             source=source,
+            color_mapper=color_mapper,  # type: ignore[call-arg]
         )
-        image_renderer.glyph.color_mapper = color_mapper
 
         color_bar = ColorBar(color_mapper=color_mapper, padding=3)
         color_bar.title = f"{config.z_label} ({config.z_units})"
