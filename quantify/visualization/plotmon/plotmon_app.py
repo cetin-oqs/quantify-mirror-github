@@ -162,6 +162,7 @@ class PlotmonApp(Handler):
         doc: Document,
         sources: dict[str, ColumnDataSource],
         layout: FlexBox | None,
+        opts: dict[str, bool] | None = None,
     ) -> None:
         """Set up the Bokeh document with the application layout and periodic callbacks.
 
@@ -173,7 +174,8 @@ class PlotmonApp(Handler):
             The data sources to be used in the document.
         layout : Column | None
             The existing layout to update, or None to create a new one.
-
+        opts : dict[str, bool] | None
+            Additional options passed to `build_layout`.
         """
         if not self.config:
             logging.info(
@@ -191,7 +193,9 @@ class PlotmonApp(Handler):
             partial(self._on_select, doc=doc),
             self._on_history_select,
             self.titles,
+            doc,
             layout,
+            opts,
         )
 
         if layout is None:
@@ -257,6 +261,8 @@ class PlotmonApp(Handler):
                 )
 
         count = 0
+        rendered_heatmaps: set[tuple[str, str]] = set()
+
         while not self.data_queue.empty() and count < self.MAX_QUEUE_ITEMS:
             plot_name, tuid, data = self.data_queue.get()
 
@@ -267,6 +273,16 @@ class PlotmonApp(Handler):
                 and data["timestamp"][0] >= self.cache_last_updated_map[tuid]
             ):
                 data.pop("timestamp")
+                plot_type, _ = self._get_plot_type(plot_name)
+                if plot_type == PlotType.HEATMAP:
+                    if (plot_name, tuid) in rendered_heatmaps:
+                        # Point is already in the cache the scheduled render
+                        # reads, so skip the redundant full recompute.
+                        self.data_queue.task_done()
+                        count += 1
+                        continue
+                    rendered_heatmaps.add((plot_name, tuid))
+
                 for identifier, doc in self.session_manager.all_sessions():
                     self._safe_callback(
                         doc,
@@ -312,6 +328,7 @@ class PlotmonApp(Handler):
         tuid_sources = graph_builder.create_sources(self.config.graph_configs, tuid)
         self.session_manager.update_sources(tuid_sources)
 
+        self.cache_last_updated_map[tuid] = datetime.datetime.min
         cache_key = f"{self.data_source_name}_{tuid}_meta"
         meta = self.cache.get(cache_key) or {}
         self.cache.set(
@@ -340,8 +357,9 @@ class PlotmonApp(Handler):
         meta = self.cache.get(cache_key) or {}
         meta["end_date"] = timestamp
         self.cache.set(cache_key, meta)
+        # Don't re-render the plots for performance, only the table the selector
+        self._re_render(opts={"rows": False})
         logging.info("Experiment ended with TUID: %s", tuid)
-        self._re_render()
 
     #### PRIVATE METHODS ####
 
@@ -359,7 +377,7 @@ class PlotmonApp(Handler):
                     partial(reload_holder.update, text="Refresh Me")
                 )
 
-    def _re_render(self) -> None:
+    def _re_render(self, opts: dict[str, bool] | None = None) -> None:
         for identifier, doc in self.session_manager.all_sessions():
             if (
                 identifier in self._rerender_callback
@@ -375,7 +393,7 @@ class PlotmonApp(Handler):
             logging.info("Re-rendering layout for session %s", identifier)
             logging.info(self._rerender_callback.get(identifier))
             self._rerender_callback[identifier] = self._safe_callback(
-                doc, lambda d=doc, s=sources, l=layout: self.serve(d, s, l)
+                doc, lambda d=doc, s=sources, l=layout: self.serve(d, s, l, opts)
             )
 
     def _update_plots(

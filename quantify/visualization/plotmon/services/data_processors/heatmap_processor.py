@@ -126,7 +126,7 @@ def _process_uniform_grid_heatmap(
     fill = min(len(z), length)
     z_vals[:fill] = z[:fill]
     z_matrix = np.reshape(z_vals, (xlen, ylen), order="F").T
-    return _build_result(z_matrix, np.unique_values(x), np.unique_values(y), keys)
+    return _build_result(z_matrix, np.unique(x), np.unique(y), keys)
 
 
 def _process_uniform_settables_heatmap(

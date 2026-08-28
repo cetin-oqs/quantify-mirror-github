@@ -45,6 +45,7 @@ class OneDFigureBuilder(BaseFigureBuilder):
 
         if fig is None:
             p = figure(
+                name=config.plot_name,
                 x_axis_label=f"{config.x_label} ({config.x_units})",
                 y_axis_label=f"{config.y_label} ({config.y_units})",
                 min_width=config.width,
