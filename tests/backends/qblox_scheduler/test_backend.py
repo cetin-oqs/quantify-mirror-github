@@ -18,6 +18,9 @@ from quantify.backends.qblox_scheduler import (
     build_timeable_schedule,
     prepare_qblox_scheduler_execution_program,
 )
+from quantify.backends.qblox_scheduler.backend import (
+    _translate_pulse_info_for_qblox_scheduler,
+)
 from quantify.compilation import _determine_absolute_timing
 from quantify.device_under_test.quantum_device import QuantumDevice
 from quantify.device_under_test.transmon_element import BasicTransmonElement
@@ -305,6 +308,43 @@ class TestBuildTimeableSchedule:
 
         qbs_op = list(result.operations.values())[0]
         assert qbs_op.data["pulse_info"]["wf_func"] == "quantify.waveforms.drag"
+
+    def test_translates_square_pulse_for_awg_offset_compilation(self):
+        sched = Schedule("test")
+        sched.add(SquarePulse(amp=0.5, duration=200e-6, port="q0:mw", clock="q0.01"))
+
+        result = build_timeable_schedule(sched)
+
+        qbs_op = list(result.operations.values())[0]
+        pulse_info = qbs_op.data["pulse_info"]
+        assert pulse_info["wf_func"] == "qblox_scheduler.waveforms.square"
+        assert pulse_info["amplitude"] == 0.5
+        assert "amp" not in pulse_info
+
+    def test_translate_pulse_info_warns_and_drops_unrecognized_keys(self):
+        # e.g. a downstream subclass of SquarePulse adding its own extra field.
+        pulse_info = {
+            "wf_func": "quantify.waveforms.square",
+            "amp": 0.5,
+            "duration": 200e-6,
+            "port": "q0:mw",
+            "clock": "q0.01",
+            "t0": 0,
+            "reference_magnitude": None,
+            "phase": 0,
+        }
+
+        with pytest.warns(RuntimeWarning, match="'phase'"):
+            translated = _translate_pulse_info_for_qblox_scheduler(pulse_info)
+
+        assert translated["wf_func"] == "qblox_scheduler.waveforms.square"
+        assert translated["amplitude"] == 0.5
+        assert "phase" not in translated
+
+    def test_translate_pulse_info_passes_through_unknown_wf_func(self):
+        pulse_info = {"wf_func": "quantify.waveforms.drag", "G_amp": 0.25}
+
+        assert _translate_pulse_info_for_qblox_scheduler(pulse_info) is pulse_info
 
     def test_resources_are_plain_dicts(self):
         sched = Schedule("test")

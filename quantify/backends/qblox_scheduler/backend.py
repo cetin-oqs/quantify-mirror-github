@@ -11,6 +11,7 @@ from copy import deepcopy
 import logging
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
+import warnings
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -25,6 +26,47 @@ if TYPE_CHECKING:
     from qblox_scheduler import Schedule as TimeableSchedule
 
 logger = logging.getLogger(__name__)
+
+# qblox_scheduler's compile_long_pulses_to_awg_offsets only recognizes its own
+# pulse wf_funcs, so this remaps the equivalent quantify pulse shapes. Unrecognized
+# keys warn and are dropped -- qblox_scheduler's pulse factories have no slot for them.
+_QBLOX_SCHEDULER_LONG_PULSE_REMAP: dict[str, tuple[str, dict[str, str]]] = {
+    "quantify.waveforms.square": (
+        "qblox_scheduler.waveforms.square",
+        {
+            "amp": "amplitude",
+            "duration": "duration",
+            "port": "port",
+            "clock": "clock",
+            "t0": "t0",
+            "reference_magnitude": "reference_magnitude",
+        },
+    ),
+}
+
+
+def _translate_pulse_info_for_qblox_scheduler(
+    pulse_info: dict[str, Any],
+) -> dict[str, Any]:
+    """Remap a quantify pulse_info dict to its qblox_scheduler equivalent, if known."""
+    remap = _QBLOX_SCHEDULER_LONG_PULSE_REMAP.get(pulse_info.get("wf_func", ""))
+    if remap is None:
+        return pulse_info
+    new_wf_func, key_map = remap
+    unknown_keys = pulse_info.keys() - key_map.keys() - {"wf_func"}
+    if unknown_keys:
+        warnings.warn(
+            f"Cannot translate {sorted(unknown_keys)} to {new_wf_func!r}: "
+            f"qblox_scheduler does not support these arguments. They will be dropped.",
+            RuntimeWarning,
+        )
+    translated = {
+        new_key: pulse_info[old_key]
+        for old_key, new_key in key_map.items()
+        if old_key in pulse_info
+    }
+    translated["wf_func"] = new_wf_func
+    return translated
 
 
 def _resolve_ref(
@@ -289,7 +331,9 @@ def build_timeable_schedule(
                     f"backend per Operation. Operation '{operation['name']}' contains "
                     f"{len(pulse_info)} pulses."
                 )
-            qbs_op["pulse_info"] = operation["pulse_info"][0]
+            qbs_op["pulse_info"] = _translate_pulse_info_for_qblox_scheduler(
+                operation["pulse_info"][0]
+            )
         acquisition_info = operation.get("acquisition_info", {})
         if acquisition_info:
             if len(acquisition_info) != 1:
