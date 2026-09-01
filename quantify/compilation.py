@@ -214,10 +214,12 @@ def _validate_schedulable_references(
             raise ValueError(f"Node {node} not found in schedulables.")
 
     if not nx.is_directed_acyclic_graph(references_graph):
+        cycle = nx.find_cycle(references_graph)
+        cycle_names = [edge[0] for edge in cycle] + [cycle[-1][1]]
         raise TypeError(
-            "`schedulable_references` is not a Directed Acyclic Graph."
-            "This is most likely caused by a circular reference"
-            " in the Timing Constraints."
+            "`schedulable_references` is not a Directed Acyclic Graph. "
+            "This is most likely caused by a circular reference "
+            "in the Timing Constraints, for example: " + " -> ".join(cycle_names)
         )
 
 
