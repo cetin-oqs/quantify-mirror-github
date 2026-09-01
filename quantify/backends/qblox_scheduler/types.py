@@ -85,8 +85,8 @@ class QbloxHardwareOptions(HardwareOptions):
 
     model_config = ConfigDict(extra="allow", validate_assignment=True)
 
-    output_att: dict[str, int] | None = None
-    input_att: dict[str, int] | None = None
+    output_att: dict[str, float] | None = None
+    input_att: dict[str, float] | None = None
     input_gain: dict[str, QbloxRealInputGain] | None = None
     sequencer_options: dict[str, QbloxSequencerOptions] | None = None
     # Qblox accepts backend-specific hardware corrections in addition to the

@@ -3,6 +3,7 @@ from __future__ import annotations
 from quantify.backends.qblox_scheduler import QbloxSchedulerHardwareCompilationConfig
 from quantify.backends.qblox_scheduler.types import (
     QbloxHardwareDistortionCorrection,
+    QbloxHardwareOptions,
 )
 
 
@@ -44,3 +45,14 @@ def test_qblox_hardware_compilation_config_model_validate():
     assert parsed.config_type is QbloxSchedulerHardwareCompilationConfig
     correction = parsed.hardware_options.distortion_corrections["q0:fl-cl0.baseband"]
     assert isinstance(correction, QbloxHardwareDistortionCorrection)
+
+
+def test_qblox_hardware_options_allows_half_db_attenuation_steps():
+    options = QbloxHardwareOptions.model_validate(
+        {
+            "input_att": {"q0:res-q0.ro": 11.5},
+            "output_att": {"q0:mw-q0.01": 10.5},
+        }
+    )
+    assert options.input_att["q0:res-q0.ro"] == 11.5
+    assert options.output_att["q0:mw-q0.01"] == 10.5
