@@ -162,6 +162,16 @@ def test_missing_ref_op():
         _validate_schedulable_references(sched, graph)
 
 
+def test_circular_reference_names_schedulables_in_error():
+    sched = Schedule("test")
+    sched.add(X90("q0"), label="a", ref_op="b")
+    sched.add(Rxy(theta=90, phi=0, qubit="q0"), label="b", ref_op="a")
+    graph = _populate_references_graph(sched)
+
+    with pytest.raises(TypeError, match="a -> b -> a"):
+        _validate_schedulable_references(sched, graph)
+
+
 def test_compile_transmon_program(mock_setup_basic_transmon_with_standard_params):
     sched = Schedule("Test schedule")
 
