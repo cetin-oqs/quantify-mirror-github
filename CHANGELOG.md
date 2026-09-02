@@ -1,5 +1,28 @@
 # Changelog
 
+## Release v26.36.0 (2026-09-02)
+
+### 🚀 Features
+
+- Expose the hardware agent and its clusters on the IC component ([!231](https://gitlab.com/quantify-os/quantify/-/merge_requests/231))
+- Add format_complex_value_string for magnitude/phase and I/Q display ([!238](https://gitlab.com/quantify-os/quantify/-/merge_requests/238))
+- Update the `ScheduleGettable` with extra argument for DC signal ([!176](https://gitlab.com/quantify-os/quantify/-/merge_requests/176))
+- Add per-experiment metadata tagging ([!249](https://gitlab.com/quantify-os/quantify/-/merge_requests/249))
+
+### 🐛 Bug fixes
+
+- 2D heatmap crashes render ([!237](https://gitlab.com/quantify-os/quantify/-/merge_requests/237))
+- Acquisition delay is not properly counted in ALAP scheduling strategy ([!232](https://gitlab.com/quantify-os/quantify/-/merge_requests/232))
+- Copy template_variables before mutating in Plot Monitor dashboard ([!240](https://gitlab.com/quantify-os/quantify/-/merge_requests/240))
+- Optimize heatmap lookup, updates, and re-renders ([!241](https://gitlab.com/quantify-os/quantify/-/merge_requests/241))
+- Recognize SquarePulse in the automatic AWG-offset compilation pass ([!242](https://gitlab.com/quantify-os/quantify/-/merge_requests/242))
+- Allow float (0.5 dB) attenuation steps for QRC modules ([!248](https://gitlab.com/quantify-os/quantify/-/merge_requests/248))
+- Name the schedulables in a circular-reference error ([!250](https://gitlab.com/quantify-os/quantify/-/merge_requests/250))
+
+### 📚 Documentation
+
+- Fix default sigma in DRAGPulse/GaussPulse docstrings ([!251](https://gitlab.com/quantify-os/quantify/-/merge_requests/251))
+
 ## Release v26.34.0 (2026-08-18)
 
 ### 🚀 Features
