@@ -7,7 +7,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
+import warnings
 
+from quantify.data.constants import METADATA_FILENAME, SNAPSHOT_FILENAME
 from quantify.data.handling import (
     DATASET_NAME,
     create_exp_folder,
@@ -27,8 +29,6 @@ from quantify.utilities.general import (
 if TYPE_CHECKING:
     import xarray as xr
 
-SNAPSHOT_FILENAME = "snapshot.json"
-METADATA_FILENAME = "metadata.json"
 JSONType = dict[str, Any] | list[Any] | str | int | float | bool | None
 
 
@@ -189,6 +189,79 @@ class QuantifyExperiment:
             data=snapshot,
             compression=compression,  # type: ignore
         )
+
+    def set_metadata(
+        self,
+        categories: list[str],
+        title: str | None = None,
+        description: str | None = None,
+        override: bool = False,
+    ) -> str:
+        """
+        Sets metadata for the experiment, labelling it with categories, an
+        optional title, and an optional description.
+
+        Parameters
+        ----------
+        categories
+            List of categories that label the experiment (e.g. "worth_reporting").
+        title
+            Title for the experiment.
+        description
+            Description/note/comment for the experiment.
+        override
+            If True, replaces any existing metadata. If False, merges with any
+            existing metadata (categories are merged without duplicates).
+            Defaults to False, since replacing is destructive; a warning is
+            emitted when explicitly set to True.
+
+        Returns
+        -------
+        :
+            The metadata file path.
+
+        Raises
+        ------
+        ValueError
+            If the resulting metadata would be empty.
+
+        """
+        tuid_metadata = {}
+        if override:
+            warnings.warn(
+                "override=True will replace any existing metadata for this experiment. "
+                "Use override=False (the default) to merge with existing metadata "
+                "instead.",
+                UserWarning,
+                stacklevel=2,
+            )
+        if not override:
+            try:
+                tuid_metadata = self.load_metadata()
+                if categories:
+                    for category in categories:
+                        if category not in tuid_metadata["categories"]:
+                            tuid_metadata["categories"].append(category)
+                if title:
+                    tuid_metadata["title"] = title
+                if description:
+                    tuid_metadata["description"] = description
+            except FileNotFoundError:
+                pass
+
+        if not tuid_metadata:
+            tuid_metadata = {
+                "tuid": self.tuid,
+                "categories": categories,
+                "title": title,
+                "description": description,
+            }
+
+        if tuid_metadata:
+            self.save_metadata(tuid_metadata)
+        else:
+            raise ValueError("Unable to save metadata due to empty metadata.")
+        return str(self.experiment_directory / METADATA_FILENAME)
 
     def load_metadata(self) -> dict[str, Any]:
         """
