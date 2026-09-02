@@ -24,9 +24,15 @@ from qcodes.instrument import (
 )
 import xarray as xr
 
+from quantify.data.constants import METADATA_FILENAME
 import quantify.data.dataset_adapters as da
 from quantify.data.types import TUID
-from quantify.utilities.general import delete_keys_from_dict, get_subclasses, load_json
+from quantify.utilities.general import (
+    delete_keys_from_dict,
+    get_subclasses,
+    load_json,
+    load_json_safe,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -1178,6 +1184,83 @@ def to_gridded_dataset(
     if "grid_2d" in dataset.attrs:
         dataset.attrs["grid_2d"] = False
     return dataset
+
+
+def find_experiments(
+    tuid: TUID | None = None,
+    category: str | None = None,
+    title: str | None = None,
+) -> list[dict[str, Any]]:
+    """Find experiments filtered by their metadata.
+
+    Parameters
+    ----------
+    tuid
+        Filter by unique identifier.
+    category
+        Filter by category of experiment.
+    title
+        Filter by title of experiment.
+
+    Returns
+    -------
+    :
+        List of metadata for the experiments matching the filters.
+
+    Raises
+    ------
+    ValueError
+        If no filter is given, or if a ``tuid`` is given together with a
+        ``category``/``title`` that its metadata doesn't match.
+    FileNotFoundError
+        If a ``tuid`` is given but it has no metadata file.
+
+    """
+
+    def metadata_matching_filters(
+        metadata: dict[str, Any], category: str | None, title: str | None
+    ) -> bool:
+        keep = True
+        if category and category not in metadata["categories"]:
+            keep = False
+        if title and title != metadata["title"]:
+            keep = False
+        return keep
+
+    metadata_list: list[dict[str, Any]] = []
+    if tuid is None and category is None and title is None:
+        raise ValueError("At least one filter needs to be given!")
+
+    if tuid:
+        path = locate_experiment_container(tuid=tuid)
+        metadata_path = os.path.join(path, METADATA_FILENAME)
+        try:
+            metadata = load_json(full_path=Path(metadata_path))
+            if not isinstance(metadata, dict):
+                raise TypeError(
+                    f"Expected metadata to be a dict, got {type(metadata).__name__}"
+                )
+            if not metadata_matching_filters(metadata, category, title):
+                raise ValueError(
+                    "TUID matching metadata but does not "
+                    f"match category:'{category}' and/or title:'{title}'"
+                )
+            metadata_list.append(metadata)
+            return metadata_list
+        except FileNotFoundError:
+            raise FileNotFoundError(f"Metadata file does not exists in '{path}'")
+
+    datadir = get_datadir()
+    for daydir in os.listdir(datadir):
+        for expdir in os.listdir(os.path.join(datadir, daydir)):
+            metadata_path = os.path.join(datadir, daydir, expdir, METADATA_FILENAME)
+            metadata = load_json_safe(full_path=Path(metadata_path))
+            if not metadata or not isinstance(metadata, dict):
+                continue
+            if metadata_matching_filters(metadata, category, title):
+                metadata_list.append(metadata)
+
+    return metadata_list
 
 
 # ######################################################################

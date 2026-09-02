@@ -1224,3 +1224,135 @@ def test_generate_name(mock_instr_nested):
     p = ManualParameter("test_parameter", label="Test parameter", unit="Hz")
     name = dh._generate_name(p)
     assert name == "test_parameter"
+
+
+def test_find_experiment_with_existing_tuid(tmp_experiments_with_metadata):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[0]
+    result_metadata = dh.find_experiments(tuid=tuid)
+
+    assert result_metadata
+    for metadata in result_metadata:
+        assert metadata["categories"] == exp_metadata[tuid]["categories"]
+        assert metadata["title"] == exp_metadata[tuid]["title"]
+        assert metadata["description"] == exp_metadata[tuid]["description"]
+
+
+def test_find_experiment_raises_when_no_tuid_exists(tmp_experiments_with_metadata):
+    with pytest.raises(FileNotFoundError):
+        dh.find_experiments(tuid="1235432")
+
+
+def test_find_experiment_with_tuid_category_and_title(tmp_experiments_with_metadata):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[0]
+    category = exp_metadata[tuid]["categories"][0]
+    title = exp_metadata[tuid]["title"]
+    result_metadata = dh.find_experiments(tuid=tuid, category=category, title=title)
+
+    assert result_metadata
+    for metadata in result_metadata:
+        assert metadata["categories"] == exp_metadata[tuid]["categories"]
+        assert metadata["title"] == exp_metadata[tuid]["title"]
+        assert metadata["description"] == exp_metadata[tuid]["description"]
+
+
+def test_find_experiment_with_tuid_category_with_title_not_matching(
+    tmp_experiments_with_metadata,
+):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[0]
+    category = exp_metadata[tuid]["categories"][0]
+    with pytest.raises(ValueError):
+        dh.find_experiments(tuid=tuid, category=category, title="No match")
+
+
+def test_find_experiment_with_tuid_title_with_category_not_matching(
+    tmp_experiments_with_metadata,
+):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[0]
+    title = exp_metadata[tuid]["title"]
+    with pytest.raises(ValueError):
+        dh.find_experiments(tuid=tuid, category="No match", title=title)
+
+
+def test_find_experiment_with_existing_category_gets_multiple_results(
+    tmp_experiments_with_metadata,
+):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[0]
+    category = exp_metadata[tuid]["categories"][0]
+    occures = len(
+        [... for value in exp_metadata.values() if category in value["categories"]]
+    )
+    result_metadata = dh.find_experiments(category=category)
+
+    assert result_metadata
+    assert len(result_metadata) == occures
+
+
+def test_find_experiment_with_no_existing_category_gets_empty_list(
+    tmp_experiments_with_metadata,
+):
+    result_metadata = dh.find_experiments(category="No match category")
+    assert not result_metadata
+
+
+def test_find_experiment_with_existing_title_gets_one_result(
+    tmp_experiments_with_metadata,
+):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[0]
+    title = exp_metadata[tuid]["title"]
+    result_metadata = dh.find_experiments(title=title)
+
+    assert result_metadata
+    assert len(result_metadata) == 1
+
+
+def test_find_experiment_with_no_existing_title_gets_empty_list(
+    tmp_experiments_with_metadata,
+):
+    result_metadata = dh.find_experiments(title="No match title")
+    assert not result_metadata
+
+
+def test_find_experiment_with_combination_of_category_and_title(
+    tmp_experiments_with_metadata,
+):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[2]
+    title = exp_metadata[tuid]["title"]
+    category = exp_metadata[tuid]["categories"][0]
+    result_metadata = dh.find_experiments(category=category, title=title)
+
+    assert result_metadata
+    assert len(result_metadata) == 1
+    for metadata in result_metadata:
+        assert metadata["title"] == exp_metadata[tuid]["title"]
+        assert category in metadata["categories"]
+
+
+def test_find_experiment_with_category_exist_but_no_title_match(
+    tmp_experiments_with_metadata,
+):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[2]
+    title = "No match"
+    category = exp_metadata[tuid]["categories"][0]
+    result_metadata = dh.find_experiments(category=category, title=title)
+
+    assert not result_metadata
+
+
+def test_find_experiment_with_existing_title_but_no_category_match(
+    tmp_experiments_with_metadata,
+):
+    exp_metadata = tmp_experiments_with_metadata
+    tuid = list(exp_metadata.keys())[2]
+    title = exp_metadata[tuid]["title"]
+    category = "No match"
+    result_metadata = dh.find_experiments(category=category, title=title)
+
+    assert not result_metadata

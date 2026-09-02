@@ -2,12 +2,15 @@
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 from qcodes import ManualParameter
 import xarray as xr
 
 from quantify.data import handling as dh
+from quantify.data.constants import METADATA_FILENAME
 from quantify.data.experiment import QuantifyExperiment
 from tests.fixtures.data import *  # noqa: F403
 
@@ -148,3 +151,87 @@ def test_quantify_experiment_write_dataset_with_no_name_attribute_succeeds(
     dset = dh.initialize_dataset([x], np.empty((5, 1)), [z])
     e = QuantifyExperiment(tuid=None, dataset=dset)
     e.write_dataset(dset)  # Raises exception in 0.6.5
+
+
+def test_set_metadata(tmp_path, recwarn):
+    dh.set_datadir(tmp_path)
+    tuid = TUID_1D_1PLOT
+    folder = dh.create_exp_folder(tuid)
+    metadata = {
+        "categories": ["test_1_category", "test_2_category"],
+        "title": "Test metadata",
+        "description": "Test metadata description.",
+    }
+
+    experiment = QuantifyExperiment(tuid)
+    experiment_metadata_path = experiment.set_metadata(**metadata)
+
+    assert experiment_metadata_path == str(Path(folder) / METADATA_FILENAME)
+    assert len(recwarn) == 0
+
+    exp_metadata = experiment.load_metadata()
+    assert exp_metadata["categories"] == metadata["categories"]
+    assert exp_metadata["title"] == metadata["title"]
+    assert exp_metadata["description"] == metadata["description"]
+
+
+def test_set_metadata_default_merges_with_existing(tmp_path, recwarn):
+    """override defaults to False, so calling set_metadata again (without
+    passing override) must merge with existing metadata, not replace it."""
+    dh.set_datadir(tmp_path)
+    tuid = TUID_1D_1PLOT
+    dh.create_exp_folder(tuid)
+    experiment = QuantifyExperiment(tuid)
+
+    experiment.set_metadata(categories=["test_1_category"], title="First title")
+    experiment.set_metadata(categories=["test_2_category"])
+
+    assert len(recwarn) == 0
+
+    exp_metadata = experiment.load_metadata()
+    assert exp_metadata["categories"] == ["test_1_category", "test_2_category"]
+    assert exp_metadata["title"] == "First title"
+
+
+def test_set_metadata_override_true_warns(tmp_path):
+    dh.set_datadir(tmp_path)
+    tuid = TUID_1D_1PLOT
+    dh.create_exp_folder(tuid)
+    experiment = QuantifyExperiment(tuid)
+
+    with pytest.warns(UserWarning, match="override=True"):
+        experiment.set_metadata(categories=["test_1_category"], override=True)
+
+
+def test_set_metadata_with_no_override(tmp_path):
+    dh.set_datadir(tmp_path)
+    tuid = TUID_1D_1PLOT
+    folder = dh.create_exp_folder(tuid)
+    metadata = {
+        "categories": ["test_1_category", "test_2_category"],
+        "title": "Test metadata",
+        "description": "Test metadata description.",
+    }
+
+    experiment = QuantifyExperiment(tuid)
+    experiment_metadata_path = experiment.set_metadata(**metadata)
+
+    metadata_update = {
+        "categories": ["test_1_category", "test_2_category", "test_3_category"],
+        "title": "Test update metadata",
+        "description": "Test update metadata description.",
+    }
+
+    experiment_metadata_path = experiment.set_metadata(
+        **metadata_update, override=False
+    )
+
+    assert experiment_metadata_path == str(Path(folder) / METADATA_FILENAME)
+
+    exp_metadata = experiment.load_metadata()
+    assert exp_metadata["categories"] != metadata["categories"]
+    assert exp_metadata["categories"] == metadata_update["categories"]
+    assert exp_metadata["title"] != metadata["title"]
+    assert exp_metadata["title"] == metadata_update["title"]
+    assert exp_metadata["description"] != metadata["description"]
+    assert exp_metadata["description"] == metadata_update["description"]

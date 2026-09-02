@@ -1,5 +1,7 @@
 import pytest
 
+from quantify.data import handling as dh
+from quantify.data.experiment import QuantifyExperiment
 from quantify.utilities._tests_helpers import (
     get_test_data_dir,
     remove_target_then_copy_from,
@@ -24,3 +26,38 @@ def tmp_test_data_dir(request, tmp_path_factory):
     request.addfinalizer(cleanup_tmp)
 
     return temp_data_dir
+
+
+@pytest.fixture
+def tmp_experiments_with_metadata(tmp_path):
+    dh.set_datadir(tmp_path)
+    tuids = [
+        "20200430-170837-001-315f36",
+        "20200430-170837-002-315f36",
+        "20200430-170837-003-315f36",
+    ]
+
+    metadata_list = [
+        {
+            "categories": ["test_1_category", "test_2_category"],
+            "title": "Test1 metadata",
+            "description": "Test1 metadata description.",
+        },
+        {
+            "categories": ["test_1_category", "test_2_category", "test_3_category"],
+            "title": "Test2 metadata",
+            "description": "Test2 metadata description.",
+        },
+        {
+            "categories": ["test_1_category", "test_3_category"],
+            "title": "Test3 metadata",
+            "description": "Test3 metadata description.",
+        },
+    ]
+
+    for index, tuid in enumerate(tuids):
+        _ = dh.create_exp_folder(tuid)
+        experiment = QuantifyExperiment(tuid)
+        experiment.set_metadata(**metadata_list[index])
+
+    return {tuid: metadata for tuid, metadata in zip(tuids, metadata_list)}
