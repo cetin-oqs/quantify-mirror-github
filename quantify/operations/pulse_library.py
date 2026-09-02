@@ -709,7 +709,8 @@ class DRAGPulse(Operation):
     r"""
     A Gaussian pulse with a derivative component added to the out-of-phase channel.
     It uses the specified amplitude and sigma.
-    If sigma is not specified it is set to 1/4 of the duration.
+    If sigma is not specified it is set to 1/8 of the duration
+    (the Gaussian is truncated at :math:`\pm4\sigma`).
 
     The DRAG pulse is intended for single qubit gates in transmon based systems.
     It can be calibrated to reduce unwanted excitations of the
@@ -737,7 +738,8 @@ class DRAGPulse(Operation):
         hardware config if not provided.
     sigma
         Width of the Gaussian envelope in seconds. If not provided, the sigma
-        is set to 1/4 of the duration.
+        is set to 1/8 of the duration (the Gaussian is truncated at
+        :math:`\pm4\sigma`).
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
@@ -783,7 +785,8 @@ class GaussPulse(Operation):
     r"""
     The GaussPulse Operation is a real-valued pulse with the specified
     amplitude and sigma.
-    If sigma is not specified it is set to 1/4 of the duration.
+    If sigma is not specified it is set to 1/8 of the duration
+    (the Gaussian is truncated at :math:`\pm4\sigma`).
 
     The waveform is generated using :func:`.waveforms.drag` whith a D_amp set to zero,
     corresponding to a Gaussian pulse.
@@ -806,7 +809,8 @@ class GaussPulse(Operation):
         hardware config if not provided.
     sigma
         Width of the Gaussian envelope in seconds. If not provided, the sigma
-        is set to 1/4 of the duration.
+        is set to 1/8 of the duration (the Gaussian is truncated at
+        :math:`\pm4\sigma`).
     t0
         Time in seconds when to start the pulses relative to the start time
         of the Operation in the Schedule.
