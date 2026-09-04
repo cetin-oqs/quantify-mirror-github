@@ -1,5 +1,11 @@
 # Changelog
 
+## Release v26.36.1 (2026-09-04)
+
+### 🐛 Bug fixes
+
+- Pin to 1.0.0b6 until quantify supports b7 breaking changes ([!254](https://gitlab.com/quantify-os/quantify/-/merge_requests/254))
+
 ## Release v26.36.0 (2026-09-02)
 
 ### 🚀 Features
