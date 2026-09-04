@@ -71,7 +71,9 @@ dependencies = [
 
 [project.optional-dependencies]
 qblox-scheduler = [
-    "qblox-scheduler >= 1.0.0b8",
+    # b7 renamed acq_channel->acq_label and qblox_scheduler.experiments->.segments, dropped
+    # ScheduleGettable, and made gates stop inheriting. Hold at b6 until quantify adapts.
+    "qblox-scheduler >= 1.0.0b6, < 1.0.0b7",
 ]
 
 dev = [
