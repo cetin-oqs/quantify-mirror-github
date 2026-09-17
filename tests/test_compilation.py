@@ -1388,6 +1388,77 @@ def test_determine_absolute_timing_asap_leaves_idle_time_before_the_measurement(
     }
 
 
+def _drawn_gate_columns(schedule, config=None):
+    """
+    Read the drawing back: which column each device element's gates end up in.
+
+    The y tick labels name the device elements one row each, and every gate box
+    carries its label at its own column, so the drawn positions are enough to
+    tell where the strategy put things.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    x90_label = r"$X_{\pi/2}$"  # what `X90` puts in its own gate box
+
+    figure, ax = schedule.plot_circuit_diagram(config=config)
+    device_element_of_row = {
+        round(tick): label.get_text()
+        for tick, label in zip(ax.get_yticks(), ax.get_yticklabels())
+    }
+
+    columns: dict[str, list[int]] = {}
+    for text in ax.texts:
+        if text.get_text() == x90_label:
+            column, row = text.get_position()
+            columns.setdefault(device_element_of_row[round(row)], []).append(
+                round(column)
+            )
+
+    plt.close(figure)
+    return {name: sorted(drawn) for name, drawn in columns.items()}
+
+
+def test_plot_circuit_diagram_uses_the_scheduling_strategy(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    A circuit diagram works out its own timing, so it has to be told which
+    strategy to use. Left to itself it falls back to ASAP and draws an ALAP
+    schedule with its gates in the wrong columns.
+
+    `q0` runs three gates while `q1` runs one, so two of `q1`'s columns are idle.
+    Under ASAP `q1`'s gate is drawn straight after the reset, under ALAP against
+    the measurement, and the drawing has to show whichever one the schedule was
+    compiled with.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    quantum_device.scheduling_strategy(SchedulingStrategy.ALAP)
+    config = quantum_device.generate_compilation_config()
+
+    sched = Schedule("uneven branches")
+    sched.add(Reset("q0", "q1"), label="reset")
+    sched.add(X90("q0"), label="q0_first", ref_op="reset", ref_pt="end")
+    sched.add(X90("q0"), label="q0_middle", ref_op="q0_first", ref_pt="end")
+    sched.add(X90("q0"), label="q0_last", ref_op="q0_middle", ref_pt="end")
+    sched.add(X90("q1"), label="q1_only", ref_op="reset", ref_pt="end")
+    sched.add(Measure("q0", "q1"), label="measure", ref_op="q0_last", ref_pt="end")
+
+    # Without the config the drawing times the schedule as ASAP, which puts
+    # `q1`'s gate in the column straight after the reset. This is the half that
+    # fails if the config is ever dropped again.
+    assert _drawn_gate_columns(sched) == {"q0": [1, 2, 3], "q1": [1]}
+
+    # With it, `q1`'s gate is drawn where ALAP puts it, against the measurement.
+    assert _drawn_gate_columns(sched, config=config) == {"q0": [1, 2, 3], "q1": [3]}
+
+    # Drawing must not time the schedule it was given.
+    for schedulable in sched.schedulables.values():
+        assert "abs_time" not in schedulable
+
+
 @pytest.mark.parametrize(
     argnames="scheduling_strategy",
     argvalues=[SchedulingStrategy.ASAP, SchedulingStrategy.ALAP],
