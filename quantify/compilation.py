@@ -178,12 +178,12 @@ def _determine_absolute_timing_schedule(
         if i == 0:
             schedulable.data["abs_time"] = 0.0
         elif scheduling_strategy == SchedulingStrategy.ASAP:
-            for timing_constraint in timing_constraints:
-                abs_time = _get_start_time(
-                    schedule, timing_constraint, operation, time_unit
-                )
-                if "abs_time" not in schedulable or abs_time > schedulable["abs_time"]:
-                    schedulable.data["abs_time"] = abs_time
+            possible_start_times = [
+                _get_start_time(schedule, timing_constraint, operation, time_unit)
+                for timing_constraint in timing_constraints
+            ]
+            # Start once every reference allows it: the latest one decides.
+            schedulable.data["abs_time"] = max(possible_start_times)
         else:
             schedulable.data["abs_time"] = _get_start_time(
                 schedule, timing_constraints[0], operation, time_unit
