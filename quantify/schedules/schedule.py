@@ -928,8 +928,10 @@ class Schedulable(JSONSchemaValMixin, UserDict):
             the time is the time between the "ref_pt" in the reference operation and
             "ref_pt_new" of the operation that is added.
         ref_schedulable
-            name of the reference schedulable. If set to :code:`None`, will default
-            to the last added operation.
+            name of the reference schedulable. A default is filled in for the
+            schedulable's first timing constraint only, the schedulable added
+            before it. Every timing constraint after the first has to name its own
+            reference, under either :code:`SchedulingStrategy`.
         ref_pt
             reference point in reference operation must be one of
             :code:`"start"`, :code:`"center"`, :code:`"end"`, or :code:`None`; in case
