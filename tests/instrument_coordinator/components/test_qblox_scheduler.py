@@ -21,7 +21,7 @@ from quantify.instrument_coordinator import InstrumentCoordinator
 from quantify.instrument_coordinator.components.qblox_scheduler import (
     QbloxSchedulerInstrumentCoordinatorComponent,
 )
-from quantify.operations.gate_library import Reset
+from quantify.operations.pulse_library import SquarePulse
 from quantify.schedules.schedule import Schedule
 
 if TYPE_CHECKING:
@@ -374,8 +374,10 @@ def test_compile_and_execute_via_instrument_coordinator(mocker):
         side_effect=_fake_import_module,
     )
 
+    # Pulse level: this configuration has no device compilation config, so a gate
+    # would never be expanded into pulses and could not be executed.
     schedule = Schedule("qblox-scheduler-integration-test")
-    schedule.add(Reset("q0"))
+    schedule.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
     backend_hardware_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
         {
             "config_type": _CONFIG_TYPE,

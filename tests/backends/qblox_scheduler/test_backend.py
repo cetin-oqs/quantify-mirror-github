@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import logging
-
 import numpy as np
 import pytest
 from qblox_scheduler import Schedule as TimeableSchedule
@@ -9,6 +7,7 @@ from qblox_scheduler.operations.control_flow_library import (
     LoopOperation as QBSLoopOperation,
 )
 
+from quantify.backends import SerialCompiler
 from quantify.backends.circuit_to_device import (
     compile_circuit_to_device_with_config_validation,
 )
@@ -21,17 +20,51 @@ from quantify.backends.qblox_scheduler import (
 from quantify.backends.qblox_scheduler.backend import (
     _translate_pulse_info_for_qblox_scheduler,
 )
-from quantify.compilation import _determine_absolute_timing
-from quantify.device_under_test.quantum_device import QuantumDevice
-from quantify.device_under_test.transmon_element import BasicTransmonElement
+from quantify.enums import SchedulingStrategy
 from quantify.operations.control_flow_library import LoopOperation
-from quantify.operations.gate_library import Measure, Reset, X
+from quantify.operations.gate_library import Measure, Reset, Rxy, X
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import SquarePulse
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 from quantify.schedules.timedomain_schedules import t1_sched
 from tests.fixtures.mock_setup import *  # noqa: F403
+
+
+def _device_compiled(sched: Schedule, mock_setup) -> Schedule:
+    """
+    Device-compile a gate-level schedule.
+
+    This backend takes a schedule that has already been compiled from gates to
+    pulses, so a test that starts from gates has to go through the device layer
+    first.
+    """
+    config = SerialCompilationConfig(
+        name="test",
+        device_compilation_config=mock_setup["quantum_device"].generate_device_config(),
+    )
+    return compile_circuit_to_device_with_config_validation(sched, config=config)
+
+
+def _flattened_abs_times(schedule: Schedule) -> list[float]:
+    """
+    Absolute start times of every leaf operation in `schedule`.
+
+    The backend flattens a subschedule into its children, so a multiplexed Reset or
+    Measure becomes several schedulables. A child's `abs_time` is relative to the
+    subschedule that holds it, so the parent's is accumulated into it.
+    """
+    times: list[float] = []
+    for schedulable in schedule.schedulables.values():
+        operation = schedule.operations[schedulable["operation_id"]]
+        if isinstance(operation, Schedule):
+            times.extend(
+                schedulable["abs_time"] + inner
+                for inner in _flattened_abs_times(operation)
+            )
+        else:
+            times.append(schedulable["abs_time"])
+    return times
 
 
 # ---------------------------------------------------------------------------
@@ -44,21 +77,158 @@ def _require_qblox_scheduler():
 
 @pytest.mark.usefixtures("_require_qblox_scheduler")
 class TestBuildTimeableSchedule:
-    def test_returns_timeable_schedule(self):
+    def test_device_layer_timing_reaches_the_timeable_schedule(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        """
+        #195: the backend used to drop `abs_time` and copy the schedule's own
+        timing constraints across, and whatever consumes them re-derives timing
+        under ASAP. An ALAP schedule therefore either failed downstream or
+        silently came out ASAP-timed.
 
+        Every flattened schedulable must now carry exactly one constraint,
+        measured start to start from a single reference, that reproduces the time
+        the device layer worked out. Anything that reads those constraints then
+        gets the device layer's timing whichever strategy produced it.
+
+        This checks the constraints the backend emits. It does not drive the
+        instrument-coordinator path, which needs a cluster to stand up.
+        """
+        quantum_device = mock_setup_basic_transmon_with_standard_params[
+            "quantum_device"
+        ]
+
+        def build():
+            sched = Schedule("parallel ramsey")
+            sched.add(Reset("q0", "q1"), label="reset")
+            sched.add(X("q0"), label="q0_first", ref_op="reset", ref_pt="end")
+            sched.add(X("q1"), label="q1_first", ref_op="reset", ref_pt="end")
+            sched.add(
+                Rxy(theta=90, phi=0, qubit="q0"),
+                label="q0_second",
+                ref_op="q0_first",
+                ref_pt="end",
+                rel_time=200e-9,
+            )
+            sched.add(
+                Rxy(theta=90, phi=0, qubit="q1"),
+                label="q1_second",
+                ref_op="q1_first",
+                ref_pt="end",
+                rel_time=100e-9,
+            )
+            sched.add(
+                Measure("q0", "q1"), label="measure", ref_op="q0_second", ref_pt="end"
+            )
+            return sched
+
+        for strategy in (SchedulingStrategy.ASAP, SchedulingStrategy.ALAP):
+            quantum_device.scheduling_strategy(strategy)
+            compiled = SerialCompiler(name="compiler").compile(
+                schedule=build(),
+                config=quantum_device.generate_compilation_config(),
+            )
+            timeable = build_timeable_schedule(compiled)
+
+            constraint_by_key = {}
+            for key, schedulable in timeable.schedulables.items():
+                constraints = schedulable.data["timing_constraints"]
+                assert len(constraints) == 1, (
+                    f"expected one constraint per schedulable under {strategy}, "
+                    f"got {len(constraints)}"
+                )
+                (constraint,) = constraints
+                assert constraint.ref_pt == "start"
+                assert constraint.ref_pt_new == "start"
+                constraint_by_key[key] = constraint
+
+            # Exactly one root, and every other schedulable measured from it.
+            roots = [
+                key
+                for key, constraint in constraint_by_key.items()
+                if constraint.ref_schedulable is None
+            ]
+            assert len(roots) == 1, f"expected one root under {strategy}, got {roots}"
+            (root,) = roots
+            assert all(
+                constraint.ref_schedulable in (None, root)
+                for constraint in constraint_by_key.values()
+            )
+
+            # Reconstructing from the constraints reproduces the device layer.
+            rebuilt = sorted(
+                constraint.rel_time for constraint in constraint_by_key.values()
+            )
+            device_layer_times = _flattened_abs_times(compiled)
+            earliest = min(device_layer_times)
+            device_layer = sorted(time - earliest for time in device_layer_times)
+            assert rebuilt == pytest.approx(device_layer), (
+                f"timing disagrees between the two layers under {strategy}"
+            )
+
+    def test_center_reference_to_a_multiplexed_operation_is_timed(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        """
+        #194: `ref_pt="center"` against a multiplexed operation used to fail. The
+        backend flattens `Reset("q0", "q1")` into its children, and no single child
+        sits at the centre of the whole subschedule, so the centre could not be
+        expressed as a reference to one of them.
+
+        Handing the device layer's times over removes the question: the centre is
+        already accounted for in `abs_time` before the backend sees the schedule.
+        """
+        config = SerialCompilationConfig(
+            name="test",
+            device_compilation_config=mock_setup_basic_transmon_with_standard_params[
+                "quantum_device"
+            ].generate_device_config(),
+        )
+        sched = Schedule("center reference")
+        reset = sched.add(Reset("q0", "q1"), label="reset")
+        sched.add(X("q0"), label="x", ref_op=reset, ref_pt="center", rel_time=0)
+
+        compiled = SerialCompiler(name="compiler").compile(sched, config=config)
+        timeable = build_timeable_schedule(compiled)
+
+        emitted = sorted(
+            schedulable.data["timing_constraints"][0].rel_time
+            for schedulable in timeable.schedulables.values()
+        )
+
+        # The reset lasts 200 us and flattens into one operation per device
+        # element, both at its start. `X` sits at the centre, not at either edge.
+        assert emitted == pytest.approx([0.0, 0.0, 100e-6])
+
+        # And that is the device layer's own answer, not a second derivation.
+        device_layer_times = _flattened_abs_times(compiled)
+        earliest = min(device_layer_times)
+        assert emitted == pytest.approx(
+            sorted(time - earliest for time in device_layer_times)
+        )
+
+    def test_returns_timeable_schedule(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
         sched = Schedule("test")
         sched.add(Reset("q0"))
 
-        result = build_timeable_schedule(sched)
+        result = build_timeable_schedule(
+            _device_compiled(sched, mock_setup_basic_transmon_with_standard_params)
+        )
 
         assert isinstance(result, TimeableSchedule)
 
-    def test_flattens_measure_subschedule(self):
+    def test_flattens_measure_subschedule(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
         sched = Schedule("test")
         sched.add(Reset("q0"))
         sched.add(Measure("q0", acq_index=0))
 
-        result = build_timeable_schedule(sched)
+        result = build_timeable_schedule(
+            _device_compiled(sched, mock_setup_basic_transmon_with_standard_params)
+        )
 
         # Measure compiles to a sub-schedule with inner operations.
         # All should be flattened to top level.
@@ -130,141 +300,6 @@ class TestBuildTimeableSchedule:
         for op in acquisitions:
             # QBS stores a single acquisition dict per operation, never a list.
             assert isinstance(op.data["acquisition_info"], dict)
-
-    def test_multi_qubit_reset_next_op_refers_to_last_finishing_inner_op(
-        self, mock_setup_basic_transmon_with_standard_params
-    ):
-        # Regression: flattening mapped external references to the *last inserted*
-        # child of a sub-schedule. Multiplexed operations start together but may
-        # differ in duration, so an "end" reference to the multiplexed operation
-        # must resolve to the child that finishes last. qblox-scheduler re-derives
-        # absolute timing from these references, so getting this wrong silently
-        # moves the next operation earlier.
-
-        mock_setup = mock_setup_basic_transmon_with_standard_params
-        mock_setup["q0"].reset.duration(200e-6)
-        mock_setup["q1"].reset.duration(50e-6)
-        config = SerialCompilationConfig(
-            name="test",
-            device_compilation_config=mock_setup[
-                "quantum_device"
-            ].generate_device_config(),
-        )
-
-        sched = Schedule("test")
-        sched.add(Reset("q0", "q1"))
-        sched.add(X("q0"))
-        compiled = _determine_absolute_timing(
-            compile_circuit_to_device_with_config_validation(sched, config=config),
-            time_unit="physical",
-            config=config,
-        )
-
-        result = build_timeable_schedule(compiled)
-
-        schedulables = result.data["schedulables"]
-        assert len(schedulables) == 3
-        next_op_constraint = list(schedulables.values())[-1]["timing_constraints"][0]
-        referenced = schedulables[next_op_constraint.ref_schedulable]
-        referenced_op = result.operations[str(referenced["operation_id"])]
-        assert next_op_constraint.ref_pt == "end"
-        assert referenced_op.duration == 200e-6
-
-    def test_single_qubit_measure_next_op_refers_to_last_finishing_inner_op(
-        self, mock_setup_basic_transmon_with_standard_params
-    ):
-        # The same flattening bug is not specific to multiplexed operations: any
-        # sub-schedule whose last added operation is not the last one to finish was
-        # affected. A readout pulse that outlives its acquisition makes a
-        # single-element Measure hit it.
-
-        mock_setup = mock_setup_basic_transmon_with_standard_params
-        mock_setup["q0"].measure.acq_delay(0)
-        mock_setup["q0"].measure.pulse_duration(4e-6)
-        mock_setup["q0"].measure.integration_time(1e-7)
-        config = SerialCompilationConfig(
-            name="test",
-            device_compilation_config=mock_setup[
-                "quantum_device"
-            ].generate_device_config(),
-        )
-
-        sched = Schedule("test")
-        sched.add(Measure("q0", acq_index=0))
-        sched.add(X("q0"))
-        compiled = _determine_absolute_timing(
-            compile_circuit_to_device_with_config_validation(sched, config=config),
-            time_unit="physical",
-            config=config,
-        )
-
-        result = build_timeable_schedule(compiled)
-
-        schedulables = result.data["schedulables"]
-        next_op_constraint = list(schedulables.values())[-1]["timing_constraints"][0]
-        referenced = schedulables[next_op_constraint.ref_schedulable]
-        referenced_op = result.operations[str(referenced["operation_id"])]
-        assert next_op_constraint.ref_pt == "end"
-        # The 4 us readout pulse, not the 0.1 us acquisition added after it.
-        assert referenced_op.duration == 4e-6
-
-    def test_center_reference_to_subschedule_raises(
-        self, mock_setup_basic_transmon_with_standard_params
-    ):
-        # A flattened sub-schedule has no single inner operation spanning it, so
-        # ref_pt="center" cannot be expressed as a reference to one child. Silently
-        # resolving it to an edge mistimes the next operation (0.5 us late for a
-        # sub-schedule of two back-to-back 1 us pulses), so it must be rejected.
-
-        mock_setup = mock_setup_basic_transmon_with_standard_params
-        config = SerialCompilationConfig(
-            name="test",
-            device_compilation_config=mock_setup[
-                "quantum_device"
-            ].generate_device_config(),
-        )
-
-        sched = Schedule("test")
-        reset = sched.add(Reset("q0", "q1"))
-        sched.add(X("q0"), ref_op=reset, ref_pt="center", rel_time=0)
-        compiled = _determine_absolute_timing(
-            compile_circuit_to_device_with_config_validation(sched, config=config),
-            time_unit="physical",
-            config=config,
-        )
-
-        with pytest.raises(NotImplementedError, match=r'ref_pt="center"'):
-            build_timeable_schedule(compiled)
-
-    def test_untimed_subschedule_flattening_warns(
-        self, mock_setup_basic_transmon_with_standard_params, caplog
-    ):
-        # Without absolute timing the finishing order of the children is unknown, so
-        # resolution falls back to insertion order. That is exactly the behaviour
-        # this backend works around, so it must not happen silently.
-
-        mock_setup = mock_setup_basic_transmon_with_standard_params
-        config = SerialCompilationConfig(
-            name="test",
-            device_compilation_config=mock_setup[
-                "quantum_device"
-            ].generate_device_config(),
-        )
-
-        sched = Schedule("test")
-        sched.add(Reset("q0", "q1"))
-        compiled = compile_circuit_to_device_with_config_validation(
-            sched, config=config
-        )
-
-        with caplog.at_level(
-            logging.WARNING, logger="quantify.backends.qblox_scheduler.backend"
-        ):
-            build_timeable_schedule(compiled)
-
-        assert any(
-            "no absolute timing" in record.getMessage() for record in caplog.records
-        )
 
     def test_translates_loop_operation_to_qblox_loop(self):
         # Regression: a LoopOperation previously fell through to an empty
@@ -346,12 +381,16 @@ class TestBuildTimeableSchedule:
 
         assert _translate_pulse_info_for_qblox_scheduler(pulse_info) is pulse_info
 
-    def test_resources_are_plain_dicts(self):
+    def test_resources_are_plain_dicts(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
         sched = Schedule("test")
         sched.add_resource(ClockResource("q0.01", 6e9))
         sched.add(Reset("q0"))
 
-        result = build_timeable_schedule(sched)
+        result = build_timeable_schedule(
+            _device_compiled(sched, mock_setup_basic_transmon_with_standard_params)
+        )
         assert isinstance(result.data["resource_dict"], dict)
 
     def test_config_accepts_standard_hardware_fields(self):
@@ -404,9 +443,10 @@ class TestBuildTimeableSchedule:
         assert "modulation_frequencies" in hardware_options
 
     def test_prepare_stores_timeable_schedule_in_compiled_instructions(self):
-
+        # Pulse level, because compiling with only a hardware configuration does
+        # not expand gates, and this checks the plumbing rather than the gates.
         sched = Schedule("test")
-        sched.add(Reset("q0"))
+        sched.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
 
         hw_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
             {
@@ -433,8 +473,10 @@ class TestBuildTimeableSchedule:
         )
 
     def test_prepare_drops_invalid_hardware_description_entries(self, caplog):
+        # Pulse level, because compiling with only a hardware configuration does
+        # not expand gates, and this checks the plumbing rather than the gates.
         sched = Schedule("test")
-        sched.add(Reset("q0"))
+        sched.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
 
         hw_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
             {
@@ -472,18 +514,26 @@ class TestBuildTimeableSchedule:
         )
 
     def test_default_timing_preserved(self):
+        """
+        Three back-to-back pulses with no explicit timing. The backend hands the
+        times over rather than the schedule's own constraints, so each schedulable
+        carries one constraint measured from the earliest one, and those offsets
+        have to reproduce the back-to-back layout.
+        """
         sched = Schedule("default-timing")
         for _ in range(3):
             sched.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
 
         timeable_schedule = build_timeable_schedule(sched)
 
+        offsets = []
         for schedulable in timeable_schedule.schedulables.values():
             (timing_constraint,) = schedulable.data["timing_constraints"]
-            assert timing_constraint.rel_time == 0
-            assert timing_constraint.ref_schedulable is None
-            assert timing_constraint.ref_pt is None
-            assert timing_constraint.ref_pt_new is None
+            assert timing_constraint.ref_pt == "start"
+            assert timing_constraint.ref_pt_new == "start"
+            offsets.append(timing_constraint.rel_time)
+
+        assert sorted(offsets) == pytest.approx([0.0, 20e-9, 40e-9])
 
     def test_rel_time_and_ref_pt_forwarded(self):
         sched = Schedule("rel-time")
@@ -504,25 +554,33 @@ class TestBuildTimeableSchedule:
         assert second_timing_constraint.rel_time == 100e-9
         assert second_timing_constraint.ref_pt == "start"
 
-    def test_t1_round_trip_preserves_taus(self):
-        quantum_device = QuantumDevice("dev_t1")
-        try:
-            quantum_device.add_element(BasicTransmonElement("q0"))
-            times = np.array([0.0, 1e-6, 5e-6])
-            sched = t1_sched(times=times, qubit="q0", repetitions=1)
+    def test_t1_round_trip_preserves_taus(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        """
+        Each tau has to survive into the timeable schedule. It is no longer a
+        `rel_time` on one constraint, because the backend hands the times over, so
+        it shows up as the gap between the pi pulse and the measurement that
+        follows it.
+        """
+        times = np.array([0.0, 1e-6, 5e-6])
+        sched = t1_sched(times=times, qubit="q0", repetitions=1)
 
-            timeable_schedule = build_timeable_schedule(sched)
-        finally:
-            quantum_device.close()
+        timeable_schedule = build_timeable_schedule(
+            _device_compiled(sched, mock_setup_basic_transmon_with_standard_params)
+        )
 
-        # The Measurement at each tau index should carry rel_time=tau.
-        rel_times = [
+        offsets = sorted(
             schedulable.data["timing_constraints"][0].rel_time
             for schedulable in timeable_schedule.schedulables.values()
-        ]
-        assert all(np.isclose(tau, rel_times).any() for tau in times), (
-            f"Expected taus {times.tolist()} to be present in {rel_times}"
         )
+        gaps = np.diff(offsets)
+        for tau in times:
+            if tau == 0.0:
+                continue
+            assert np.isclose(gaps, tau).any(), (
+                f"tau {tau} is not a gap between consecutive times {offsets}"
+            )
 
     def test_multiple_pulses_raises_with_operation_name(self):
         sched = Schedule("test")

@@ -790,11 +790,9 @@ class Schedule(ScheduleBase):
             the time is the time between the "ref_pt" in the reference operation and
             "ref_pt_new" of the operation that is added.
         ref_op
-            reference schedulable. If set to :code:`None`, will default
-            based on the chosen :code:`SchedulingStrategy`. If ASAP is chosen, the
-            previously added schedulable is the reference schedulable. If ALAP is chose,
-            the reference schedulable is the schedulable added immediately after this
-            schedulable.
+            reference schedulable. If set to :code:`None`, the previously added
+            schedulable is the reference schedulable, under either
+            :code:`SchedulingStrategy`.
         ref_pt
             reference point in reference operation must be one of
             :code:`"start"`, :code:`"center"`, :code:`"end"`, or :code:`None`; in case
@@ -877,10 +875,10 @@ class Schedulable(JSONSchemaValMixin, UserDict):
     an operation ID.
 
     Schedulables can contain an arbitrary number of timing constraints to
-    determine the timing. Multiple different constraints are currently resolved
-    by delaying the element until after all timing constraints have been met, to
-    aid compatibility. To specify an exact timing between two schedulables,
-    please ensure to only specify exactly one timing constraint.
+    determine the timing. Every one of them is a lower bound: the schedulable is
+    delayed until all of them have been met, so the latest one decides, under
+    either scheduling strategy. To specify an exact timing between two
+    schedulables, please ensure to only specify exactly one timing constraint.
 
     Parameters
     ----------

@@ -18,7 +18,6 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
-from quantify.enums import SchedulingStrategy
 from quantify.operations.control_flow_library import ControlFlowOperation
 from quantify.operations.gate_library import Measure
 from quantify.operations.pulse_compensation_library import (
@@ -532,22 +531,13 @@ def _compile_multiplexed(
         for inner_operation in inner_operations
     ]
 
-    # All entries in the inner schedule should start at the same time, so they are
-    # all anchored on one of them. Which one depends on the scheduling strategy:
-    # the timing pass fills in a default reference to the previous schedulable
-    # under ASAP and to the next one under ALAP, so the anchor has to be the entry
-    # that receives no default. Anchoring on the other end leaves the anchor
-    # pointing back at an entry that points at it, and compilation then fails while
-    # validating the reference graph.
+    # All entries in the inner schedule start at the same time, so they are all
+    # anchored on the first one. The timing pass gives that first entry the only
+    # default reference in the inner schedule, which is `None`, so it becomes the
+    # root and the rest hang off it.
     if inner_schedulables:
-        anchor = (
-            inner_schedulables[-1]
-            if device_cfg.scheduling_strategy == SchedulingStrategy.ALAP
-            else inner_schedulables[0]
-        )
-        for schedulable in inner_schedulables:
-            if schedulable is anchor:
-                continue
+        anchor = inner_schedulables[0]
+        for schedulable in inner_schedulables[1:]:
             # Every entry here was created by inner_schedule.add() just above, and
             # a freshly added schedulable carries exactly one timing constraint.
             # Schedulables of the schedule being compiled are never reached by this

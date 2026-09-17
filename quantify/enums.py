@@ -86,7 +86,15 @@ class DualThresholdedTriggerCountLabels(StrEnum):
 
 
 class SchedulingStrategy(StrEnum):
-    """Default scheduling strategy to use when no timing constraints are defined."""
+    """
+    Where a schedule's unaccounted idle time is placed.
+
+    A timing constraint means the same thing under either strategy. `ASAP` starts
+    every operation as early as its references allow. `ALAP` then advances each one
+    into idle time it cannot otherwise use, which moves a parallel branch's waiting
+    from in front of what comes after the branch to behind what comes before it.
+    Neither changes the schedule's duration.
+    """
 
     ASAP = "asap"
     ALAP = "alap"

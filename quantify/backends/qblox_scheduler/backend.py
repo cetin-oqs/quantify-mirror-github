@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 import logging
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 import warnings
 
@@ -69,101 +69,19 @@ def _translate_pulse_info_for_qblox_scheduler(
     return translated
 
 
-def _resolve_ref(
-    ref: str,
-    ref_pt: Literal["start", "center", "end"] | None,
-    renamed: dict[str, str],
-    flattened: dict[str, tuple[str, str]],
-) -> str:
-    """
-    Point a reference at the right child once its target has been flattened away.
-
-    Once a subschedule is flattened, a reference to it must point at one of its
-    children instead: the first one (``ref_pt="start"``) or the one that
-    finishes last (``ref_pt="end"``). By the time this runs, ``ref_pt`` is
-    normally already set by the device-layer timing pass ("end" under ASAP,
-    "start" under ALAP); ``None`` is treated as the ASAP default ("end").
-
-    ``ref_pt="center"`` is rejected: no single child spans the whole
-    subschedule, so resolving it to an edge would silently mistime the
-    referring operation (e.g. 0.5 us late for a subschedule of two back-to-back
-    1 us pulses).
-    """
-    if ref not in flattened:
-        return renamed.get(ref, ref)
-
-    start_key, end_key = flattened[ref]
-    if ref_pt == "start":
-        return start_key
-    if ref_pt is None or ref_pt == "end":
-        return end_key
-    raise NotImplementedError(
-        f'ref_pt="{ref_pt}" is not supported for a reference to a sub-schedule by'
-        " the qblox-scheduler backend, because the sub-schedule is flattened and no"
-        ' single inner operation spans it. Use ref_pt="start" or ref_pt="end".'
-    )
-
-
-def _subschedule_edges(
-    inserted: list[str],
-    schedulable_info: dict[str, Schedulable],
-    durations: dict[str, float],
-) -> tuple[str, str]:
-    """
-    Find the first-starting and last-finishing child of a flattened subschedule.
-
-    Multiplexed children all start together but can have different durations,
-    so the last-inserted child isn't necessarily the last to finish.
-    """
-    if not all("abs_time" in schedulable_info[key] for key in inserted):
-        # Without absolute timing the finishing order of the children is unknown,
-        # so insertion order is all that is left. This is the behaviour this
-        # function exists to replace: an "end" reference resolves to the last
-        # inserted child, which is not necessarily the last one to finish.
-        logger.warning(
-            "Flattening sub-schedule with %d children that have no absolute timing;"
-            " falling back to insertion order. A reference to the end of this"
-            " sub-schedule may resolve to a child that is not the last to finish."
-            " Determine absolute timing before building the timeable schedule to"
-            " avoid this.",
-            len(inserted),
-        )
-        return inserted[0], inserted[-1]
-
-    start_key = min(inserted, key=lambda key: schedulable_info[key]["abs_time"])
-    end_key = max(
-        inserted,
-        key=lambda key: schedulable_info[key]["abs_time"] + durations.get(key, 0.0),
-    )
-    return start_key, end_key
-
-
-def _extract_schedule_info(  # noqa: PLR0913
+def _extract_schedule_info(
     compiled_sched_data: QSchedule | dict[str, Any],
     schedulable_info: dict[str, Schedulable],
     resources_info: dict[str, Any],
     operation_info: dict[str, Any],
-    renamed: dict[str, str] | None = None,
-    flattened: dict[str, tuple[str, str]] | None = None,
-    durations: dict[str, float] | None = None,
 ) -> tuple[dict[str, Schedulable], dict[str, Any], dict[str, Any]]:
     """
     Flatten a compiled schedule into schedulables, resources and operations.
 
-    Recurses into subschedules to unwrap multiplexed operations, merging
-    everything into the three accumulator dicts passed in, and remaps any
-    reference that pointed at a now-flattened subschedule via ``_resolve_ref``.
+    Recurses into subschedules to unwrap multiplexed operations, merging everything
+    into the three accumulator dicts passed in. A child's ``abs_time`` is relative
+    to the subschedule holding it, so the parent's is accumulated into it.
     """
-    # create store for renamed sched_id
-    if renamed is None:
-        renamed = {}
-    # subschedule sched_id -> (start child, end child) it was flattened into
-    if flattened is None:
-        flattened = {}
-    # schedulable id -> duration of its operation, used to find the end child
-    if durations is None:
-        durations = {}
-
     # merge resources
     resources_info.update(compiled_sched_data["resource_dict"])
 
@@ -171,13 +89,8 @@ def _extract_schedule_info(  # noqa: PLR0913
         op_id = sched_data.get("operation_id")
         op = compiled_sched_data["operation_dict"].get(op_id)
 
-        # ref_schedulable of subschedule
-        schedulable_tc = sched_data["timing_constraints"][0]
-
         # unwrap subschedules
         if isinstance(op, QSchedule):
-            operation_sched_id = sched_id
-
             # track insertion boundary before recursion
             before_keys = list(schedulable_info.keys())
 
@@ -186,42 +99,14 @@ def _extract_schedule_info(  # noqa: PLR0913
                 schedulable_info,
                 resources_info,
                 operation_info,
-                renamed,
-                flattened,
-                durations,
             )
 
             # keys added by this unwrapped subschedule, in insertion order
             inserted = list(schedulable_info.keys())[len(before_keys) :]
             if not inserted:
                 raise ValueError(
-                    f"Flattening subschedule '{operation_sched_id}'"
-                    f" produced no schedulables."
+                    f"Flattening subschedule '{sched_id}' produced no schedulables."
                 )
-
-            # first unwrapped schedulable inherits subschedule
-            # ref_schedulable and timing constraints
-            first_tc = schedulable_info[inserted[0]]["timing_constraints"][0]
-            if schedulable_tc.ref_schedulable is not None:
-                # The subschedule's own ref may point at a sibling subschedule that
-                # was already flattened. Without resolving it, a multiplexed
-                # operation (e.g. multi-element Reset/Measure) leaves a dangling ref
-                # that later fails the index lookup in build_timeable_schedule.
-                first_tc.ref_schedulable = _resolve_ref(
-                    schedulable_tc.ref_schedulable,
-                    schedulable_tc.ref_pt,
-                    renamed,
-                    flattened,
-                )
-            first_tc.ref_pt = schedulable_tc.ref_pt
-            first_tc.ref_pt_new = schedulable_tc.ref_pt_new
-            first_tc.rel_time = schedulable_tc.rel_time
-
-            # external refs to the subschedule node resolve to the child holding
-            # the referenced edge of the subschedule
-            flattened[operation_sched_id] = _subschedule_edges(
-                inserted, schedulable_info, durations
-            )
 
             # child-only abs_time shift by parent's abs_time
             parent_abs_time = sched_data.get("abs_time", 0.0)
@@ -236,30 +121,43 @@ def _extract_schedule_info(  # noqa: PLR0913
         schedule_data = deepcopy(sched_data)
         op_data = deepcopy(op.data)
 
-        # remap timing ref on copied sched_data only
-        tc = schedule_data["timing_constraints"][0]
-        if tc.ref_schedulable is not None:
-            tc.ref_schedulable = _resolve_ref(
-                tc.ref_schedulable, tc.ref_pt, renamed, flattened
-            )
-
-        # rename on collision, store mapping
+        # rename on collision
         if schedule_id in schedulable_info:
-            new_id = str(uuid4())
-            renamed[schedule_id] = new_id
-            schedule_id = new_id
-            schedule_data["name"] = new_id
-            schedule_data["label"] = new_id
+            schedule_id = str(uuid4())
+            schedule_data["name"] = schedule_id
+            schedule_data["label"] = schedule_id
 
         # store copied data
         schedulable_info[schedule_id] = schedule_data
         operation_info[op_id] = op_data
-        if "abs_time" in schedule_data:
-            # Only meaningful once absolute timing has been determined; an
-            # untimed control-flow operation has no duration yet.
-            durations[schedule_id] = op.duration
 
     return schedulable_info, resources_info, operation_info
+
+
+def _ensure_absolute_timing(
+    comp_sched_data: QSchedule | dict[str, Any],
+) -> QSchedule | dict[str, Any]:
+    """
+    Give the schedule absolute timing if it does not have it yet.
+
+    A schedule compiled with a device configuration is timed by the time it reaches
+    here. One compiled with only a hardware configuration is not, so its timing is
+    worked out here instead, from the same timing constraints and by the same
+    function the device compilation uses. The times are what this backend hands to
+    qblox-scheduler, so they have to exist.
+    """
+    from quantify.compilation import _determine_absolute_timing  # noqa: PLC0415
+
+    if not isinstance(comp_sched_data, QSchedule):
+        return comp_sched_data
+
+    if all(
+        "abs_time" in schedulable
+        for schedulable in comp_sched_data.schedulables.values()
+    ):
+        return comp_sched_data
+
+    return _determine_absolute_timing(comp_sched_data, time_unit="physical")
 
 
 def build_timeable_schedule(
@@ -275,6 +173,8 @@ def build_timeable_schedule(
     from qblox_scheduler.operations.operation import (  # noqa: PLC0415
         Operation as QBSOperation,
     )
+
+    comp_sched_data = _ensure_absolute_timing(comp_sched_data)
 
     schedulable_info, resources_info, operation_info = _extract_schedule_info(
         compiled_sched_data=comp_sched_data,
@@ -357,43 +257,41 @@ def build_timeable_schedule(
     # maybe QBS under the hood does some weird importing python api from string
     timeable_schedule.data["resource_dict"] = resources_info
 
-    # add index to ref_schedulabes from extracted schedule info
+    # Whatever consumes these constraints works absolute timing out again, and that
+    # second pass runs under ASAP. Copying the schedule's own constraints across
+    # therefore loses anything the device layer decided that ASAP would not decide
+    # again, which is every ALAP shift, and it cannot represent a schedulable that
+    # carries more than one constraint at all. Handing over the times instead makes
+    # the second pass reproduce the first: one constraint per schedulable, all
+    # measured start to start from the earliest one.
+    untimed = [
+        key for key, entry in schedulable_info.items() if "abs_time" not in entry
+    ]
+    if untimed:
+        raise ValueError(
+            "Cannot build a timeable schedule from a schedule that has not been "
+            "timed. Absolute timing has to be determined first, which the device "
+            f"compilation does. Schedulables without an `abs_time`: {untimed}."
+        )
 
-    for item in schedulable_info.values():
-        item["index_of_ref_schedulable"] = None
+    abs_times = {key: entry["abs_time"] for key, entry in schedulable_info.items()}
+    earliest_key = min(abs_times, key=lambda key: abs_times[key])
+    target_keys = list(timeable_schedule.data["schedulables"])
+    reference_key = target_keys[list(schedulable_info).index(earliest_key)]
 
-    for item in schedulable_info.values():
-        if len(item["timing_constraints"]) != 1:
-            raise ValueError("Only one timing constraints entry is permitted")
-        ref_schedulable = item["timing_constraints"][0].ref_schedulable
-        if ref_schedulable is not None:
-            item["index_of_ref_schedulable"] = list(schedulable_info).index(
-                ref_schedulable
-            )
-    # adding timing constraints - order of schedulables within quantify compiled sched
-    # and timeable sched are the same
-    for src_entry, tgt_entry in zip(
-        schedulable_info.values(),
-        timeable_schedule.data["schedulables"].values(),
-        strict=True,
-    ):
-        if len(tgt_entry["timing_constraints"]) != 1:
-            raise ValueError("Only one timing constraints entry is permitted")
-        if len(src_entry["timing_constraints"]) != 1:
-            raise ValueError("Only one timing constraints entry is permitted")
-        tgt_entry["timing_constraints"][0].ref_pt = src_entry["timing_constraints"][
-            0
-        ].ref_pt
-        tgt_entry["timing_constraints"][0].ref_pt_new = src_entry["timing_constraints"][
-            0
-        ].ref_pt_new
-        tgt_entry["timing_constraints"][0].rel_time = src_entry["timing_constraints"][
-            0
-        ].rel_time
-        if src_entry["index_of_ref_schedulable"] is not None:
-            tgt_entry["timing_constraints"][0].ref_schedulable = list(
-                timeable_schedule.data["schedulables"]
-            )[src_entry["index_of_ref_schedulable"]]
+    for source_key, target_key in zip(schedulable_info, target_keys, strict=True):
+        (timing_constraint,) = timeable_schedule.data["schedulables"][target_key][
+            "timing_constraints"
+        ]
+        timing_constraint.ref_pt = "start"
+        timing_constraint.ref_pt_new = "start"
+        if target_key == reference_key:
+            # The earliest schedulable is the root the rest are measured from.
+            timing_constraint.ref_schedulable = None
+            timing_constraint.rel_time = 0.0
+        else:
+            timing_constraint.ref_schedulable = reference_key
+            timing_constraint.rel_time = abs_times[source_key] - abs_times[earliest_key]
 
     return timeable_schedule
 

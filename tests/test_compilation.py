@@ -8,7 +8,11 @@ from quantify.backends import SerialCompiler
 from quantify.backends.circuit_to_device import ConfigKeyError
 from quantify.compilation import (
     _determine_absolute_timing,
+    _device_elements_of_operation,
+    _make_timing_constraints_explicit,
     _normalize_absolute_timing,
+    _operation_duration,
+    _operation_order_from_device_elements,
     _populate_references_graph,
     _validate_schedulable_references,
 )
@@ -28,8 +32,9 @@ from quantify.operations.gate_library import (
     Rz,
 )
 from quantify.operations.operation import Operation
-from quantify.operations.pulse_library import SquarePulse
+from quantify.operations.pulse_library import IdlePulse, SquarePulse
 from quantify.resources import BasebandClockResource, ClockResource, Resource
+from quantify.schedules import timedomain_schedules
 from quantify.schedules.schedule import CompiledSchedule, Schedule, ScheduleBase
 
 from .fixtures.mock_setup import *  # noqa: F403
@@ -127,7 +132,10 @@ def test_determine_absolute_timing_alap(
     schedulable_iterator = nx.topological_sort(references_graph)
     root_schedulable = next(schedulable_iterator)
 
-    assert root_schedulable == "measure"
+    # References always point at the schedulable added before, so the root is the
+    # first operation added under either strategy. ALAP differs in where the idle
+    # sits, not in which way a reference points.
+    assert root_schedulable == "reset"
 
 
 def test_determine_absolute_timing_asap(
@@ -149,6 +157,44 @@ def test_determine_absolute_timing_asap(
     root_schedulable = next(schedulable_iterator)
 
     assert root_schedulable == "reset"
+
+
+@pytest.mark.parametrize(
+    argnames="build_schedule",
+    argvalues=[
+        lambda: timedomain_schedules.t1_sched(times=np.array([1e-6]), qubit="q0"),
+        lambda: timedomain_schedules.ramsey_sched(times=np.array([1e-6]), qubit="q0"),
+        lambda: timedomain_schedules.echo_sched(times=np.array([1e-6]), qubit="q0"),
+        lambda: timedomain_schedules.allxy_sched(qubit="q0", element_select_idx=0),
+    ],
+    ids=["t1", "ramsey", "echo", "allxy"],
+)
+def test_bundled_schedules_are_timed_the_same_under_both_strategies(
+    mock_setup_basic_transmon_with_standard_params, build_schedule
+):
+    """
+    A wait written as a `rel_time` gap used to be reattached to a different pair of
+    operations under ALAP, and applied with the opposite sign, so `t1_sched` lost
+    its whole delay and `ramsey_sched` measured before its first pulse. None of
+    these schedules has any unaccounted idle time, so both strategies must place
+    every operation at the same time.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+
+    times_by_strategy = {}
+    for strategy in (SchedulingStrategy.ASAP, SchedulingStrategy.ALAP):
+        quantum_device.scheduling_strategy(strategy)
+        compiled = SerialCompiler(name="compiler").compile(
+            schedule=build_schedule(),
+            config=quantum_device.generate_compilation_config(),
+        )
+        times_by_strategy[strategy] = [
+            schedulable["abs_time"] for schedulable in compiled.schedulables.values()
+        ]
+
+    assert times_by_strategy[SchedulingStrategy.ALAP] == pytest.approx(
+        times_by_strategy[SchedulingStrategy.ASAP]
+    )
 
 
 def test_determine_absolute_timing_recomputes_times_on_a_second_run():
@@ -740,6 +786,606 @@ def test_multiple_timing_constraints_asap(
     assert cz_abs_time[0] - x90_abs_time[0] == pytest.approx(40e-9), (
         "CZ operation should start 40ns after the X90 operation"
     )
+
+
+def test_make_timing_constraints_explicit_fills_in_every_constraint():
+    """
+    A shared reset in a block that runs two device elements in parallel needs one
+    timing constraint per element. `_get_start_time` reads every one of them, so
+    each needs its own anchors, not only the first.
+
+    Only the first constraint gets a reference filled in for it, because the
+    default comes from add order and there is one per schedulable.
+    """
+    sched = Schedule("shared reset")
+    reset = sched.add(Reset("q0", "q1"), label="reset")
+    sched.add(X90("q0"), label="q0_gate", ref_op="reset", ref_pt="end")
+    sched.add(X90("q1"), label="q1_gate", ref_op="reset", ref_pt="end")
+    sched.add(Measure("q0", "q1"), label="measure", ref_op="q0_gate", ref_pt="end")
+    reset.add_timing_constraint(ref_schedulable="q1_gate")
+
+    _make_timing_constraints_explicit(sched)
+
+    first_constraint, second_constraint = sched.schedulables["reset"].data[
+        "timing_constraints"
+    ]
+
+    # The reset is added first, so its own default reference is `None`.
+    assert first_constraint.ref_schedulable is None
+    assert second_constraint.ref_schedulable == "q1_gate"
+
+    for timing_constraint in (first_constraint, second_constraint):
+        assert timing_constraint.ref_pt == "end"
+        assert timing_constraint.ref_pt_new == "start"
+        assert timing_constraint.rel_time == 0.0
+
+
+def _square_pulse(port):
+    """A 20 ns pulse on `port`, the building block of the parallel pulse block."""
+    return SquarePulse(
+        amp=0.1, duration=20e-9, port=port, clock=BasebandClockResource.IDENTITY
+    )
+
+
+def test_device_elements_of_operation_reads_gates_and_ports():
+    """
+    The helper has to work at both compilation layers. A gate names its device
+    elements directly; a pulse only carries a port, whose prefix is the element by
+    the convention the circuit diagram already relies on. An operation on no port
+    at all, such as an `IdlePulse`, belongs to no element.
+    """
+    assert _device_elements_of_operation(Reset("q0", "q1")) == {"q0", "q1"}
+    assert _device_elements_of_operation(X90("q0")) == {"q0"}
+    assert _device_elements_of_operation(_square_pulse("q2:mw")) == {"q2"}
+    assert _device_elements_of_operation(IdlePulse(duration=40e-9)) == set()
+
+
+def test_device_elements_of_operation_walks_into_a_subschedule():
+    """A subschedule reports everything its children touch."""
+    inner = Schedule("inner")
+    inner.add(_square_pulse("q0:mw"))
+    inner.add(_square_pulse("q1:mw"))
+
+    assert _device_elements_of_operation(inner) == {"q0", "q1"}
+
+
+def test_operation_duration_counts_one_per_operation_in_the_ideal_unit():
+    """
+    Physical timing measures an operation in seconds. The ideal unit counts
+    operations, which is what lays a circuit diagram out one column per operation.
+    """
+    pulse = _square_pulse("q0:mw")
+
+    assert _operation_duration(pulse, "physical") == pytest.approx(20e-9)
+    assert _operation_duration(pulse, "ideal") == 1
+
+
+def _durations_of(sched):
+    return {
+        name: _operation_duration(
+            sched.operations[schedulable["operation_id"]], "physical"
+        )
+        for name, schedulable in sched.schedulables.items()
+    }
+
+
+def _timed_pulse_chain():
+    """
+    Three pulses on one element and one on another, timed under ASAP.
+
+    `early` and `together` start at the same instant, `late` follows them, and
+    `elsewhere` is on a different element.
+    """
+    sched = Schedule("element order")
+    sched.add(_square_pulse("q0:mw"), label="early")
+    sched.add(
+        _square_pulse("q0:fl"),
+        label="together",
+        ref_op="early",
+        ref_pt="start",
+        ref_pt_new="start",
+    )
+    sched.add(_square_pulse("q0:mw"), label="late", ref_op="early", ref_pt="end")
+    sched.add(_square_pulse("q1:mw"), label="elsewhere", ref_op="early", ref_pt="start")
+    return _determine_absolute_timing(schedule=sched, time_unit="physical")
+
+
+def test_device_element_order_skips_overlapping_operations():
+    """
+    Two operations on one element that do not overlap are put in order. Two that
+    start together are not: picking an order would be guesswork, and it would let
+    the shift pass pull one away from the other.
+
+    Only the next operation gets an edge. The order carries over, so an edge to
+    every later operation would add nothing.
+    """
+    sched = _timed_pulse_chain()
+
+    order_pairs = _operation_order_from_device_elements(
+        sched, _populate_references_graph(sched), _durations_of(sched)
+    )
+
+    assert ("early", "late") in order_pairs
+    assert ("together", "late") in order_pairs
+    assert ("early", "together") not in order_pairs
+    assert ("together", "early") not in order_pairs
+    # Different element, so no ordering at all.
+    assert not any("elsewhere" in edge for edge in order_pairs)
+
+
+def test_device_element_order_never_closes_a_cycle():
+    """
+    A negative `rel_time` can place a reference later than the schedulable that
+    names it. An added edge in the opposite direction would close a cycle with
+    the explicit one, so an edge is only added forward along the explicit order.
+    """
+    sched = Schedule("negative rel_time")
+    sched.add(_square_pulse("q0:mw"), label="anchor")
+    sched.add(
+        _square_pulse("q0:mw"),
+        label="before",
+        ref_op="anchor",
+        ref_pt="start",
+        ref_pt_new="end",
+        rel_time=-100e-9,
+    )
+    timed = _determine_absolute_timing(schedule=sched, time_unit="physical")
+    assert (
+        timed.schedulables["before"]["abs_time"]
+        < timed.schedulables["anchor"]["abs_time"]
+    )
+
+    references_graph = _populate_references_graph(timed)
+    order_pairs = _operation_order_from_device_elements(
+        timed, references_graph, _durations_of(timed)
+    )
+
+    assert ("before", "anchor") not in order_pairs
+    references_graph.add_edges_from(order_pairs)
+    assert nx.is_directed_acyclic_graph(references_graph)
+
+
+def _reviewers_parallel_ramsey():
+    """
+    The schedule from the review of !245, written the way any ASAP schedule is:
+    every operation refers to one added before it.
+
+    Two device elements share a reset and a measurement, and each waits a different
+    time between its two gates. q1 waits the shorter of the two, so under ASAP it
+    finishes early and idles in front of the measurement.
+    """
+    sched = Schedule("parallel ramsey")
+    sched.add(Reset("q0", "q1"), label="reset")
+    sched.add(X90("q0"), label="q0_first", ref_op="reset", ref_pt="end")
+    sched.add(X90("q1"), label="q1_first", ref_op="reset", ref_pt="end")
+    sched.add(
+        Rxy(theta=90, phi=0, qubit="q0"),
+        label="q0_second",
+        ref_op="q0_first",
+        ref_pt="end",
+        rel_time=200e-9,
+    )
+    sched.add(
+        Rxy(theta=90, phi=0, qubit="q1"),
+        label="q1_second",
+        ref_op="q1_first",
+        ref_pt="end",
+        rel_time=100e-9,
+    )
+    sched.add(Measure("q0", "q1"), label="measure", ref_op="q0_second", ref_pt="end")
+    return sched
+
+
+def _compile_under(quantum_device, strategy, schedule):
+    quantum_device.scheduling_strategy(strategy)
+    compiled = SerialCompiler(name="compiler").compile(
+        schedule=schedule, config=quantum_device.generate_compilation_config()
+    )
+    return {
+        name: schedulable["abs_time"]
+        for name, schedulable in compiled.schedulables.items()
+    }
+
+
+def test_alap_moves_a_parallel_branch_idle_time_after_the_reset(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    The whole point of ALAP. q1 waits 100 ns between its gates against q0's 200 ns,
+    so 100 ns of q1's time is unaccounted for. Under ASAP that 100 ns sits in front
+    of the shared measurement, where q1 keeps dephasing. Under ALAP it moves to
+    straight after the reset, where q1 is still in its ground state.
+
+    The schedule is not edited between the two runs. Its own delays, the
+    measurement, and the total duration are all unchanged.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+
+    asap = _compile_under(
+        quantum_device, SchedulingStrategy.ASAP, _reviewers_parallel_ramsey()
+    )
+    alap = _compile_under(
+        quantum_device, SchedulingStrategy.ALAP, _reviewers_parallel_ramsey()
+    )
+
+    # q1's branch is the only thing that moves, and it moves by the difference
+    # between the two delays.
+    assert alap["reset"] == pytest.approx(asap["reset"])
+    assert alap["q0_first"] == pytest.approx(asap["q0_first"])
+    assert alap["q0_second"] == pytest.approx(asap["q0_second"])
+    assert alap["measure"] == pytest.approx(asap["measure"])
+    assert alap["q1_first"] - asap["q1_first"] == pytest.approx(100e-9)
+    assert alap["q1_second"] - asap["q1_second"] == pytest.approx(100e-9)
+
+    # The reset still ends where q1's first gate now starts.
+    reset_duration = 200e-6
+    assert alap["q1_first"] - alap["reset"] == pytest.approx(reset_duration + 100e-9)
+
+
+def test_alap_preserves_a_delay_it_moves(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """Advancing a branch must not stretch the delay inside it."""
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    gate_duration = 20e-9
+
+    alap = _compile_under(
+        quantum_device, SchedulingStrategy.ALAP, _reviewers_parallel_ramsey()
+    )
+
+    assert alap["q1_second"] - (alap["q1_first"] + gate_duration) == pytest.approx(
+        100e-9
+    )
+    assert alap["q0_second"] - (alap["q0_first"] + gate_duration) == pytest.approx(
+        200e-9
+    )
+
+
+def test_alap_keeps_operations_aligned_by_a_fixed_offset(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    A pulse deliberately started with another, on a different port of the same
+    element, has idle time to spare once the element's later pulse is taken into
+    account. It must
+    not consume it: `ref_pt` equal to `ref_pt_new` says the two are held at a fixed
+    offset, so they move together or not at all.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+
+    def build():
+        sched = Schedule("alignment")
+        sched.add(_square_pulse("q0:mw"), label="drive")
+        sched.add(
+            _square_pulse("q0:fl"),
+            label="flux",
+            ref_op="drive",
+            ref_pt="start",
+            ref_pt_new="start",
+        )
+        sched.add(
+            _square_pulse("q0:mw"),
+            label="after",
+            ref_op="drive",
+            ref_pt="end",
+            rel_time=500e-9,
+        )
+        return sched
+
+    asap = _compile_under(quantum_device, SchedulingStrategy.ASAP, build())
+    alap = _compile_under(quantum_device, SchedulingStrategy.ALAP, build())
+
+    assert asap["flux"] == pytest.approx(asap["drive"])
+    assert alap["flux"] == pytest.approx(alap["drive"])
+    assert alap == pytest.approx(asap)
+
+
+def test_alap_does_not_change_the_schedule_duration(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """ALAP decides where idle time sits, so it cannot change a schedule's length."""
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+
+    durations = {}
+    for strategy in (SchedulingStrategy.ASAP, SchedulingStrategy.ALAP):
+        quantum_device.scheduling_strategy(strategy)
+        compiled = SerialCompiler(name="compiler").compile(
+            schedule=_reviewers_parallel_ramsey(),
+            config=quantum_device.generate_compilation_config(),
+        )
+        durations[strategy] = compiled["duration"]
+
+    assert durations[SchedulingStrategy.ALAP] == pytest.approx(
+        durations[SchedulingStrategy.ASAP]
+    )
+
+
+def test_alap_scales_the_move_to_each_branch(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    Three device elements with three different delays. Each branch is advanced by
+    its own share of the unaccounted time, not by one shared amount.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    delays = {"q0": 300e-9, "q1": 200e-9, "q2": 100e-9}
+
+    def build():
+        sched = Schedule("three elements")
+        sched.add(Reset("q0", "q1", "q2"), label="reset")
+        for device_element, delay in delays.items():
+            sched.add(
+                X90(device_element),
+                label=f"{device_element}_first",
+                ref_op="reset",
+                ref_pt="end",
+            )
+            sched.add(
+                X90(device_element),
+                label=f"{device_element}_second",
+                ref_op=f"{device_element}_first",
+                ref_pt="end",
+                rel_time=delay,
+            )
+        sched.add(
+            Measure("q0", "q1", "q2"),
+            label="measure",
+            ref_op="q0_second",
+            ref_pt="end",
+        )
+        return sched
+
+    asap = _compile_under(quantum_device, SchedulingStrategy.ASAP, build())
+    alap = _compile_under(quantum_device, SchedulingStrategy.ALAP, build())
+
+    longest_delay = max(delays.values())
+    for device_element, delay in delays.items():
+        expected_move = longest_delay - delay
+        for suffix in ("first", "second"):
+            name = f"{device_element}_{suffix}"
+            assert alap[name] - asap[name] == pytest.approx(expected_move), (
+                f"{name} moved by the wrong amount"
+            )
+
+
+def test_alap_handles_a_control_flow_body(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    A loop is one schedulable at the top level, and its body is timed as its own
+    schedule. Neither has unaccounted idle time here, so both strategies agree.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+
+    def build():
+        body = Schedule("body")
+        body.add(_square_pulse("q0:mw"), label="body_first")
+        body.add(
+            _square_pulse("q0:mw"),
+            label="body_second",
+            ref_op="body_first",
+            ref_pt="end",
+            rel_time=100e-9,
+        )
+        sched = Schedule("with loop")
+        sched.add(LoopOperation(body=body, repetitions=3), label="loop")
+        sched.add(_square_pulse("q0:mw"), label="tail", ref_op="loop", ref_pt="end")
+        return sched
+
+    assert _compile_under(
+        quantum_device, SchedulingStrategy.ALAP, build()
+    ) == pytest.approx(_compile_under(quantum_device, SchedulingStrategy.ASAP, build()))
+
+
+def test_alap_handles_a_schedule_mixing_gates_and_pulses(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    A raw pulse names a port, a gate names its device elements, and an `IdlePulse`
+    names neither. The three have to coexist: the pulse and the gates on `q0` are
+    ordered against each other, and the idle pulse is ordered against nothing.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+
+    def build():
+        sched = Schedule("mixed")
+        sched.add(Reset("q0", "q1"), label="reset")
+        sched.add(X90("q0"), label="q0_gate", ref_op="reset", ref_pt="end")
+        sched.add(
+            _square_pulse("q0:mw"),
+            label="raw",
+            ref_op="q0_gate",
+            ref_pt="end",
+            rel_time=200e-9,
+        )
+        sched.add(X90("q1"), label="q1_gate", ref_op="reset", ref_pt="end")
+        sched.add(
+            IdlePulse(duration=40e-9), label="idle", ref_op="q1_gate", ref_pt="end"
+        )
+        sched.add(Measure("q0", "q1"), label="measure", ref_op="raw", ref_pt="end")
+        return sched
+
+    asap = _compile_under(quantum_device, SchedulingStrategy.ASAP, build())
+    alap = _compile_under(quantum_device, SchedulingStrategy.ALAP, build())
+
+    # q0's chain is the long one and does not move; the measurement is the sink.
+    assert alap["reset"] == pytest.approx(asap["reset"])
+    assert alap["q0_gate"] == pytest.approx(asap["q0_gate"])
+    assert alap["raw"] == pytest.approx(asap["raw"])
+    assert alap["measure"] == pytest.approx(asap["measure"])
+    # q1's gate is ordered against the measurement, so it can be advanced.
+    assert alap["q1_gate"] >= asap["q1_gate"]
+    assert alap["q1_gate"] + 20e-9 <= alap["measure"]
+
+
+def test_alap_leaves_a_single_chain_with_a_gap_alone(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    One device element, one chain, no parallel branch: there is no unaccounted
+    time, so ALAP has nothing to move and must place every operation exactly where
+    ASAP does, gap and all.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+
+    def build():
+        sched = Schedule("single chain")
+        sched.add(Reset("q0"), label="reset")
+        sched.add(X90("q0"), label="first", ref_op="reset", ref_pt="end")
+        sched.add(
+            X90("q0"), label="second", ref_op="first", ref_pt="end", rel_time=300e-9
+        )
+        sched.add(Measure("q0"), label="measure", ref_op="second", ref_pt="end")
+        return sched
+
+    assert _compile_under(
+        quantum_device, SchedulingStrategy.ALAP, build()
+    ) == pytest.approx(_compile_under(quantum_device, SchedulingStrategy.ASAP, build()))
+
+
+def test_asap_leaves_a_parallel_branch_idle_before_the_measurement(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    The counterpart of the ALAP test: under ASAP the shorter branch runs as early
+    as it can and its unaccounted time ends up in front of the shared measurement.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    gate_duration = 20e-9
+
+    asap = _compile_under(
+        quantum_device, SchedulingStrategy.ASAP, _reviewers_parallel_ramsey()
+    )
+
+    # Both branches start together, right after the reset.
+    assert asap["q1_first"] == pytest.approx(asap["q0_first"])
+    # And q1 finishes 100 ns before the measurement starts.
+    assert asap["measure"] - (asap["q1_second"] + gate_duration) == pytest.approx(
+        100e-9
+    )
+
+
+def test_multiple_timing_constraints_are_read_under_both_strategies(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    #62: a schedulable may carry more than one timing constraint under either
+    strategy. A shared measurement with one constraint per branch must wait for the
+    later of the two, which is the pattern quantify-scheduler#494 asked for.
+
+    The second constraint is what makes the schedule correct: without it the
+    measurement would only wait for q0 and would overlap q1's longer branch.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    gate_duration = 20e-9
+
+    def build():
+        sched = Schedule("two constraints")
+        sched.add(Reset("q0", "q1"), label="reset")
+        sched.add(X90("q0"), label="q0_gate", ref_op="reset", ref_pt="end")
+        sched.add(
+            X90("q1"), label="q1_gate", ref_op="reset", ref_pt="end", rel_time=500e-9
+        )
+        measure = sched.add(
+            Measure("q0", "q1"), label="measure", ref_op="q0_gate", ref_pt="end"
+        )
+        measure.add_timing_constraint(
+            ref_schedulable="q1_gate", ref_pt="end", ref_pt_new="start"
+        )
+        return sched
+
+    for strategy in (SchedulingStrategy.ASAP, SchedulingStrategy.ALAP):
+        times = _compile_under(quantum_device, strategy, build())
+        # q1's gate is the later of the two, so the measurement waits for it.
+        assert times["measure"] == pytest.approx(times["q1_gate"] + gate_duration), (
+            f"measurement did not wait for the later branch under {strategy}"
+        )
+
+
+def test_determine_absolute_timing_alap_leaves_a_single_chain_alone(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    One device element, four operations back to back, every schedulable carrying
+    the one constraint `Schedule.add` gives it. There is no unaccounted time, so
+    ALAP must lay these out with no gaps.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    quantum_device.scheduling_strategy(SchedulingStrategy.ALAP)
+
+    sched = Schedule("single chain")
+    sched.add(Reset("q0"), label="reset")
+    sched.add(X90("q0"), label="first")
+    sched.add(X90("q0"), label="second")
+    sched.add(Measure("q0"), label="measure")
+
+    sched = _determine_absolute_timing(
+        schedule=sched,
+        time_unit="ideal",
+        config=quantum_device.generate_compilation_config(),
+    )
+
+    start_times = {
+        name: schedulable["abs_time"]
+        for name, schedulable in sched.schedulables.items()
+    }
+    assert start_times == {
+        "reset": 0.0,
+        "first": 1.0,
+        "second": 2.0,
+        "measure": 3.0,
+    }
+
+
+def test_determine_absolute_timing_asap_leaves_idle_time_before_the_measurement(
+    mock_setup_basic_transmon_with_standard_params,
+):
+    """
+    The same block under ASAP. Both elements start straight after the reset, so
+    q1 finishes its second pulse at 340 ns and then has nothing to do until the
+    shared measurement at 540 ns. That 200 ns gap sits in front of the
+    measurement, which is the layout ALAP exists to avoid. ASAP must keep it.
+
+    The measurement carries one constraint per element, so it waits for the later
+    of the two rather than for whichever it happens to name first.
+    """
+    quantum_device = mock_setup_basic_transmon_with_standard_params["quantum_device"]
+    quantum_device.scheduling_strategy(SchedulingStrategy.ASAP)
+
+    sched = Schedule("parallel pulse block, asap")
+
+    sched.add(IdlePulse(duration=200e-9), label="reset")
+    sched.add(_square_pulse("q0:mw"), label="q0_first", ref_op="reset")
+    sched.add(IdlePulse(duration=300e-9), label="q0_wait", ref_op="q0_first")
+    sched.add(_square_pulse("q0:mw"), label="q0_second", ref_op="q0_wait")
+    sched.add(_square_pulse("q1:mw"), label="q1_first", ref_op="reset")
+    sched.add(IdlePulse(duration=100e-9), label="q1_wait", ref_op="q1_first")
+    sched.add(_square_pulse("q1:mw"), label="q1_second", ref_op="q1_wait")
+    # q1 finishes first, so referring to it first means anything that reads only
+    # the first constraint puts the measurement 200 ns too early.
+    measure = sched.add(IdlePulse(duration=300e-9), label="measure", ref_op="q1_second")
+    measure.add_timing_constraint(ref_schedulable="q0_second")
+
+    sched = _determine_absolute_timing(
+        schedule=sched,
+        time_unit="physical",
+        config=quantum_device.generate_compilation_config(),
+    )
+
+    start_times_in_ns = {
+        name: round(schedulable["abs_time"] * 1e9)
+        for name, schedulable in sched.schedulables.items()
+    }
+    assert start_times_in_ns == {
+        "reset": 0,
+        "q0_first": 200,
+        "q0_wait": 220,
+        "q0_second": 520,
+        "q1_first": 200,
+        "q1_wait": 220,
+        "q1_second": 320,
+        "measure": 540,
+    }
 
 
 @pytest.mark.parametrize(
