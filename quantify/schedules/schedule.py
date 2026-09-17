@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
     import plotly.graph_objects as go
 
+    from quantify.backends.graph_compilation import CompilationConfig
     from quantify.instrument_coordinator.components.generic import CompiledSettings
 
 DictOrdered = dict
@@ -212,6 +213,7 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         figsize: tuple[int, int] | None = None,
         ax: Axes | None = None,
         plot_backend: Literal["mpl"] = "mpl",
+        config: CompilationConfig | None = None,
     ) -> tuple[Figure | None, Axes | list[Axes]]:
         """
         Create a circuit diagram visualization of the schedule using the specified plotting backend.
@@ -234,6 +236,9 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
             Axis handle to use for plotting.
         plot_backend
             Plotting backend to use, currently only 'mpl' is supported
+        config
+            Compilation config used to pick the scheduling strategy when working
+            out the timing for the drawing. If left out, ASAP is assumed.
 
         Returns
         -------
@@ -293,7 +298,9 @@ class ScheduleBase(JSONSchemaValMixin, JSONSerializable, UserDict, ABC):
         if plot_backend == "mpl":
             import quantify.schedules._visualization.circuit_diagram as cd  # noqa: PLC0415
 
-            return cd.circuit_diagram_matplotlib(schedule=self, figsize=figsize, ax=ax)
+            return cd.circuit_diagram_matplotlib(
+                schedule=self, figsize=figsize, ax=ax, config=config
+            )
 
         raise ValueError(
             f"plot_backend must be equal to 'mpl', value given: {plot_backend!r}"

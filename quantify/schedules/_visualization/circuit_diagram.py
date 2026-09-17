@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
 
+    from quantify.backends.graph_compilation import CompilationConfig
     from quantify.resources import Resource
 
 
@@ -712,10 +713,13 @@ def circuit_diagram_matplotlib(
     schedule: ScheduleBase,
     figsize: tuple[int, int] | None = None,
     ax: Axes | None = None,
+    config: CompilationConfig | None = None,
 ) -> tuple[Figure | None, Axes]:
     # to prevent the original input schedule from being modified.
+    # The config carries the scheduling strategy. Without it the timing falls
+    # back to ASAP, which draws an ALAP schedule wrongly rather than differently.
     schedule = cast(
-        "ScheduleBase", _determine_absolute_timing(deepcopy(schedule), "ideal")
+        "ScheduleBase", _determine_absolute_timing(deepcopy(schedule), "ideal", config)
     )
 
     device_element_map, port_map = _get_device_element_and_port_map_from_schedule(
