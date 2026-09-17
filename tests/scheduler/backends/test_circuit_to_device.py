@@ -521,11 +521,9 @@ def test_multiplexed_operations_compile_under_alap(
     mock_setup_basic_transmon_with_standard_params,
 ):
     """
-    Regression: the inner schedule of a multiplexed operation anchors all of its
-    entries on one of them. The timing pass fills in a default reference to the
-    previous schedulable under ASAP but to the next one under ALAP, so anchoring
-    on the first entry under ALAP left that entry referring back to an entry that
-    referred to it, and compilation failed while validating the reference graph.
+    The inner schedule of a multiplexed operation anchors all of its entries on the
+    first one, under either strategy. Both idle pulses still start together, and
+    the operation that follows still waits for the longest of them.
     """
     mock_setup = mock_setup_basic_transmon_with_standard_params
     mock_setup["q0"].reset.duration(200e-6)
