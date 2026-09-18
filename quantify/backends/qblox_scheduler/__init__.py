@@ -16,6 +16,7 @@ from .backend import (
     build_timeable_schedule,
     prepare_qblox_scheduler_execution_program,
 )
+from .qrc_compat import apply_qrc_workarounds, pop_swept_signal_type
 from .types import (
     QbloxHardwareDescription,
     QbloxHardwareOptions,
@@ -27,6 +28,8 @@ __all__ = [
     "QbloxHardwareDescription",
     "QbloxHardwareOptions",
     "QbloxSchedulerHardwareCompilationConfig",
+    "apply_qrc_workarounds",
     "build_timeable_schedule",
+    "pop_swept_signal_type",
     "prepare_qblox_scheduler_execution_program",
 ]
