@@ -333,10 +333,19 @@ protocol is not a Trace protocol, the bin mode is rewritten to qblox-scheduler's
 Quantify stores N scheduled instances pointing to M unique operations (N >= M).
 `qblox_scheduler.Schedule.add()` does **not** deduplicate: every call creates one
 schedulable. The backend therefore adds one operation per scheduled instance, in the
-same order as the Quantify schedule, then copies each schedulable's timing constraint
-(`ref_pt`, `ref_pt_new`, `rel_time`) and remaps `ref_schedulable` by position.
-Exactly one timing-constraint entry per schedulable is required; anything else raises
-`ValueError`.
+same order as the Quantify schedule.
+
+Every schedulable's `abs_time` is then re-expressed relative to one shared anchor
+(the earliest schedulable): `ref_pt` and `ref_pt_new` are both `"start"`, and
+`rel_time` is the schedulable's own `abs_time` minus the anchor's. The anchor itself
+has no reference and a `rel_time` of 0. Every reference is explicit and points at the
+same anchor, so qblox-scheduler's own timing pass has nothing ambiguous left to
+resolve on its own - this is what avoids ASAP and ALAP disagreeing about how to fill
+in a missing reference.
+
+This needs absolute timing. The schedule normally already has it (it has been through
+`determine_absolute_timing`). If it does not, the backend determines it first. A
+schedulable that still has no `abs_time` raises `ValueError`.
 
 #### What passes through unchanged
 
