@@ -1,13 +1,13 @@
 ---
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.2
+    rev: v0.16.8
     hooks:
       - id: ruff-check
-        types_or: [python, pyi]
+        types_or: [python, pyi, jupyter]
         args: [--fix]
       - id: ruff-format
-        types_or: [python, pyi, markdown]
+        types_or: [python, pyi, jupyter, markdown]
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
