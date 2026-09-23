@@ -20,6 +20,8 @@ from quantify.backends.qblox_scheduler import (
 from quantify.backends.qblox_scheduler.backend import (
     _translate_pulse_info_for_qblox_scheduler,
 )
+from quantify.compilation import _determine_absolute_timing
+from quantify.device_under_test.quantum_device import QuantumDevice
 from quantify.enums import SchedulingStrategy
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import Measure, Reset, Rxy, X
@@ -206,6 +208,130 @@ class TestBuildTimeableSchedule:
         assert emitted == pytest.approx(
             sorted(time - earliest for time in device_layer_times)
         )
+
+    def test_alap_plain_pulses_reference_one_anchor(self):
+        # Regression: under ALAP, quantify leaves the last schedulable's
+        # ref_schedulable as None. Copying that straight into the
+        # qblox-scheduler schedule let qblox-scheduler's own default-filling
+        # (which points an empty reference at the *previous* schedulable)
+        # fill it in with a schedulable that already referenced it, so two
+        # schedulables ended up referencing each other and qblox-scheduler
+        # raised "not a Directed Acyclic Graph" once it recompiled the
+        # timing. Every schedulable but one must now reference the same
+        # anchor, with an explicit rel_time, leaving nothing for a later
+        # default to disagree with.
+
+        quantum_device = QuantumDevice("test_device")
+        quantum_device.scheduling_strategy(SchedulingStrategy.ALAP)
+
+        sched = Schedule("test")
+        sched.add(
+            SquarePulse(amp=0.1, duration=40e-9, port="q0:res", clock="cl0.baseband")
+        )
+        sched.add(
+            SquarePulse(amp=0.1, duration=60e-9, port="q0:res", clock="cl0.baseband")
+        )
+        sched.add(
+            SquarePulse(amp=0.1, duration=80e-9, port="q0:res", clock="cl0.baseband")
+        )
+
+        config = quantum_device.generate_compilation_config()
+        compiled = _determine_absolute_timing(
+            sched, time_unit="physical", config=config
+        )
+        compiled_abs_times = [s["abs_time"] for s in compiled.schedulables.values()]
+
+        result = build_timeable_schedule(compiled)
+
+        schedulables = list(result.data["schedulables"].values())
+        refs = [s["timing_constraints"][0].ref_schedulable for s in schedulables]
+
+        # One anchor, and every other schedulable references that *same*
+        # anchor - not a chain of different targets, which is what let
+        # qblox-scheduler's own default recreate a two-way reference.
+        assert refs.count(None) == 1
+        assert len({ref for ref in refs if ref is not None}) == 1
+
+        anchor_abs_time = compiled_abs_times[refs.index(None)]
+        for position, (schedulable, ref) in enumerate(zip(schedulables, refs)):
+            if ref is None:
+                continue
+            timing_constraint = schedulable["timing_constraints"][0]
+            assert timing_constraint.ref_pt == "start"
+            assert timing_constraint.ref_pt_new == "start"
+            assert timing_constraint.rel_time == pytest.approx(
+                compiled_abs_times[position] - anchor_abs_time
+            )
+
+    def test_alap_single_qubit_measure_references_one_anchor(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # Same regression as test_alap_plain_pulses_reference_one_anchor, but
+        # for the flattened Measure sub-schedule: quantify leaves *both* the
+        # flattened Measure's last inner schedulable and the top-level X
+        # with no reference, so two schedulables used to need qblox-scheduler
+        # to fill in a default, not just one.
+
+        mock_setup = mock_setup_basic_transmon_with_standard_params
+        mock_setup["quantum_device"].scheduling_strategy(SchedulingStrategy.ALAP)
+        config = SerialCompilationConfig(
+            name="test",
+            device_compilation_config=mock_setup[
+                "quantum_device"
+            ].generate_device_config(),
+        )
+
+        sched = Schedule("test")
+        sched.add(Measure("q0", acq_index=0))
+        sched.add(X("q0"))
+        compiled = _determine_absolute_timing(
+            compile_circuit_to_device_with_config_validation(sched, config=config),
+            time_unit="physical",
+            config=config,
+        )
+
+        result = build_timeable_schedule(compiled)
+
+        refs = [
+            s["timing_constraints"][0].ref_schedulable
+            for s in result.data["schedulables"].values()
+        ]
+        assert refs.count(None) == 1
+        assert len({ref for ref in refs if ref is not None}) == 1
+
+    def test_alap_multiplexed_measure_references_one_anchor(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # Same regression again, for a multiplexed Measure: flattening two
+        # qubits' simultaneous readout leaves even more of the flattened
+        # schedulables without a reference than the single-qubit case.
+
+        mock_setup = mock_setup_basic_transmon_with_standard_params
+        mock_setup["quantum_device"].scheduling_strategy(SchedulingStrategy.ALAP)
+        config = SerialCompilationConfig(
+            name="test",
+            device_compilation_config=mock_setup[
+                "quantum_device"
+            ].generate_device_config(),
+        )
+
+        sched = Schedule("test")
+        sched.add(Measure("q0", "q1", acq_index=0))
+        sched.add(X("q0"))
+        compiled = _determine_absolute_timing(
+            compile_circuit_to_device_with_config_validation(sched, config=config),
+            time_unit="physical",
+            config=config,
+        )
+
+        result = build_timeable_schedule(compiled)
+
+        refs = [
+            s["timing_constraints"][0].ref_schedulable
+            for s in result.data["schedulables"].values()
+        ]
+        assert refs.count(None) == 1
+        assert len({ref for ref in refs if ref is not None}) == 1
 
     def test_returns_timeable_schedule(
         self, mock_setup_basic_transmon_with_standard_params
