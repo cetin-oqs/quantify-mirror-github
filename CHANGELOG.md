@@ -1,5 +1,26 @@
 # Changelog
 
+## Release v26.39.0 (2026-09-23)
+
+### 🚀 Features
+
+- Make ALAP place a schedule's unaccounted idle time ([!245](https://gitlab.com/quantify-os/quantify/-/merge_requests/245))
+- Add QRC compatibility workarounds ([!256](https://gitlab.com/quantify-os/quantify/-/merge_requests/256))
+
+### 🐛 Bug fixes
+
+- Recompute start times instead of reusing ones from an earlier run ([!244](https://gitlab.com/quantify-os/quantify/-/merge_requests/244))
+- Draw circuit diagrams with the schedule's scheduling strategy ([!247](https://gitlab.com/quantify-os/quantify/-/merge_requests/247))
+
+### 📚 Documentation
+
+- Describe the ASAP and ALAP scheduling strategies ([!246](https://gitlab.com/quantify-os/quantify/-/merge_requests/246))
+- Fix ruff errors and broken cells in tutorial 5 ([!258](https://gitlab.com/quantify-os/quantify/-/merge_requests/258))
+
+### 🔧 Other
+
+- Cover ALAP anchoring and update backend docs ([!243](https://gitlab.com/quantify-os/quantify/-/merge_requests/243))
+
 ## Release v26.36.1 (2026-09-04)
 
 ### 🐛 Bug fixes
