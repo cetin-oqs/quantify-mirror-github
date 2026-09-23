@@ -26,6 +26,7 @@
 - Michiel Dubbelman ([GitLab](https://gitlab.com/MichielDubbelman))
 - Michiel Haye ([GitLab](https://gitlab.com/hayemj))
 - Nicolas Piot ([GitLab](https://gitlab.com/npiot))
+- Nikolas Tsioplos ([GitLab](https://gitlab.com/NikosTsiop))
 - Olga Lebiga ([GitLab](https://gitlab.com/olebiga))
 - Pieter Eendebak ([GitLab](https://gitlab.com/peendebak))
 - Robert Sokolewicz ([GitLab](https://gitlab.com/rsokolewicz))
