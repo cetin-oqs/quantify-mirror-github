@@ -32,6 +32,14 @@
             "save_fit_results": {
                 "type": "boolean",
                 "description": "If True, save the results of fits in the Analysis sub-folder"
+            },
+            "save_figures_blocking": {
+                "type": "boolean",
+                "description": "If True, matplotlib figures are saved on a background thread by default, so ``save_figures_mpl``/``run`` do not block on this slow I/O. Can be overridden per-call via ``save_figures_mpl(blocking=...)``."
+            },
+            "save_fit_results_blocking": {
+                "type": "boolean",
+                "description": "If True, fit results are saved on a background thread by default, so ``save_fit_results``/``run`` do not block on this I/O. Can be overridden per-call via ``save_fit_results(blocking=...)``."
             }
         }
     }

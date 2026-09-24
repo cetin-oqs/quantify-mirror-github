@@ -2,6 +2,7 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
+from concurrent.futures import Future
 import os
 from pathlib import Path
 from shutil import rmtree
@@ -52,6 +53,27 @@ class DummyAnalysisSubclassArgs(ba.BasicAnalysis):
             self.var = var
         self.execute_analysis_steps()
         return self
+
+
+# pylint: disable=too-few-public-methods
+class LinearFitAnalysis(ba.BaseAnalysis):
+    """
+    Fits a straight line to a large synthetic dataset, so that saving the
+    resulting fit result (JSON-serializing its large data/residual arrays) is
+    slow enough to reliably observe whether the calling thread was blocked
+    waiting for that save.
+    """
+
+    n_points = 100_000
+
+    def run_fitting(self) -> None:
+        x = np.linspace(0, 1, self.n_points)
+        rng = np.random.default_rng(42)
+        y = 2.0 * x + 1.0 + rng.normal(scale=0.01, size=self.n_points)
+
+        model = lmfit.models.LinearModel()
+        params = model.guess(y, x=x)
+        self.fit_results["linear_fit"] = model.fit(y, params, x=x)
 
 
 def test_pass_options(tmp_test_data_dir):
@@ -427,3 +449,120 @@ def test_lmfit_par_to_ufloat():
 
     assert ufloat_obj.nominal_value == 4
     assert np.isnan(ufloat_obj.std_dev)
+
+
+def test_save_figures_mpl_does_not_block(tmp_test_data_dir):
+    """
+    With `save_figures_blocking=False`, `run()` (and thus `save_figures_mpl`)
+    must not block the calling thread on the actual save to disk. A figure
+    with a million points is slow enough to save that the save is still
+    measurably in flight right after `run()` returns.
+    """
+    dh.set_datadir(tmp_test_data_dir)
+
+    dset = xr.Dataset(
+        {
+            "x0": np.linspace(0, 1, 1_000_000),
+            "y0": (("x0",), np.random.random(1_000_000)),
+        },
+        attrs={"name": "scatter", "tuid": "20220101-000000-000-abc123"},
+    )
+    a_obj = ba.Basic1DAnalysis(
+        dataset=dset,
+        settings_overwrite={
+            "mpl_fig_formats": ["png"],
+            "mpl_dpi": 300,
+            "save_figures_blocking": False,
+        },
+    )
+
+    a_obj.run()
+
+    # If `run()` had blocked on the save, the future would already be done by
+    # the time it returns (`save_figures_mpl` calls `future.result()` before
+    # returning when blocking). It is not: `run()` handed control back while
+    # the save is still in flight.
+    assert len(a_obj._figure_save_futures) == 1  # type: ignore
+    save_future = a_obj._figure_save_futures[0]  # type: ignore
+    assert not save_future.done()
+    saved_file = Path(a_obj.analysis_dir) / "figs_mpl" / "Line plot x0-y0.png"
+    assert not saved_file.exists()
+
+    # Wait for saving to finish and verify that the file now exists.
+    a_obj.wait_for_figure_saves()
+    assert save_future.done()
+    assert saved_file.exists()
+
+    # A million-point scatter plot at 300 dpi should be a substantial,
+    # non-empty/non-corrupted file.
+    assert saved_file.stat().st_size > 10_000
+
+
+def test_save_fit_results_does_not_block(tmp_test_data_dir):
+    """
+    With `save_fit_results_blocking=False`, `run()` (and thus
+    `save_fit_results`) must not block the calling thread on the actual save
+    to disk. lmfit serializes a fit result to JSON, including its
+    (potentially large) data/residual arrays, so a fit over 100 000 points is
+    slow enough to save that the save is still measurably in flight right
+    after `run()` returns.
+    """
+    dh.set_datadir(tmp_test_data_dir)
+
+    dset = xr.Dataset(
+        attrs={"name": "linear_fit", "tuid": "20220101-000000-001-abc124"}
+    )
+    a_obj = LinearFitAnalysis(
+        dataset=dset,
+        settings_overwrite={"save_fit_results_blocking": False},
+    )
+
+    a_obj.run()
+
+    # If `run()` had blocked on the save, the future would already be done by
+    # the time it returns (`save_fit_results` calls `future.result()` before
+    # returning when blocking). It is not: `run()` handed control back while
+    # the save is still in flight.
+    assert len(a_obj._fit_result_save_futures) == 1  # type: ignore
+    save_future = a_obj._fit_result_save_futures[0]  # type: ignore
+    assert not save_future.done()
+    # NB unlike matplotlib's savefig, lmfit opens (and thus creates) the file
+    # before it starts writing to it, so its mere existence isn't proof the
+    # write is still in progress -- `future.done()` above is the reliable
+    # check.
+    saved_file = Path(a_obj.results_dir) / "linear_fit.txt"
+
+    # Wait for saving to finish and verify that the file now exists.
+    a_obj.wait_for_fit_result_saves()
+    assert save_future.done()
+    assert saved_file.exists()
+
+    # A fit result over 100 000 points serialized to JSON should be a
+    # substantial, non-empty/non-corrupted file.
+    assert saved_file.stat().st_size > 10_000
+
+
+def test_background_save_future_self_cleans_up():
+    """
+    `_ALL_BACKGROUND_SAVE_FUTURES` is a module-level (process-lifetime) list,
+    so if entries were only ever removed by `wait_for_all_background_saves`,
+    a long-running process that saves many figures/fit results in the
+    background without ever calling that function would leak one `Future`
+    per save, forever. `_track_background_save_future` fixes this by having
+    each future remove itself once it is done, so this list only ever holds
+    futures for saves that are still in flight.
+    """
+    future = Future()
+
+    ba._track_background_save_future(future)  # type: ignore
+
+    # While the "save" hasn't completed, it must be tracked -- otherwise
+    # `wait_for_all_background_saves` would not wait for it.
+    assert future in ba._ALL_BACKGROUND_SAVE_FUTURES  # type: ignore
+
+    future.set_result(None)
+
+    # Once done, it must have removed itself: this is the leak fix. Without
+    # it, this future -- and every other completed one -- would stay in the
+    # list for the rest of the process' lifetime.
+    assert future not in ba._ALL_BACKGROUND_SAVE_FUTURES  # type: ignore
