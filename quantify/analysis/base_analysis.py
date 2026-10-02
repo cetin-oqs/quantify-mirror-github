@@ -11,14 +11,14 @@ import contextlib
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import Enum
-from functools import wraps
+from functools import cached_property, wraps
 import json
 import logging
 import os
 from pathlib import Path
 from textwrap import wrap
 import threading
-from typing import TYPE_CHECKING, Self, overload
+from typing import TYPE_CHECKING, Any, Self, overload
 import warnings
 
 from IPython.display import display
@@ -37,9 +37,11 @@ from quantify.data.handling import (
     PROCESSED_DATASET_NAME,
     QUANTITIES_OF_INTEREST_NAME,
     create_exp_folder,
+    extract_parameter_from_snapshot,
     get_datadir,
     get_latest_tuid,
     load_dataset,
+    load_snapshot,
     locate_experiment_container,
     to_gridded_dataset,
     write_dataset,
@@ -501,6 +503,77 @@ class BaseAnalysis(metaclass=AnalysisMeta):
         Will create a directory if it does not exist.
         """
         return self._get_results_dir(analysis_dir=self.analysis_dir)
+
+    @cached_property
+    def cached_snapshot(self) -> dict[str, Any]:
+        """
+        Return the snapshot of the analysis.
+
+        This is a cached property, meaning the snapshot can be accessed multiple times
+        when running the analysis without requiring a reload of the snapshot.
+
+        See :func:`~quantify.data.handling.load_snapshot` for details on how the
+        snapshot is loaded.
+        """
+        if self.tuid is None:
+            raise ValueError("Unknown TUID, cannot load snapshot.")
+        return load_snapshot(tuid=TUID(self.tuid))
+
+    def extract_parameter_value_from_snapshot(
+        self, parameter_name: str, *, default: float | None = None
+    ) -> float:
+        """
+        Extract a parameter value from the snapshot.
+
+        Uses the :attr:`.cached_snapshot` and
+        :func:`~quantify.data.handling.extract_parameter_from_snapshot` to extract
+        the parameter value, and casts it to a float.
+
+        Parameters
+        ----------
+        parameter_name:
+            The name of the parameter to extract from the snapshot.
+        default:
+            The default value to return if the parameter is not found in the snapshot.
+            If not provided and the parameter could not be found, an exception will be
+            raised.
+
+        Returns
+        -------
+        float
+            The value of the specified parameter extracted from the snapshot, cast to
+            a float.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the snapshot file is not found and no default is provided.
+        KeyError
+            If the parameter is not found in the snapshot and no default is provided.
+        """
+        try:
+            snap = self.cached_snapshot
+        except FileNotFoundError:
+            if default is None:
+                raise
+            self.logger.warning(
+                "Error extracting parameter '%s': Could not find snapshot for TUID %s",
+                parameter_name,
+                self.tuid,
+            )
+            return default
+
+        try:
+            parameter = extract_parameter_from_snapshot(snap, parameter_name)
+        except KeyError:
+            if default is None:
+                raise
+            self.logger.warning(
+                "Could not extract parameter '%s' from snapshot", parameter_name
+            )
+            return default
+
+        return float(parameter["value"])
 
     def run(self) -> Self:
         """
