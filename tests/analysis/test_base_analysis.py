@@ -6,6 +6,7 @@ from concurrent.futures import Future
 import os
 from pathlib import Path
 from shutil import rmtree
+from unittest.mock import MagicMock
 
 from jsonschema import ValidationError
 import lmfit
@@ -23,6 +24,7 @@ TUID_1D_ALLXY = "20210331-133734-718-aa9c83"
 # TUID_2D_2PLOTS = "20210126-162726-170-de4f78"
 TUID_2D_2PLOTS = "20210227-172939-723-53d82c"
 TUID_2D_CYCLIC = "20210227-172939-723-53d82c"
+TUID_DUMMY_INSTRUMENT_SNAPSHOT = "20210319-094728-327-69b211"
 
 # disable figure saving for all analyses for performance
 ba.settings["mpl_fig_formats"] = []
@@ -566,3 +568,66 @@ def test_background_save_future_self_cleans_up():
     # it, this future -- and every other completed one -- would stay in the
     # list for the rest of the process' lifetime.
     assert future not in ba._ALL_BACKGROUND_SAVE_FUTURES  # type: ignore
+
+
+def test_cached_snapshot_cached_property(monkeypatch):
+    """Test that the snapshot extraction is cached."""
+    mock_snapshot = MagicMock()
+    monkeypatch.setattr(ba, "load_snapshot", mock_snapshot)
+
+    tuid = TUID_1D_1PLOT
+    a_obj = ba.BasicAnalysis(tuid=tuid)
+
+    _ = a_obj.cached_snapshot
+    assert mock_snapshot.called
+
+    # Call second time. Should still be called only once
+    _ = a_obj.cached_snapshot
+    assert mock_snapshot.call_count == 1
+
+
+def test_extract_parameter_value_from_snapshot(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+
+    tuid = TUID_DUMMY_INSTRUMENT_SNAPSHOT
+    a_obj = ba.BasicAnalysis(tuid=tuid)
+
+    parameter_name = "DummyInstrument.settable_param"
+    value = a_obj.extract_parameter_value_from_snapshot(parameter_name)
+    assert isinstance(value, float)
+    assert value == 5.0
+
+
+def test_extract_parameter_value_from_snapshot_default(tmp_test_data_dir, caplog):
+    dh.set_datadir(tmp_test_data_dir)
+
+    tuid = TUID_DUMMY_INSTRUMENT_SNAPSHOT
+    a_obj = ba.BasicAnalysis(tuid=tuid)
+
+    parameter_name = "nonexisting.parameter"
+    with pytest.raises(KeyError):
+        value = a_obj.extract_parameter_value_from_snapshot(parameter_name)
+
+    value = a_obj.extract_parameter_value_from_snapshot(parameter_name, default=1.0)
+    assert value == 1.0
+    assert (
+        f"Could not extract parameter '{parameter_name}' from snapshot" in caplog.text
+    )
+
+
+def test_extract_parameter_value_from_snapshot_missing_snapshot(
+    tmp_test_data_dir, caplog
+):
+    dh.set_datadir(tmp_test_data_dir)
+
+    # This dataset has no snapshot.json
+    tuid = TUID_1D_1PLOT
+    a_obj = ba.BasicAnalysis(tuid=tuid)
+
+    parameter_name = "DummyInstrument.settable_param"
+    with pytest.raises(FileNotFoundError):
+        a_obj.extract_parameter_value_from_snapshot(parameter_name)
+
+    value = a_obj.extract_parameter_value_from_snapshot(parameter_name, default=1.0)
+    assert value == 1.0
+    assert f"Could not find snapshot for TUID {tuid}" in caplog.text
