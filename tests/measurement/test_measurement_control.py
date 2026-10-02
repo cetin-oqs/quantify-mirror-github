@@ -6,6 +6,7 @@
 # pylint: disable=invalid-name
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 import random
 import signal
 import time
@@ -31,6 +32,7 @@ from quantify.measurement.control import (
     grid_setpoints,
     reshape_adaptive_measure_return,
 )
+from quantify.measurement.services.ui_tool import UITool
 from quantify.utilities.experiment_helpers import load_settings_onto_instrument
 from quantify.utilities.general import without
 
@@ -1870,3 +1872,196 @@ def test_adaptive_reshape_return_data(
         assert np.shape(reshaped_data) == (nr_data_vars,)
     else:
         assert np.shape(reshaped_data) == ()
+
+
+class _BatchedCosine:
+    """Batched gettable returning one value per setpoint of ``settable``."""
+
+    name = "sig"
+    label = "Signal level"
+    unit = "V"
+    batched = True
+
+    def __init__(self, settable: ManualParameter) -> None:
+        self._settable = settable
+
+    def get(self) -> np.ndarray:
+        return np.cos(np.asarray(self._settable()))
+
+
+def _setup_toggle_measurement(meas_ctrl, parameters, batched: bool) -> None:
+    if batched:
+        t_batched = ManualParameter("t", initial_value=0, unit="s", label="Time")
+        t_batched.batched = True
+        meas_ctrl.settables(t_batched)
+        meas_ctrl.gettables(_BatchedCosine(t_batched))
+    else:
+        meas_ctrl.settables(parameters.t)
+        meas_ctrl.gettables(parameters.sig)
+    meas_ctrl.setpoints(np.linspace(0, 1, 5))
+
+
+def _experiment_folders() -> list[Path]:
+    return sorted(Path(dh.get_datadir()).glob("*/*"))
+
+
+def _without_tuid(dataset: Dataset) -> Dataset:
+    dataset = dataset.copy()
+    dataset.attrs = {k: v for k, v in dataset.attrs.items() if k != "tuid"}
+    return dataset
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_run_return_dataset_v2_raises_without_side_effects(
+    meas_ctrl, parameters, batched: bool
+):
+    _setup_toggle_measurement(meas_ctrl, parameters, batched)
+    dataset_before = meas_ctrl._dataset
+    folders_before = _experiment_folders()
+
+    with pytest.raises(NotImplementedError, match="return_dataset_v2"):
+        meas_ctrl.run("v2_toggle", return_dataset_v2=True)
+
+    assert meas_ctrl._dataset is dataset_before
+    assert _experiment_folders() == folders_before
+    assert meas_ctrl._return_dataset_v2 is False
+
+
+def test_run_adaptive_return_dataset_v2_raises_without_side_effects(
+    meas_ctrl, dummy_parabola
+):
+    meas_ctrl.settables([dummy_parabola.x, dummy_parabola.y])
+    meas_ctrl.gettables(dummy_parabola.parabola)
+    adaptive_function = Mock()
+    setpoints_before = meas_ctrl._setpoints
+    dataset_before = meas_ctrl._dataset
+    folders_before = _experiment_folders()
+
+    with pytest.raises(NotImplementedError, match="return_dataset_v2"):
+        meas_ctrl.run_adaptive(
+            "v2_toggle_adaptive",
+            {"adaptive_function": adaptive_function},
+            return_dataset_v2=True,
+        )
+
+    adaptive_function.assert_not_called()
+    assert meas_ctrl._setpoints is setpoints_before
+    assert meas_ctrl._dataset is dataset_before
+    assert _experiment_folders() == folders_before
+    assert meas_ctrl._return_dataset_v2 is False
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_run_return_dataset_v2_false_matches_default(
+    meas_ctrl_empty, parameters, batched: bool
+):
+    # Fresh instance: run_adaptive leaves _plot_info set, which leaks into the next
+    # run() on a shared instance and would make the two runs differ.
+    _setup_toggle_measurement(meas_ctrl_empty, parameters, batched)
+
+    default = meas_ctrl_empty.run("v2_toggle_default")
+    explicit = meas_ctrl_empty.run("v2_toggle_default", return_dataset_v2=False)
+
+    xr.testing.assert_identical(_without_tuid(default), _without_tuid(explicit))
+
+
+def test_return_dataset_v2_is_not_a_qcodes_parameter(meas_ctrl):
+    # A qcodes parameter would end up in the saved snapshot of every run.
+    assert "return_dataset_v2" not in meas_ctrl.parameters
+
+
+def test_attach_plotmon_return_dataset_v2_sends_no_messages(
+    meas_ctrl_empty, parameters
+):
+    ui_tool = Mock(spec=UITool)
+    meas_ctrl_empty.attach_plotmon(ui_tool)
+    _setup_toggle_measurement(meas_ctrl_empty, parameters, batched=False)
+
+    with pytest.raises(NotImplementedError, match="return_dataset_v2"):
+        meas_ctrl_empty.run("v2_toggle_plotmon", return_dataset_v2=True)
+
+    ui_tool.callback.assert_not_called()
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_run_return_dataset_v2_false_works_after_attach_plotmon(
+    meas_ctrl_empty, parameters, batched: bool
+):
+    # attach_plotmon() replaces meas_ctrl._init by MeasurementClient._init(name), so
+    # run() has to call _init with the experiment name only.
+    ui_tool = Mock(spec=UITool)
+    meas_ctrl_empty.attach_plotmon(ui_tool)
+    _setup_toggle_measurement(meas_ctrl_empty, parameters, batched)
+
+    meas_ctrl_empty.run("v2_plotmon_default")
+    meas_ctrl_empty.run("v2_plotmon_explicit", return_dataset_v2=False)
+
+    assert ui_tool.callback.called
+
+
+def test_run_adaptive_return_dataset_v2_false_works_after_attach_plotmon(
+    meas_ctrl_empty, parameters
+):
+    ui_tool = Mock(spec=UITool)
+    meas_ctrl_empty.attach_plotmon(ui_tool)
+    _setup_toggle_measurement(meas_ctrl_empty, parameters, batched=False)
+
+    meas_ctrl_empty.run_adaptive(
+        "v2_plotmon_adaptive",
+        {"adaptive_function": lambda measure, **_: measure(0.5)},
+        return_dataset_v2=False,
+    )
+
+    assert ui_tool.callback.called
+
+
+def _spy_on_return_dataset_v2(meas_ctrl, step_name, seen):
+    """Wrap a private acquisition step, recording the flag it finds when called."""
+    step = getattr(meas_ctrl, step_name)
+
+    def spy(*args, **kwargs):
+        seen.append(meas_ctrl._return_dataset_v2)
+        return step(*args, **kwargs)
+
+    return spy
+
+
+@pytest.mark.parametrize(
+    ("adaptive", "batched", "steps"),
+    [
+        (False, False, ["_init", "_run_iterative", "_iterative_set_and_get"]),
+        (False, True, ["_init", "_run_batched"]),
+        (True, False, ["_init", "_iterative_set_and_get"]),
+        (True, True, ["_init", "_run_batched"]),
+    ],
+    ids=["run-iterative", "run-batched", "adaptive-iterative", "adaptive-batched"],
+)
+def test_acquisition_steps_find_the_flag_stored_by_run(
+    meas_ctrl_empty, parameters, monkeypatch, adaptive: bool, batched: bool, steps
+):
+    # The private steps take no return_dataset_v2 argument. run() and run_adaptive()
+    # store the flag on the instance and every step reads it from there.
+    _setup_toggle_measurement(meas_ctrl_empty, parameters, batched)
+    seen = {step: [] for step in steps}
+    for step in steps:
+        spy = _spy_on_return_dataset_v2(meas_ctrl_empty, step, seen[step])
+        monkeypatch.setattr(meas_ctrl_empty, step, spy)
+    # Start from a stale True so that False can only come from run() storing it.
+    meas_ctrl_empty._return_dataset_v2 = True
+
+    if adaptive:
+
+        def adaptive_function(measure, **_):
+            measure(np.array([0.0, 0.5]) if batched else 0.5)
+
+        meas_ctrl_empty.run_adaptive(
+            "v2_flag_adaptive",
+            {"adaptive_function": adaptive_function},
+            return_dataset_v2=False,
+        )
+    else:
+        meas_ctrl_empty.run("v2_flag_run", return_dataset_v2=False)
+
+    for step, flags in seen.items():
+        assert flags, f"{step} was never called"
+        assert not any(flags), f"{step} found a stale return_dataset_v2=True"
