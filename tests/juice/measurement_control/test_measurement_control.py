@@ -1,6 +1,7 @@
 """Unit tests for the MeasurementControl module."""
 
 # pyright: strict, reportPrivateUsage=false
+from pathlib import Path
 import random
 import string
 from unittest.mock import MagicMock, patch
@@ -15,6 +16,7 @@ from quantify.juice.measurement_control.measurement_control import (
     MeasurementControl,
     PlotmonUI,
 )
+from quantify.measurement.services.ui_tool import UITool
 
 
 @pytest.fixture(autouse=True)
@@ -174,3 +176,35 @@ def test_uitool_ext_init_sets_publisher_and_tasks(uitool_ext: PlotmonUI) -> None
     with patch.object(uitool_ext, "publisher", create=True):
         uitool_ext.init("source_name")
         assert hasattr(uitool_ext, "publisher")
+
+
+def test_run_return_dataset_v2_raises(
+    measurement_control: MeasurementControl, tmp_path: Path
+) -> None:
+    """The juice subclass rejects dataset v2 before creating an experiment."""
+    dh.set_datadir(str(tmp_path))
+    t = ManualParameter("t", initial_value=1, unit="s", label="Time")
+    measurement_control.settables(t)
+    measurement_control.setpoints(np.array([0, 1, 2]))
+    measurement_control.gettables(_DummyGettable())
+
+    with pytest.raises(NotImplementedError, match="return_dataset_v2"):
+        measurement_control.run("test_run", return_dataset_v2=True)
+
+    assert not any(tmp_path.iterdir())
+
+
+def test_run_return_dataset_v2_false_works_after_attach_plotmon(
+    measurement_control: MeasurementControl, tmp_path: Path
+) -> None:
+    """attach_plotmon() swaps _init for the client's, which only takes the name."""
+    ui_tool = MagicMock(spec=UITool)
+    measurement_control.attach_plotmon(ui_tool)
+
+    with patch(
+        "quantify.juice.measurement_control.measurement_control.current_run_id",
+        side_effect=ValueError("no run context"),
+    ):
+        _run_minimal_measurement(measurement_control, tmp_path)
+
+    assert ui_tool.callback.called

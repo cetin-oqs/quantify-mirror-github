@@ -192,6 +192,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
         # variables used for book keeping during acquisition loop.
         self._soft_avg = 1
+        self._return_dataset_v2 = False
         self._nr_acquired_values = 0
         self._loop_count = 0
         self._begintime = time.time()
@@ -504,6 +505,17 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         self._save_data = save_data
         self._dataarray_cache = None
 
+    def _set_return_dataset_v2(self, return_dataset_v2: bool) -> None:
+        """Validates and stores the dataset format requested for the next run."""
+        # Validate before storing, so a rejected call leaves the instance unchanged.
+        if return_dataset_v2:
+            raise NotImplementedError(
+                "return_dataset_v2=True is not supported yet. MeasurementControl "
+                "can only return the legacy dataset format for now. Use the default "
+                "return_dataset_v2=False."
+            )
+        self._return_dataset_v2 = return_dataset_v2
+
     def _reset_post(self) -> None:
         """Resets specific variables that can change before `.run()`."""
         self._plot_info = {
@@ -557,6 +569,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         soft_avg: int = 1,
         lazy_set: bool | None = None,
         save_data: bool = True,
+        *,
+        return_dataset_v2: bool = False,
     ) -> xr.Dataset:
         """
         Starts a data acquisition loop.
@@ -579,8 +593,13 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             .. warning:: This feature is not available yet when running in batched mode.
         save_data
             If ``True`` that the measurement data is stored.
+        return_dataset_v2
+            If ``True``, return the dataset in the v2 format. Not supported yet: passing
+            ``True`` raises a :class:`NotImplementedError` before the measurement
+            starts. The default ``False`` returns the legacy dataset format.
 
         """
+        self._set_return_dataset_v2(return_dataset_v2)
         with self._interrupt_manager:
             lazy_set = lazy_set if lazy_set is not None else self.lazy_set()
             self._soft_avg_validator(soft_avg)  # validate first
@@ -616,6 +635,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         lazy_set: bool | None = None,
         return_all_gettables: bool = False,
         verbose_batched: bool = False,
+        *,
+        return_dataset_v2: bool = False,
     ) -> xr.Dataset:
         """
         Starts a data acquisition loop using an adaptive function.
@@ -644,8 +665,13 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         verbose_batched
             If ``True``, prints the update messages of of each batched experiment. Since
             this can pollute the output, it is recommended to keep this ``False``.
+        return_dataset_v2
+            If ``True``, return the dataset in the v2 format. Not supported yet: passing
+            ``True`` raises a :class:`NotImplementedError` before the measurement
+            starts. The default ``False`` returns the legacy dataset format.
 
         """
+        self._set_return_dataset_v2(return_dataset_v2)
         lazy_set = lazy_set if lazy_set is not None else self.lazy_set()
 
         def measure(vec) -> float | NDArray[np.floating]:
