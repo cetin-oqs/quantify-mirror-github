@@ -14,9 +14,11 @@ from quantify.visualization.SI_utilities import (
     SafeFormatter,
     SI_prefix_and_scale_factor,
     SI_val_to_msg_str,
+    _wrap_label,
     adjust_axeslabels_SI,
     format_complex_value_string,
     format_value_string,
+    set_cbarlabel,
     set_xlabel,
     set_ylabel,
     set_zlabel,
@@ -136,6 +138,69 @@ def test_set_xyzlabel_auto_scale() -> None:
     assert ax.get_zlabel() == "Current [A]"
     set_zlabel("Current", unit="A")
     assert ax.get_zlabel() == "Current [kA]"
+
+
+def test_wrap_label() -> None:
+    """`_wrap_label` should leave short text and disabled wrapping alone, wrap plain
+    text at `wrap_width`, and wrap a `$...$` LaTeX sequence at twice that width using
+    a LaTeX-safe join.
+    """
+    assert _wrap_label("Bias current [mA]", 30) == "Bias current [mA]"
+    assert _wrap_label("", 30) == ""
+    assert _wrap_label("A very long label indeed [mA]", None) == (
+        "A very long label indeed [mA]"
+    )
+
+    long_label = "q12 spec_ro reference_magnitude reference_magnitude_dBm [dBm]"
+    wrapped = _wrap_label(long_label, 30)
+    assert "\n" in wrapped
+    assert all(len(line) <= 30 for line in wrapped.split("\n"))
+    assert wrapped.replace("\n", " ") == long_label
+
+    latex_label = "$f_{\\rm qubit}$ some very long and descriptive extra text [Hz]!!"
+    wrapped_latex = _wrap_label(latex_label, 30)
+    assert "$\n$" in wrapped_latex
+
+
+def test_set_xyzlabel_wrap_width() -> None:
+    """`set_xlabel`/`set_ylabel`/`set_zlabel` should wrap long labels by default, and
+    allow disabling wrapping via `wrap_width=None`.
+    """
+    fig = plt.figure()
+    ax = fig.add_subplot(projection="3d")
+    long_label = "q12 spec_ro reference_magnitude reference_magnitude_dBm"
+
+    set_xlabel(long_label, unit="dBm", auto_scale=False)
+    assert "\n" in ax.get_xlabel()
+
+    set_xlabel(long_label, unit="dBm", auto_scale=False, wrap_width=None)
+    assert ax.get_xlabel() == f"{long_label} [dBm]"
+
+    set_ylabel(long_label, unit="dBm", auto_scale=False)
+    assert "\n" in ax.get_ylabel()
+
+    set_zlabel(long_label, unit="dBm", auto_scale=False)
+    assert "\n" in ax.get_zlabel()
+
+    # Short labels are left on a single line.
+    set_xlabel("Bias current", unit="mA", auto_scale=False)
+    assert ax.get_xlabel() == "Bias current [mA]"
+
+
+def test_set_cbarlabel_wrap_width() -> None:
+    """`set_cbarlabel` should wrap long labels by default, and allow disabling
+    wrapping via `wrap_width=None`.
+    """
+    _, ax = plt.subplots()
+    mesh = ax.pcolormesh(np.random.rand(5, 5))
+    cbar = plt.colorbar(mesh, ax=ax)
+    long_label = "q12 spec_ro reference_magnitude reference_magnitude_dBm"
+
+    set_cbarlabel(cbar, long_label, unit="dBm")
+    assert "\n" in cbar.ax.yaxis.get_label().get_text()
+
+    set_cbarlabel(cbar, long_label, unit="dBm", wrap_width=None)
+    assert cbar.ax.yaxis.get_label().get_text() == f"{long_label} [dBm]"
 
 
 def test_adjust_adjust_axeslabels_SI() -> None:

@@ -7,6 +7,7 @@ from __future__ import annotations
 import math
 import re
 import string
+import textwrap
 from typing import TYPE_CHECKING, Any
 
 import lmfit  # type: ignore
@@ -100,11 +101,27 @@ def _set_offset_string(formatter: Formatter, offset: float, unit: str) -> None:
     formatter.set_offset_string(f"{disp_offset:+g} {offset_unit}")  # type: ignore
 
 
+def _wrap_label(text: str, wrap_width: int | None) -> str:
+    """Wrap a label onto multiple lines if it exceeds `wrap_width` characters.
+
+    Mirrors :func:`xarray.plot.utils.label_from_attrs`: a LaTeX sequence (delimited
+    by an even number of ``$``) is wrapped at twice `wrap_width` and joined with
+    ``"$\\n$"`` so line breaks never fall inside inline math; other text is wrapped
+    at `wrap_width` and joined with ``"\\n"``.
+    """
+    if not wrap_width or not text:
+        return text
+    if text.startswith("$") and text.count("$") % 2 == 0:
+        return "$\n$".join(textwrap.wrap(text, wrap_width * 2, break_long_words=False))
+    return "\n".join(textwrap.wrap(text, wrap_width))
+
+
 def set_xlabel(
     label: str,
     unit: str | None = None,
     axis: Axes | None = None,
     auto_scale: bool = True,
+    wrap_width: int | None = 30,
     **kw,
 ) -> Axes:
     """
@@ -120,6 +137,9 @@ def set_xlabel(
         If True, then automatically scale the units
     axis
         matplotlib axis object to set label on
+    wrap_width
+        Wrap the label onto multiple lines if it exceeds this many characters. Pass
+        `None` to disable wrapping.
     **kw
         keyword argument to be passed to matplotlib.set_xlabel
 
@@ -142,11 +162,11 @@ def set_xlabel(
             _set_offset_string(formatter, offset, unit)
 
         axis.xaxis.set_major_formatter(formatter)
-        axis.set_xlabel(label + f" [{unit}]", **kw)
+        axis.set_xlabel(_wrap_label(label + f" [{unit}]", wrap_width), **kw)
     elif unit:
-        axis.set_xlabel(label + f" [{unit}]", **kw)
+        axis.set_xlabel(_wrap_label(label + f" [{unit}]", wrap_width), **kw)
     else:
-        axis.set_xlabel(label, **kw)
+        axis.set_xlabel(_wrap_label(label, wrap_width), **kw)
     return axis
 
 
@@ -155,6 +175,7 @@ def set_ylabel(
     unit: str | None = None,
     axis: Axes | None = None,
     auto_scale: bool = True,
+    wrap_width: int | None = 30,
     **kw,
 ) -> Axes | None:
     """
@@ -170,6 +191,9 @@ def set_ylabel(
         matplotlib axis object to set label on
     auto_scale
         If True, then automatically scale the units
+    wrap_width
+        Wrap the label onto multiple lines if it exceeds this many characters. Pass
+        `None` to disable wrapping.
     **kw
         keyword argument to be passed to matplotlib.set_ylabel
 
@@ -193,11 +217,11 @@ def set_ylabel(
 
         axis.yaxis.set_major_formatter(formatter)
 
-        axis.set_ylabel(label + f" [{unit}]", **kw)
+        axis.set_ylabel(_wrap_label(label + f" [{unit}]", wrap_width), **kw)
     elif unit:
-        axis.set_ylabel(label + f" [{unit}]", **kw)
+        axis.set_ylabel(_wrap_label(label + f" [{unit}]", wrap_width), **kw)
     else:
-        axis.set_ylabel(label, **kw)
+        axis.set_ylabel(_wrap_label(label, wrap_width), **kw)
     return axis
 
 
@@ -206,6 +230,7 @@ def set_zlabel(
     unit: str | None = None,
     axis: Axes3D | None = None,
     auto_scale: bool = True,
+    wrap_width: int | None = 30,
     **kw,
 ) -> Axes3D | None:
     """
@@ -224,6 +249,9 @@ def set_zlabel(
         matplotlib axis object to set label on
     auto_scale
         If True, then automatically scale the units
+    wrap_width
+        Wrap the label onto multiple lines if it exceeds this many characters. Pass
+        `None` to disable wrapping.
     **kw
         keyword argument to be passed to matplotlib.set_zlabel
 
@@ -247,16 +275,20 @@ def set_zlabel(
 
         axis.zaxis.set_major_formatter(formatter)
 
-        axis.set_zlabel(label + f" [{unit}]", **kw)
+        axis.set_zlabel(_wrap_label(label + f" [{unit}]", wrap_width), **kw)
     elif unit:
-        axis.set_zlabel(label + f" [{unit}]", **kw)
+        axis.set_zlabel(_wrap_label(label + f" [{unit}]", wrap_width), **kw)
     else:
-        axis.set_zlabel(label, **kw)
+        axis.set_zlabel(_wrap_label(label, wrap_width), **kw)
     return axis
 
 
 def set_cbarlabel(
-    cbar: Colorbar | None, label: str, unit: str | None = None, **kw
+    cbar: Colorbar | None,
+    label: str,
+    unit: str | None = None,
+    wrap_width: int | None = 30,
+    **kw,
 ) -> None:
     """
     Add a unit aware z-label to a colorbar object.
@@ -269,6 +301,9 @@ def set_cbarlabel(
         the desired label
     unit
         the unit
+    wrap_width
+        Wrap the label onto multiple lines if it exceeds this many characters. Pass
+        `None` to disable wrapping.
     **kw
         keyword argument to be passed to cbar.set_label
 
@@ -290,10 +325,10 @@ def set_cbarlabel(
             _set_offset_string(formatter, offset, unit)
 
         cbar.ax.yaxis.set_major_formatter(formatter)
-        cbar.set_label(label + f" [{unit}]")
+        cbar.set_label(_wrap_label(label + f" [{unit}]", wrap_width))
 
     else:
-        cbar.set_label(label, **kw)
+        cbar.set_label(_wrap_label(label, wrap_width), **kw)
     return cbar
 
 
