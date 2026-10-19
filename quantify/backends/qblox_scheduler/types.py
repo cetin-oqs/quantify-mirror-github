@@ -108,15 +108,21 @@ class QbloxHardwareOptions(HardwareOptions):
     safe_voltage_range: dict[str, tuple[float, float]] | None = None
 
 
-class QbloxHardwareDescription(HardwareDescription):
+class _QbloxHardwareDescription(HardwareDescription):
     """
-    Hardware description for Qblox instruments.
+    Loose, forward-compatible hardware description for Qblox instruments.
 
-    Extra fields are allowed to keep this structure forward-compatible with the
-    provider-specific schema.
+    Used as a fallback when qblox-scheduler (an optional extra of quantify) isn't
+    installed; see `QbloxHardwareDescription` below.
     """
 
     model_config = ConfigDict(extra="allow", validate_assignment=True)
+
+
+try:
+    from qblox_scheduler.backends.types.qblox import QbloxHardwareDescription
+except ImportError:
+    QbloxHardwareDescription = _QbloxHardwareDescription
 
 
 class QbloxSchedulerHardwareCompilationConfig(HardwareCompilationConfig):
@@ -149,7 +155,10 @@ class QbloxSchedulerHardwareCompilationConfig(HardwareCompilationConfig):
         default="quantify.backends.qblox_scheduler.types.QbloxSchedulerHardwareCompilationConfig",
         validate_default=True,
     )
-    hardware_description: dict[str, QbloxHardwareDescription]
+    hardware_description: dict[
+        str,
+        QbloxHardwareDescription | HardwareDescription,  # type: ignore
+    ]
     # Narrow the generic base field to the Qblox-specific options model.
     hardware_options: QbloxHardwareOptions
     connectivity: Connectivity | dict

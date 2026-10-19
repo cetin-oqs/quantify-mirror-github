@@ -302,6 +302,8 @@ class HardwareDescription(DataStructure):
 
     instrument_type: str
     """The instrument type."""
+    model: str | None = None
+    """The specific make and model of this instrument."""
 
 
 class Connectivity(DataStructure):
