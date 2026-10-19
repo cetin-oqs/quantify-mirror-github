@@ -9,6 +9,7 @@
 backend_api_requirements
 hardware_backends
 qblox_scheduler_backend
+custom_hardware_description_entries
 ```
 
 ```{toctree}
