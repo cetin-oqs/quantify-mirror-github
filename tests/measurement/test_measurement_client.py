@@ -4,12 +4,15 @@ from unittest import mock
 
 import numpy as np
 import pytest
+from qcodes import ManualParameter, Parameter
+from scipy.optimize import minimize
 import xarray as xr
 
 from quantify.measurement.client import MeasurementClient
 from quantify.measurement.control import MeasurementControl
 from quantify.measurement.services.ui_tool import UITool
 from quantify.visualization.plotmon.utils.commands import CommandType
+from quantify.visualization.plotmon.utils.communication import UpdateDataMessage
 
 
 @pytest.fixture
@@ -139,3 +142,38 @@ def test_update_sends_heatmap_update_message_2d(client_fixture):
         msg = update_calls[-1][0][0]
         assert msg.event.event_type == CommandType.UPDATE_DATA
         assert msg.event.plot_name.startswith("heatmap_")
+
+
+def test_run_adaptive_streams_every_point_to_1d_plots():
+    events = []
+
+    class CaptureUITool(UITool):
+        def callback(self, msg):
+            events.append(msg.event)
+
+    mc = MeasurementControl("mc_adaptive_stream")
+    try:
+        mc.verbose(False)
+        mc.attach_plotmon(CaptureUITool())
+        x = ManualParameter("x", initial_value=1.0, unit="V")
+        y = ManualParameter("y", initial_value=1.0, unit="V")
+        mc.settables([x, y])
+        mc.gettables(Parameter("z", unit="V", get_cmd=lambda: x() ** 2 + y() ** 2))
+        af_pars = {
+            "adaptive_function": minimize,
+            "x0": [1.0, 1.0],
+            "method": "Nelder-Mead",
+            "options": {"maxfev": 20},
+        }
+        dset = mc.run_adaptive("adaptive_stream", af_pars)
+    finally:
+        mc.close()
+
+    streamed = {}
+    for event in events:
+        if isinstance(event, UpdateDataMessage) and event.plot_name == "x0_y0":
+            data = event.data.model_dump()
+            streamed.update(zip(data["sequence_ids"], data["x0"]))
+
+    assert sorted(streamed) == list(range(dset.sizes["dim_0"]))
+    np.testing.assert_allclose([streamed[i] for i in sorted(streamed)], dset.x0.values)

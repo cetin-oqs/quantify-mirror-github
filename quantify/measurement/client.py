@@ -101,7 +101,8 @@ class MeasurementClient:
             updates = update_experiment(
                 self.mc._dataset,
                 self.mc.name,
-                self.mc._nr_acquired_values,
+                # run_adaptive counts rows in _adaptive_acquired_values instead.
+                self.mc._adaptive_acquired_values or self.mc._nr_acquired_values,
                 int(self.mc._batch_size_last) if self.mc._batch_size_last else 1,
             )
             for update in updates:

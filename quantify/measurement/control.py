@@ -194,6 +194,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         self._soft_avg = 1
         self._return_dataset_v2 = False
         self._nr_acquired_values = 0
+        self._adaptive_acquired_values = 0
         self._loop_count = 0
         self._begintime = time.time()
         self._last_upd = time.time()
@@ -761,9 +762,9 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
             # Select the data corresponding to these last setpoints
             ret = self._dataset.isel(dim_0=slice(batch_index_start, batch_index_end))
+            self._adaptive_acquired_values += ret.sizes["dim_0"]
             self._update(".")
             self._interrupt_manager.raise_if_interrupted()
-            self._adaptive_acquired_values += ret.sizes["dim_0"]
 
             return reshape_adaptive_measure_return(
                 ret, return_all=return_all_gettables, is_batched=is_batched
@@ -804,6 +805,8 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self.setpoints(
                 np.zeros((64, len(self._settable_pars)))
             )  # block out some space in the dataset
+            # The zero placeholder looks uniform, adaptive sampling never is.
+            self._plot_info["1d_2_settables_uniformly_spaced"] = False
             self._init(name)
 
             try:

@@ -72,6 +72,10 @@ def _generate_update_messages(
 ) -> Generator[UpdateDataMessage, None, None]:
     """Generate UpdateDataMessage for 1D plots."""
     nr_val = nr_acquired_values
+
+    if not nr_val:
+        return
+
     batch_size = batch_size_last
     for settable_key, settable_array in settables:
         for gettable_key, gettable_array in gettables:
