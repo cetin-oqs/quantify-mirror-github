@@ -1133,6 +1133,8 @@ def test_adaptive_nelder_mead(meas_ctrl, dummy_parabola):
     assert dset["x0"][-1] < 0.7
     assert dset["x1"][-1] < 0.7
     assert dset["y0"][-1] < 0.7
+    # Adaptive sampling is never a uniform sweep; plotmon must not render it as one.
+    assert not dset.attrs["1d_2_settables_uniformly_spaced"]
 
 
 def test_adaptive_multi_return(meas_ctrl):

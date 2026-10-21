@@ -63,6 +63,12 @@ def process_heatmap_data(
     x = extract_array(keys.x_key)
     y = extract_array(keys.y_key)
     z = extract_array(keys.image_key)
+    acquired = np.isfinite(x) & np.isfinite(y)
+    if not config.grid_2d_uniformly_spaced:
+        # Unmeasured rows (NaN z) carry no data off the positional grid path, and
+        # run_adaptive pre-fills them with zero setpoints that would stretch the plot.
+        acquired &= ~np.isnan(z)
+    x, y, z = x[acquired], y[acquired], z[acquired]
 
     if len(x) == 0 or len(y) == 0:
         logging.warning("Heatmap axes are empty. Returning a placeholder image.")

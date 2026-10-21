@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from quantify.visualization.plotmon.services.data_processors.heatmap_processor import (
     process_heatmap_data,
@@ -106,3 +107,22 @@ def test_process_heatmap_data_degenerate_axis_does_not_crash():
     config = HeatmapConfig(grid_2d_uniformly_spaced=True)  # no declared dims
     result = process_heatmap_data(data, config)  # must not raise
     assert result["image"][0].ndim == 2
+
+
+@pytest.mark.parametrize("uniform_settables", [False, True])
+def test_process_heatmap_data_ignores_unacquired_rows(uniform_settables):
+    # run_adaptive pre-fills unacquired rows with zero setpoints and grows the
+    # dataset with NaN setpoints; both have NaN values and must not shift the plot.
+    rng = np.random.default_rng(0)
+    xa, ya = rng.uniform(1, 2, 20), rng.uniform(2, 3, 20)
+    pad_zero, pad_nan = np.zeros(12), np.full(12, np.nan)
+    x = np.concatenate([xa, pad_zero, pad_nan])
+    y = np.concatenate([ya, pad_zero, pad_nan])
+    z = np.concatenate([xa + ya, pad_nan, pad_nan])
+    data = {"image": z, "x": x, "y": y}
+    config = HeatmapConfig(one_d_2_settables_uniformly_spaced=uniform_settables)
+    result = process_heatmap_data(data, config)
+    placement = [result[k][0] for k in ("x", "y", "dw", "dh")]
+    expected = [xa.min(), ya.min(), np.ptp(xa), np.ptp(ya)]
+    np.testing.assert_allclose(placement, expected)
+    assert np.isfinite(result["image"][0]).any()
