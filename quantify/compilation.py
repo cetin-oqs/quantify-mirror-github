@@ -18,6 +18,7 @@ from quantify.operations.control_flow_library import (
 )
 from quantify.operations.gate_library import Rz
 from quantify.operations.operation import Operation
+from quantify.operations.pulse_compensation_library import PulseCompensation
 from quantify.operations.pulse_library import IdlePulse
 from quantify.schedules.schedule import (
     Schedulable,
@@ -565,6 +566,137 @@ def _walk_operations(operation: Operation | Schedule) -> Iterator[Operation]:
         yield from _walk_operations(operation.body)
     else:
         yield operation
+
+
+def _static_settings_occurrences(
+    operation: Operation | ScheduleBase, in_control_flow: bool = False
+) -> Iterator[tuple[dict, bool]]:
+    """
+    Yield the ``"static_settings"`` of each `StaticSettings`, once per schedulable.
+
+    Each placement counts separately, so a `StaticSettings` scheduled twice is
+    yielded twice. The second item of each pair is `True` if the entry is inside a
+    control flow operation.
+    """
+    if isinstance(operation, ScheduleBase):
+        for schedulable in operation.schedulables.values():
+            inner_operation = operation.operations[schedulable["operation_id"]]
+            yield from _static_settings_occurrences(inner_operation, in_control_flow)
+    elif isinstance(operation, ControlFlowOperation):
+        yield from _static_settings_occurrences(operation.body, in_control_flow=True)
+    elif isinstance(operation, PulseCompensation):
+        yield from _static_settings_occurrences(operation.body, in_control_flow)
+    else:
+        for pulse_info in operation.data["pulse_info"]:
+            if "static_settings" in pulse_info:
+                yield pulse_info["static_settings"], in_control_flow
+
+
+def _raise_on_repeated_static_settings(occurrences: list[tuple[dict, bool]]) -> None:
+    """Raise if one `StaticSettings` entry is played by more than one schedulable."""
+    seen: set[int] = set()
+    for static_settings, _ in occurrences:
+        if id(static_settings) in seen:
+            raise ValueError(
+                f"`StaticSettings` on port '{static_settings['port']}' is scheduled "
+                "more than once, but static settings are applied once per run and "
+                "give one value per run."
+            )
+        seen.add(id(static_settings))
+
+
+def _instrument_port_of(
+    static_settings: dict, in_control_flow: bool, graph: nx.Graph
+) -> tuple[str, str]:
+    """Return the ``(instrument, port)`` connected to the port of a `StaticSettings`."""
+    port = static_settings["port"]
+    if in_control_flow:
+        raise ValueError(
+            f"`StaticSettings` on port '{port}' cannot be inside a control flow "
+            "operation, because static settings are applied once per run."
+        )
+    nodes = list(graph[port]) if port in graph else []
+    if len(nodes) != 1 or "." not in nodes[0]:
+        raise ValueError(
+            f"Port '{port}' of a `StaticSettings` must be connected to exactly one "
+            f"instrument port in the connectivity graph, found {nodes}."
+        )
+    instrument, instrument_port = nodes[0].split(".", maxsplit=1)
+    return instrument, instrument_port
+
+
+def _compile_static_settings(
+    schedule: Schedule,
+    config: CompilationConfig | None = None,
+) -> Schedule:
+    """
+    Collect the settings of every `StaticSettings` in ``schedule["compiled_settings"]``.
+
+    Each port is resolved through the connectivity graph to an ``"instrument.port"``
+    node, and its settings are stored as ``compiled_settings[instrument][port]``.
+    ``compiled_settings`` is rebuilt on every call, and is empty without a hardware
+    configuration or without `StaticSettings`. The operations are left unchanged:
+    the pulse entry of a `StaticSettings` is already idle.
+
+    Raises
+    ------
+    ValueError
+        If an instrument port is set more than once, if a `StaticSettings` is inside a
+        control flow operation, or if its port is not connected to exactly one
+        instrument port.
+    TypeError
+        If the connectivity uses the legacy dictionary format.
+    """
+    schedule["compiled_settings"] = {}
+    hardware_config = getattr(config, "hardware_compilation_config", None)
+    if hardware_config is None:
+        return schedule
+    occurrences = list(_static_settings_occurrences(schedule))
+    if not occurrences:
+        return schedule
+    if isinstance(hardware_config.connectivity, dict):
+        raise TypeError(
+            "`StaticSettings` requires a connectivity graph, not the legacy "
+            "dictionary format."
+        )
+    _raise_on_repeated_static_settings(occurrences)
+
+    compiled_settings: dict[str, dict[str, dict]] = {}
+    for static_settings, in_control_flow in occurrences:
+        instrument, instrument_port = _instrument_port_of(
+            static_settings, in_control_flow, hardware_config.connectivity.graph
+        )
+        instrument_settings = compiled_settings.setdefault(instrument, {})
+        if instrument_port in instrument_settings:
+            raise ValueError(
+                f"Instrument port '{instrument}.{instrument_port}' is set by more "
+                "than one `StaticSettings`."
+            )
+        instrument_settings[instrument_port] = static_settings["settings"]
+
+    schedule["compiled_settings"] = compiled_settings
+    return schedule
+
+
+def _raise_on_uncompiled_static_settings(schedule: ScheduleBase) -> None:
+    """
+    Raise if a compiled schedule has `StaticSettings` but no compiled settings.
+
+    The ``compile_static_settings`` pass compiles every `StaticSettings` or raises,
+    so a `StaticSettings` next to empty ``compiled_settings`` means that the pass
+    did not run: there was no hardware configuration, or the device configuration
+    lists its own ``compilation_passes`` without it.
+    """
+    if schedule.get("compiled_settings") or not any(
+        _static_settings_occurrences(schedule)
+    ):
+        return
+    raise ValueError(
+        f"Schedule '{schedule.name}' contains `StaticSettings`, but its "
+        "`compiled_settings` are empty, so the settings would never be applied. "
+        "`StaticSettings` are compiled by the `compile_static_settings` device "
+        "compilation pass, which needs a hardware configuration."
+    )
 
 
 def _device_elements_of_operation(operation: Operation | Schedule) -> set[str]:

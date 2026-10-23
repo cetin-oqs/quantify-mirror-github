@@ -172,7 +172,15 @@ class CompiledSettings:
     Dataclass wrapping compiled settings for near-term (CW/DC) signal instruments.
 
     This is the CW counterpart to :class:`~.CompiledSchedule`: it carries the
-    evaluated ``cw_kwargs`` parameter dict, keyed by instrument name.
+    settings produced by the compiler from :class:`~.StaticSettings` operations
+    and the evaluated ``cw_kwargs``, keyed by instrument name.
+
+    Each value is passed to the ``prepare()`` method of the component of that
+    instrument. Settings from :class:`~.StaticSettings` are keyed by instrument
+    port (``{port: settings}``), while settings from ``cw_kwargs`` are the dict
+    given by the user (with its parameters evaluated), without a port level. The
+    component is not told which one it got, so write each component for one of
+    the two.
     """
 
     def __init__(self, kwargs: dict[str, Any]):

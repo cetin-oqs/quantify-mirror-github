@@ -50,6 +50,8 @@ def mock_setup_basic_transmon():
 
     yield mock_instruments
 
+    close_instruments(mock_instruments)
+
 
 @pytest.fixture(scope="function", autouse=False)
 def mock_setup_basic_transmon_with_standard_params(mock_setup_basic_transmon):

@@ -17,6 +17,7 @@ from quantify.instrument_coordinator import (
 )
 from quantify.instrument_coordinator.components import base as base_component
 from quantify.instrument_coordinator.components.generic import CompiledSettings
+from quantify.operations.pulse_library import StaticSettings
 from quantify.schedules.schedule import CompiledSchedule, Schedule
 from tests.fixtures.mock_setup import *  # noqa: F403
 
@@ -564,3 +565,33 @@ def test_retrieve_acquisition_mixed_components_each_called_once(
 
     component1.retrieve_acquisition.assert_called_once()
     component2.retrieve_acquisition.assert_called_once()
+
+
+def test_prepare_rejects_static_settings_without_compiled_settings(
+    instrument_coordinator_clean, dummy_components
+):
+    component = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component)
+    schedule = Schedule(name="test_schedule")
+    schedule.add(StaticSettings("L1:I", {"acq_channel": 0}))
+    compiled_sched = CompiledSchedule(schedule)
+    compiled_sched["compiled_instructions"] = {"dev0": {"pulse_amp": 0.5}}
+
+    with pytest.raises(ValueError, match="would never be applied"):
+        instrument_coordinator_clean.prepare(compiled_sched)
+    component.prepare.assert_not_called()
+
+
+def test_prepare_accepts_compiled_static_settings(
+    instrument_coordinator_clean, dummy_components
+):
+    component = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component)
+    schedule = Schedule(name="test_schedule")
+    schedule.add(StaticSettings("L1:I", {"acq_channel": 0}))
+    compiled_sched = CompiledSchedule(schedule)
+    compiled_sched["compiled_settings"] = {"dev0": {"ch1": {"acq_channel": 0}}}
+
+    instrument_coordinator_clean.prepare(compiled_sched)
+
+    component.prepare.assert_called_once_with({"ch1": {"acq_channel": 0}})

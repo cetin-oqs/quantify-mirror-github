@@ -11,13 +11,17 @@ from quantify.backends import SerialCompiler
 from quantify.backends.circuit_to_device import (
     compile_circuit_to_device_with_config_validation,
 )
-from quantify.backends.graph_compilation import SerialCompilationConfig
+from quantify.backends.graph_compilation import (
+    DeviceCompilationConfig,
+    SerialCompilationConfig,
+)
 from quantify.backends.qblox_scheduler import (
     QbloxSchedulerHardwareCompilationConfig,
     build_timeable_schedule,
     prepare_qblox_scheduler_execution_program,
 )
 from quantify.backends.qblox_scheduler.backend import (
+    _drop_edges_of_dropped_instruments,
     _translate_pulse_info_for_qblox_scheduler,
 )
 from quantify.compilation import _determine_absolute_timing
@@ -26,7 +30,7 @@ from quantify.enums import SchedulingStrategy
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import Measure, Reset, Rxy, X
 from quantify.operations.operation import Operation
-from quantify.operations.pulse_library import SquarePulse
+from quantify.operations.pulse_library import SquarePulse, StaticSettings
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 from quantify.schedules.timedomain_schedules import t1_sched
@@ -638,6 +642,160 @@ class TestBuildTimeableSchedule:
             "not valid as per QbloxHardwareDescription" in rec.message
             for rec in caplog.records
         )
+
+    def test_prepare_drops_connectivity_of_dropped_instruments(self):
+        from qblox_scheduler.backends.qblox_backend import (  # noqa: PLC0415
+            QbloxHardwareCompilationConfig,
+        )
+
+        sched = Schedule("test")
+        sched.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
+
+        hw_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
+            {
+                "config_type": "quantify.backends.qblox_scheduler"
+                ".QbloxSchedulerHardwareCompilationConfig",
+                "hardware_description": {
+                    "cluster0": {
+                        "instrument_type": "Cluster",
+                        "ref": "internal",
+                        "modules": {"2": {"instrument_type": "QCM"}},
+                    },
+                    "meter": {"instrument_type": "CurrentMeter"},
+                },
+                "hardware_options": {},
+                "connectivity": {
+                    "graph": [
+                        ["cluster0.module2.real_output_0", "q0:mw"],
+                        ["meter.ch1", "L1:I"],
+                    ]
+                },
+            }
+        )
+        config = SerialCompilationConfig(
+            name="test-config",
+            hardware_compilation_config=hw_cfg,
+        )
+
+        result = prepare_qblox_scheduler_execution_program(sched, config)
+
+        hardware_configuration = result["compiled_instructions"]["qblox_scheduler"][
+            "hardware_configuration"
+        ]
+        assert hardware_configuration["connectivity"]["graph"] == [
+            ["cluster0.module2.real_output_0", "q0:mw"]
+        ]
+        QbloxHardwareCompilationConfig.model_validate(hardware_configuration)
+
+    def test_prepare_keeps_connectivity_of_invalid_qblox_instruments(self):
+        from qblox_scheduler.backends.qblox_backend import (  # noqa: PLC0415
+            QbloxHardwareCompilationConfig,
+        )
+
+        sched = Schedule("test")
+        sched.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
+        hw_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
+            {
+                "config_type": "quantify.backends.qblox_scheduler"
+                ".QbloxSchedulerHardwareCompilationConfig",
+                "hardware_description": {
+                    "cluster0": {"instrument_type": "Cluster"},
+                },
+                "hardware_options": {},
+                "connectivity": {
+                    "graph": [["cluster0.module2.real_output_0", "q0:mw"]]
+                },
+            }
+        )
+        config = SerialCompilationConfig(
+            name="test-config",
+            hardware_compilation_config=hw_cfg,
+        )
+
+        result = prepare_qblox_scheduler_execution_program(sched, config)
+
+        hardware_configuration = result["compiled_instructions"]["qblox_scheduler"][
+            "hardware_configuration"
+        ]
+        assert hardware_configuration["hardware_description"] == {}
+        assert hardware_configuration["connectivity"]["graph"] == [
+            ["cluster0.module2.real_output_0", "q0:mw"]
+        ]
+        with pytest.raises(ValueError, match="Instrument 'cluster0' not found"):
+            QbloxHardwareCompilationConfig.model_validate(hardware_configuration)
+
+    @pytest.mark.parametrize(
+        "operations",
+        [
+            [StaticSettings("L1:I", {"acq_channel": 0})],
+            [
+                SquarePulse(
+                    amp=0.1, duration=100e-9, port="q0:mw", clock="cl0.baseband"
+                ),
+                StaticSettings("L1:I", {"acq_channel": 0}),
+            ],
+        ],
+        ids=["lead_only", "mixed"],
+    )
+    def test_static_settings_reach_qblox_scheduler(self, operations):
+        from qblox_scheduler.backends.qblox_backend import (  # noqa: PLC0415
+            QbloxHardwareCompilationConfig,
+        )
+
+        sched = Schedule("static settings")
+        for operation in operations:
+            sched.add(operation)
+        hw_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
+            {
+                "config_type": "quantify.backends.qblox_scheduler"
+                ".QbloxSchedulerHardwareCompilationConfig",
+                "hardware_description": {
+                    "cluster0": {
+                        "instrument_type": "Cluster",
+                        "ref": "internal",
+                        "modules": {"2": {"instrument_type": "QCM"}},
+                    },
+                    "meter": {"instrument_type": "CurrentMeter"},
+                },
+                "hardware_options": {},
+                "connectivity": {
+                    "graph": [
+                        ["cluster0.module2.real_output_0", "q0:mw"],
+                        ["meter.ch1", "L1:I"],
+                    ]
+                },
+            }
+        )
+        config = SerialCompilationConfig(
+            name="test-config",
+            device_compilation_config=DeviceCompilationConfig(
+                elements={}, clocks={}, edges={}
+            ),
+            hardware_compilation_config=hw_cfg,
+        )
+
+        compiled = SerialCompiler(name="compiler").compile(sched, config=config)
+
+        assert compiled["compiled_settings"] == {"meter": {"ch1": {"acq_channel": 0}}}
+        program = compiled["compiled_instructions"]["qblox_scheduler"]
+        assert isinstance(program["timeable_schedule"], TimeableSchedule)
+        QbloxHardwareCompilationConfig.model_validate(program["hardware_configuration"])
+
+    def test_drop_edges_keeps_instruments_that_were_not_dropped(self):
+        hardware_configuration = {
+            "connectivity": {
+                "graph": [
+                    ["cluster9.module2.real_output_0", "q0:mw"],
+                    ["meter.ch1", "L1:I"],
+                ]
+            }
+        }
+
+        _drop_edges_of_dropped_instruments(hardware_configuration, {"meter"})
+
+        assert hardware_configuration["connectivity"]["graph"] == [
+            ["cluster9.module2.real_output_0", "q0:mw"]
+        ]
 
     def test_default_timing_preserved(self):
         """

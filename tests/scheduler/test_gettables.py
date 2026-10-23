@@ -627,3 +627,82 @@ def test_schedule_gettable_get_cw_only(mock_setup_basic_transmon, mocker):
 
     assert isinstance(result, Dataset)
     assert 0 in result
+
+
+@patch("quantify.backends.graph_compilation.SerialCompiler.compile")
+def test_schedule_gettable_compile_keeps_compiler_settings(
+    compile_patch, mock_setup_basic_transmon
+):
+    """Settings produced by the compiler are merged with cw_kwargs, not replaced."""
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+
+    compiled_schedule = CompiledSchedule(Schedule("test"))
+    compiled_schedule["compiled_settings"] = {"meter": {"ch1": {"acq_channel": 0}}}
+    compile_patch.return_value = compiled_schedule
+
+    def schedule_function(repetitions=1):
+        return Schedule("test", repetitions=repetitions)
+
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        schedule_function=schedule_function,
+        cw_kwargs={"vna": {"frequency": 5e9}},
+    )
+
+    assert gettable.compile().compiled_settings.kwargs == {
+        "meter": {"ch1": {"acq_channel": 0}},
+        "vna": {"frequency": 5e9},
+    }
+
+
+@patch("quantify.backends.graph_compilation.SerialCompiler.compile")
+def test_schedule_gettable_compile_rejects_instrument_in_both(
+    compile_patch, mock_setup_basic_transmon
+):
+    """An instrument configured by the compiler and by cw_kwargs raises."""
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+
+    compiled_schedule = CompiledSchedule(Schedule("test"))
+    compiled_schedule["compiled_settings"] = {"meter": {"ch1": {"acq_channel": 0}}}
+    compile_patch.return_value = compiled_schedule
+
+    def schedule_function(repetitions=1):
+        return Schedule("test", repetitions=repetitions)
+
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        schedule_function=schedule_function,
+        cw_kwargs={"meter": {"range": 1e-6}},
+    )
+
+    with pytest.raises(ValueError, match="get settings from both"):
+        gettable.compile()
+
+
+def test_schedule_gettable_get_static_only_returns_values(
+    mock_setup_basic_transmon, mocker
+):
+    """Data of a settings-only run reaches the MeasurementControl format."""
+    quantum_device = mock_setup_basic_transmon["quantum_device"]
+    ic = mock_setup_basic_transmon["instrument_coordinator"]
+
+    mocker.patch.object(ic, "prepare")
+    mocker.patch.object(ic, "stop")
+    mocker.patch.object(ic, "start")
+    current = DataArray(
+        np.array([2.5e-9]),
+        dims=["acq_index_0"],
+        attrs={"acq_protocol": "SSBIntegrationComplex"},
+    )
+    mocker.patch.object(ic, "retrieve_acquisition", return_value=Dataset({0: current}))
+
+    gettable = ScheduleGettable(
+        quantum_device=quantum_device,
+        cw_kwargs={"meter": {"acq_channel": 0}},
+        real_imag=True,
+    )
+
+    i_values, q_values = gettable.get()
+
+    np.testing.assert_allclose(i_values, [2.5e-9])
+    np.testing.assert_allclose(q_values, [0.0])

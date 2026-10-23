@@ -6,6 +6,12 @@ import pytest
 
 from quantify.backends import SerialCompiler
 from quantify.backends.circuit_to_device import ConfigKeyError
+from quantify.backends.graph_compilation import (
+    DeviceCompilationConfig,
+    OperationCompilationConfig,
+    SerialCompilationConfig,
+)
+from quantify.backends.types.common import HardwareCompilationConfig
 from quantify.compilation import (
     _determine_absolute_timing,
     _device_elements_of_operation,
@@ -14,11 +20,13 @@ from quantify.compilation import (
     _operation_duration,
     _operation_order_from_device_elements,
     _populate_references_graph,
+    _raise_on_uncompiled_static_settings,
     _validate_schedulable_references,
 )
 from quantify.enums import BinMode, SchedulingStrategy
 from quantify.operations.composite_factories import hadamard_as_y90z
 from quantify.operations.control_flow_library import (
+    ConditionalOperation,
     LoopOperation,
 )
 from quantify.operations.gate_library import (
@@ -32,10 +40,12 @@ from quantify.operations.gate_library import (
     Rz,
 )
 from quantify.operations.operation import Operation
-from quantify.operations.pulse_library import IdlePulse, SquarePulse
+from quantify.operations.pulse_compensation_library import PulseCompensation
+from quantify.operations.pulse_library import IdlePulse, SquarePulse, StaticSettings
 from quantify.resources import BasebandClockResource, ClockResource, Resource
 from quantify.schedules import timedomain_schedules
 from quantify.schedules.schedule import CompiledSchedule, Schedule, ScheduleBase
+from quantify.schemas.examples.device_example_cfgs import example_transmon_cfg
 
 from .fixtures.mock_setup import *  # noqa: F403
 from .fixtures.schedule import *  # noqa: F403
@@ -1561,3 +1571,313 @@ def test_gate_merging(
         if isinstance(op, Rz) and op.qubit == "q1"
     )
     assert q1_rz.theta == 12
+
+
+def test_static_settings_is_a_zero_duration_pulse():
+    operation = StaticSettings("L1:I", {"integration_time": 0.02})
+
+    assert operation.duration == 0
+    assert operation.valid_pulse
+    assert (
+        str(operation)
+        == "StaticSettings(port='L1:I',settings={'integration_time': 0.02})"
+    )
+
+
+def _lead_readout_schedule(port: str, settings: dict) -> Schedule:
+    """A device-level factory returning `StaticSettings` inside a schedule."""
+    schedule = Schedule("lead readout")
+    schedule.add(IdlePulse(4e-9))
+    schedule.add(StaticSettings(port, settings))
+    return schedule
+
+
+METER_HARDWARE = {
+    "hardware_description": {"meter": {"instrument_type": "CurrentMeter"}},
+    "hardware_options": {},
+    "connectivity": {
+        "graph": [
+            ["meter.ch1", "L1:I"],
+            ["meter.ch2", "L2:I"],
+            ["meter.ch1", "L3:I"],
+            ["meter.ch3", "L4:I"],
+            ["meter.ch4", "L4:I"],
+            ["L5:I", "q0:mw"],
+        ]
+    },
+}
+
+
+def _static_settings_config(
+    hardware: dict | None = METER_HARDWARE, keep_original_schedule: bool = True
+) -> SerialCompilationConfig:
+    """
+    A config for leads read out by a current meter.
+
+    `measure` on L2 compiles to a schedule, on the other leads to a bare
+    `StaticSettings`. L1 and L3 share a meter channel, L4 is wired to two channels
+    and L5 to a device port only.
+    """
+
+    def measure(factory_func, port: str) -> OperationCompilationConfig:
+        return OperationCompilationConfig(
+            factory_func=factory_func,
+            factory_kwargs={"port": port, "settings": {"acq_channel": 0}},
+        )
+
+    device_config = DeviceCompilationConfig(
+        elements={
+            "L1": {"measure": measure(StaticSettings, "L1:I")},
+            "L2": {"measure": measure(_lead_readout_schedule, "L2:I")},
+            "L3": {"measure": measure(StaticSettings, "L3:I")},
+            "L4": {"measure": measure(StaticSettings, "L4:I")},
+            "L5": {"measure": measure(StaticSettings, "L5:I")},
+        },
+        clocks={},
+        edges={},
+    )
+    return SerialCompilationConfig(
+        name="static_settings",
+        keep_original_schedule=keep_original_schedule,
+        device_compilation_config=device_config,
+        hardware_compilation_config=(
+            None
+            if hardware is None
+            else HardwareCompilationConfig.model_validate(hardware)
+        ),
+    )
+
+
+def _compile_static(*operations, hardware: dict | None = METER_HARDWARE):
+    """Compile `operations` with `_static_settings_config`."""
+    schedule = Schedule("static settings")
+    for operation in operations:
+        schedule.add(operation)
+    return SerialCompiler(name="compiler").compile(
+        schedule, config=_static_settings_config(hardware)
+    )
+
+
+@pytest.mark.parametrize(
+    "operations, expected",
+    [
+        ([Measure("L1")], {"meter": {"ch1": {"acq_channel": 0}}}),
+        ([Measure("L2")], {"meter": {"ch2": {"acq_channel": 0}}}),
+        (
+            [Measure("L1"), Measure("L2")],
+            {"meter": {"ch1": {"acq_channel": 0}, "ch2": {"acq_channel": 0}}},
+        ),
+        (
+            [SquarePulse(amp=0.1, duration=1e-6, port="q0:mw", clock="cl0.baseband")]
+            + [StaticSettings("L1:I", {"acq_channel": 3})],
+            {"meter": {"ch1": {"acq_channel": 3}}},
+        ),
+        (
+            [
+                PulseCompensation(
+                    body=Measure("L1"),
+                    max_compensation_amp={"q0:mw": 0.1},
+                    time_grid=4e-9,
+                    sampling_rate=1e9,
+                )
+            ],
+            {"meter": {"ch1": {"acq_channel": 0}}},
+        ),
+    ],
+)
+def test_compile_static_settings(operations, expected):
+    compiled = _compile_static(*operations)
+
+    assert compiled["compiled_settings"] == expected
+    assert CompiledSchedule.is_valid(compiled)
+
+
+def test_static_settings_pulse_entry_is_idle():
+    (pulse_info,) = StaticSettings("L1:I", {"acq_channel": 0})["pulse_info"]
+
+    static_settings = pulse_info.pop("static_settings")
+
+    assert pulse_info == IdlePulse(0)["pulse_info"][0]
+    assert static_settings == {"port": "L1:I", "settings": {"acq_channel": 0}}
+
+
+def test_compile_static_settings_leaves_the_schedule_unchanged():
+    operation = StaticSettings("L1:I", {"acq_channel": 0})
+    expected = deepcopy(operation["pulse_info"])
+    schedule = Schedule("static settings")
+    schedule.add(operation)
+
+    compiled = SerialCompiler(name="compiler").compile(
+        schedule, config=_static_settings_config(keep_original_schedule=False)
+    )
+
+    assert compiled["compiled_settings"] == {"meter": {"ch1": {"acq_channel": 0}}}
+    assert operation["pulse_info"] == expected
+
+
+@pytest.mark.parametrize(
+    "operations, message",
+    [
+        ([Measure("L1"), Measure("L1")], "'L1:I' is scheduled more than once"),
+        ([Measure("L2"), Measure("L2")], "'L2:I' is scheduled more than once"),
+        (
+            [Measure("L1", acq_index=0), Measure("L1", acq_index=1)],
+            "set by more than one",
+        ),
+        ([Measure("L1"), Measure("L3")], "set by more than one"),
+        ([LoopOperation(body=Measure("L1"), repetitions=3)], "control flow"),
+        ([ConditionalOperation(body=Measure("L1"), qubit_name="q0")], "control flow"),
+        (
+            [
+                LoopOperation(
+                    body=PulseCompensation(
+                        body=Measure("L1"),
+                        max_compensation_amp={"q0:mw": 0.1},
+                        time_grid=4e-9,
+                        sampling_rate=1e9,
+                    ),
+                    repetitions=3,
+                )
+            ],
+            "control flow",
+        ),
+        ([StaticSettings("L9:I", {})], "exactly one instrument port"),
+        ([Measure("L4")], "exactly one instrument port"),
+        ([Measure("L5")], "exactly one instrument port"),
+    ],
+)
+def test_compile_static_settings_raises(operations, message):
+    with pytest.raises(ValueError, match=message):
+        _compile_static(*operations)
+
+
+def test_compile_static_settings_requires_a_connectivity_graph():
+    legacy_hardware = {
+        "hardware_description": {},
+        "hardware_options": {},
+        "connectivity": {"cluster0": {"ref": "internal"}},
+    }
+
+    with pytest.raises(TypeError, match="connectivity graph"):
+        _compile_static(Measure("L1"), hardware=legacy_hardware)
+
+
+def test_compile_static_settings_ignores_legacy_connectivity_without_them():
+    legacy_hardware = {
+        "hardware_description": {},
+        "hardware_options": {},
+        "connectivity": {"cluster0": {"ref": "internal"}},
+    }
+
+    compiled = _compile_static(IdlePulse(4e-9), hardware=legacy_hardware)
+
+    assert compiled["compiled_settings"] == {}
+
+
+def test_compile_static_settings_without_hardware_config_is_a_no_op():
+    compiled = _compile_static(Measure("L1"), hardware=None)
+
+    assert compiled["compiled_settings"] == {}
+    with pytest.raises(ValueError, match="would never be applied"):
+        _raise_on_uncompiled_static_settings(compiled)
+
+
+def test_compile_static_settings_error_leaves_the_schedule_unchanged():
+    schedule = Schedule("static settings")
+    schedule.add(Measure("L1"))
+    schedule.add(Measure("L3"))
+    with pytest.raises(ValueError, match="set by more than one"):
+        SerialCompiler(name="compiler").compile(
+            schedule, config=_static_settings_config(keep_original_schedule=False)
+        )
+    rewired = deepcopy(METER_HARDWARE)
+    rewired["connectivity"]["graph"][2] = ["meter.ch5", "L3:I"]
+
+    compiled = SerialCompiler(name="compiler").compile(
+        schedule, config=_static_settings_config(rewired, keep_original_schedule=False)
+    )
+
+    assert compiled["compiled_settings"] == {
+        "meter": {"ch1": {"acq_channel": 0}, "ch5": {"acq_channel": 0}}
+    }
+
+
+def test_recompiling_a_compiled_schedule_follows_the_new_wiring():
+    first = _compile_static(Measure("L1"))
+    rewired = deepcopy(METER_HARDWARE)
+    rewired["connectivity"]["graph"][0] = ["meter.ch5", "L1:I"]
+
+    second = SerialCompiler(name="compiler").compile(
+        first, config=_static_settings_config(rewired)
+    )
+
+    assert second["compiled_settings"] == {"meter": {"ch5": {"acq_channel": 0}}}
+
+
+def test_recompiling_after_adding_static_settings_keeps_the_first_ones():
+    schedule = Schedule("static settings")
+    schedule.add(StaticSettings("L1:I", {"acq_channel": 0}))
+    config = _static_settings_config(keep_original_schedule=False)
+    SerialCompiler(name="compiler").compile(schedule, config=config)
+    schedule.add(StaticSettings("L2:I", {"acq_channel": 1}))
+
+    compiled = SerialCompiler(name="compiler").compile(schedule, config=config)
+
+    assert compiled["compiled_settings"] == {
+        "meter": {"ch1": {"acq_channel": 0}, "ch2": {"acq_channel": 1}}
+    }
+
+
+def _config_without_the_pass() -> SerialCompilationConfig:
+    """A config whose device passes, like `example_transmon_cfg`, skip the pass."""
+    return SerialCompilationConfig(
+        name="without compile_static_settings",
+        device_compilation_config=DeviceCompilationConfig.model_validate(
+            example_transmon_cfg
+        ),
+        hardware_compilation_config=HardwareCompilationConfig.model_validate(
+            METER_HARDWARE
+        ),
+    )
+
+
+def test_compile_resets_compiled_settings_of_an_earlier_compile():
+    first = _compile_static(StaticSettings("L1:I", {"acq_channel": 0}))
+
+    second = SerialCompiler(name="compiler").compile(
+        first, config=_config_without_the_pass()
+    )
+
+    assert second["compiled_settings"] == {}
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        StaticSettings("L1:I", {"acq_channel": 0}),
+        LoopOperation(body=StaticSettings("L1:I", {"acq_channel": 0}), repetitions=3),
+        PulseCompensation(
+            body=StaticSettings("L1:I", {"acq_channel": 0}),
+            max_compensation_amp={"q0:mw": 0.1},
+            time_grid=4e-9,
+            sampling_rate=1e9,
+        ),
+    ],
+    ids=["bare", "in_loop", "in_pulse_compensation"],
+)
+def test_static_settings_skipped_by_own_compilation_passes_raise(operation):
+    schedule = Schedule("static settings")
+    schedule.add(operation)
+    compiled = SerialCompiler(name="compiler").compile(
+        schedule, config=_config_without_the_pass()
+    )
+
+    with pytest.raises(ValueError, match="would never be applied"):
+        _raise_on_uncompiled_static_settings(compiled)
+
+
+@pytest.mark.parametrize(
+    "operations", [[Measure("L1")], [IdlePulse(4e-9)]], ids=["compiled", "absent"]
+)
+def test_compiled_or_absent_static_settings_pass_the_check(operations):
+    _raise_on_uncompiled_static_settings(_compile_static(*operations))
