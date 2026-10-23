@@ -210,6 +210,50 @@ class VoltageOffset(Operation):
         return self._get_signature(pulse_info)
 
 
+class StaticSettings(Operation):
+    """
+    Settings for the instrument behind a port, held for the whole experiment.
+
+    The operation takes no time and plays nothing: its pulse entry is the idle entry
+    of ``IdlePulse(0)`` plus a ``"static_settings"`` key that holds the port and the
+    settings. During compilation, the port is resolved through the
+    connectivity graph of the hardware configuration to an ``"instrument.port"``
+    node, and ``settings`` are added to the ``compiled_settings`` of the compiled
+    schedule as ``compiled_settings[instrument][port]``. The instrument coordinator
+    passes ``compiled_settings[instrument]``, a dict keyed by instrument port, to the
+    ``prepare()`` method of the component of that instrument.
+
+    An instrument port can be set by one ``StaticSettings`` per schedule, and not
+    inside a control flow operation, because it is configured once per run.
+
+    Parameters
+    ----------
+    port
+        Port of the device element, for example ``"L1:I"``.
+    settings
+        Settings for the instrument, interpreted by its instrument coordinator
+        component.
+
+    """
+
+    def __init__(self, port: str, settings: dict[str, Any]) -> None:
+        super().__init__(name=self.__class__.__name__)
+        self.data["pulse_info"] = [
+            {
+                "wf_func": None,
+                "t0": 0,
+                "duration": 0.0,
+                "clock": BasebandClockResource.IDENTITY,
+                "port": None,
+                "static_settings": {"port": port, "settings": settings},
+            }
+        ]
+        self._update()
+
+    def __str__(self) -> str:
+        return self._get_signature(self.data["pulse_info"][0]["static_settings"])
+
+
 class IdlePulse(Operation):
     """
     The IdlePulse Operation is a placeholder for a specified duration of time.

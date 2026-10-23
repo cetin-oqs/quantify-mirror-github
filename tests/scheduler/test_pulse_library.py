@@ -26,6 +26,7 @@ from quantify.operations.pulse_library import (
     SoftSquarePulse,
     SquarePulse,
     StaircasePulse,
+    StaticSettings,
     SuddenNetZeroPulse,
     Timestamp,
     VoltageOffset,
@@ -200,6 +201,7 @@ def test_operation_duration_composite_pulse() -> None:
                 port=port,
                 clock=clock,
             ),
+            StaticSettings(port=port, settings={"integration_time": 0.02}),
         ]
         for clock in ["q0.01"]
         for port in ["q0:mw"]
@@ -229,6 +231,7 @@ class TestPulseLevelOperation:
             ResetClockPhase,
             VoltageOffset,
             Timestamp,
+            StaticSettings,
         ]:
             assert operation.duration == 0, operation
         elif operation.__class__ is SuddenNetZeroPulse:

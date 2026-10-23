@@ -53,12 +53,13 @@ class ScheduleGettable:
         evaluated every time :code:`.get()` is called before being passed to the
         :code:`schedule_function`.
     cw_kwargs
-        The continous waves signal arguments. The `cw_kwargs` must contain a key
-        `instrument_name` containing the instrument's name to apply the settings
-        to. Its contents are evaluated and stored under the `compiled_settings`
-        field of the compiled schedule, alongside the `compiled_instructions`
-        field populated from `schedule_kwargs`/`schedule_function`. Either or both
-        may be provided; the `compile` method always returns a single
+        The continuous wave signal arguments, keyed by instrument name. Their
+        values are evaluated and merged into the `compiled_settings` field of the
+        compiled schedule, next to the settings produced by the compiler from
+        :class:`~quantify.operations.pulse_library.StaticSettings` operations. An
+        instrument cannot get settings from both. The `compiled_instructions` field
+        is populated from `schedule_kwargs`/`schedule_function`. Either or both may
+        be provided; the `compile` method always returns a single
         `CompiledSchedule`.
     num_channels
         The number of channels to expect in the acquisition data.
@@ -170,9 +171,20 @@ class ScheduleGettable:
                 `compiled_settings` is populated, on an otherwise empty schedule.
                 - Mixed: the `cw_kwargs`, `schedule_kwargs` and `schedule_function`
                 arguments are provided, both fields are populated.
+
+            Settings produced by the compiler from
+            :class:`~quantify.operations.pulse_library.StaticSettings` operations are
+            added to `compiled_settings` as well.
+
+        Raises
+        ------
+        ValueError
+            If an instrument gets settings from both the compiler and `cw_kwargs`.
         """
         compiled_sched = self._compile_timed_schedule()
-        compiled_sched["compiled_settings"] = self._compile_cw_settings()
+        compiled_sched["compiled_settings"] = _merge_compiled_settings(
+            compiled_sched["compiled_settings"], self._compile_cw_settings()
+        )
 
         if not isinstance(compiled_sched, CompiledSchedule):
             raise TypeError(f"Expected CompiledSchedule, got {type(compiled_sched)}")
@@ -393,6 +405,26 @@ class ScheduleGettable:
             initialized=initialized,
             experiment_exception=exception,
         )
+
+
+def _merge_compiled_settings(
+    compiler_settings: dict[str, Any], cw_settings: dict[str, Any]
+) -> dict[str, Any]:
+    """
+    Combine the settings produced by the compiler with the evaluated ``cw_kwargs``.
+
+    Raises
+    ------
+    ValueError
+        If an instrument gets settings from both sources.
+    """
+    both = sorted(compiler_settings.keys() & cw_settings.keys())
+    if both:
+        raise ValueError(
+            f"Instrument(s) {both} get settings from both the compiled schedule and "
+            "`cw_kwargs`. Each instrument must be configured by only one of the two."
+        )
+    return {**compiler_settings, **cw_settings}
 
 
 def _evaluate_parameter_dict(parameters: dict[str, Any]) -> dict[str, Any]:

@@ -12,6 +12,7 @@ from qcodes.parameters import ManualParameter
 from qcodes.validators import Lists, Numbers, Strings
 from xarray import Dataset
 
+from quantify.compilation import _raise_on_uncompiled_static_settings
 from quantify.instrument_coordinator.components import base, generic
 from quantify.instrument_coordinator.utility import (
     check_already_existing_acquisition,
@@ -253,6 +254,10 @@ class InstrumentCoordinator(Instrument):
             absent in the instrument coordinator.
         TypeError
             If the schedule provided is not a valid :class:`.CompiledSchedule`.
+        ValueError
+            If the schedule contains :class:`~.StaticSettings` operations but its
+            compiled settings are empty, or if an instrument appears in both the
+            compiled instructions and the compiled settings.
 
         """
         self._compiled_schedule = compiled_schedule
@@ -265,6 +270,7 @@ class InstrumentCoordinator(Instrument):
         # the self.last_schedule property.
         self._last_schedule = self._compiled_schedule
 
+        _raise_on_uncompiled_static_settings(self._compiled_schedule)
         compiled_instructions = self._compiled_schedule.get("compiled_instructions", {})
         compiled_settings = self._compiled_schedule.get("compiled_settings", {})
         overlapping_instruments = (

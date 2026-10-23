@@ -296,6 +296,27 @@ def build_timeable_schedule(
     return timeable_schedule
 
 
+def _drop_edges_of_dropped_instruments(
+    hardware_configuration: dict[str, Any], dropped: set[str]
+) -> None:
+    """
+    Remove connectivity edges to instruments dropped from the hardware description.
+
+    qblox-scheduler rejects a connectivity node whose instrument is not described, so
+    the edges of the non-Qblox instruments dropped from the hardware description
+    (for example a current meter configured through ``compiled_settings``) are
+    dropped as well. Edges of all other instruments are kept unchanged.
+    """
+    connectivity = hardware_configuration.get("connectivity")
+    if not dropped or not isinstance(connectivity, dict) or "graph" not in connectivity:
+        return
+    connectivity["graph"] = [
+        edge
+        for edge in connectivity["graph"]
+        if not any(node.split(".")[0] in dropped for node in edge if "." in node)
+    ]
+
+
 def prepare_qblox_scheduler_execution_program(
     schedule: QSchedule, config: CompilationConfig
 ) -> QSchedule:
@@ -318,19 +339,29 @@ def prepare_qblox_scheduler_execution_program(
 
     # ignore entries not part of QbloxHardwareDescription
     clean_hd = {}
+    non_qblox = set()
     adapter = TypeAdapter(QbloxHardwareDescription)
     for key, value in hardware_configuration["hardware_description"].items():
         try:
             adapter.validate_python(value)
             clean_hd[key] = value
-        except ValidationError:
+        except ValidationError as error:
             logger.warning(
                 f"Hardware description for '{key}' is not valid as "
                 "per QbloxHardwareDescription. This entry will be dropped "
                 "from the hardware configuration."
             )
             # drop non-qblox entry generically
+            # An error at the top level means the instrument type is not a Qblox one,
+            # so its connectivity edges are dropped as well. A Qblox instrument with
+            # an invalid or missing field keeps its edges on purpose: qblox-scheduler
+            # then rejects the config and names that instrument, instead of failing
+            # on a port missing from the connectivity, or of losing the instrument
+            # with only the warning above.
+            if any(detail["loc"] == () for detail in error.errors()):
+                non_qblox.add(key)
     hardware_configuration["hardware_description"] = clean_hd
+    _drop_edges_of_dropped_instruments(hardware_configuration, non_qblox)
 
     if "compiled_instructions" not in schedule:
         schedule["compiled_instructions"] = {}

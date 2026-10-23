@@ -10,10 +10,12 @@ the duration of the experiment.
 
 Because there is no sequence of timed pulses or gates, there is nothing for the
 timed-schedule compiler to schedule, a single static configuration cannot be
-expressed as a waveform program, so near-term signals bypass the
-timed-schedule compilation pipeline entirely. They are, however, still
-coordinated through the same {class}`~.InstrumentCoordinator` and
-{class}`.ScheduleGettable` interface as pulsed experiments.
+expressed as a waveform program, so near-term signals given as `cw_kwargs`
+bypass the timed-schedule compilation pipeline entirely. They are, however,
+still coordinated through the same {class}`~.InstrumentCoordinator` and
+{class}`.ScheduleGettable` interface as pulsed experiments. Device elements can
+also ask the compiler for static settings with a {class}`.StaticSettings`
+operation (see {ref}`static-settings-from-the-compiler`).
 
 Typical use cases include:
 
@@ -27,14 +29,15 @@ Typical use cases include:
 :name: near_term_signals
 :width: 900px
 
-The {class}`.ScheduleGettable` pipeline. The `Schedule` and `CW kwargs` inputs
-(left) are compiled into a single `CompiledSchedule`: its `compiled_instructions`
-field holds the compiled waveform program when `schedule_function`/`schedule_kwargs`
-are given, and its `compiled_settings` field (a {class}`.CompiledSettings`) holds
-the evaluated `cw_kwargs` parameter dict when it is given (either field is empty
-if its corresponding argument is omitted). The {class}`~.InstrumentCoordinator`
-dispatches each field to the matching per-instrument component (`ICC`) and its
-`Driver`.
+The {class}`.ScheduleGettable` pipeline. The compiler turns the `Schedule`, the
+`Device config` and the `Hardware config` (left) into a `CompiledSchedule`, or an empty
+`CompiledSchedule` is used when no `schedule_function` is given. Its
+`compiled_instructions` field holds the compiled waveform program, and its
+`compiled_settings` field (a {class}`.CompiledSettings`) holds the settings compiled
+from {class}`.StaticSettings` operations. The evaluated `cw_kwargs` parameter dict, when
+given, skips the compiler and is added to `compiled_settings` directly (either field is
+empty when nothing fills it). The {class}`~.InstrumentCoordinator` dispatches each field
+to the matching per-instrument component (`ICC`) and its `Driver`.
 ```
 
 ## Three execution modes
@@ -83,9 +86,10 @@ This keeps `ScheduleGettable` hardware-agnostic in the same way as
 `schedule_kwargs`: user code refers to ports/qubits, and only the hardware
 config binds those to a specific physical instrument.
 
-**Status:** port-based resolution is the target design; it is not yet
-implemented (tracked for a follow-up branch). The currently implemented
-behaviour keys `cw_kwargs` directly by instrument name.
+**Status:** for `cw_kwargs`, port-based resolution is the target design; it is
+not yet implemented, and `cw_kwargs` is keyed directly by instrument name.
+Settings produced by the compiler from {class}`.StaticSettings` operations are
+resolved by port (see {ref}`static-settings-from-the-compiler`).
 ```
 
 ### Mixed
@@ -108,6 +112,76 @@ component **must not overlap**. Assign distinct acquisition channels to each
 source to avoid a {exc}`RuntimeError` from
 {func}`.check_already_existing_acquisition`.
 ```
+
+(static-settings-from-the-compiler)=
+
+## Static settings from the compiler
+
+A device element can also ask for static settings itself, so that the decision
+is taken during compilation rather than when the {class}`.ScheduleGettable` is
+created. Its operation factory returns a {class}`.StaticSettings` operation,
+which takes no time and names a port of the device element:
+
+```python
+from quantify.operations import StaticSettings
+
+StaticSettings("L1:I", {"integration_time": 20e-3, "acq_channel": 0})
+```
+
+During device compilation, the port is resolved through the `connectivity`
+graph of the hardware configuration. With the edge
+`["current_meter.ch1", "L1:I"]`, the settings end up in the compiled schedule as
+
+```python
+compiled_schedule["compiled_settings"]
+# {"current_meter": {"ch1": {"integration_time": 0.02, "acq_channel": 0}}}
+```
+
+and are passed unchanged to the `prepare()` method of the `ic_current_meter`
+component. It receives `{"ch1": {"integration_time": 0.02, "acq_channel": 0}}`,
+keyed by instrument port so that one instrument can serve several ports. The
+operation stays in the schedule, but its pulse entry is the idle entry of
+`IdlePulse(0)`, so it takes no time and no backend plays it.
+
+```{note}
+`prepare()` gets its settings in one of two shapes. Settings from
+`StaticSettings` arrive keyed by instrument port, as above. Settings from
+`cw_kwargs` arrive as the inner dict only, without a port level (see the
+`cw_kwargs` format below). Both are plain dicts and the component is not told
+which one it got, so write each component for one of the two.
+```
+
+A few rules apply. Breaking one raises an error, but not always at the same
+step:
+
+- An instrument port can be set by one `StaticSettings` per schedule, and not
+  inside a control flow operation, because it is configured once per run and
+  gives one value per run. Checked when the schedule is compiled.
+- The port must be connected to exactly one instrument port in the
+  `connectivity` graph; the legacy dictionary format of `connectivity` is not
+  supported. Checked when the schedule is compiled.
+- An instrument cannot get settings from both the compiler and `cw_kwargs`.
+  Checked by {meth}`~.ScheduleGettable.compile`.
+- An instrument cannot get both `compiled_instructions` and `compiled_settings`,
+  for example when a `StaticSettings` names a port of the instrument that also
+  plays the pulses of the schedule. Checked by
+  {meth}`~.InstrumentCoordinator.prepare`, so such a schedule still compiles.
+- The `StaticSettings` must have been compiled. Checked by
+  {meth}`~.InstrumentCoordinator.prepare`, which raises when a schedule contains
+  `StaticSettings` but its `compiled_settings` are empty.
+
+With the qblox-scheduler backend, the compiled instructions of all Qblox
+instruments are stored under a single `qblox_scheduler` entry, so the fourth
+rule does not catch a `StaticSettings` on a port of a Qblox module. That schedule
+fails in {meth}`~.InstrumentCoordinator.prepare` with a {exc}`KeyError` instead,
+when the instrument coordinator has no component for the cluster.
+
+The step that compiles `StaticSettings` is one of the default device compilation
+passes, and it only compiles them with a hardware configuration. A compilation
+without a hardware configuration, without a device configuration, or with a
+device configuration that defines its own `compilation_passes` list leaves them
+uncompiled. Such a compilation still works, for example to plot the schedule,
+and the last rule above catches it when the result is prepared.
 
 ## The `cw_kwargs` format
 
@@ -235,7 +309,8 @@ Both are optional; if neither is given, `compile()` returns a fully empty
 all three modes:
 
 - **Timed-only** — `compiled_instructions` carries the full compiled program;
-  `compiled_settings` is empty.
+  `compiled_settings` is empty, unless the schedule contains
+  {class}`.StaticSettings` operations.
 - **CW-only** — `compiled_schedule` wraps an empty schedule (a sentinel), so
   `compiled_instructions` is empty; `compiled_settings` carries the evaluated
   `cw_kwargs`.
@@ -265,7 +340,7 @@ component.
 
 | Mode | `compiled_instructions` | `compiled_settings` |
 |---|---|---|
-| Timed-only | populated | empty |
+| Timed-only | populated | empty, unless the schedule contains `StaticSettings` |
 | CW-only | empty | populated |
 | Mixed | populated | populated |
 

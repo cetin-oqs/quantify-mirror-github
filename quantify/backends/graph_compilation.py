@@ -198,6 +198,10 @@ class DeviceCompilationConfig(DataStructure):
                 + "compile_circuit_to_device_with_config_validation",
             },
             {
+                "name": "compile_static_settings",
+                "compilation_func": "quantify.compilation._compile_static_settings",
+            },
+            {
                 "name": "set_pulse_and_acquisition_clock",
                 "compilation_func": "quantify.backends.circuit_to_device."
                 + "set_pulse_and_acquisition_clock",
@@ -473,8 +477,9 @@ class QuantifyCompiler(CompilationNode):
             config, "keep_original_schedule", False
         ):
             schedule = deepcopy(schedule)
-        # Reset schedule compiled instructions
+        # Reset schedule compiled instructions and settings
         schedule["compiled_instructions"] = {}
+        schedule["compiled_settings"] = {}
         return self._compilation_func(schedule=schedule, config=config)
 
     @property

@@ -1115,9 +1115,10 @@ class CompiledSchedule(ScheduleBase):
         The compiled settings for near-term (CW/DC) signal instruments.
 
         This is the CW counterpart to :attr:`~.compiled_instructions`: it is
-        populated by :class:`~.ScheduleGettable` when ``cw_kwargs`` are provided,
-        and consumed by the :class:`~.InstrumentCoordinator` to prepare, start,
-        and retrieve acquisitions from the corresponding components.
+        populated by the compiler from :class:`~.StaticSettings` operations and by
+        :class:`~.ScheduleGettable` from ``cw_kwargs``, and consumed by the
+        :class:`~.InstrumentCoordinator` to prepare, start, and retrieve
+        acquisitions from the corresponding components.
         """
         # imported here to avoid a circular import at module load time
         from quantify.instrument_coordinator.components.generic import (  # noqa: PLC0415
