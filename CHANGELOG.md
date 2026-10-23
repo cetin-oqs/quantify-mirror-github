@@ -1,5 +1,24 @@
 # Changelog
 
+## Release v26.43.0 (2026-10-23)
+
+### 🚀 Features
+
+- Allow saving figures and fit results in separate thread ([!257](https://gitlab.com/quantify-os/quantify/-/merge_requests/257))
+- Add return_dataset_v2 option to run and run_adaptive ([!263](https://gitlab.com/quantify-os/quantify/-/merge_requests/263))
+- Wrap long axis/colorbar labels in set_xlabel/set_ylabel/set_zlabel/set_cbarlabel ([!265](https://gitlab.com/quantify-os/quantify/-/merge_requests/265))
+- Add optional model field to HardwareDescription, widen Qblox hardware_description union ([!260](https://gitlab.com/quantify-os/quantify/-/merge_requests/260))
+- Enhance adaptive measurement handling and visualization ([!262](https://gitlab.com/quantify-os/quantify/-/merge_requests/262))
+- Let the ScheduleGettable take static settings from the compiler ([!269](https://gitlab.com/quantify-os/quantify/-/merge_requests/269))
+
+### 📚 Documentation
+
+- Add missing contributors to AUTHORS.md ([!272](https://gitlab.com/quantify-os/quantify/-/merge_requests/272))
+
+### 🔧 Other
+
+- Add convenience functions to extract snapshot and parameters through `BaseAnalysis` ([!267](https://gitlab.com/quantify-os/quantify/-/merge_requests/267))
+
 ## Release v26.39.0 (2026-09-23)
 
 ### 🚀 Features
