@@ -607,6 +607,1128 @@ def test_dynamic_dataset():
     assert "tuid" in dset_trimmed.attrs
 
 
+# Dataset v2 skeleton: initialize_dataset_v2, add_channels_v2, grow_dataset_v2 and
+# trim_dataset_v2. The acquisitions below are small versions of what a gettable
+# returns for one point: one variable per acquisition channel, with the attributes
+# `acq_protocol` and `acq_index_dim_name`, and dimensions like `acq_index_<channel>`.
+
+
+class _FakeSettable:
+    """The smallest settable that the dataset helpers can read."""
+
+    def __init__(self, name, label, unit, batched, batch_size=None):
+        self.name = name
+        self.label = label
+        self.unit = unit
+        self.batched = batched
+        if batch_size is not None:
+            self.batch_size = batch_size
+
+
+def _binned_channel(values, dim_name, protocol="SSBIntegrationComplex"):
+    return xr.DataArray(
+        np.asarray(values),
+        dims=[dim_name],
+        coords={dim_name: np.arange(len(values))},
+        attrs={"acq_protocol": protocol, "acq_index_dim_name": dim_name},
+    )
+
+
+def _trace_channel(n_samples, trace_dim, acq_dim):
+    # One acquisition index and a time axis in seconds that does not start at zero.
+    return xr.DataArray(
+        np.ones((1, n_samples), dtype=complex),
+        dims=[acq_dim, trace_dim],
+        coords={acq_dim: [0], trace_dim: 2e-9 + np.arange(n_samples) * 1e-9},
+        attrs={"acq_protocol": "Trace", "acq_index_dim_name": acq_dim},
+    )
+
+
+def _legacy_settable_attrs(settables, setpoints):
+    """The attributes that the legacy initialize_dataset gives to its x variables."""
+    gettable = ManualParameter("z", unit="V", label="Signal amplitude")
+    legacy = dh.initialize_dataset(settables, setpoints, [gettable])
+    return {f"x{i}": legacy[f"x{i}"].attrs for i in range(len(settables))}
+
+
+def _v2_frame(n_points=3):
+    xpar = ManualParameter("x", unit="s", label="Time")
+    return dh.initialize_dataset_v2([xpar], [np.arange(n_points, dtype=float)])
+
+
+def _v2_dataset_with_values(n_points=3):
+    """Two settables, a binned channel and a Trace channel, all holding values."""
+    xpar = ManualParameter("x", unit="s", label="Time")
+    ypar = ManualParameter("y", unit="V", label="Amplitude")
+    frame = dh.initialize_dataset_v2(
+        [xpar, ypar],
+        [np.arange(n_points, dtype=float), 10.0 * np.arange(n_points)],
+        experiment_attrs={"name": "demo", "history": ["created"]},
+    )
+    acquisition = xr.Dataset(
+        {
+            "q0.ro": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0.ro"),
+            1: _trace_channel(4, "trace_index_1", "acq_index_1"),
+        },
+        coords={"repetition": ("acq_index_q0.ro", [10, 20])},
+    )
+    dataset = dh.add_channels_v2(frame, acquisition)
+    for name in dataset.data_vars:
+        shape = dataset[name].shape
+        dataset[name].values[...] = (1 + 1j) * np.arange(np.prod(shape)).reshape(shape)
+    return dataset
+
+
+def _assert_no_shared_memory(new, old):
+    """Check that no variable of `new` is a view on the memory of `old`.
+
+    The values of a dimension coordinate are read-only, because xarray keeps them in
+    an immutable index. Nobody can change them through a shared view, so they are
+    skipped. The names of the variables that were compared are returned.
+    """
+    checked = []
+    for name in old.variables:
+        old_values = old[name].values
+        if not old_values.flags.writeable:
+            continue
+        assert not np.shares_memory(new[name].values, old_values), name
+        checked.append(name)
+    return checked
+
+
+@pytest.mark.parametrize("n_settables", [1, 2])
+def test_initialize_dataset_v2_settable_coordinates(n_settables):
+    settables = [
+        ManualParameter("x", unit="m", label="X position"),
+        ManualParameter("y", unit="s", label="Y delay"),
+    ][:n_settables]
+    setpoints = [np.array([0.0, 1.0, 2.0, 3.0]) * (i + 1) for i in range(n_settables)]
+
+    dataset = dh.initialize_dataset_v2(settables, setpoints)
+
+    assert isinstance(dataset, xr.Dataset)
+    assert dict(dataset.sizes) == {"mc_point": 4}
+    assert set(dataset.coords) == {f"x{i}" for i in range(n_settables)}
+    legacy_attrs = _legacy_settable_attrs(settables, setpoints)
+    for i in range(n_settables):
+        coordinate = dataset[f"x{i}"]
+        assert coordinate.dims == ("mc_point",)
+        np.testing.assert_array_equal(coordinate.values, setpoints[i])
+        assert coordinate.attrs == legacy_attrs[f"x{i}"]
+    assert dataset["x0"].attrs == {
+        "name": "x",
+        "long_name": "X position",
+        "units": "m",
+        "batched": False,
+    }
+    if n_settables == 2:
+        assert dataset["x1"].attrs["units"] == "s"
+        assert dataset["x1"].attrs["name"] == "y"
+
+
+def test_initialize_dataset_v2_accepts_one_2d_array_with_a_row_per_settable():
+    # This is how the measurement control stores its setpoints: shape (M, N).
+    settables = (
+        ManualParameter("x", unit="m", label="X position"),
+        ManualParameter("y", unit="s", label="Y delay"),
+    )
+    setpoints = np.array([[0.0, 1.0, 2.0], [10.0, 20.0, 30.0]])
+
+    dataset = dh.initialize_dataset_v2(settables, setpoints)
+
+    assert dict(dataset.sizes) == {"mc_point": 3}
+    np.testing.assert_array_equal(dataset["x0"].values, [0.0, 1.0, 2.0])
+    np.testing.assert_array_equal(dataset["x1"].values, [10.0, 20.0, 30.0])
+
+
+def test_initialize_dataset_v2_batched_settable_attrs():
+    settables = [
+        _FakeSettable("amp", "Amplitude", "V", batched=True, batch_size=16),
+        _FakeSettable("freq", "Frequency", "Hz", batched=True),
+        _FakeSettable("delay", "Delay", "s", batched=False, batch_size=8),
+        ManualParameter("t", unit="s", label="Time"),
+    ]
+    setpoints = [np.arange(4.0) for _ in settables]
+
+    dataset = dh.initialize_dataset_v2(settables, setpoints)
+
+    assert dataset["x0"].attrs == {
+        "name": "amp",
+        "long_name": "Amplitude",
+        "units": "V",
+        "batched": True,
+        "batch_size": 16,
+    }
+    # Batched without a batch size, and not batched with a batch size: no batch_size.
+    assert dataset["x1"].attrs["batched"] is True
+    assert "batch_size" not in dataset["x1"].attrs
+    assert dataset["x2"].attrs["batched"] is False
+    assert "batch_size" not in dataset["x2"].attrs
+    assert dataset["x3"].attrs["batched"] is False
+    legacy_attrs = _legacy_settable_attrs(settables, setpoints)
+    for name, attrs in legacy_attrs.items():
+        assert dataset[name].attrs == attrs
+
+
+def test_initialize_dataset_v2_tuid_and_experiment_attrs(monkeypatch):
+    setpar = ManualParameter("x", unit="m", label="X position")
+    experiment_attrs = {"name": "my_experiment", "grid_2d": False, "xlen": 3}
+
+    dataset = dh.initialize_dataset_v2(
+        [setpar], [np.arange(3.0)], experiment_attrs=experiment_attrs
+    )
+
+    assert TUID.is_valid(dataset.attrs["tuid"])
+    assert dataset.attrs["name"] == "my_experiment"
+    assert dataset.attrs["grid_2d"] is False
+    assert dataset.attrs["xlen"] == 3
+    # The tuid comes first, like in the legacy dataset, and the given attrs are kept.
+    assert list(dataset.attrs) == ["tuid", "name", "grid_2d", "xlen"]
+    assert experiment_attrs == {"name": "my_experiment", "grid_2d": False, "xlen": 3}
+
+    # Without experiment attrs there is only a tuid, like the legacy dataset.
+    plain = dh.initialize_dataset_v2([setpar], [np.arange(3.0)])
+    assert plain.attrs.keys() == {"tuid"}
+    assert plain.attrs["tuid"] != dataset.attrs["tuid"]
+
+    # The tuid comes from gen_tuid, the helper that the legacy function uses.
+    fixed_tuid = "20200430-170837-001-315f36"
+    monkeypatch.setattr(dh, "gen_tuid", lambda: fixed_tuid)
+    assert dh.initialize_dataset_v2([setpar], [np.arange(3.0)]).attrs["tuid"] == (
+        fixed_tuid
+    )
+
+
+def test_initialize_dataset_v2_copies_the_experiment_attrs():
+    experiment_attrs = {"history": ["created"]}
+    dataset = dh.initialize_dataset_v2(
+        [ManualParameter("x", unit="m")],
+        [np.arange(3.0)],
+        experiment_attrs=experiment_attrs,
+    )
+
+    dataset.attrs["history"].append("changed")
+
+    assert experiment_attrs == {"history": ["created"]}
+
+
+def test_initialize_dataset_v2_has_no_channels_and_no_mc_point_coordinate():
+    settables = [
+        ManualParameter("x", unit="m", label="X position"),
+        ManualParameter("y", unit="s", label="Y delay"),
+    ]
+    dataset = dh.initialize_dataset_v2(settables, [np.arange(5.0), np.arange(5.0)])
+
+    assert len(dataset.data_vars) == 0
+    assert "mc_point" in dataset.sizes
+    # Code that treats every coordinate as a settable must only find x0 and x1.
+    assert set(dataset.coords) == {"x0", "x1"}
+    assert "mc_point" not in dataset.variables
+    assert "mc_point" not in dataset.indexes
+
+
+def test_initialize_dataset_v2_copies_the_setpoints():
+    setpoints = np.arange(3.0)
+
+    dataset = dh.initialize_dataset_v2([ManualParameter("x", unit="m")], [setpoints])
+    dataset["x0"].values[0] = 99.0
+    setpoints[1] = -1.0
+
+    assert setpoints[0] == 0.0
+    assert dataset["x0"].values[1] == 1.0
+
+
+def test_initialize_dataset_v2_without_points():
+    dataset = dh.initialize_dataset_v2(
+        [ManualParameter("x", unit="m"), ManualParameter("y", unit="m")],
+        [np.zeros(0), np.zeros(0)],
+    )
+
+    assert dict(dataset.sizes) == {"mc_point": 0}
+    assert dataset["x0"].shape == (0,)
+    assert "tuid" in dataset.attrs
+
+
+@pytest.mark.parametrize(
+    ("n_settables", "setpoints", "message"),
+    [
+        (0, [], "At least one settable"),
+        (1, [np.arange(3.0), np.arange(3.0)], "Got 1 settables but 2 setpoint arrays"),
+        (2, [np.arange(3.0)], "Got 2 settables but 1 setpoint arrays"),
+        (1, [np.zeros((2, 2))], "must be one-dimensional"),
+        (1, np.arange(3.0), "must be one-dimensional"),
+        (2, [np.arange(3.0), np.arange(4.0)], "same number of points"),
+    ],
+)
+def test_initialize_dataset_v2_rejects_setpoints_that_do_not_fit(
+    n_settables, setpoints, message
+):
+    settables = [ManualParameter(f"p{i}", unit="m") for i in range(n_settables)]
+
+    with pytest.raises(ValueError, match=message):
+        dh.initialize_dataset_v2(settables, setpoints)
+
+
+def test_initialize_dataset_v2_rejects_a_tuid_in_the_experiment_attrs():
+    with pytest.raises(ValueError, match="cannot have a 'tuid' key"):
+        dh.initialize_dataset_v2(
+            [ManualParameter("x", unit="m")],
+            [np.arange(3.0)],
+            experiment_attrs={"tuid": "20200430-170837-001-315f36"},
+        )
+
+
+def test_add_channels_v2_single_channel():
+    frame = _v2_frame(n_points=4)
+    acquisition = xr.Dataset(
+        {"q0.ro": _binned_channel([1 + 2j, 3 + 4j], "acq_index_q0.ro")}
+    )
+
+    dataset = dh.add_channels_v2(frame, acquisition)
+
+    assert set(dataset.data_vars) == {"q0.ro"}
+    channel = dataset["q0.ro"]
+    assert channel.dims == ("mc_point", "acq_index_q0.ro")
+    assert channel.shape == (4, 2)
+    assert channel.dtype == np.complex128
+    assert np.isnan(channel.values.real).all()
+    assert np.isnan(channel.values.imag).all()
+    assert channel.attrs == {
+        "acq_protocol": "SSBIntegrationComplex",
+        "acq_index_dim_name": "acq_index_q0.ro",
+        "long_name": "q0.ro",
+        "units": "",
+    }
+    np.testing.assert_array_equal(dataset["acq_index_q0.ro"].values, [0, 1])
+    assert "mc_point" not in dataset.variables
+    assert set(dataset.coords) == {"x0", "acq_index_q0.ro"}
+
+
+def test_add_channels_v2_turns_integer_names_into_text_and_keeps_the_original():
+    frame = _v2_frame(n_points=3)
+    acquisition = xr.Dataset(
+        {
+            "q0.ro": _binned_channel([1 + 1j], "acq_index_q0.ro"),
+            1: _binned_channel([2 + 2j, 3 + 3j], "acq_index_1"),
+        }
+    )
+
+    dataset = dh.add_channels_v2(frame, acquisition)
+
+    # Only text names can be saved to disk, so the name 1 becomes "1".
+    assert set(dataset.data_vars) == {"q0.ro", "1"}
+    assert dataset["q0.ro"].dims == ("mc_point", "acq_index_q0.ro")
+    assert dataset["1"].dims == ("mc_point", "acq_index_1")
+    assert dataset["q0.ro"].shape == (3, 1)
+    assert dataset["1"].shape == (3, 2)
+    assert dataset["1"].attrs["acq_index_dim_name"] == "acq_index_1"
+    # The original name is kept, with its type, in the attribute acq_channel.
+    assert dataset["1"].attrs["acq_channel"] == 1
+    assert isinstance(dataset["1"].attrs["acq_channel"], int)
+    assert "acq_channel" not in dataset["q0.ro"].attrs
+
+
+def test_add_channels_v2_gives_each_channel_a_long_name_and_empty_units():
+    acquisition = xr.Dataset(
+        {
+            "q0.ro": _binned_channel([1 + 1j], "acq_index_q0.ro"),
+            1: _binned_channel([2 + 2j], "acq_index_1"),
+        }
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(), acquisition)
+
+    # The long name is the name of the channel, as text. No acquisition gives units.
+    assert dataset["q0.ro"].attrs["long_name"] == "q0.ro"
+    assert dataset["q0.ro"].attrs["units"] == ""
+    assert dataset["1"].attrs["long_name"] == "1"
+    assert dataset["1"].attrs["units"] == ""
+
+
+def test_add_channels_v2_keeps_a_long_name_and_units_that_the_acquisition_has():
+    channel = _binned_channel([1 + 1j], "acq_index_q0")
+    channel.attrs.update(long_name="Signal", units="V")
+
+    dataset = dh.add_channels_v2(_v2_frame(), xr.Dataset({"q0": channel}))
+
+    assert dataset["q0"].attrs["long_name"] == "Signal"
+    assert dataset["q0"].attrs["units"] == "V"
+
+
+def test_add_channels_v2_rejects_names_that_are_equal_once_integers_are_text():
+    frame = _v2_frame()
+    acquisition = xr.Dataset(
+        {
+            0: _binned_channel([1 + 1j], "acq_index_a"),
+            "0": _binned_channel([2 + 2j], "acq_index_b"),
+        }
+    )
+
+    with pytest.raises(ValueError, match="same name once integer names are turned"):
+        dh.add_channels_v2(frame, acquisition)
+
+    assert len(frame.data_vars) == 0
+
+
+def test_add_channels_v2_takes_one_acquisition_per_gettable():
+    first = xr.Dataset({"q0.ro": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0.ro")})
+    second = xr.Dataset({"q1.ro": _binned_channel([3 + 3j], "acq_index_q1.ro")})
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=3), [first, second])
+
+    assert set(dataset.data_vars) == {"q0.ro", "q1.ro"}
+    assert dataset["q0.ro"].dims == ("mc_point", "acq_index_q0.ro")
+    assert dataset["q1.ro"].dims == ("mc_point", "acq_index_q1.ro")
+    assert dataset["q0.ro"].shape == (3, 2)
+    assert dataset["q1.ro"].shape == (3, 1)
+
+
+def test_add_channels_v2_refuses_two_gettables_with_the_same_integer_channel():
+    # Both gettables use the default channel 0, which is the normal mistake.
+    first = xr.Dataset({0: _binned_channel([1 + 1j], "acq_index_0")})
+    second = xr.Dataset({0: _binned_channel([2 + 2j], "acq_index_0")})
+    frame = _v2_frame()
+
+    with pytest.raises(ValueError, match="A channel can come from one gettable only"):
+        dh.add_channels_v2(frame, [first, second])
+
+    assert len(frame.data_vars) == 0
+
+
+def test_add_channels_v2_refuses_gettables_whose_dimensions_cannot_be_combined():
+    first = xr.Dataset({"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_shared")})
+    second = xr.Dataset({"q1": _binned_channel([3 + 3j], "acq_index_shared")})
+
+    with pytest.raises(ValueError, match="cannot be combined"):
+        dh.add_channels_v2(_v2_frame(), [first, second])
+
+
+def test_add_channels_v2_rejects_a_list_with_something_that_is_not_a_dataset():
+    first = xr.Dataset({"q0": _binned_channel([1 + 1j], "acq_index_q0")})
+
+    with pytest.raises(ValueError, match="must be an xarray.Dataset"):
+        dh.add_channels_v2(_v2_frame(), [first, None])
+
+
+def test_add_channels_v2_rejects_an_empty_list_of_acquisitions():
+    with pytest.raises(ValueError, match="no data variables"):
+        dh.add_channels_v2(_v2_frame(), [])
+
+
+@pytest.mark.parametrize("dtype", [np.complex64, np.complex128, np.float32, np.float64])
+def test_add_channels_v2_keeps_complex_and_float_types(dtype):
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel(np.array([1, 2], dtype=dtype), "acq_index_q0")}
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(), acquisition)
+
+    assert dataset["q0"].dtype == dtype
+    assert np.isnan(dataset["q0"].values).all()
+
+
+@pytest.mark.parametrize(
+    ("dtype", "expected_dtype"),
+    [
+        (np.bool_, np.float32),
+        (np.int8, np.float32),
+        (np.uint8, np.float32),
+        (np.int16, np.float32),
+        (np.int32, np.float64),
+        (np.int64, np.float64),
+        (np.uint64, np.float64),
+    ],
+)
+def test_add_channels_v2_makes_integer_and_boolean_channels_float(
+    dtype, expected_dtype
+):
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel(np.array([0, 1], dtype=dtype), "acq_index_q0")}
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(), acquisition)
+
+    assert dataset["q0"].dtype == expected_dtype
+    assert np.isnan(dataset["q0"].values).all()
+
+
+@pytest.mark.parametrize("trace_dim", ["trace_index_0", "time_0"])
+def test_add_channels_v2_keeps_the_real_values_of_a_trace_axis(trace_dim):
+    trace = _trace_channel(5, trace_dim, "acq_index_0")
+    acquisition = xr.Dataset({0: trace})
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=3), acquisition)
+
+    assert dataset["0"].dims == ("mc_point", "acq_index_0", trace_dim)
+    assert dataset["0"].shape == (3, 1, 5)
+    assert dataset["0"].attrs["acq_protocol"] == "Trace"
+    # The axis is copied as it is. It is not replaced by 0, 1, 2, ...
+    np.testing.assert_array_equal(dataset[trace_dim].values, 2e-9 + np.arange(5) * 1e-9)
+    assert dataset[trace_dim].dims == (trace_dim,)
+    np.testing.assert_array_equal(dataset["acq_index_0"].values, [0])
+
+
+def test_add_channels_v2_channels_that_share_one_acquisition_dimension():
+    shared = "acq_index_0_1"
+    attrs = {"acq_protocol": "SSBIntegrationComplex", "acq_index_dim_name": shared}
+    acquisition = xr.Dataset(
+        data_vars={
+            0: (shared, np.array([1 + 1j, 2 + 2j, 3 + 3j]), attrs),
+            1: (shared, np.array([4 + 4j, 5 + 5j, 6 + 6j]), attrs),
+        },
+        coords={shared: [0, 1, 2], "repetition": (shared, [10, 20, 30])},
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=2), acquisition)
+
+    assert dataset["0"].dims == dataset["1"].dims == ("mc_point", shared)
+    assert dataset["0"].shape == dataset["1"].shape == (2, 3)
+    assert dataset.sizes[shared] == 3
+    # The index of the shared dimension is the same for every point: copied once.
+    np.testing.assert_array_equal(dataset[shared].values, [0, 1, 2])
+    assert dataset[shared].dims == (shared,)
+    # The other coordinates can change between points, so each point gets its own.
+    assert dataset["repetition"].dims == ("mc_point", shared)
+    assert dataset["repetition"].shape == (2, 3)
+    assert set(dataset.coords) == {"x0", shared, "repetition"}
+
+
+def test_add_channels_v2_keeps_the_frame_and_does_not_change_the_input():
+    xpar = ManualParameter("x", unit="s", label="Time")
+    frame = dh.initialize_dataset_v2(
+        [xpar], [np.arange(3.0)], experiment_attrs={"name": "demo", "history": ["a"]}
+    )
+    before = frame.copy(deep=True)
+    acquisition = xr.Dataset({"q0": _binned_channel([1 + 1j], "acq_index_q0")})
+
+    dataset = dh.add_channels_v2(frame, acquisition)
+
+    xr.testing.assert_identical(frame, before)
+    assert dataset.attrs == frame.attrs
+    assert dataset["x0"].attrs == frame["x0"].attrs
+    np.testing.assert_array_equal(dataset["x0"].values, frame["x0"].values)
+    assert not np.shares_memory(dataset["x0"].values, frame["x0"].values)
+    dataset.attrs["history"].append("b")
+    assert frame.attrs["history"] == ["a"]
+
+
+def test_add_channels_v2_does_not_use_or_share_the_values_of_the_acquisition():
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([5 + 5j, 6 + 6j], "acq_index_q0")},
+        coords={"repetition": ("acq_index_q0", [10, 20])},
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(), acquisition)
+
+    assert np.isnan(dataset["q0"].values).all()
+    # The acquisition is not changed, and the dataset does not share its memory.
+    np.testing.assert_array_equal(acquisition["q0"].values, [5 + 5j, 6 + 6j])
+    for name in ("acq_index_q0", "repetition"):
+        assert not np.shares_memory(acquisition[name].values, dataset[name].values)
+    dataset["repetition"].values[0] = 42
+    np.testing.assert_array_equal(acquisition["repetition"].values, [10, 20])
+
+
+def test_add_channels_v2_does_not_share_nested_channel_attributes():
+    attrs = {"acq_protocol": "SSBIntegrationComplex", "tags": ["a"]}
+    channel = xr.DataArray([1 + 1j], dims=["acq_index_q0"], attrs=attrs)
+
+    dataset = dh.add_channels_v2(_v2_frame(), xr.Dataset({"q0": channel}))
+    dataset["q0"].attrs["tags"].append("b")
+
+    assert attrs["tags"] == ["a"]
+
+
+def test_add_channels_v2_without_points():
+    frame = dh.initialize_dataset_v2([ManualParameter("x", unit="s")], [np.zeros(0)])
+    acquisition = xr.Dataset({"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0")})
+
+    dataset = dh.add_channels_v2(frame, acquisition)
+
+    assert dataset["q0"].shape == (0, 2)
+    assert dataset["q0"].dims == ("mc_point", "acq_index_q0")
+
+
+def test_add_channels_v2_channel_without_dimensions_and_scalar_coordinate():
+    acquisition = xr.Dataset(
+        {"q0": xr.DataArray(np.float64(1.5), attrs={"acq_protocol": "TriggerCount"})},
+        coords={"label": 3},
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=4), acquisition)
+
+    assert dataset["q0"].dims == ("mc_point",)
+    assert dataset["q0"].shape == (4,)
+    assert np.isnan(dataset["q0"].values).all()
+    assert dataset["q0"].attrs == {
+        "acq_protocol": "TriggerCount",
+        "long_name": "q0",
+        "units": "",
+    }
+    # A coordinate without dimensions can also change between points.
+    assert dataset["label"].dims == ("mc_point",)
+    assert dataset["label"].shape == (4,)
+    assert np.isnan(dataset["label"].values).all()
+
+
+@pytest.mark.parametrize(
+    "acquisition",
+    [
+        xr.Dataset({"x0": _binned_channel([1 + 1j], "acq_index_x0")}),
+        xr.Dataset({"mc_point": _binned_channel([1 + 1j], "acq_index_a")}),
+    ],
+    ids=["channel-named-like-a-coordinate", "channel-named-like-the-sweep-dimension"],
+)
+def test_add_channels_v2_rejects_a_channel_name_that_is_already_used(acquisition):
+    frame = _v2_frame()
+
+    with pytest.raises(ValueError, match="names that the dataset already has"):
+        dh.add_channels_v2(frame, acquisition)
+
+    assert len(frame.data_vars) == 0
+
+
+@pytest.mark.parametrize(
+    "acquisition",
+    [
+        xr.Dataset(
+            {"q0": _binned_channel([1 + 1j], "acq_index_q0")},
+            coords={"x0": ("acq_index_q0", [1.0])},
+        ),
+        xr.Dataset({"q0": xr.DataArray(np.zeros(2), dims=["mc_point"])}),
+    ],
+    ids=["coordinate-named-like-a-settable", "dimension-named-like-the-sweep"],
+)
+def test_add_channels_v2_rejects_a_coordinate_or_dimension_that_is_already_used(
+    acquisition,
+):
+    with pytest.raises(ValueError, match="names that the dataset already has"):
+        dh.add_channels_v2(_v2_frame(), acquisition)
+
+
+@pytest.mark.parametrize(
+    "acquisition",
+    [
+        None,
+        {"q0": 1.0},
+        np.zeros(3),
+        xr.DataArray([1.0], dims=["acq_index_q0"]),
+    ],
+    ids=["none", "dict", "ndarray", "dataarray"],
+)
+def test_add_channels_v2_rejects_an_acquisition_that_is_not_a_dataset(acquisition):
+    with pytest.raises(ValueError, match="must be an xarray.Dataset"):
+        dh.add_channels_v2(_v2_frame(), acquisition)
+
+
+@pytest.mark.parametrize(
+    "acquisition",
+    [xr.Dataset(), xr.Dataset(coords={"acq_index_q0": [0, 1]})],
+    ids=["empty", "only-coordinates"],
+)
+def test_add_channels_v2_rejects_an_acquisition_without_variables(acquisition):
+    with pytest.raises(ValueError, match="no data variables"):
+        dh.add_channels_v2(_v2_frame(), acquisition)
+
+
+@pytest.mark.parametrize("second_channel", ["q0", "q1"])
+def test_add_channels_v2_rejects_a_dataset_that_already_has_channels(second_channel):
+    first = xr.Dataset({"q0": _binned_channel([1 + 1j], "acq_index_q0")})
+    second = xr.Dataset({second_channel: _binned_channel([1 + 1j], "acq_index_other")})
+    dataset = dh.add_channels_v2(_v2_frame(), first)
+
+    with pytest.raises(ValueError, match="already has channels"):
+        dh.add_channels_v2(dataset, second)
+
+
+def test_add_channels_v2_rejects_a_dataset_without_the_sweep_dimension():
+    xpar = ManualParameter("x", unit="m")
+    legacy = dh.initialize_dataset([xpar], [np.arange(3.0)], [ManualParameter("y")])
+    acquisition = xr.Dataset({"q0": _binned_channel([1 + 1j], "acq_index_q0")})
+
+    with pytest.raises(ValueError, match="no 'mc_point' dimension"):
+        dh.add_channels_v2(legacy, acquisition)
+
+
+def test_add_channels_v2_rejects_a_channel_that_cannot_hold_nan():
+    acquisition = xr.Dataset(
+        {"q0": xr.DataArray(np.array(["a", "b"]), dims=["acq_index_q0"])}
+    )
+
+    with pytest.raises(ValueError, match="Channel 'q0' has values of type"):
+        dh.add_channels_v2(_v2_frame(), acquisition)
+
+
+def test_add_channels_v2_stores_a_coordinate_of_the_acquisition_per_point():
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0")},
+        coords={"amp": ("acq_index_q0", [0.1, 0.2])},
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=4), acquisition)
+
+    # The value of amp can be different at every point, so every point gets its own.
+    assert dataset["amp"].dims == ("mc_point", "acq_index_q0")
+    assert dataset["amp"].shape == (4, 2)
+    assert dataset["amp"].dtype == np.float64
+    assert np.isnan(dataset["amp"].values).all()
+    # The index of the acquisition dimension is the same for every point: copied once.
+    assert dataset["acq_index_q0"].dims == ("acq_index_q0",)
+    np.testing.assert_array_equal(dataset["acq_index_q0"].values, [0, 1])
+
+
+def test_add_channels_v2_makes_an_integer_coordinate_float_to_hold_nan():
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0")},
+        coords={"repetition": ("acq_index_q0", [10, 20])},
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=3), acquisition)
+
+    assert dataset["repetition"].dtype == np.float64
+    assert np.isnan(dataset["repetition"].values).all()
+
+
+def test_add_channels_v2_rejects_a_coordinate_that_cannot_hold_nan():
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1 + 1j], "acq_index_q0")},
+        coords={"label": ("acq_index_q0", ["a"])},
+    )
+
+    with pytest.raises(ValueError, match="Coordinate 'label' has values of type"):
+        dh.add_channels_v2(_v2_frame(), acquisition)
+
+
+def test_add_channels_v2_batched_channel_has_only_the_sweep_dimension():
+    # A batch of three points. The acquisition index is the sweep itself, so the
+    # channel must not get a second dimension: (31,) and not (31, 3).
+    acquisition = xr.Dataset(
+        {"q0.ro": _binned_channel([1 + 1j, 2 + 2j, 3 + 3j], "acq_index_q0.ro")}
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=31), acquisition, batched=True)
+
+    channel = dataset["q0.ro"]
+    assert channel.dims == ("mc_point",)
+    assert channel.shape == (31,)
+    assert channel.dtype == np.complex128
+    assert np.isnan(channel.values).all()
+    assert channel.attrs["acq_protocol"] == "SSBIntegrationComplex"
+    assert channel.attrs["long_name"] == "q0.ro"
+    assert "acq_index_q0.ro" not in dataset.variables
+    assert "acq_index_q0.ro" not in dataset.sizes
+
+
+def test_add_channels_v2_batched_channel_with_two_dimensions_has_only_the_sweep():
+    # The points of a batch are the row-major flatten of the whole channel array.
+    channel = xr.DataArray(
+        np.zeros((4, 2), dtype=complex),
+        dims=["a_repetition_index", "an_acq_index"],
+        coords={"a_repetition_index": np.arange(4), "an_acq_index": np.arange(2)},
+        attrs={"acq_protocol": "SSBIntegrationComplex"},
+    )
+
+    dataset = dh.add_channels_v2(
+        _v2_frame(n_points=16), xr.Dataset({"q0": channel}), batched=True
+    )
+
+    assert dataset["q0"].dims == ("mc_point",)
+    assert dataset["q0"].shape == (16,)
+    assert set(dataset.sizes) == {"mc_point"}
+
+
+def test_add_channels_v2_batched_coordinate_is_stored_per_point():
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1 + 1j, 2 + 2j, 3 + 3j], "acq_index_q0")},
+        coords={"amp": ("acq_index_q0", [0.1, 0.2, 0.3])},
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=6), acquisition, batched=True)
+
+    assert dataset["amp"].dims == ("mc_point",)
+    assert dataset["amp"].shape == (6,)
+    assert np.isnan(dataset["amp"].values).all()
+    assert set(dataset.coords) == {"x0", "amp"}
+
+
+def test_add_channels_v2_batched_coordinate_on_one_of_two_dimensions_is_per_point():
+    # The coordinate has one value per column. Once the channel is flattened, every
+    # point has its own value, so it is stored along the sweep.
+    channel = xr.DataArray(
+        np.zeros((4, 2), dtype=complex),
+        dims=["a_repetition_index", "an_acq_index"],
+        attrs={"acq_protocol": "SSBIntegrationComplex"},
+    )
+    acquisition = xr.Dataset(
+        {"q0": channel}, coords={"phase": ("an_acq_index", [0.0, 3.14])}
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=8), acquisition, batched=True)
+
+    assert dataset["phase"].dims == ("mc_point",)
+    assert dataset["phase"].shape == (8,)
+
+
+def test_add_channels_v2_batched_coordinate_without_dimensions_is_per_point():
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0")}, coords={"label": 3}
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=5), acquisition, batched=True)
+
+    assert dataset["label"].dims == ("mc_point",)
+    assert dataset["label"].shape == (5,)
+
+
+def test_add_channels_v2_batched_rejects_a_coordinate_that_no_channel_can_flatten():
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0")},
+        coords={"info": ("other_dim", [1.0, 2.0, 3.0])},
+    )
+    frame = _v2_frame(n_points=5)
+
+    with pytest.raises(
+        ValueError, match="Coordinate 'info' cannot be stored per point"
+    ):
+        dh.add_channels_v2(frame, acquisition, batched=True)
+
+    assert len(frame.data_vars) == 0
+
+
+def _two_channels_with_dimensions(second_dims):
+    first = xr.DataArray(
+        np.zeros((2, 3), dtype=complex),
+        dims=["a", "b"],
+        attrs={"acq_protocol": "SSBIntegrationComplex"},
+    )
+    shape = (2, 3) if second_dims == ["a", "b"] else (3, 2)
+    second = xr.DataArray(
+        np.zeros(shape, dtype=complex),
+        dims=second_dims,
+        attrs={"acq_protocol": "SSBIntegrationComplex"},
+    )
+    return xr.Dataset(
+        {"first": first, "second": second}, coords={"amp": ("b", [10.0, 20.0, 30.0])}
+    )
+
+
+def test_add_channels_v2_batched_coordinate_is_shared_by_channels_with_equal_order():
+    acquisition = _two_channels_with_dimensions(["a", "b"])
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=6), acquisition, batched=True)
+
+    assert dataset["amp"].dims == ("mc_point",)
+
+
+def test_add_channels_v2_batched_rejects_a_coordinate_flattened_differently():
+    # The channels list the dimensions a, b and b, a. Point k is another cell of the
+    # acquisition in each channel, so one value of amp cannot describe both.
+    acquisition = _two_channels_with_dimensions(["b", "a"])
+    frame = _v2_frame(n_points=6)
+
+    with pytest.raises(ValueError, match=r"Coordinate 'amp'.*another order"):
+        dh.add_channels_v2(frame, acquisition, batched=True)
+
+    assert not frame.data_vars
+
+
+def test_add_channels_v2_batched_gettables_may_share_a_dimension_name():
+    # The dimensions are flattened away, so they can have another size in each gettable.
+    first = xr.Dataset(
+        {
+            "a": xr.DataArray(
+                np.zeros(6, dtype=complex),
+                dims=["repetition"],
+                attrs={"acq_protocol": "SSBIntegrationComplex"},
+            )
+        }
+    )
+    second = xr.Dataset(
+        {
+            "b": xr.DataArray(
+                np.zeros((3, 2), dtype=complex),
+                dims=["repetition", "acq_index_b"],
+                attrs={"acq_protocol": "SSBIntegrationComplex"},
+            )
+        }
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=12), [first, second], batched=True)
+
+    assert list(dataset.data_vars) == ["a", "b"]
+    assert dataset["a"].dims == dataset["b"].dims == ("mc_point",)
+    assert dataset["a"].shape == dataset["b"].shape == (12,)
+
+
+def test_add_channels_v2_batched_refuses_gettables_with_another_number_of_points():
+    first = xr.Dataset(
+        {"a": _binned_channel(np.zeros(3, dtype=complex), "acq_index_a")}
+    )
+    second = xr.Dataset(
+        {"b": _binned_channel(np.zeros(4, dtype=complex), "acq_index_b")}
+    )
+
+    with pytest.raises(ValueError, match="cannot be combined"):
+        dh.add_channels_v2(_v2_frame(n_points=8), [first, second], batched=True)
+
+
+def test_grow_dataset_v2_doubles_the_points_and_fills_the_new_ones_with_nan():
+    dataset = _v2_dataset_with_values(n_points=3)
+
+    grown = dh.grow_dataset_v2(dataset)
+
+    assert grown.sizes["mc_point"] == 6
+    assert {k: v for k, v in grown.sizes.items() if k != "mc_point"} == {
+        k: v for k, v in dataset.sizes.items() if k != "mc_point"
+    }
+    assert set(grown.variables) == set(dataset.variables)
+    for name in dataset.variables:
+        assert grown[name].dims == dataset[name].dims
+        assert grown[name].attrs == dataset[name].attrs
+        if "mc_point" in dataset[name].dims:
+            np.testing.assert_array_equal(grown[name].values[:3], dataset[name].values)
+            assert np.isnan(grown[name].values[3:]).all()
+        else:
+            # Coordinates of the acquisition do not depend on the point.
+            np.testing.assert_array_equal(grown[name].values, dataset[name].values)
+    assert grown.attrs == dataset.attrs
+    assert set(grown.coords) == set(dataset.coords)
+    assert "mc_point" not in grown.variables
+
+
+def test_grow_dataset_v2_makes_integer_setpoints_float_to_hold_nan():
+    dataset = dh.initialize_dataset_v2(
+        [ManualParameter("n", unit="")], [np.array([1, 2, 3])]
+    )
+
+    grown = dh.grow_dataset_v2(dataset)
+
+    assert grown["x0"].dtype == np.float64
+    np.testing.assert_array_equal(grown["x0"].values[:3], [1, 2, 3])
+    assert np.isnan(grown["x0"].values[3:]).all()
+
+
+def test_grow_dataset_v2_from_no_points_gives_one_point():
+    dataset = dh.add_channels_v2(
+        dh.initialize_dataset_v2([ManualParameter("x", unit="s")], [np.zeros(0)]),
+        xr.Dataset({"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0")}),
+    )
+
+    sizes = []
+    for _ in range(4):
+        dataset = dh.grow_dataset_v2(dataset)
+        sizes.append(dataset.sizes["mc_point"])
+
+    assert sizes == [1, 2, 4, 8]
+    assert dataset["q0"].shape == (8, 2)
+    assert np.isnan(dataset["x0"].values).all()
+    assert dataset["x0"].attrs["units"] == "s"
+    assert "tuid" in dataset.attrs
+
+
+def test_grow_dataset_v2_returns_a_new_object_that_shares_nothing():
+    dataset = _v2_dataset_with_values()
+
+    grown = dh.grow_dataset_v2(dataset)
+
+    assert grown is not dataset
+    checked = _assert_no_shared_memory(grown, dataset)
+    assert {"x0", "x1", "q0.ro", "1", "repetition"} <= set(checked)
+    grown.attrs["name"] = "changed"
+    grown.attrs["history"].append("changed")
+    grown["x0"].attrs["units"] = "changed"
+    assert dataset.attrs["name"] == "demo"
+    assert dataset.attrs["history"] == ["created"]
+    assert dataset["x0"].attrs["units"] == "s"
+
+
+def test_grow_dataset_v2_keeps_attributes_when_xarray_is_set_to_drop_them():
+    dataset = _v2_dataset_with_values()
+
+    with xr.set_options(keep_attrs=False):
+        grown = dh.grow_dataset_v2(dataset)
+
+    assert grown.attrs == dataset.attrs
+    for name in dataset.variables:
+        assert grown[name].attrs == dataset[name].attrs
+
+
+def test_grow_dataset_v2_does_not_change_the_global_keep_attrs_option(monkeypatch):
+    # The option is global to the whole process. Changing it, even for a moment,
+    # would also change what other threads get from xarray.
+    seen = []
+    original_pad = xr.Dataset.pad
+
+    def pad_that_records_the_option(self, *args, **kwargs):
+        seen.append(xr.get_options()["keep_attrs"])
+        return original_pad(self, *args, **kwargs)
+
+    monkeypatch.setattr(xr.Dataset, "pad", pad_that_records_the_option)
+
+    dh.grow_dataset_v2(_v2_dataset_with_values())
+
+    assert seen == ["default"]
+
+
+def test_grow_dataset_v2_requires_the_sweep_dimension():
+    with pytest.raises(ValueError, match="no 'mc_point' dimension"):
+        dh.grow_dataset_v2(xr.Dataset({"a": ("dim_0", [1.0, 2.0])}))
+
+
+def test_trim_dataset_v2_keeps_the_first_points():
+    dataset = dh.grow_dataset_v2(_v2_dataset_with_values(n_points=3))
+
+    trimmed = dh.trim_dataset_v2(dataset, 2)
+
+    assert trimmed.sizes["mc_point"] == 2
+    assert set(trimmed.variables) == set(dataset.variables)
+    for name in dataset.variables:
+        assert trimmed[name].dims == dataset[name].dims
+        assert trimmed[name].attrs == dataset[name].attrs
+        if "mc_point" in dataset[name].dims:
+            np.testing.assert_array_equal(
+                trimmed[name].values, dataset[name].values[:2]
+            )
+        else:
+            np.testing.assert_array_equal(trimmed[name].values, dataset[name].values)
+    assert trimmed.attrs == dataset.attrs
+    assert set(trimmed.coords) == set(dataset.coords)
+    assert "mc_point" not in trimmed.variables
+
+
+@pytest.mark.parametrize("n_points", [0, 6])
+def test_trim_dataset_v2_accepts_zero_and_all_points(n_points):
+    dataset = dh.grow_dataset_v2(_v2_dataset_with_values(n_points=3))
+
+    trimmed = dh.trim_dataset_v2(dataset, n_points)
+
+    assert trimmed.sizes["mc_point"] == n_points
+    assert trimmed["x0"].attrs == dataset["x0"].attrs
+    assert trimmed.attrs == dataset.attrs
+
+
+@pytest.mark.parametrize("n_points", [-1, 7])
+def test_trim_dataset_v2_rejects_a_count_below_zero_or_above_the_size(n_points):
+    dataset = dh.grow_dataset_v2(_v2_dataset_with_values(n_points=3))
+
+    with pytest.raises(ValueError, match="between 0 and 6"):
+        dh.trim_dataset_v2(dataset, n_points)
+
+
+def test_trim_dataset_v2_returns_a_new_object_that_shares_nothing():
+    dataset = _v2_dataset_with_values(n_points=3)
+
+    trimmed = dh.trim_dataset_v2(dataset, 3)
+
+    assert trimmed is not dataset
+    xr.testing.assert_identical(trimmed, dataset)
+    checked = _assert_no_shared_memory(trimmed, dataset)
+    assert {"x0", "x1", "q0.ro", "1", "repetition"} <= set(checked)
+    trimmed["x0"].values[0] = 99.0
+    trimmed.attrs["history"].append("changed")
+    assert dataset["x0"].values[0] == 0.0
+    assert dataset.attrs["history"] == ["created"]
+
+
+def test_trim_dataset_v2_requires_the_sweep_dimension():
+    with pytest.raises(ValueError, match="no 'mc_point' dimension"):
+        dh.trim_dataset_v2(xr.Dataset({"a": ("dim_0", [1.0, 2.0])}), 1)
+
+
+@pytest.mark.parametrize("n_start_points", [0, 2])
+def test_dataset_v2_adaptive_sweep_grows_then_trims(n_start_points):
+    # The number of points is not known in advance: grow when the next point does not
+    # fit and trim to the number of points that were taken.
+    frame = dh.initialize_dataset_v2(
+        [ManualParameter("x", unit="s", label="Time")], [np.zeros(n_start_points)]
+    )
+    dataset = dh.add_channels_v2(
+        frame, xr.Dataset({"q0": _binned_channel([0j], "acq_index_q0")})
+    )
+    values = np.linspace(0.0, 1.0, 11)
+
+    for n_taken, value in enumerate(values):
+        while dataset.sizes["mc_point"] < n_taken + 1:
+            size_before = dataset.sizes["mc_point"]
+            dataset = dh.grow_dataset_v2(dataset)
+            # Fail here, and not by looping forever, if growing adds no point.
+            assert dataset.sizes["mc_point"] > size_before
+        dataset["x0"].values[n_taken] = value
+        dataset["q0"].values[n_taken] = value * (1 + 1j)
+    assert dataset.sizes["mc_point"] == 16
+    trimmed = dh.trim_dataset_v2(dataset, len(values))
+
+    assert trimmed.sizes["mc_point"] == 11
+    np.testing.assert_array_equal(trimmed["x0"].values, values)
+    np.testing.assert_array_equal(trimmed["q0"].values[:, 0], values * (1 + 1j))
+    assert trimmed["x0"].attrs["units"] == "s"
+    assert trimmed["q0"].attrs["acq_protocol"] == "SSBIntegrationComplex"
+    assert not np.isnan(trimmed["q0"].values).any()
+
+
+def test_dataset_v2_skeleton_from_settables_setpoints_and_one_acquisition():
+    xpar = ManualParameter("x", unit="m", label="X position")
+    ypar = _FakeSettable("amp", "Amplitude", "V", batched=True, batch_size=4)
+    setpoints = [np.array([0.0, 1.0, 2.0, 3.0]), np.array([5.0, 6.0, 7.0, 8.0])]
+    acquisition = xr.Dataset(
+        {
+            "q0.ro": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0.ro"),
+            1: _trace_channel(3, "trace_index_1", "acq_index_1"),
+            "q2.ro": _binned_channel(np.array([0, 1, 1]), "acq_index_q2.ro"),
+        }
+    )
+
+    frame = dh.initialize_dataset_v2(
+        [xpar, ypar], setpoints, experiment_attrs={"name": "my_experiment"}
+    )
+    dataset = dh.add_channels_v2(frame, acquisition)
+
+    # Shape: one shared sweep dimension, and the channels keep their own dimensions.
+    assert dict(dataset.sizes) == {
+        "mc_point": 4,
+        "acq_index_q0.ro": 2,
+        "acq_index_1": 1,
+        "trace_index_1": 3,
+        "acq_index_q2.ro": 3,
+    }
+    assert dataset["q0.ro"].dims == ("mc_point", "acq_index_q0.ro")
+    assert dataset["1"].dims == ("mc_point", "acq_index_1", "trace_index_1")
+    assert dataset["q2.ro"].dims == ("mc_point", "acq_index_q2.ro")
+    assert "dim_0" not in dataset.sizes
+    # Labels: settables with their units, names and batch size, then the experiment.
+    assert set(dataset.coords) == {
+        "x0",
+        "x1",
+        "acq_index_q0.ro",
+        "acq_index_1",
+        "trace_index_1",
+        "acq_index_q2.ro",
+    }
+    assert dataset["x0"].attrs == {
+        "name": "x",
+        "long_name": "X position",
+        "units": "m",
+        "batched": False,
+    }
+    assert dataset["x1"].attrs == {
+        "name": "amp",
+        "long_name": "Amplitude",
+        "units": "V",
+        "batched": True,
+        "batch_size": 4,
+    }
+    assert TUID.is_valid(dataset.attrs["tuid"])
+    assert dataset.attrs["name"] == "my_experiment"
+    # Empty: the settables hold their setpoints and every channel holds only NaN.
+    np.testing.assert_array_equal(dataset["x0"].values, setpoints[0])
+    np.testing.assert_array_equal(dataset["x1"].values, setpoints[1])
+    for name in dataset.data_vars:
+        assert np.isnan(dataset[name].values).all(), name
+    assert dataset["q0.ro"].dtype == np.complex128
+    assert dataset["q2.ro"].dtype == np.float64
+    assert "mc_point" not in dataset.variables
+
+
 def test_to_gridded_dataset(tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
     tuid = "20200504-191556-002-4209ee"
