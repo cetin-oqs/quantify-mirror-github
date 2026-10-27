@@ -35,7 +35,7 @@ from quantify.utilities.general import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Hashable, Iterable
 
     from qcodes.parameters import ParameterBase
 
@@ -53,6 +53,10 @@ os.environ["HDF5_USE_FILE_LOCKING"] = "FALSE"
 DATASET_NAME = "dataset.hdf5"
 QUANTITIES_OF_INTEREST_NAME = "quantities_of_interest.json"
 PROCESSED_DATASET_NAME = "dataset_processed.hdf5"
+
+# Name of the one sweep dimension that all setpoints and channels of a dataset v2
+# share. It never has a coordinate of its own.
+MC_POINT_DIM = "mc_point"
 
 
 # pylint: disable=keyword-arg-before-vararg
@@ -709,6 +713,502 @@ def trim_dataset(dataset: xr.Dataset) -> xr.Dataset:
             break
 
     return dataset
+
+
+def initialize_dataset_v2(
+    settable_pars: Iterable,
+    setpoints: Iterable[np.ndarray],
+    *,
+    experiment_attrs: dict[str, Any] | None = None,
+) -> xr.Dataset:
+    """Initialize an empty dataset v2 based on settable_pars and setpoints.
+
+    This is the dataset v2 version of :func:`~initialize_dataset`. All points of the
+    sweep share one dimension, ``mc_point``, which has one entry per setpoint and no
+    coordinate of its own. The settables are stored as the coordinates ``x0``, ``x1``
+    and so on, along this dimension. They get the same attributes as in
+    :func:`~initialize_dataset`: ``name``, ``long_name``, ``units``, ``batched`` and,
+    for a batched settable that has one, ``batch_size``.
+
+    The dataset has no data variables yet. The channels are only known after the
+    first acquisition, so they are added later with :func:`~add_channels_v2`. Nothing
+    is measured or filled in here.
+
+    Parameters
+    ----------
+    settable_pars
+        A list of M settables.
+    setpoints
+        M arrays with N setpoints each, one array per settable. A 2D array with M
+        rows also works. The values are copied. For a sweep of which the length is
+        not known (for example an adaptive sweep), pass a few points or none, and
+        use :func:`~grow_dataset_v2` and :func:`~trim_dataset_v2`.
+    experiment_attrs
+        Extra attributes for the dataset, for example the name of the experiment.
+        They are stored next to the ``tuid``.
+
+    Returns
+    -------
+    :
+        The dataset, with a new ``tuid`` in its attributes.
+
+    Raises
+    ------
+    ValueError
+        If there are no settables, if the number of setpoint arrays is not equal to
+        the number of settables, if a setpoint array is not one-dimensional, if the
+        setpoint arrays do not all have the same length, or if ``experiment_attrs``
+        has a ``tuid`` key.
+
+    """
+    if experiment_attrs is not None and "tuid" in experiment_attrs:
+        raise ValueError(
+            "experiment_attrs cannot have a 'tuid' key, because every dataset gets "
+            "a new tuid."
+        )
+    settables = list(settable_pars)
+    points_per_settable = _copy_setpoints(settables, setpoints)
+    coords = {
+        f"x{i}": xr.Variable(
+            (MC_POINT_DIM,), points, attrs=_settable_coordinate_attrs(settable)
+        )
+        for i, (settable, points) in enumerate(zip(settables, points_per_settable))
+    }
+    attrs = {"tuid": gen_tuid(), **deepcopy(dict(experiment_attrs or {}))}
+    return xr.Dataset(coords=coords, attrs=attrs)
+
+
+def _copy_setpoints(settables: list, setpoints: Iterable) -> list[np.ndarray]:
+    """Check the setpoints against the settables and return a copy of each array."""
+    if not settables:
+        raise ValueError("At least one settable is needed to make a dataset v2.")
+    arrays = [np.array(points) for points in setpoints]
+    if any(array.ndim != 1 for array in arrays):
+        raise ValueError(
+            "Each setpoint array must be one-dimensional. Give one array per settable."
+        )
+    if len(arrays) != len(settables):
+        raise ValueError(
+            f"Got {len(settables)} settables but {len(arrays)} setpoint arrays. "
+            "Give one setpoint array per settable."
+        )
+    if len({len(array) for array in arrays}) > 1:
+        raise ValueError("All setpoint arrays must have the same number of points.")
+    return arrays
+
+
+def _settable_coordinate_attrs(settable: Any) -> dict[str, Any]:
+    """Make the attributes of the coordinate that holds the setpoints of a settable.
+
+    These are the same attributes that :func:`~initialize_dataset` gives to its ``x``
+    variables.
+    """
+    attrs: dict[str, Any] = {
+        "name": _generate_name(settable),
+        "long_name": _generate_long_name(settable),
+        "units": settable.unit,
+        "batched": _is_batched(settable),
+    }
+    if attrs["batched"] and hasattr(settable, "batch_size"):
+        attrs["batch_size"] = settable.batch_size
+    return attrs
+
+
+def add_channels_v2(
+    dataset: xr.Dataset,
+    acquisitions: xr.Dataset | Iterable[xr.Dataset],
+    *,
+    batched: bool = False,
+) -> xr.Dataset:
+    """Add empty channel variables to a dataset v2, using acquisitions as example.
+
+    The channels of a measurement are only known after the first acquisition, so
+    :func:`~initialize_dataset_v2` cannot add them. This function reads the channels
+    from the result of one acquisition per gettable and adds one variable per channel
+    to the dataset. The new variables only hold NaN. No measured values are written
+    here.
+
+    Each channel gets the attributes ``long_name``, which is the name of the channel,
+    and ``units``, which is empty, unless the acquisition already gives them. Only text
+    names can be saved to disk, so an integer name such as ``0`` becomes the text
+    ``"0"``. The original name is kept, with its type, in the attribute
+    ``acq_channel``. The other attributes of each channel are copied, and the type of
+    the values is taken from the acquisition, except that integer and boolean values
+    become floats, because only float and complex values can hold NaN.
+
+    In an iterative measurement an acquisition holds the data of one point, and the
+    dimensions of a channel are ``mc_point`` followed by the dimensions that the
+    channel has in the acquisition. In a batched measurement (``batched=True``) an
+    acquisition holds one value per point in every channel, so a channel has no
+    dimension besides ``mc_point``. The acquisition dimensions are then the sweep
+    itself, and their coordinates are not stored.
+
+    The index of an acquisition dimension (for example the time axis of a trace) is
+    the same for every point, so it is copied once, with its real values. Every other
+    coordinate of the acquisition (for example ``amp``) can have another value at
+    every point, so it gets its own values per point: its dimensions are ``mc_point``
+    followed by its own dimensions, or only ``mc_point`` when ``batched`` is true.
+
+    Parameters
+    ----------
+    dataset
+        A dataset v2 without channels, for example from
+        :func:`~initialize_dataset_v2`.
+    acquisitions
+        The result of one acquisition, or a list with one result per gettable, each
+        with one data variable per channel. For example the dataset that a
+        ``ScheduleGettable`` returns for one point when it is made with
+        ``return_xarray=True``. Its values are not used.
+    batched
+        ``True`` if every channel of the acquisitions holds one value per point of the
+        sweep, as in a batched measurement. ``False`` if the acquisitions hold the
+        data of one point.
+
+    Returns
+    -------
+    :
+        A new dataset with the channels and the coordinates of the acquisition
+        added. The given dataset is not changed.
+
+    Raises
+    ------
+    ValueError
+        If an acquisition is not an xarray dataset or the acquisitions have no data
+        variables, if the dataset has no ``mc_point`` dimension or already has
+        channels, if a name in the acquisitions (a channel, a coordinate or a
+        dimension) is already used in the dataset, if two gettables give the same
+        channel or channel names that are equal once integer names are text, if the
+        acquisitions cannot be combined, if a channel or a coordinate has values that
+        cannot be stored as NaN (for example text), or if a coordinate cannot be
+        stored per point of a batched measurement.
+
+    """
+    _sweep_length(dataset)
+    renamed = _text_named_acquisitions(_as_acquisition_list(acquisitions))
+    _check_acquisitions_fit(dataset, renamed)
+    points = _acquisitions_to_points(renamed, batched=batched)
+    return _add_channels_from_points(dataset, points)
+
+
+def _as_acquisition_list(acquisitions: Any) -> list[Any]:
+    """Give the acquisitions as a list, also when only one acquisition is given."""
+    if isinstance(acquisitions, (list, tuple)):
+        return list(acquisitions)
+    return [acquisitions]
+
+
+def _text_named_acquisitions(acquisitions: Iterable[Any]) -> list[xr.Dataset]:
+    """Check the acquisitions of the gettables and give their channels text names."""
+    owners: dict[Hashable, int] = {}
+    text_names: dict[str, Hashable] = {}
+    renamed = []
+    for position, acquisition in enumerate(acquisitions, start=1):
+        if not isinstance(acquisition, xr.Dataset):
+            raise ValueError(
+                "The acquisition must be an xarray.Dataset, but it is a "
+                f"{type(acquisition).__name__}."
+            )
+        new_names = {}
+        for name in acquisition.data_vars:
+            if name in owners:
+                raise ValueError(
+                    f"Channel {name!r} is returned by gettables {owners[name]} and "
+                    f"{position}. A channel can come from one gettable only."
+                )
+            owners[name] = position
+            text_name = name if isinstance(name, str) else str(name)
+            if text_name in text_names:
+                raise ValueError(
+                    f"Channels {text_names[text_name]!r} and {name!r} have the same "
+                    "name once integer names are turned into text."
+                )
+            text_names[text_name] = name
+            if text_name != name:
+                new_names[name] = text_name
+        renamed.append(_rename_channels(acquisition, new_names))
+    return renamed
+
+
+def _rename_channels(acquisition: xr.Dataset, new_names: dict) -> xr.Dataset:
+    """Rename channels, and keep the old name of each in the attribute acq_channel."""
+    if not new_names:
+        return acquisition
+    renamed = acquisition.rename(new_names)
+    for old_name, new_name in new_names.items():
+        renamed[new_name].attrs = {
+            **deepcopy(renamed[new_name].attrs),
+            "acq_channel": old_name,
+        }
+    return renamed
+
+
+def _acquisitions_to_points(
+    acquisitions: list[xr.Dataset], *, batched: bool
+) -> xr.Dataset:
+    """Give the acquisitions of all gettables as the data of points.
+
+    Every channel, and every coordinate that is not the index of a dimension, has
+    ``mc_point`` as its first dimension. An iterative acquisition is one point. A
+    batched acquisition is flattened first, so the acquisitions of the gettables are
+    only combined afterwards. They can then share the name of a dimension that has
+    another size in each of them.
+    """
+    make_points = _batch_points if batched else _one_point
+    pieces = [make_points(acquisition) for acquisition in acquisitions]
+    if not pieces:
+        return xr.Dataset()
+    if len(pieces) == 1:
+        return pieces[0]
+    try:
+        return xr.merge(pieces, join="exact", combine_attrs="drop_conflicts")
+    except (xr.MergeError, ValueError) as error:
+        raise ValueError(
+            f"The acquisitions of the gettables cannot be combined: {error}"
+        ) from error
+
+
+def _one_point(acquisition: xr.Dataset) -> xr.Dataset:
+    """Give an iterative acquisition as one point: ``mc_point`` has length 1."""
+    per_point = {
+        name: xr.Variable(
+            (MC_POINT_DIM, *coord.dims),
+            coord.values[np.newaxis],
+            attrs=deepcopy(coord.attrs),
+        )
+        for name, coord in acquisition.coords.items()
+        if coord.dims != (name,)
+    }
+    return acquisition.expand_dims({MC_POINT_DIM: 1}).assign_coords(per_point)
+
+
+def _batch_points(acquisition: xr.Dataset) -> xr.Dataset:
+    """Give a batched acquisition as points, one for each value of a channel.
+
+    Each channel is flattened in row-major order. The dimensions are the sweep itself,
+    so the index of a dimension is dropped, and every other coordinate gets one value
+    per point.
+    """
+    channels = {
+        name: xr.DataArray(
+            channel.values.reshape(-1),
+            dims=[MC_POINT_DIM],
+            attrs=deepcopy(channel.attrs),
+        )
+        for name, channel in acquisition.data_vars.items()
+    }
+    coords = {
+        name: _flattened_coordinate(name, coord, acquisition)
+        for name, coord in acquisition.coords.items()
+        if coord.dims != (name,)
+    }
+    return xr.Dataset(channels, coords=coords)
+
+
+def _flattened_coordinate(
+    name: Hashable, coord: xr.DataArray, acquisition: xr.Dataset
+) -> xr.Variable:
+    """Give a coordinate one value per point of a batched acquisition.
+
+    The coordinate is spread over the dimensions of every channel that has all of its
+    dimensions, then flattened in the same order as that channel. If the channels
+    do not agree on the value of a point, no value of the coordinate can describe
+    them all, and a ValueError is raised.
+    """
+    flattened = [
+        _flatten_over_channel(coord, channel)
+        for channel in acquisition.data_vars.values()
+        if set(coord.dims) <= set(channel.dims)
+    ]
+    if not flattened:
+        raise ValueError(
+            f"Coordinate {name!r} cannot be stored per point of a batched measurement, "
+            f"because no channel has all of its dimensions {coord.dims}."
+        )
+    first = xr.Variable((MC_POINT_DIM,), flattened[0], attrs=deepcopy(coord.attrs))
+    for other in flattened[1:]:
+        if not first.equals(xr.Variable((MC_POINT_DIM,), other)):
+            raise ValueError(
+                f"Coordinate {name!r} would have another value for the same point in "
+                "different channels, because their dimensions are in another order."
+            )
+    return first
+
+
+def _flatten_over_channel(coord: xr.DataArray, channel: xr.DataArray) -> np.ndarray:
+    """Spread a coordinate over the dimensions of a channel and flatten it."""
+    along_channel = [dim for dim in channel.dims if dim in coord.dims]
+    shape = [channel.sizes[dim] if dim in coord.dims else 1 for dim in channel.dims]
+    values = coord.transpose(*along_channel).values.reshape(shape)
+    return np.broadcast_to(values, channel.shape).reshape(-1).copy()
+
+
+def _add_channels_from_points(dataset: xr.Dataset, points: xr.Dataset) -> xr.Dataset:
+    """Add empty variables for the channels and the coordinates of the points."""
+    n_points = _sweep_length(dataset)
+    channels = {
+        name: _empty_channel(name, channel, n_points)
+        for name, channel in points.data_vars.items()
+    }
+    coords = {}
+    for name, coord in points.coords.items():
+        if coord.dims == (name,):
+            # The index of an acquisition dimension is the same for every point.
+            coords[name] = coord.variable.copy(deep=True)
+        else:
+            coords[name] = _empty_coordinate(name, coord, n_points)
+    return dataset.copy(deep=True).assign_coords(coords).assign(channels)
+
+
+def _empty_coordinate(
+    name: Hashable, coord: xr.DataArray, n_points: int
+) -> xr.Variable:
+    """Make the variable, filled with NaN, that holds a coordinate for every point."""
+    dims = (MC_POINT_DIM, *coord.dims[1:])
+    shape = (n_points, *coord.shape[1:])
+    return _empty_variable("Coordinate", name, coord.dtype, dims, shape, coord.attrs)
+
+
+def _sweep_length(dataset: xr.Dataset) -> int:
+    """Give the number of points along the ``mc_point`` dimension of a dataset v2."""
+    if MC_POINT_DIM not in dataset.sizes:
+        raise ValueError(
+            f"The dataset has no '{MC_POINT_DIM}' dimension. Make it with "
+            "initialize_dataset_v2."
+        )
+    return dataset.sizes[MC_POINT_DIM]
+
+
+def _check_acquisitions_fit(
+    dataset: xr.Dataset, acquisitions: list[xr.Dataset]
+) -> None:
+    """Raise a ValueError if the channels of the acquisitions cannot be added."""
+    if not any(acquisition.data_vars for acquisition in acquisitions):
+        raise ValueError(
+            "The acquisition has no data variables, so it has no channels."
+        )
+    if dataset.data_vars:
+        raise ValueError(
+            f"The dataset already has channels: {list(dataset.data_vars)}. "
+            "Channels can only be added once."
+        )
+    taken = set(dataset.variables) | set(dataset.sizes)
+    used: set[Hashable] = set()
+    for acquisition in acquisitions:
+        used |= set(acquisition.variables) | set(acquisition.sizes)
+    clashes = sorted(taken & used, key=str)
+    if clashes:
+        raise ValueError(
+            f"The acquisition uses names that the dataset already has: {clashes}. "
+            "Rename them in the acquisition before adding the channels."
+        )
+
+
+def _empty_channel(name: Hashable, channel: xr.DataArray, n_points: int) -> xr.Variable:
+    """Make the variable, filled with NaN, that holds one channel of a dataset v2."""
+    dims = (MC_POINT_DIM, *channel.dims[1:])
+    shape = (n_points, *channel.shape[1:])
+    attrs = {"long_name": str(name), "units": "", **channel.attrs}
+    return _empty_variable("Channel", name, channel.dtype, dims, shape, attrs)
+
+
+def _empty_variable(
+    kind: str,
+    name: Hashable,
+    dtype: np.dtype,
+    dims: tuple[Hashable, ...],
+    shape: tuple[int, ...],
+    attrs: dict[Any, Any],
+) -> xr.Variable:
+    """Make a variable that can hold NaN, with a copy of the attributes."""
+    dtype = _nan_capable_dtype(kind, name, dtype)
+    fill_value = complex(np.nan, np.nan) if dtype.kind == "c" else np.nan
+    values = np.full(shape, fill_value, dtype=dtype)
+    return xr.Variable(dims, values, attrs=deepcopy(attrs))
+
+
+def _nan_capable_dtype(kind: str, name: Hashable, dtype: np.dtype) -> np.dtype:
+    """Give the type to use for a channel or coordinate, so that it can hold NaN.
+
+    Float and complex types are kept. Boolean and integer types become the smallest
+    float type that numpy can mix with float32, for example int64 becomes float64.
+    """
+    if dtype.kind in "fc":
+        return dtype
+    if dtype.kind in "biu":
+        return np.result_type(dtype, np.float32)
+    raise ValueError(
+        f"{kind} {name!r} has values of type {dtype}, which cannot be stored as NaN. "
+        "Only boolean, integer, float and complex values are supported."
+    )
+
+
+def grow_dataset_v2(dataset: xr.Dataset) -> xr.Dataset:
+    """Resize a dataset v2 by doubling the number of points along ``mc_point``.
+
+    The new points hold NaN in all variables that have the ``mc_point`` dimension,
+    also in the settable coordinates. A dataset with no points gets one point. This
+    way an adaptive sweep, of which the length is not known, can keep growing.
+    Integer settable values become floats, because they must be able to hold NaN.
+
+    Parameters
+    ----------
+    dataset
+        The dataset v2 to resize.
+
+    Returns
+    -------
+    :
+        A new dataset with the same attributes and coordinates. Changing it does
+        not change the given dataset.
+
+    Raises
+    ------
+    ValueError
+        If the dataset has no ``mc_point`` dimension.
+
+    """
+    n_new_points = max(_sweep_length(dataset), 1)
+    # keep_attrs is given here, because pad drops all attributes if the user has turned
+    # off the global keep_attrs option, and changing that option would change it for
+    # every thread of the process.
+    grown = dataset.pad({MC_POINT_DIM: (0, n_new_points)}, keep_attrs=True)
+    # Pad reuses the variables that have no mc_point dimension, so copy them.
+    return grown.copy(deep=True)
+
+
+def trim_dataset_v2(dataset: xr.Dataset, n_points: int) -> xr.Dataset:
+    """Trim a dataset v2 to its first ``n_points`` points along ``mc_point``.
+
+    This is useful after an adaptive sweep, when the dataset was grown further than
+    needed. Unlike :func:`~trim_dataset`, it does not look for NaN values: the number
+    of points to keep is given.
+
+    Parameters
+    ----------
+    dataset
+        The dataset v2 to trim.
+    n_points
+        The number of points to keep, counted from the start.
+
+    Returns
+    -------
+    :
+        A new dataset with the same attributes and coordinates. Changing it does
+        not change the given dataset.
+
+    Raises
+    ------
+    ValueError
+        If the dataset has no ``mc_point`` dimension, or if ``n_points`` is below 0
+        or above the number of points in the dataset.
+
+    """
+    size = _sweep_length(dataset)
+    if not 0 <= n_points <= size:
+        raise ValueError(
+            f"n_points must be between 0 and {size}, but it is {n_points}."
+        )
+    return dataset.isel({MC_POINT_DIM: slice(0, n_points)}).copy(deep=True)
 
 
 def concat_dataset(
