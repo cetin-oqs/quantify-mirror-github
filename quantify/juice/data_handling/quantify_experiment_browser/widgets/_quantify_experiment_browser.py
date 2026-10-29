@@ -9,7 +9,7 @@ from pathlib import Path
 from orangeqs.juice.dashboard.utils import get_stylesheet
 import panel as pn
 
-from quantify.juice._config import JuiceExtensionConfig
+from quantify.juice._experiment_browser_config import QuantifyExperimentBrowserConfig
 from quantify.juice.data_handling._experiment_containers import (
     exp_container_filebrowser_url,
 )
@@ -25,20 +25,68 @@ class QuantifyExperimentBrowserWidget:
     max_days: int = 5
     """The maximum number of historical days to show."""
 
-    def __init__(self, root_dir: str | None = None) -> None:
-        if root_dir is None:
-            self.root_dir = JuiceExtensionConfig.load().quantify_data_dir
-        else:
-            self.root_dir = root_dir
+    def __init__(
+        self, root_dir: str | None = None, root_dirs: dict[str, str] | None = None
+    ) -> None:
+        if root_dirs is None:
+            if root_dir is not None:
+                root_dirs = {"Default": root_dir}
+            else:
+                root_dirs = QuantifyExperimentBrowserConfig.load().displayed_data_dirs
+        self.root_dirs = root_dirs
+        self.root_dir = root_dir or next(iter(root_dirs.values()))
 
-        self.title_root = self.create_title(
+        # Dropdown shows display labels, value is the folder path
+        self.selector = pn.widgets.Select(
+            options=self.root_dirs,
+            value=self.root_dir,
+            width=250,
+            margin=(0, 5),
+            align="center",
+        )
+        self.selector.param.watch(self._on_select, "value")
+
+        self.title_pane = self.create_title(
             self.root_dir,
+            display_label=self.display_label,
             max_days=self.max_days,
             max_entries_per_day=SingleDateRow.max_experiment_containers_per_day,
+        )
+        self.title_root = pn.Column(
+            pn.Row(
+                pn.pane.HTML(
+                    "<b>Browse Data Directory:</b>",
+                    margin=(0, 5),
+                    align="center",
+                    styles={"font-size": "1.25em"},
+                ),
+                self.selector,
+            ),
+            self.title_pane,
         )
         self.filebrowser_root = self.create_browser(
             self.list_date_dirs(self.root_dir, self.max_days)
         )
+
+    def _on_select(self, event) -> None:  # noqa: ANN001
+        self.root_dir = event.new
+        self.title_pane.object = self.create_title(
+            self.root_dir,
+            display_label=self.display_label,
+            max_days=self.max_days,
+            max_entries_per_day=SingleDateRow.max_experiment_containers_per_day,
+        ).object
+        self.filebrowser_root.objects = self.create_browser(
+            self.list_date_dirs(self.root_dir, self.max_days)
+        ).objects
+
+    @property
+    def display_label(self) -> str:
+        """Display label of the currently selected data directory."""
+        for label, path in self.root_dirs.items():
+            if path == self.root_dir:
+                return label
+        return ""
 
     @staticmethod
     def list_date_dirs(root_dir: str, limit: int) -> list[str]:
@@ -68,12 +116,12 @@ class QuantifyExperimentBrowserWidget:
 
     @staticmethod
     def create_title(
-        root_dir: str, max_days: int, max_entries_per_day: int
+        root_dir: str, max_days: int, max_entries_per_day: int, display_label: str = ""
     ) -> pn.pane.HTML:
         """Create HTML of the title."""
         html = f"""
         <div>
-            Configured data directory: <a href={exp_container_filebrowser_url(root_dir)}>{root_dir}</a>:
+            <b>{display_label}</b>: <a href={exp_container_filebrowser_url(root_dir)}>{root_dir}</a>
         </div>
         <div>
             <i>(Showing latest {max_entries_per_day} experiments of last {max_days} days.)</i>
