@@ -105,3 +105,87 @@ def test_build_figure_missing_source_raises(config):
     ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
     with pytest.raises(ValueError):
         builder.build_figure(config, sources, tuid_data, ranges)
+
+
+def test_axis_is_only_rescaled_when_the_prefix_changes():
+    config = OneDFigureConfig(x_label="Frequency", x_units="Hz")
+    sources = make_sources(["tuid1"], "generic_plot")
+    source = sources["tuid1_generic_plot"]
+    source.data = {"x": [1e8, 2e8], "y": [4, 5], "tuid": ["tuid1"] * 2}
+    tuid_data = DummyTuidData(tuids=["tuid1"], active_tuid="tuid1")
+    ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
+    fig = OneDFigureBuilder().build_figure(config, sources, tuid_data, ranges)
+    formatter = fig.xaxis[0].formatter
+    assert fig.xaxis[0].axis_label == "Frequency (MHz)"
+
+    # Same prefix: replacing the formatter would make Bokeh walk the whole document
+    source.stream({"x": [3e8], "y": [6], "tuid": ["tuid1"]})
+    assert fig.xaxis[0].formatter is formatter
+
+    source.stream({"x": [3e10], "y": [7], "tuid": ["tuid1"]})
+    assert fig.xaxis[0].formatter is not formatter
+    assert fig.xaxis[0].axis_label == "Frequency (GHz)"
+
+    # A smaller value keeps the prefix, as the scale follows the largest value
+    formatter = fig.xaxis[0].formatter
+    source.stream({"x": [500.0], "y": [8], "tuid": ["tuid1"]})
+    assert fig.xaxis[0].formatter is formatter
+    assert fig.xaxis[0].axis_label == "Frequency (GHz)"
+
+
+def test_scaling_persists_when_figure_shows_a_new_measurement():
+    config = OneDFigureConfig(x_label="Frequency", x_units="Hz")
+    builder = OneDFigureBuilder()
+    ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
+    sources = make_sources(["tuid1", "tuid2"], "generic_plot")
+    sources["tuid1_generic_plot"].data = {
+        "x": [1e9, 2e9],
+        "y": [4, 5],
+        "tuid": ["tuid1"] * 2,
+    }
+    first = DummyTuidData(tuids=["tuid1"], active_tuid="tuid1")
+    fig = builder.build_figure(config, sources, first, ranges)
+    formatter = fig.xaxis[0].formatter
+    assert fig.xaxis[0].axis_label == "Frequency (GHz)"
+
+    # A new measurement reuses the figure, before any of its data is acquired
+    new_source = sources["tuid2_generic_plot"]
+    new_source.data = {"x": [], "y": [], "tuid": []}
+    second = DummyTuidData(tuids=["tuid1", "tuid2"], active_tuid="tuid2")
+    assert builder.build_figure(config, sources, second, ranges, fig=fig) is fig
+    assert fig.xaxis[0].axis_label == "Frequency (GHz)"
+
+    # Data on the same scale keeps the scaling of the previous measurement
+    new_source.stream({"x": [3e9], "y": [6], "tuid": ["tuid2"]})
+    assert fig.xaxis[0].formatter is formatter
+    assert fig.xaxis[0].axis_label == "Frequency (GHz)"
+
+
+def test_scaling_follows_all_measurements_shown():
+    config = OneDFigureConfig(x_label="Frequency", x_units="Hz")
+    builder = OneDFigureBuilder()
+    ranges = {"x_range": DataRange1d(), "y_range": DataRange1d()}
+    sources = make_sources(["tuid1", "tuid2"], "generic_plot")
+    sources["tuid1_generic_plot"].data = {
+        "x": [1e9, 2e9],
+        "y": [4, 5],
+        "tuid": ["tuid1"] * 2,
+    }
+    first = DummyTuidData(tuids=["tuid1"], active_tuid="tuid1")
+    fig = builder.build_figure(config, sources, first, ranges)
+    formatter = fig.xaxis[0].formatter
+    assert fig.xaxis[0].axis_label == "Frequency (GHz)"
+
+    # A smaller second measurement keeps GHz, as the first one is still shown
+    new_source = sources["tuid2_generic_plot"]
+    new_source.data = {"x": [], "y": [], "tuid": []}
+    second = DummyTuidData(tuids=["tuid1", "tuid2"], active_tuid="tuid2")
+    builder.build_figure(config, sources, second, ranges, fig=fig)
+    new_source.stream({"x": [1e8, 2e8], "y": [6, 7], "tuid": ["tuid2"] * 2})
+    assert fig.xaxis[0].formatter is formatter
+    assert fig.xaxis[0].axis_label == "Frequency (GHz)"
+
+    # Once only the smaller measurement is shown, the axis scales down to it
+    only_second = DummyTuidData(tuids=["tuid2"], active_tuid="tuid2")
+    builder.build_figure(config, sources, only_second, ranges, fig=fig)
+    assert fig.xaxis[0].axis_label == "Frequency (MHz)"

@@ -10,6 +10,7 @@ from bokeh.models.ranges import DataRange1d
 from bokeh.models.sources import ColumnDataSource
 from bokeh.models.tools import HoverTool
 from bokeh.plotting import figure
+import numpy as np
 
 from quantify.visualization.plotmon.services.figure_builder.base_figure_builder import (
     BaseFigureBuilder,
@@ -17,9 +18,17 @@ from quantify.visualization.plotmon.services.figure_builder.base_figure_builder 
 from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import (
     OneDFigureConfig,
+    get_scaling_exp,
     scale_axis_or_color_bar,
 )
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
+
+
+def _largest_magnitude(values) -> list[float]:
+    """The largest finite absolute value, as a list that is empty if there is none."""
+    magnitudes = np.abs(np.asarray(values, dtype=float))
+    finite = magnitudes[np.isfinite(magnitudes)]
+    return [float(finite.max())] if finite.size else []
 
 
 class OneDFigureBuilder(BaseFigureBuilder):
@@ -70,10 +79,14 @@ class OneDFigureBuilder(BaseFigureBuilder):
             tuid_data.session_id, tuid_data.selected_tuid.get(-1, "")
         )
         active_tuid = tuid_data.active_tuid
+        highlight_tuid = active_tuid or selected_tuid
         renderers = []
         # Prepare data for multi_line
         xs, ys, tuid_labels = [], [], []
         scatter_x, scatter_y, scatter_tuid = [], [], []
+        # Largest values of the other measurements shown, which the axes scaling
+        # takes into account, so their curves stay readable
+        shown_x, shown_y = [], []
         for tuid in tuid_data.tuids:
             source_name = f"{tuid}_{config.plot_name}"
             source = sources.get(source_name)
@@ -92,6 +105,9 @@ class OneDFigureBuilder(BaseFigureBuilder):
             scatter_x.extend(x_vals)
             scatter_y.extend(y_vals)
             scatter_tuid.extend([tuid] * len(x_vals))
+            if tuid != highlight_tuid:
+                shown_x.extend(_largest_magnitude(x_vals))
+                shown_y.extend(_largest_magnitude(y_vals))
 
         # Multi-line for all tuids (inactive alpha)
         multi_source = ColumnDataSource(data=dict(xs=xs, ys=ys, tuid=tuid_labels))
@@ -133,7 +149,6 @@ class OneDFigureBuilder(BaseFigureBuilder):
         renderers.append(scatter_glyph)
 
         # Highlighted line for selected/active tuid
-        highlight_tuid = active_tuid or selected_tuid
         if highlight_tuid:
             source_name = f"{highlight_tuid}_{config.plot_name}"
             source = sources.get(source_name)
@@ -174,13 +189,23 @@ class OneDFigureBuilder(BaseFigureBuilder):
                 hover_color=config.hover_color,
             )
             # Scale axes and units
-            current_scaling_exp = {"x": 0, "y": 0}
+            # Start from the scaling the axes have, which persists with the figure
+            current_scaling_exp = {
+                "x": get_scaling_exp(p.xaxis),
+                "y": get_scaling_exp(p.yaxis),
+            }
 
             def update_axes_scaling(_attr, _old, new):
-                x_vals = new.get(config.x_key, [])
-                y_vals = new.get(config.y_key, [])
-                scale_axis_or_color_bar(x_vals, p.xaxis, current_scaling_exp["x"])
-                scale_axis_or_color_bar(y_vals, p.yaxis, current_scaling_exp["y"])
+                # Scale on all data shown, not only that of the highlighted tuid
+                x_vals = [*shown_x, *new.get(config.x_key, [])]
+                y_vals = [*shown_y, *new.get(config.y_key, [])]
+                # Keep the exponents, so the axes are only rescaled when they change
+                current_scaling_exp["x"] = scale_axis_or_color_bar(
+                    x_vals, p.xaxis, current_scaling_exp["x"]
+                )
+                current_scaling_exp["y"] = scale_axis_or_color_bar(
+                    y_vals, p.yaxis, current_scaling_exp["y"]
+                )
 
             update_axes_scaling("data", None, source.data)
             source.on_change("data", update_axes_scaling)
