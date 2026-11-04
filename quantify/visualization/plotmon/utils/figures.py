@@ -2,6 +2,7 @@
 # Licensed according to the LICENSE file on the main branch
 """Configuration models for different types of figures used in Plotmon."""
 
+from collections.abc import Sequence
 from enum import Enum
 import logging
 import math
@@ -150,6 +151,46 @@ class OneDFigureConfig(BaseModel):
 
 
 # Scaling functions
+def get_scaling_exp(axis_or_color_bar: ColorBar | Axis | Sequence[Axis]) -> int:
+    """
+    The exponent of the scaling an axis or color bar currently displays.
+
+    The scaling is stored in the tick formatter set by
+    :func:`scale_axis_or_color_bar`, so it persists with the figure, e.g. when the
+    figure is reused for a new measurement.
+
+    Parameters
+    ----------
+    axis_or_color_bar
+        The axis or color bar, or a list of axes such as ``fig.xaxis``, in which case
+        the first axis is used.
+
+    Returns
+    -------
+    :
+        The exponent, e.g. 9 for GHz, or 0 if the axis or color bar is not scaled.
+
+    """
+    item = (
+        axis_or_color_bar
+        if isinstance(axis_or_color_bar, ColorBar | Axis)
+        else next(iter(axis_or_color_bar), None)
+    )
+    formatter = getattr(item, "formatter", None)
+    if isinstance(formatter, CustomJSTickFormatter):
+        return int(formatter.args.get("sfexp", 0))
+    return 0
+
+
+def label_with_scaling_prefix(
+    label: str, axis_or_color_bar: ColorBar | Axis | Sequence[Axis]
+) -> str:
+    """A label with units, e.g. 'Frequency (Hz)', with the SI prefix of the scaling
+    the axis or color bar currently displays, e.g. 'Frequency (GHz)'."""
+    exponent = get_scaling_exp(axis_or_color_bar)
+    return _update_si_prefix(label, SI_PREFIXES[exponent]) if exponent else label
+
+
 def scale_axis_or_color_bar(
     raw_vals: list[int | float],
     axis_or_color_bar: ColorBar | Axis,
@@ -184,8 +225,9 @@ def scale_axis_or_color_bar(
     scaled_max = abs(max_val / scale)
 
     if scaled_max >= 1000.0 or scaled_max < 1.0:
-        # find the exponent of the number in base 10
-        exp = math.floor(math.log10(scaled_max))
+        # find the exponent of the number in base 10, of the value itself rather
+        # than of the currently displayed (scaled) value, as the result is absolute
+        exp = math.floor(math.log10(max_val))
         # find the largest multiple of 3 that does not exceed it
         new_exp = exp - (exp % 3)
         if old_scaling_exp == new_exp:

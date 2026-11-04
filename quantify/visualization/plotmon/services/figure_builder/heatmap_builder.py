@@ -22,6 +22,8 @@ from quantify.visualization.plotmon.services.figure_builder.base_figure_builder 
 from quantify.visualization.plotmon.utils.communication import ParamInfo
 from quantify.visualization.plotmon.utils.figures import (
     HeatmapConfig,
+    get_scaling_exp,
+    label_with_scaling_prefix,
     scale_axis_or_color_bar,
 )
 from quantify.visualization.plotmon.utils.tuid_data import TuidData
@@ -79,14 +81,23 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
                     fig.title.text = config.title
                 else:
                     fig.title = config.title
-            fig.xaxis.axis_label = f"{config.x_label} ({config.x_units})"
-            fig.yaxis.axis_label = f"{config.y_label} ({config.y_units})"
+            # The axes keep their scaling, so the labels keep its prefix too
+            fig.xaxis.axis_label = label_with_scaling_prefix(
+                f"{config.x_label} ({config.x_units})", fig.xaxis
+            )
+            fig.yaxis.axis_label = label_with_scaling_prefix(
+                f"{config.y_label} ({config.y_units})", fig.yaxis
+            )
             fig.renderers = []
             fig.right = [r for r in fig.right if not isinstance(r, ColorBar)]
             fig.tools = [t for t in fig.tools if not isinstance(t, HoverTool)]
 
         # Scale axes and units
-        current_scaling_exp = {"x": 0, "y": 0}
+        # Start from the scaling the axes have, which persists with the figure
+        current_scaling_exp = {
+            "x": get_scaling_exp(fig.xaxis),
+            "y": get_scaling_exp(fig.yaxis),
+        }
 
         def update_axes_scaling(_attr, _old, new):
             x0 = new.get(config.x_key, [0])[0]
@@ -95,8 +106,13 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
             dh = new.get(config.dh_key, [0])[0]
             x_vals = [x0, x0 + dw]
             y_vals = [y0, y0 + dh]
-            scale_axis_or_color_bar(x_vals, fig.xaxis, current_scaling_exp["x"])
-            scale_axis_or_color_bar(y_vals, fig.yaxis, current_scaling_exp["y"])
+            # Keep the exponents, so the axes are only rescaled when they change
+            current_scaling_exp["x"] = scale_axis_or_color_bar(
+                x_vals, fig.xaxis, current_scaling_exp["x"]
+            )
+            current_scaling_exp["y"] = scale_axis_or_color_bar(
+                y_vals, fig.yaxis, current_scaling_exp["y"]
+            )
 
         update_axes_scaling("data", None, source.data)
         source.on_change("data", update_axes_scaling)
@@ -119,11 +135,13 @@ class HeatmapFigureBuilder(BaseFigureBuilder):
         color_bar.title_text_font_size = "15px"
         color_bar.title_text_baseline = "middle"
 
-        current_color_bar_scaling_exp = 0
+        current_color_bar_scaling_exp = {"z": get_scaling_exp(color_bar)}
 
         def update_color_bar_scaling(_attr, _old, new):
             vals = new.get(config.image_key, [])
-            scale_axis_or_color_bar(vals, color_bar, current_color_bar_scaling_exp)
+            current_color_bar_scaling_exp["z"] = scale_axis_or_color_bar(
+                vals, color_bar, current_color_bar_scaling_exp["z"]
+            )
 
         update_color_bar_scaling("data", None, source.data)
         source.on_change("data", update_color_bar_scaling)
