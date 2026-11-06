@@ -50,52 +50,58 @@ async def _update(
     subscriber: SubscriberAsync[Event], app: PlotmonApp, cache: InMemoryCache
 ) -> None:
     while True:
-        event = await subscriber.get()
-        _logger.debug(msg=f"Received event of type: {type(event)}")
-        match event:
-            case PlotmonMessageEvent():
-                if not _singleton["synced"]:
-                    _logger.debug(msg="PlotmonMessageEvent received before sync.")
-                    continue
+        try:
+            event = await subscriber.get()
+            _logger.debug(msg=f"Received event of type: {type(event)}")
+            match event:
+                case PlotmonMessageEvent():
+                    if not _singleton["synced"]:
+                        _logger.debug(msg="PlotmonMessageEvent received before sync.")
+                        continue
 
-                if event.event.event_type == CommandType.GRAPH_CONFIG:
-                    # TODO: Temporary fix for different data source names,
-                    # will be replaced by a data source selector in the GUI.
-                    app.data_source_name = event.event.data_source_name
+                    if event.event.event_type == CommandType.GRAPH_CONFIG:
+                        # TODO: Temporary fix for different data source names,
+                        # will be replaced by a data source selector in the GUI.
+                        app.data_source_name = event.event.data_source_name
 
-                process_message(event, app, cache)
-                await asyncio.sleep(PROCESSING_INTERVAL)
-            case PlotmonRepresentationEvent():
-                if _singleton["synced"]:
-                    _logger.debug(
-                        msg="PlotmonRepresentationEvent received but already synced"
-                    )
-                    continue
-
-                _singleton["synced"] = True
-                _logger.debug(msg="Processing PlotmonRepresentationEvent for sync.")
-                experiments = load_representation(
-                    representation_id=event.representation_id,
-                    max_representations=event.max_representations,
-                )
-                _logger.debug(
-                    msg=f"Loading PlotmonRepresentationEvent {event.representation_id} "
-                    f"with {len(experiments.experiments)} experiments.",
-                )
-                for exp in experiments.experiments:
-                    for msg in exp.messages:
-                        if msg.event.event_type == CommandType.START:
-                            await asyncio.sleep(PROCESSING_INTERVAL)
-
-                        if msg.event.event_type == CommandType.GRAPH_CONFIG:
-                            # TODO: Temporary fix for different data source names,
-                            # will be replaced by a data source selector in the GUI.
-                            app.data_source_name = msg.event.data_source_name
-
-                        process_message(msg, app, cache)
+                    process_message(event, app, cache)
                     await asyncio.sleep(PROCESSING_INTERVAL)
-            case _:
-                _logger.warning(msg=f"Unknown event type received: {type(event)}")
+                case PlotmonRepresentationEvent():
+                    if _singleton["synced"]:
+                        _logger.debug(
+                            msg="PlotmonRepresentationEvent received but already synced"
+                        )
+                        continue
+
+                    _logger.debug(msg="Processing PlotmonRepresentationEvent for sync.")
+                    experiments = load_representation(
+                        representation_id=event.representation_id,
+                        max_representations=event.max_representations,
+                    )
+                    _logger.debug(
+                        msg="Loading PlotmonRepresentationEvent "
+                        f"{event.representation_id} "
+                        f"with {len(experiments.experiments)} experiments.",
+                    )
+                    _singleton["synced"] = True
+
+                    for exp in experiments.experiments:
+                        for msg in exp.messages:
+                            if msg.event.event_type == CommandType.START:
+                                await asyncio.sleep(PROCESSING_INTERVAL)
+
+                            if msg.event.event_type == CommandType.GRAPH_CONFIG:
+                                # TODO: Temporary fix for different data source
+                                # names, will be replaced by a data source selector
+                                # in the GUI.
+                                app.data_source_name = msg.event.data_source_name
+
+                            process_message(msg, app, cache)
+                        await asyncio.sleep(PROCESSING_INTERVAL)
+                case _:
+                    _logger.warning(msg=f"Unknown event type received: {type(event)}")
+        except Exception:
+            _logger.exception("Plot monitor failed to handle an event; skipping it.")
 
 
 def create_plotmon_doc(
