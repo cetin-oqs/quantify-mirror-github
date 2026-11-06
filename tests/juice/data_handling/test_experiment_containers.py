@@ -7,6 +7,7 @@ from urllib.parse import quote
 from orangeqs.juice.dashboard.utils import dashboard_base_url, filebrowser_base_url
 import pytest
 
+from quantify.juice._experiment_browser_config import QuantifyExperimentBrowserConfig
 from quantify.juice.data_handling import (
     dashboard_displayable_fig_url,
     exp_container_filebrowser_url,
@@ -32,6 +33,53 @@ def test_fig_paths_from_exp_container(
         assert len(fig_paths) == 0
     else:
         assert len(fig_paths) > 0
+
+
+def test_fig_paths_from_exp_container_preview_patterns(tmp_path: Path) -> None:
+    """Test that the first preview figure pattern with any match wins."""
+    (tmp_path / "analysis_X" / "figs_mpl").mkdir(parents=True)
+    (tmp_path / "plots").mkdir()
+    mpl_png = tmp_path / "analysis_X" / "figs_mpl" / "a.png"
+    loose_png = tmp_path / "plots" / "b.png"
+    mpl_png.touch()
+    loose_png.touch()
+    patterns = ["*/figs_mpl/*.png", "*.png"]
+
+    def find() -> list[Path]:
+        return list(
+            fig_paths_from_exp_container(tmp_path, preview_figure_patterns=patterns)
+        )
+
+    assert find() == [mpl_png]
+    mpl_png.unlink()
+    assert find() == [loose_png]
+
+
+def test_fig_paths_from_exp_container_skips_invalid_patterns_and_dirs(
+    tmp_path: Path,
+) -> None:
+    """Test that invalid patterns and directory matches are ignored."""
+    (tmp_path / "dir.png").mkdir()
+    png = tmp_path / "fig.png"
+    png.touch()
+
+    paths = fig_paths_from_exp_container(
+        tmp_path, preview_figure_patterns=["", "/abs/*.png", "*.png"]
+    )
+
+    assert list(paths) == [png]
+
+
+def test_fig_paths_from_exp_container_uses_config_patterns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that the preview figure patterns default to the ones in the config."""
+    png = tmp_path / "fig.png"
+    png.touch()
+    config = QuantifyExperimentBrowserConfig(preview_figure_patterns=["*.png"])
+    monkeypatch.setattr(QuantifyExperimentBrowserConfig, "load", lambda: config)
+
+    assert list(fig_paths_from_exp_container(tmp_path)) == [png]
 
 
 @pytest.mark.parametrize("ignore_basic_analysis", [True, False])
