@@ -2,8 +2,8 @@
 # Licensed according to the LICENSE file on the main branch
 """Code that allows one to interact with experiment containers in the data store."""
 
-from collections.abc import Generator
-import os
+from collections.abc import Generator, Sequence
+import logging
 from pathlib import Path
 from urllib.parse import quote
 
@@ -12,13 +12,16 @@ from orangeqs.juice.dashboard.utils import dashboard_base_url, filebrowser_base_
 from quantify.data.handling import locate_experiment_container
 from quantify.data.types import TUID
 from quantify.juice._config import JuiceExtensionConfig
+from quantify.juice._experiment_browser_config import QuantifyExperimentBrowserConfig
+
+logger = logging.getLogger(__name__)
 
 
 def fig_paths_from_tuid(
     tuid: str,
     data_dir: str | Path | None = None,
     ignore_basic_analysis: bool = True,
-    extension: str = "svg",
+    preview_figure_patterns: Sequence[str] | None = None,
 ) -> Generator[Path]:
     """Generate the figure paths of an experiment container.
 
@@ -37,6 +40,9 @@ def fig_paths_from_tuid(
         relevant for users browsing their experiments in the dashboard, and ignoring
         them can make the dashboard look nicer, and be more performant. Setting this to
         `True` will ignore _all_ analysis folders starting with `analysis_Basic`.
+    preview_figure_patterns : Sequence[str], optional
+        Glob patterns tried in order; the first one with any match wins. If None, the
+        patterns from the config file will be used.
     """
     if data_dir is None:
         data_dir = JuiceExtensionConfig.load().quantify_data_dir
@@ -44,14 +50,14 @@ def fig_paths_from_tuid(
     exp_container_path = locate_experiment_container(TUID(tuid), datadir=data_dir)
 
     return fig_paths_from_exp_container(
-        exp_container_path, ignore_basic_analysis, extension=extension
+        exp_container_path, ignore_basic_analysis, preview_figure_patterns
     )
 
 
 def fig_paths_from_exp_container(
     exp_container_path: str | Path,
     ignore_basic_analysis: bool = True,
-    extension: str = "svg",
+    preview_figure_patterns: Sequence[str] | None = None,
 ) -> Generator[Path]:
     """Generate the figure paths of an experiment container.
 
@@ -71,16 +77,33 @@ def fig_paths_from_exp_container(
         relevant for users browsing their experiments in the dashboard, and ignoring
         them can make the dashboard look nicer, and be more performant. Setting this to
         `True` will ignore _all_ analysis folders starting with `analysis_Basic`.
+    preview_figure_patterns : Sequence[str], optional
+        Glob patterns tried in order; the first one with any match wins. If None, the
+        patterns from the config file will be used.
     """
+    if preview_figure_patterns is None:
+        preview_figure_patterns = (
+            QuantifyExperimentBrowserConfig.load().preview_figure_patterns
+        )
+
     # Use `Path.glob` to return a generator. This is more efficient than using
     # `os.walk` and building a list of all figure files in memory.
-    gen = Path(exp_container_path).rglob(
-        os.path.join("*", "figs_mpl", f"*.{extension}")
-    )
-    if not ignore_basic_analysis:
-        return gen
-    else:
-        return (path for path in gen if "analysis_Basic" not in str(path))
+    for pattern in preview_figure_patterns:
+        found = False
+        try:
+            for path in Path(exp_container_path).rglob(pattern):
+                if not path.is_file():
+                    continue
+                if ignore_basic_analysis and "analysis_Basic" in str(path):
+                    continue
+                found = True
+                yield path
+        except (NotImplementedError, ValueError):
+            # E.g. an absolute or empty pattern
+            logger.warning(f"Ignoring invalid preview figure pattern {pattern!r}")
+            continue
+        if found:
+            return
 
 
 def dashboard_displayable_fig_url(fig_path: Path | str) -> str:

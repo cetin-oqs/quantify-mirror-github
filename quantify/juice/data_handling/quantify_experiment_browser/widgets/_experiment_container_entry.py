@@ -7,6 +7,7 @@ An experiment container represents a single experiment with a single TUID, and i
 single directory in the quantify data store.
 """
 
+from collections.abc import Sequence
 import os
 from pathlib import Path
 
@@ -99,8 +100,11 @@ class ExperimentContainer:
     </style>
     """
 
-    def __init__(self, exp_container: str) -> None:
+    def __init__(
+        self, exp_container: str, preview_figure_patterns: Sequence[str] | None = None
+    ) -> None:
         self.exp_container = exp_container
+        self.preview_figure_patterns = preview_figure_patterns
 
         # Extract the TUID and experiment name from the directory name
         name = os.path.basename(exp_container)
@@ -128,7 +132,9 @@ class ExperimentContainer:
         performance issues.
         """
         figs: list[str] = []
-        for path in fig_paths_from_exp_container(self.exp_container, extension="png"):
+        for path in fig_paths_from_exp_container(
+            self.exp_container, preview_figure_patterns=self.preview_figure_patterns
+        ):
             figs.append(str(path))
             if len(figs) >= max_count:
                 break

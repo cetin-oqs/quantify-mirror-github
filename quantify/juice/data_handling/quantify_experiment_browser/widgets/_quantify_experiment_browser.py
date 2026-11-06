@@ -2,6 +2,7 @@
 # Licensed according to the LICENSE file on the main branch
 """File explorer widget for the experiment_browser module."""
 
+from collections.abc import Sequence
 import logging
 import os
 from pathlib import Path
@@ -28,11 +29,13 @@ class QuantifyExperimentBrowserWidget:
     def __init__(
         self, root_dir: str | None = None, root_dirs: dict[str, str] | None = None
     ) -> None:
+        config = QuantifyExperimentBrowserConfig.load()
+        self.preview_figure_patterns = config.preview_figure_patterns
         if root_dirs is None:
             if root_dir is not None:
                 root_dirs = {"Default": root_dir}
             else:
-                root_dirs = QuantifyExperimentBrowserConfig.load().displayed_data_dirs
+                root_dirs = config.displayed_data_dirs
         self.root_dirs = root_dirs
         self.root_dir = root_dir or next(iter(root_dirs.values()))
 
@@ -65,7 +68,8 @@ class QuantifyExperimentBrowserWidget:
             self.title_pane,
         )
         self.filebrowser_root = self.create_browser(
-            self.list_date_dirs(self.root_dir, self.max_days)
+            self.list_date_dirs(self.root_dir, self.max_days),
+            preview_figure_patterns=self.preview_figure_patterns,
         )
 
     def _on_select(self, event) -> None:  # noqa: ANN001
@@ -77,7 +81,8 @@ class QuantifyExperimentBrowserWidget:
             max_entries_per_day=SingleDateRow.max_experiment_containers_per_day,
         ).object
         self.filebrowser_root.objects = self.create_browser(
-            self.list_date_dirs(self.root_dir, self.max_days)
+            self.list_date_dirs(self.root_dir, self.max_days),
+            preview_figure_patterns=self.preview_figure_patterns,
         ).objects
 
     @property
@@ -131,10 +136,14 @@ class QuantifyExperimentBrowserWidget:
         return pn.pane.HTML(html)
 
     @staticmethod
-    def create_browser(date_dirs: list[str], spacing: int = 5) -> pn.Column:
+    def create_browser(
+        date_dirs: list[str],
+        spacing: int = 5,
+        preview_figure_patterns: Sequence[str] | None = None,
+    ) -> pn.Column:
         entries: list[pn.Column | pn.layout.Spacer] = []
         for date_dir in date_dirs:
-            entries.append(SingleDateRow(date_dir).root)
+            entries.append(SingleDateRow(date_dir, preview_figure_patterns).root)
             entries.append(pn.layout.Spacer(height=spacing))
         return pn.Column(*entries)
 
@@ -172,12 +181,16 @@ class SingleDateRow:
         "margin": "0px 1em 6px 1em",
     }
 
-    def __init__(self, date_dir: str) -> None:
+    def __init__(
+        self, date_dir: str, preview_figure_patterns: Sequence[str] | None = None
+    ) -> None:
         self.date_dir = date_dir
         # Root dir is just the parent of each date dir
         self.root_dir = str(Path(date_dir).parent)
         self.exp_containers = self.get_exp_containers(
-            self.date_dir, self.max_experiment_containers_per_day
+            self.date_dir,
+            self.max_experiment_containers_per_day,
+            preview_figure_patterns,
         )
 
         self.root = self.create_single_date_row()
@@ -216,7 +229,9 @@ class SingleDateRow:
         )
 
     @staticmethod
-    def get_exp_containers(date_dir: str, limit: int) -> list[ExperimentContainer]:
+    def get_exp_containers(
+        date_dir: str, limit: int, preview_figure_patterns: Sequence[str] | None = None
+    ) -> list[ExperimentContainer]:
         """Return a list of card dicts for the template."""
         cards: list[ExperimentContainer] = []
         try:
@@ -230,5 +245,5 @@ class SingleDateRow:
         except Exception:
             subdirs = []
         for subdir in subdirs:
-            cards.append(ExperimentContainer(subdir))
+            cards.append(ExperimentContainer(subdir, preview_figure_patterns))
         return cards

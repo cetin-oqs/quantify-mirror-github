@@ -24,6 +24,8 @@ class QuantifyExperimentBrowserConfig(Configurable):
         [displayed_data_dirs]
         "Default" = "/home/user/shared/data/quantify"
         "Other setup" = "/home/user/shared/data/other_setup"
+
+        preview_figure_patterns = ["*/figs_mpl/*.png", "*.png", "*.svg"]
     """
 
     filename: ClassVar[str] = "quantify-experiment-browser"
@@ -34,6 +36,12 @@ class QuantifyExperimentBrowserConfig(Configurable):
 
     The first entry is selected by default. If empty, falls back to
     ``{"Default": "/home/user/shared/data/quantify"}``.
+    """
+
+    preview_figure_patterns: list[str] = ["*/figs_mpl/*.png"]
+    """Glob patterns for the preview figure of a container; the first match wins.
+
+    Patterns are relative to the experiment container; invalid ones are ignored.
     """
 
     @model_validator(mode="after")
