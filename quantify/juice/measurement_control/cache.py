@@ -40,7 +40,15 @@ def load_representation(
 
     Returns
     -------
-        A list of PlotmonExperimentsEvent objects.
+        A PlotmonRepresentation of the current state of the experiments
+        to be displayed.
+
+    Raises
+    ------
+        OSError:
+            If the file cannot be read or it does not exist.
+        ValueError:
+            If the file data is not a valid json, is invalid or corrupt.
     """
     folder_path = Path(SHARED_RUNTIME_PATH)
     filename = (
