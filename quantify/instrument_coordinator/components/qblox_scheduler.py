@@ -13,6 +13,7 @@ from qcodes.instrument import Instrument, InstrumentBase
 from xarray import Dataset
 
 from quantify.backends.qblox_scheduler import COMPONENT_NAME
+from quantify.backends.qblox_scheduler.backend import ACQ_INDEX_COORD_PREFIX
 from quantify.instrument_coordinator.components.base import (
     InstrumentCoordinatorComponentBase,
 )
@@ -52,7 +53,6 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
     def __new__(
         cls,
     ) -> InstrumentCoordinatorComponentBase:
-
         instrument = Instrument(name=cls._DEFAULT_INSTRUMENT_NAME)
         return super().__new__(cls, instrument)
 
@@ -165,7 +165,20 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
             )
             if not isinstance(result, Dataset):
                 raise TypeError(f"Expected xarray.Dataset, got {type(result)}")
-            self._dataset = result
+            # qblox-scheduler reports some protocols under its own names, e.g.
+            # SSBIntegrationComplex as IQIntegration, which quantify does not know.
+            protocols = self._program.get("acquisition_protocols", {})
+            for acq_channel, data_array in result.data_vars.items():
+                if acq_channel in protocols:
+                    data_array.attrs["acq_protocol"] = protocols[acq_channel]
+            # The backend only adds these to keep acquisitions apart.
+            self._dataset = result.drop_vars(
+                [
+                    name
+                    for name in result.coords
+                    if str(name).startswith(ACQ_INDEX_COORD_PREFIX)
+                ]
+            )
         finally:
             self._is_running = False
             self._pending = False
