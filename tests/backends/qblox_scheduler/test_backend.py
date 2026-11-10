@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pytest
 from qblox_scheduler import Schedule as TimeableSchedule
@@ -23,6 +25,7 @@ from quantify.backends.qblox_scheduler import (
 from quantify.backends.qblox_scheduler.backend import (
     _drop_edges_of_dropped_instruments,
     _translate_pulse_info_for_qblox_scheduler,
+    _warn_reference_magnitude_ignored,
 )
 from quantify.compilation import _determine_absolute_timing
 from quantify.device_under_test.quantum_device import QuantumDevice
@@ -30,7 +33,12 @@ from quantify.enums import SchedulingStrategy
 from quantify.operations.control_flow_library import LoopOperation
 from quantify.operations.gate_library import Measure, Reset, Rxy, X
 from quantify.operations.operation import Operation
-from quantify.operations.pulse_library import SquarePulse, StaticSettings
+from quantify.operations.pulse_library import (
+    DRAGPulse,
+    ReferenceMagnitude,
+    SquarePulse,
+    StaticSettings,
+)
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 from quantify.schedules.timedomain_schedules import t1_sched
@@ -58,7 +66,8 @@ def _flattened_abs_times(schedule: Schedule) -> list[float]:
 
     The backend flattens a subschedule into its children, so a multiplexed Reset or
     Measure becomes several schedulables. A child's `abs_time` is relative to the
-    subschedule that holds it, so the parent's is accumulated into it.
+    subschedule that holds it, so the parent's is accumulated into it. qblox-scheduler
+    has no ``t0``, so the backend folds an operation's ``t0`` into its start time.
     """
     times: list[float] = []
     for schedulable in schedule.schedulables.values():
@@ -69,7 +78,9 @@ def _flattened_abs_times(schedule: Schedule) -> list[float]:
                 for inner in _flattened_abs_times(operation)
             )
         else:
-            times.append(schedulable["abs_time"])
+            infos = operation.data["pulse_info"] + operation.data["acquisition_info"]
+            t0 = infos[0].get("t0", 0.0) if infos else 0.0
+            times.append(schedulable["abs_time"] + t0)
     return times
 
 
@@ -506,6 +517,56 @@ class TestBuildTimeableSchedule:
         assert translated["amplitude"] == 0.5
         assert "phase" not in translated
 
+    def test_reference_magnitude_is_dropped_with_one_warning(self):
+        # qblox-scheduler ignores reference magnitudes (b6) or rejects them (>= 1.0).
+        # A schedule can hold many pulses, so the warning is given only once.
+        _warn_reference_magnitude_ignored.cache_clear()
+        reference_magnitude = ReferenceMagnitude(-10, "dBm")
+        sched = Schedule("test")
+        for _ in range(3):
+            sched.add(
+                DRAGPulse(
+                    G_amp=0.1,
+                    D_amp=0,
+                    phase=0,
+                    duration=20e-9,
+                    port="q0:mw",
+                    clock="q0.01",
+                    reference_magnitude=reference_magnitude,
+                )
+            )
+        sched.add(
+            SquarePulse(
+                amp=0.1,
+                duration=1e-6,
+                port="q0:res",
+                clock="q0.ro",
+                reference_magnitude=reference_magnitude,
+            )
+        )
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = build_timeable_schedule(sched)
+            build_timeable_schedule(sched)
+
+        assert len([w for w in caught if "reference_magnitude" in str(w.message)]) == 1
+        for op in result.operations.values():
+            assert "reference_magnitude" not in op.data["pulse_info"]
+
+    def test_unset_reference_magnitude_is_dropped_silently(self):
+        _warn_reference_magnitude_ignored.cache_clear()
+        sched = Schedule("test")
+        sched.add(SquarePulse(amp=0.1, duration=1e-6, port="q0:res", clock="q0.ro"))
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = build_timeable_schedule(sched)
+
+        assert not [w for w in caught if "reference_magnitude" in str(w.message)]
+        (op,) = result.operations.values()
+        assert "reference_magnitude" not in op.data["pulse_info"]
+
     def test_translate_pulse_info_passes_through_unknown_wf_func(self):
         pulse_info = {"wf_func": "quantify.waveforms.drag", "G_amp": 0.25}
 
@@ -901,6 +962,11 @@ class TestBuildTimeableSchedule:
                 "clock": "q0.01",
                 "port": "q0:mw",
                 "t0": 0,
+                "acq_channel": 0,
+                "protocol": "SSBIntegrationComplex",
+                "bin_mode": "average",
+                "acq_index": None,
+                "coords": None,
             },
             {
                 "wf_func": "quantify.waveforms.drag",
@@ -908,6 +974,11 @@ class TestBuildTimeableSchedule:
                 "clock": "q0.01",
                 "port": "q0:mw",
                 "t0": 20e-9,
+                "acq_channel": 0,
+                "protocol": "SSBIntegrationComplex",
+                "bin_mode": "average",
+                "acq_index": None,
+                "coords": None,
             },
         ]
         op.data["pulse_info"] = []

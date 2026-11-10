@@ -320,13 +320,49 @@ operation.data["pulse_info"] = [{"wf_func": "square", "duration": 1e-6, ...}]
 operation.data["pulse_info"] = {"wf_func": "square", "duration": 1e-6, ...}
 ```
 
-The only change is `[{...}]` → `{...}`. The content inside is identical.
+The list becomes a dict. The content inside is then adapted to qblox-scheduler 1.0
+as described in Step 4.
 
-#### Step 4: Normalize the acquisition bin mode
+#### Step 4: Adapt pulse and acquisition info to qblox-scheduler 1.0
 
-**What the code does:** If an acquisition's `bin_mode` contains `"average"` and its
-protocol is not a Trace protocol, the bin mode is rewritten to qblox-scheduler's
-`BinMode.AVERAGE_APPEND`. All other bin modes pass through unchanged.
+**The problem:** qblox-scheduler 1.0 renamed and removed several fields that Quantify
+still uses, and it handles acquisitions with equal `coords` differently: it averages
+them into one point, while Quantify keeps every acquisition apart.
+
+**What the code does:**
+
+- **`t0`** is removed from `pulse_info`, `acquisition_info` and `control_flow_info`,
+  because qblox-scheduler 1.0 does not support it. The operation's start time is moved
+  by `t0` instead (see Step 5). If the pulse and the acquisition of one operation have
+  different `t0`, this cannot be expressed and a `ValueError` is raised.
+- **`reference_magnitude`** is removed from `pulse_info`. qblox-scheduler never used it
+  and removed it in 1.0. A `RuntimeWarning` is shown once per session when a pulse has
+  one set.
+- **Bin mode.** For acquisitions that are not Trace protocols, the bin mode is
+  rewritten to qblox-scheduler's `BinMode.AVERAGE_APPEND`. qblox-scheduler 1.0 decides
+  from `average_segment_repetitions` whether schedule repetitions are averaged, so it is
+  set to `True` for `average` bin modes and to `False` for `append`. Trace bin modes
+  pass through unchanged. `append` inside a `LoopOperation` is not supported and raises
+  `NotImplementedError`, because qblox-scheduler would average over the loop
+  repetitions.
+- **`acq_channel`** is renamed to `acq_label`.
+- **Protocol names** that qblox-scheduler 1.0 renamed are translated:
+
+  | Quantify | qblox-scheduler 1.0 |
+  |---|---|
+  | `ThresholdedAcquisition` | `ThresholdedIQIntegration` |
+  | `NumericalWeightedIntegration` | `IQIntegrationMixed` |
+  | `WeightedThresholdedAcquisition` | `ThresholdedIQIntegrationMixed` |
+  | `WeightedIntegratedSeparated` | `NumericalSeparatedWeightedIntegration` |
+
+- **Extra coordinate.** Each acquisition gets a coordinate
+  `quantify_acq_index_<acq_channel>` with its Quantify acquisition index, so that
+  qblox-scheduler keeps acquisitions with otherwise equal `coords` apart. The channel is
+  part of the name so that different channels do not share one dimension.
+
+The instrument coordinator component undoes the last two in the dataset it returns: it
+removes the `quantify_acq_index_<acq_channel>` coordinate and puts the Quantify protocol
+names back.
 
 #### Step 5: Rebuild timing constraints instance by instance
 
@@ -337,7 +373,8 @@ same order as the Quantify schedule.
 
 Every schedulable's `abs_time` is then re-expressed relative to one shared anchor
 (the earliest schedulable): `ref_pt` and `ref_pt_new` are both `"start"`, and
-`rel_time` is the schedulable's own `abs_time` minus the anchor's. The anchor itself
+`rel_time` is the schedulable's own `abs_time` minus the anchor's. The `t0` removed in
+Step 4 is added to the schedulable's `abs_time` first. The anchor itself
 has no reference and a `rel_time` of 0. Every reference is explicit and points at the
 same anchor, so qblox-scheduler's own timing pass has nothing ambiguous left to
 resolve on its own - this is what avoids ASAP and ALAP disagreeing about how to fill
@@ -364,7 +401,7 @@ flowchart TD
     A["Quantify Schedule (compiled gates → pulses)"] --> B["1. Flatten nested sub-schedules"]
     B --> C["2. Translate control flow to LoopOperation"]
     C --> D["3. Enforce single entries, unwrap list → dict"]
-    D --> E["4. Normalize acquisition bin mode"]
+    D --> E["4. Adapt pulse and acquisition info"]
     E --> F["5. Rebuild timing constraints"]
     F --> G["qblox_scheduler.Schedule"]
 ```
@@ -428,22 +465,3 @@ from quantify.backends.qblox_scheduler import (
 
 For the [qblox-scheduler API](https://docs.qblox.com/en/main/products/qblox_scheduler/), import from
 `qblox_scheduler` directly.
-
-### Known issues
-
-#### `reference_magnitude` can be a dict
-
-qblox-scheduler serializes `ReferenceMagnitude` via `__getstate__`, so after
-a round-trip the value may be a plain dict
-(`{"value": 0, "unit": "dBm", "deserialization_type": "qblox_scheduler.operations.pulse_library.ReferenceMagnitude"}`)
-instead of an object. Code that reads `.value` / `.unit` needs to handle both:
-
-```python
-ref_mag = pulse["reference_magnitude"]
-if isinstance(ref_mag, dict):
-    ref_power = ref_mag["value"]
-    unit = ref_mag["unit"]
-else:
-    ref_power = ref_mag.value
-    unit = ref_mag.unit
-```

@@ -8,8 +8,9 @@ Builds a ``TimeableSchedule`` directly from the compiled quantify schedule data.
 from __future__ import annotations
 
 from copy import deepcopy
+import functools
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from uuid import uuid4
 import warnings
 
@@ -19,7 +20,12 @@ from quantify.backends.graph_compilation import (
     CompilationConfig,  # noqa: TC001
 )
 from quantify.backends.qblox_scheduler import COMPONENT_NAME
-from quantify.schedules.schedule import Schedulable
+from quantify.helpers.generate_acq_channels_data import (
+    FullSchedulableLabel,
+    SchedulableLabelToAcquisitionIndex,
+    generate_acq_channels_data,
+)
+from quantify.schedules.schedule import Schedulable, ScheduleBase
 from quantify.schedules.schedule import Schedule as QSchedule
 
 if TYPE_CHECKING:
@@ -38,11 +44,77 @@ _QBLOX_SCHEDULER_LONG_PULSE_REMAP: dict[str, tuple[str, dict[str, str]]] = {
             "duration": "duration",
             "port": "port",
             "clock": "clock",
-            "t0": "t0",
-            "reference_magnitude": "reference_magnitude",
         },
     ),
 }
+
+
+# qblox-scheduler 1.0 renamed these acquisition protocols. WeightedIntegratedSeparated
+# has no counterpart of its own; qblox-scheduler handled it the same way as
+# NumericalSeparatedWeightedIntegration before.
+_QBLOX_SCHEDULER_PROTOCOLS: dict[str, str] = {
+    "ThresholdedAcquisition": "ThresholdedIQIntegration",
+    "NumericalWeightedIntegration": "IQIntegrationMixed",
+    "WeightedThresholdedAcquisition": "ThresholdedIQIntegrationMixed",
+    "WeightedIntegratedSeparated": "NumericalSeparatedWeightedIntegration",
+}
+
+
+ACQ_INDEX_COORD_PREFIX = "quantify_acq_index_"
+"""Prefix of the coordinate that carries quantify's acquisition index to qbs.
+
+qblox-scheduler >= 1.0 averages all acquisitions with equal coords into one point,
+quantify keeps every acquisition apart and treats coords as labels only. Adding
+quantify's own acquisition index as an extra coordinate keeps them apart in
+qblox-scheduler as well. The name includes the acquisition channel, because
+qblox-scheduler joins channels that share a coords key into one dimension. The
+instrument coordinator component removes it from the dataset again.
+"""
+
+
+def _quantify_acq_indices(
+    comp_sched_data: ScheduleBase | dict[str, Any],
+) -> SchedulableLabelToAcquisitionIndex:
+    """Return the acquisition index quantify gives each binned acquisition."""
+    if not isinstance(comp_sched_data, ScheduleBase):
+        return {}
+    _, acq_indices = generate_acq_channels_data(comp_sched_data)
+    return acq_indices
+
+
+def _pop_t0(info: dict[str, Any]) -> tuple[dict[str, Any], float]:
+    """Return a copy of ``info`` without ``t0``, and that ``t0``.
+
+    qblox-scheduler >= 1.0 has no ``t0`` in ``pulse_info``, ``acquisition_info`` or
+    ``control_flow_info`` and ignores it if present, so the offset has to be moved
+    into the schedulable's start time instead. A copy is returned because the same
+    operation can be referenced by several schedulables.
+    """
+    info = dict(info)
+    return info, info.pop("t0", 0.0) or 0.0
+
+
+@functools.cache
+def _warn_reference_magnitude_ignored() -> None:
+    """Warn that reference magnitudes are ignored, only once per session."""
+    warnings.warn(
+        "The qblox-scheduler backend ignores the reference_magnitude of pulses: it "
+        "does not set any output attenuation or gain on Qblox hardware. Pulses are "
+        "played at their amplitude only.",
+        RuntimeWarning,
+        stacklevel=2,
+    )
+
+
+def _drop_reference_magnitude(pulse_info: dict[str, Any]) -> dict[str, Any]:
+    """Return a copy of ``pulse_info`` without ``reference_magnitude``.
+
+    qblox-scheduler ignored reference magnitudes and removed them in 1.0, where any
+    left in a pulse can make compilation fail. Warns the first time one is set.
+    """
+    if pulse_info.get("reference_magnitude") is not None:
+        _warn_reference_magnitude_ignored()
+    return {k: v for k, v in pulse_info.items() if k != "reference_magnitude"}
 
 
 def _translate_pulse_info_for_qblox_scheduler(
@@ -74,6 +146,8 @@ def _extract_schedule_info(
     schedulable_info: dict[str, Schedulable],
     resources_info: dict[str, Any],
     operation_info: dict[str, Any],
+    full_labels: dict[str, FullSchedulableLabel] | None = None,
+    label_prefix: FullSchedulableLabel = (),
 ) -> tuple[dict[str, Schedulable], dict[str, Any], dict[str, Any]]:
     """
     Flatten a compiled schedule into schedulables, resources and operations.
@@ -81,6 +155,8 @@ def _extract_schedule_info(
     Recurses into subschedules to unwrap multiplexed operations, merging everything
     into the three accumulator dicts passed in. A child's ``abs_time`` is relative
     to the subschedule holding it, so the parent's is accumulated into it.
+    ``full_labels``, if given, collects the full schedulable label of each
+    flattened schedulable, as used by ``generate_acq_channels_data``.
     """
     # merge resources
     resources_info.update(compiled_sched_data["resource_dict"])
@@ -99,6 +175,8 @@ def _extract_schedule_info(
                 schedulable_info,
                 resources_info,
                 operation_info,
+                full_labels,
+                label_prefix + (sched_id,),
             )
 
             # keys added by this unwrapped subschedule, in insertion order
@@ -130,6 +208,8 @@ def _extract_schedule_info(
         # store copied data
         schedulable_info[schedule_id] = schedule_data
         operation_info[op_id] = op_data
+        if full_labels is not None:
+            full_labels[schedule_id] = label_prefix + (sched_id,)
 
     return schedulable_info, resources_info, operation_info
 
@@ -164,6 +244,23 @@ def build_timeable_schedule(
     comp_sched_data: QSchedule | dict[str, Any],
 ) -> TimeableSchedule:
     """Build a qblox-scheduler ``TimeableSchedule`` from compiled schedule data."""
+    comp_sched_data = _ensure_absolute_timing(comp_sched_data)
+    return _build_timeable_schedule(
+        comp_sched_data, _quantify_acq_indices(comp_sched_data)
+    )
+
+
+def _build_timeable_schedule(
+    comp_sched_data: QSchedule | dict[str, Any],
+    acq_indices: SchedulableLabelToAcquisitionIndex,
+    label_prefix: FullSchedulableLabel = (),
+) -> TimeableSchedule:
+    """Build a ``TimeableSchedule``, see ``build_timeable_schedule``.
+
+    ``acq_indices`` are the acquisition indices of the whole schedule, so that the
+    acquisitions in the body of a loop are numbered within it. ``label_prefix`` is
+    only passed when building the body of a loop.
+    """
 
     from qblox_scheduler import Schedule as TimeableSchedule  # noqa: PLC0415
     from qblox_scheduler.enums import BinMode as QbloxBinMode  # noqa: PLC0415
@@ -176,11 +273,14 @@ def build_timeable_schedule(
 
     comp_sched_data = _ensure_absolute_timing(comp_sched_data)
 
+    full_labels: dict[str, FullSchedulableLabel] = {}
     schedulable_info, resources_info, operation_info = _extract_schedule_info(
         compiled_sched_data=comp_sched_data,
         schedulable_info={},
         resources_info={},
         operation_info={},
+        full_labels=full_labels,
+        label_prefix=label_prefix,
     )
     # building a timeable schedule from above information
     timeable_schedule = TimeableSchedule(
@@ -196,7 +296,9 @@ def build_timeable_schedule(
     #   operation_dict: { hash_A: IdlePulse, hash_B: SquarePulse, ... }  <- ~44 unique
     #   schedulables:   { "inst_0": {op_id: hash_A}, "inst_1": {op_id: hash_B} } <- 84
     #   → we loop over schedulables (84 iters), not operation_dict (44 iters)
-    for schedulable_entry in schedulable_info.values():
+    # Per-schedulable time offsets taken from the operations' t0, see _pop_t0.
+    t0_offsets: dict[str, float] = {}
+    for source_key, schedulable_entry in schedulable_info.items():
         op_id = str(schedulable_entry.get("operation_id"))
         operation = operation_info[op_id]
 
@@ -211,11 +313,16 @@ def build_timeable_schedule(
                     f"Control flow operation '{operation['name']}' is not supported"
                     " by the qblox-scheduler backend."
                 )
+            _, t0_offsets[source_key] = _pop_t0(control_flow_info)
             timeable_schedule.add(
                 QBSLoopOperation(
-                    body=build_timeable_schedule(control_flow_info["body"]),
+                    body=_build_timeable_schedule(
+                        control_flow_info["body"],
+                        acq_indices,
+                        # None stands for the body of the loop.
+                        full_labels[source_key] + (None,),
+                    ),
                     repetitions=control_flow_info["repetitions"],
-                    t0=control_flow_info.get("t0", 0.0),
                 )
             )
             continue
@@ -231,8 +338,11 @@ def build_timeable_schedule(
                     f"backend per Operation. Operation '{operation['name']}' contains "
                     f"{len(pulse_info)} pulses."
                 )
-            qbs_op["pulse_info"] = _translate_pulse_info_for_qblox_scheduler(
+            operation_pulse_info, t0_offsets[source_key] = _pop_t0(
                 operation["pulse_info"][0]
+            )
+            qbs_op["pulse_info"] = _translate_pulse_info_for_qblox_scheduler(
+                _drop_reference_magnitude(operation_pulse_info)
             )
         acquisition_info = operation.get("acquisition_info", {})
         if acquisition_info:
@@ -242,12 +352,60 @@ def build_timeable_schedule(
                     f"per Operation. Operation '{operation['name']}' contains "
                     f"{len(acquisition_info)} acquisitions."
                 )
-            operation_acquisition_info = operation["acquisition_info"][0]
+            operation_acquisition_info, acquisition_t0 = _pop_t0(
+                operation["acquisition_info"][0]
+            )
+            # Both t0 move the same schedulable, so they can only be kept if equal.
+            pulse_t0 = t0_offsets.get(source_key, acquisition_t0)
+            if pulse_t0 != acquisition_t0:
+                raise ValueError(
+                    "qblox-scheduler >= 1.0 does not support t0 in pulse_info or "
+                    "acquisition_info, so the backend moves the whole operation by t0 "
+                    "instead. This only works if the pulse and the acquisition of an "
+                    f"operation have the same t0, but operation '{operation['name']}' "
+                    f"has a pulse t0 of {pulse_t0} s and an acquisition t0 of "
+                    f"{acquisition_t0} s."
+                )
+            t0_offsets[source_key] = acquisition_t0
+            # qblox-scheduler >= 1.0 decides whether schedule repetitions are averaged
+            # or kept from average_segment_repetitions, not from the bin mode, and
+            # only accepts average_append as the bin mode for that.
+            bin_mode = operation_acquisition_info["bin_mode"]
+            # qblox-scheduler averages over a loop without a domain, so append in a
+            # loop body would give one value instead of one per loop repetition.
+            if label_prefix and bin_mode == "append":
+                raise NotImplementedError(
+                    "The qblox-scheduler backend does not support bin mode append "
+                    "inside a LoopOperation: qblox-scheduler would average over the "
+                    "loop repetitions instead of keeping one value per repetition. "
+                    f"Operation '{operation['name']}' uses append inside a loop."
+                )
             if (
-                "average" in operation_acquisition_info["bin_mode"]
-                and "Trace" not in operation_acquisition_info["protocol"]
-            ):
+                "average" in bin_mode or bin_mode == "append"
+            ) and "Trace" not in operation_acquisition_info["protocol"]:
+                operation_acquisition_info["average_segment_repetitions"] = (
+                    bin_mode != "append"
+                )
                 operation_acquisition_info["bin_mode"] = QbloxBinMode.AVERAGE_APPEND
+            protocol = operation_acquisition_info["protocol"]
+            operation_acquisition_info["protocol"] = _QBLOX_SCHEDULER_PROTOCOLS.get(
+                protocol, protocol
+            )
+            # qblox-scheduler >= 1.0 renamed acq_channel to acq_label.
+            operation_acquisition_info["acq_label"] = operation_acquisition_info.pop(
+                "acq_channel"
+            )
+            # An acquisition in a loop body has one index per loop repetition in
+            # append mode; the first one keeps it apart from other acquisitions.
+            acq_index = acq_indices.get((full_labels[source_key], 0))
+            if isinstance(acq_index, list):
+                acq_index = acq_index[0]
+            if acq_index is not None:
+                acq_label = operation_acquisition_info["acq_label"]
+                operation_acquisition_info["coords"] = {
+                    **(operation_acquisition_info.get("coords") or {}),
+                    f"{ACQ_INDEX_COORD_PREFIX}{acq_label}": acq_index,
+                }
             qbs_op["acquisition_info"] = operation_acquisition_info
 
         timeable_schedule.add(qbs_op)
@@ -274,7 +432,10 @@ def build_timeable_schedule(
             f"compilation does. Schedulables without an `abs_time`: {untimed}."
         )
 
-    abs_times = {key: entry["abs_time"] for key, entry in schedulable_info.items()}
+    abs_times = {
+        key: entry["abs_time"] + t0_offsets.get(key, 0.0)
+        for key, entry in schedulable_info.items()
+    }
     earliest_key = min(abs_times, key=lambda key: abs_times[key])
     target_keys = list(timeable_schedule.data["schedulables"])
     reference_key = target_keys[list(schedulable_info).index(earliest_key)]
@@ -330,7 +491,10 @@ def prepare_qblox_scheduler_execution_program(
         raise ValueError("hardware_compilation_config is required.")
 
     backend_config = config.hardware_compilation_config
-    timeable_schedule = build_timeable_schedule(schedule)
+    acq_channels_data, acq_indices = generate_acq_channels_data(
+        cast("QSchedule", _ensure_absolute_timing(schedule))
+    )
+    timeable_schedule = _build_timeable_schedule(schedule, acq_indices)
 
     hardware_configuration = backend_config.model_dump(
         mode="json", exclude={"compilation_passes"}, exclude_none=True
@@ -368,5 +532,12 @@ def prepare_qblox_scheduler_execution_program(
     schedule["compiled_instructions"][COMPONENT_NAME] = {
         "timeable_schedule": timeable_schedule,
         "hardware_configuration": hardware_configuration,
+        # qblox-scheduler reports some protocols under other names in the dataset it
+        # returns, see _QBLOX_SCHEDULER_PROTOCOLS; the instrument coordinator
+        # component uses these to put the quantify names back.
+        "acquisition_protocols": {
+            acq_channel: acq_channel_data.protocol
+            for acq_channel, acq_channel_data in acq_channels_data.items()
+        },
     }
     return schedule
