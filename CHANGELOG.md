@@ -1,5 +1,28 @@
 # Changelog
 
+## Release v26.46.0 (2026-11-11)
+
+### 🚀 Features
+
+- Add dataset v2 skeleton helpers ([!266](https://gitlab.com/quantify-os/quantify/-/merge_requests/266))
+- Dropdown to select between system data dirs ([!268](https://gitlab.com/quantify-os/quantify/-/merge_requests/268))
+- Configurable figure glob patterns for experiment browser preview ([!276](https://gitlab.com/quantify-os/quantify/-/merge_requests/276))
+- Align backend with qbs 1.0.1 ([!270](https://gitlab.com/quantify-os/quantify/-/merge_requests/270))
+
+### 🐛 Bug fixes
+
+- Keep dashboard update loop alive on bad bus messages ([!275](https://gitlab.com/quantify-os/quantify/-/merge_requests/275))
+- Reduce monitor cost and keep its threads running after errors ([!280](https://gitlab.com/quantify-os/quantify/-/merge_requests/280))
+
+### 📚 Documentation
+
+- Add missing contributor to AUTHORS.md ([!282](https://gitlab.com/quantify-os/quantify/-/merge_requests/282))
+
+### 🔧 Other
+
+- Send autoscale tick updates only when scale changes ([!277](https://gitlab.com/quantify-os/quantify/-/merge_requests/277))
+- Update qcodes to 0.62 ([!281](https://gitlab.com/quantify-os/quantify/-/merge_requests/281))
+
 ## Release v26.43.0 (2026-10-23)
 
 ### 🚀 Features
