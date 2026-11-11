@@ -45,11 +45,10 @@ Warmup behavior:
 
 ## Discovery Model
 
-`discover_instruments()` uses a three-part sequence each pass:
+`discover_instruments()` uses a two-part sequence each pass:
 
 1. `Station.default.components`
-2. `Instrument` subclass `instances()` aggregation
-3. GC augmentation scan for additional live objects
+2. `instances()` of `Instrument` and of all its subclasses, at any depth
 
 ## Threading Model
 

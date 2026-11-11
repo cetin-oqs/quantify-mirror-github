@@ -16,7 +16,6 @@ from bokeh.server.server import Server
 
 from quantify.visualization.instrument_monitor.app import create_instrument_monitor_app
 from quantify.visualization.instrument_monitor.config import (
-    DEFAULT_INGESTION_CONFIG,
     IngestionConfig,
 )
 from quantify.visualization.instrument_monitor.logging_setup import (
@@ -85,6 +84,23 @@ def find_free_port() -> int:
         raise RuntimeError("Failed to acquire an ephemeral port") from e
 
 
+def _ingestion_config(kwargs: dict[str, Any]) -> IngestionConfig:
+    """Build the ingestion options; options that are not given keep the defaults.
+
+    Raises ``pydantic.ValidationError`` for a value that is out of range.
+    """
+    config_overrides = {
+        k: v
+        for k, v in {
+            "warmup_total_passes": kwargs.get("warmup_total_passes"),
+            "warmup_interval_s": kwargs.get("warmup_interval_s"),
+            "event_batch_limit": kwargs.get("event_batch_limit"),
+        }.items()
+        if v is not None
+    }
+    return IngestionConfig(**config_overrides)
+
+
 def _create_server(
     *, host: str, port: int | None, kwargs: dict[str, Any]
 ) -> tuple[Server, int, str]:
@@ -103,22 +119,7 @@ def _create_server(
     }
     set_value_handler = kwargs.get("set_value_handler")
 
-    # Create configuration - only override defaults if specified
-    config_overrides = {
-        k: v
-        for k, v in {
-            "warmup_total_passes": kwargs.get("warmup_total_passes"),
-            "warmup_interval_s": kwargs.get("warmup_interval_s"),
-            "event_batch_limit": kwargs.get("event_batch_limit"),
-        }.items()
-        if v is not None
-    }
-
-    config = (
-        IngestionConfig(**config_overrides)
-        if config_overrides
-        else DEFAULT_INGESTION_CONFIG
-    )
+    config = _ingestion_config(kwargs)
 
     def _build_app() -> Any:
         """Create app while tolerating simple test doubles with varied signatures."""
@@ -213,7 +214,7 @@ class MonitorHandle:
         self._stopped = False
 
     def stop(self, timeout: float | None = 5.0) -> None:
-        """Stop the background server and join the thread.
+        """Stop the background server and its poller, and join the thread.
 
         Parameters
         ----------
@@ -306,7 +307,20 @@ def launch_instrument_monitor(
       ``full_name`` uses the dotted path shown in the UI, for example
       ``cluster.module.parameter``. Return ``(True, message)`` for a successful
       write or ``(False, message)`` to show a user-facing error in the UI.
+
+    Raises
+    ------
+    pydantic.ValidationError
+        If an ingestion option is out of range, for example
+        ``warmup_total_passes=0``. Nothing is started in that case.
+    RuntimeError
+        If the server does not start.
     """
+    # Check the options first, so the caller sees which option is wrong instead of
+    # a generic start failure from the server thread, and a rejected call changes
+    # nothing.
+    _ingestion_config(kwargs)
+
     setup_logging(log_level)
     logger.debug("Launching instrument monitor (background)")
 

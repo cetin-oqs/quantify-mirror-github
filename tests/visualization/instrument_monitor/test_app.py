@@ -4,10 +4,16 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
+from bokeh.document import Document
+
 from quantify.visualization.instrument_monitor.app import (
     InstrumentMonitorApp,
     _format_user_error_message,
+    create_bokeh_app,
 )
+from quantify.visualization.instrument_monitor.ui import InstrumentMonitorUI
 
 
 def test_format_user_error_message_trims_qcodes_parameter_context() -> None:
@@ -31,12 +37,15 @@ def test_format_user_error_message_keeps_simple_message() -> None:
 
 
 def test_periodic_update_uses_current_state_only(monkeypatch) -> None:
+    recent_changes_calls: list[int] = []
+
     class _FakeDiscovery:
         def get_current_state(self):
             return []
 
         def get_recent_changes(self, limit: int = 100):
-            raise AssertionError("get_recent_changes() should not be called")
+            recent_changes_calls.append(limit)
+            return []
 
     app = InstrumentMonitorApp(
         discovery=_FakeDiscovery(),  # type: ignore[arg-type]
@@ -52,20 +61,67 @@ def test_periodic_update_uses_current_state_only(monkeypatch) -> None:
     app._periodic_update(ui=object())  # type: ignore[arg-type]
 
     assert called["readings"] == []
+    assert recent_changes_calls == []
 
 
-def test_custom_set_value_handler_is_used() -> None:
-    called: dict[str, object] = {}
-
+def test_custom_set_value_handler_is_used(monkeypatch) -> None:
     def _handler(
         full_name: str, raw_value: str, current_value: object
     ) -> tuple[bool, str]:
-        called["args"] = (full_name, raw_value, current_value)
         return True, "queued"
 
+    received: list[object] = []
+    monkeypatch.setattr(
+        InstrumentMonitorUI,
+        "set_value_handler",
+        lambda _ui, handler: received.append(handler),
+    )
     app = InstrumentMonitorApp(start_poller=False, set_value_handler=_handler)
 
-    success, message = app._set_value_handler("q1_flux_bias", "0.1", 0.0)
+    app.create_document(Document())
 
-    assert (success, message) == (True, "queued")
-    assert called["args"] == ("q1_flux_bias", "0.1", 0.0)
+    assert received == [_handler]
+
+
+class _FakePoller:
+    def __init__(self) -> None:
+        self.started = 0
+        self.stopped = 0
+
+    def start(self) -> None:
+        self.started += 1
+
+    def stop(self) -> None:
+        self.stopped += 1
+
+
+def test_stopping_the_server_stops_the_poller_the_app_started() -> None:
+    poller = _FakePoller()
+    application = create_bokeh_app(poller=poller)  # type: ignore[arg-type]
+    application.create_document()  # the first browser session starts the poller
+    assert poller.started == 1
+
+    # What bokeh's Server.stop() runs for every application.
+    application.on_server_unloaded(SimpleNamespace())  # type: ignore[arg-type]
+
+    assert poller.stopped == 1
+
+
+def test_stopping_the_server_leaves_a_poller_that_never_started_alone() -> None:
+    poller = _FakePoller()
+    application = create_bokeh_app(poller=poller)  # type: ignore[arg-type]
+
+    application.on_server_unloaded(SimpleNamespace())  # type: ignore[arg-type]
+
+    assert poller.stopped == 0
+
+
+def test_stopping_the_app_twice_stops_the_poller_once() -> None:
+    poller = _FakePoller()
+    app = InstrumentMonitorApp(poller=poller)  # type: ignore[arg-type]
+    app.create_document(Document())
+
+    app.stop()
+    app.stop()
+
+    assert poller.stopped == 1

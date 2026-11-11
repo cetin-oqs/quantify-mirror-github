@@ -34,6 +34,9 @@ if TYPE_CHECKING:
 
 _logger = logging.getLogger(__name__)
 
+_ERROR_BACKOFF_S = 1.0
+"""Pause after a failed event, so a failure that repeats does not spin the loop."""
+
 
 class InstrumentMonitorSubscriber:
     """Fan-in Juice events into a Quantify instrument discovery instance."""
@@ -100,59 +103,59 @@ class InstrumentMonitorSubscriber:
     async def _process(self) -> None:
         try:
             while True:
-                event = await self._subscriber.get()
-                event_identity = getattr(event, "identity", None)
-                if isinstance(event_identity, str) and event_identity:
-                    if self._source_identity is None:
-                        self._source_identity = event_identity
-                    elif event_identity != self._source_identity:
-                        _logger.debug(
-                            "Ignoring instrument monitor event from identity '%s'; "
-                            "current source is '%s'",
-                            event_identity,
-                            self._source_identity,
-                        )
-                        continue
-                if isinstance(event, InstrumentMonitorSnapshotEvent):
-                    if self._received_snapshot:
-                        # Ignore redundant snapshots
-                        continue
-                    self._received_snapshot = True
-                    snapshot = _load_snapshot_from_disk(event.snapshot_id)
-                    self._discovery.update_readings(snapshot)
-                    self._received_snapshot = True
-                elif isinstance(event, InstrumentMonitorUpdateEvent):
-                    if event.mode == "full":
-                        if not isinstance(event.update, FullUpdate):
-                            raise TypeError(
-                                "Expected FullUpdate for mode='full', "
-                                f"got {type(event.update).__name__}"
-                            )
-                        snapshot = _load_snapshot_from_disk(event.update.snapshot_id)
-                        self._discovery.update_readings(snapshot)
-                        self._received_snapshot = True
-                    elif event.mode == "delta":
-                        if not self._received_snapshot:
-                            # Ignore deltas until the full data has been received
-                            continue
-                        if not isinstance(event.update, DeltaUpdate):
-                            raise TypeError(
-                                "Expected DeltaUpdate for mode='delta', "
-                                f"got {type(event.update).__name__}"
-                            )
-                        self._discovery.direct_update_readings(event.update.readings)
-                else:
-                    _logger.warning(
-                        "Received unexpected event type: %s", type(event).__name__
+                try:
+                    self._handle_event(await self._subscriber.get())
+                except Exception:
+                    _logger.exception(
+                        "Instrument monitor subscriber failed to handle an event; "
+                        "skipping it"
                     )
+                    await asyncio.sleep(_ERROR_BACKOFF_S)
         except asyncio.CancelledError:
             _logger.debug("Instrument monitor subscriber cancelled")
-        except Exception as exc:
-            _logger.error(
-                "Instrument monitor subscriber failed: %s",
-                str(exc),
-                exc_info=True,
-            )
+
+    def _handle_event(self, event: Event) -> None:
+        event_identity = getattr(event, "identity", None)
+        if isinstance(event_identity, str) and event_identity:
+            if self._source_identity is None:
+                self._source_identity = event_identity
+            elif event_identity != self._source_identity:
+                _logger.debug(
+                    "Ignoring instrument monitor event from identity '%s'; "
+                    "current source is '%s'",
+                    event_identity,
+                    self._source_identity,
+                )
+                return
+        if isinstance(event, InstrumentMonitorSnapshotEvent):
+            if self._received_snapshot:
+                # Ignore redundant snapshots
+                return
+            snapshot = _load_snapshot_from_disk(event.snapshot_id)
+            self._discovery.update_readings(snapshot)
+            self._received_snapshot = True
+        elif isinstance(event, InstrumentMonitorUpdateEvent):
+            if event.mode == "full":
+                if not isinstance(event.update, FullUpdate):
+                    raise TypeError(
+                        "Expected FullUpdate for mode='full', "
+                        f"got {type(event.update).__name__}"
+                    )
+                snapshot = _load_snapshot_from_disk(event.update.snapshot_id)
+                self._discovery.update_readings(snapshot)
+                self._received_snapshot = True
+            elif event.mode == "delta":
+                if not self._received_snapshot:
+                    # Ignore deltas until the full data has been received
+                    return
+                if not isinstance(event.update, DeltaUpdate):
+                    raise TypeError(
+                        "Expected DeltaUpdate for mode='delta', "
+                        f"got {type(event.update).__name__}"
+                    )
+                self._discovery.direct_update_readings(event.update.readings)
+        else:
+            _logger.warning("Received unexpected event type: %s", type(event).__name__)
 
     def _run_loop(self) -> None:
         if self._loop is None:
@@ -168,6 +171,6 @@ def _load_snapshot_from_disk(snapshot_id: int) -> list[Reading]:
     path = snapshot_path(snapshot_id)
     if not path.exists():
         raise FileNotFoundError(f"Snapshot file not found: {path}")
-    with path.open("r") as f:
-        snapshot = json.load(f)
+    # JSON is UTF-8; reading bytes does not depend on the locale's default encoding.
+    snapshot = json.loads(path.read_bytes())
     return [Reading.model_validate(r) for r in snapshot]

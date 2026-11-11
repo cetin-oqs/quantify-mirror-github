@@ -32,6 +32,13 @@ def test_to_jsonable_serializes_complex_array_values() -> None:
     assert serialized == ["(1+2j)", "(3+4j)"]
 
 
+def test_to_jsonable_serializes_numpy_scalar_values() -> None:
+    serialized = to_jsonable(np.int64(42))
+
+    assert serialized == 42
+    assert isinstance(serialized, int)
+
+
 def test_to_jsonable_falls_back_to_string_for_unknown_object() -> None:
     class _Unknown:
         pass

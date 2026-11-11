@@ -7,7 +7,7 @@ This module separates the polling orchestration from discovery/state logic.
 
 from __future__ import annotations
 
-from collections import deque
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import threading
@@ -17,16 +17,42 @@ from typing import TYPE_CHECKING
 from quantify.visualization.instrument_monitor.callbacks import (
     GlobalParameterCallbackManager,
 )
-from quantify.visualization.instrument_monitor.config import IngestionConfig
+from quantify.visualization.instrument_monitor.config import DEFAULT_INGESTION_CONFIG
 from quantify.visualization.instrument_monitor.logging_setup import get_logger
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from quantify.visualization.instrument_monitor.config import IngestionConfig
     from quantify.visualization.instrument_monitor.discovery import InstrumentDiscovery
     from quantify.visualization.instrument_monitor.models import Reading
 
 logger = get_logger(__name__)
+
+
+def _new_executor() -> ThreadPoolExecutor:
+    return ThreadPoolExecutor(max_workers=2, thread_name_prefix="snapshot")
+
+
+class _LatestReadings:
+    """Queue of readings that keeps only the latest reading of each parameter.
+
+    Its size is bounded by the number of parameters, so a burst of sets cannot
+    grow it without limit, and the latest value of a parameter is never dropped.
+    Readings leave in the order in which their parameters were first set.
+    """
+
+    def __init__(self) -> None:
+        self._readings: OrderedDict[str, Reading] = OrderedDict()
+
+    def append(self, reading: Reading) -> None:
+        self._readings[reading.full_name] = reading
+
+    def popleft(self) -> Reading:
+        return self._readings.popitem(last=False)[1]
+
+    def __len__(self) -> int:
+        return len(self._readings)
 
 
 class SnapshotPoller:
@@ -41,21 +67,12 @@ class SnapshotPoller:
         """Initialize the snapshot poller."""
         self.discovery = discovery
         self.poll_interval = poll_interval
-        self._executor = ThreadPoolExecutor(
-            max_workers=2, thread_name_prefix="snapshot"
-        )
+        self._executor = _new_executor()
         self._running = False
         self._poll_thread: threading.Thread | None = None
 
-        self._config = config or IngestionConfig(
-            event_batch_limit=100,
-            warmup_total_passes=5,
-            warmup_interval_s=1.0,
-        )
-        # Align queue capacity with batch size to minimize drops
-        self._event_queue: deque[Reading] = deque(
-            maxlen=max(1, int(self._config.event_batch_limit))
-        )
+        self._config = config or DEFAULT_INGESTION_CONFIG
+        self._event_queue = _LatestReadings()
         self._subscriber_mgr = GlobalParameterCallbackManager(self._event_queue.append)
         self._warmup_total_passes = self._config.warmup_total_passes
         self._warmup_interval_s = self._config.warmup_interval_s
@@ -68,20 +85,26 @@ class SnapshotPoller:
         if self._running:
             return
 
+        # stop() shuts the executor down for good, so a restart needs a new one.
+        self._executor = _new_executor()
+        # Set the new thread first: a thread of an earlier run that has not left its
+        # loop yet sees that it is no longer the polling thread and ends.
+        self._poll_thread = threading.Thread(target=self._poll_loop, daemon=True)
         self._running = True
         self._subscriber_mgr.start()
-        self._poll_thread = threading.Thread(target=self._poll_loop, daemon=True)
         self._poll_thread.start()
         logger.debug(
             "Started snapshot polling", extra={"poll_interval": self.poll_interval}
         )
 
     def stop(self) -> None:
-        """Stop the polling loop."""
+        """Stop the polling loop.
+
+        Does not wait for instruments that are slow to answer: the polling thread
+        ends by itself, and this may be called from a server's event loop.
+        """
         self._running = False
-        if self._poll_thread:
-            self._poll_thread.join(timeout=5.0)
-        self._executor.shutdown(wait=True)
+        self._executor.shutdown(wait=False, cancel_futures=True)
         try:
             self._subscriber_mgr.stop()
         except Exception as e:
@@ -92,9 +115,13 @@ class SnapshotPoller:
             )
         logger.debug("Stopped snapshot polling")
 
+    def _is_polling_thread(self) -> bool:
+        """Whether the poller runs and the calling thread is its current thread."""
+        return self._running and threading.current_thread() is self._poll_thread
+
     def _poll_loop(self) -> None:
         """Main polling loop."""
-        while self._running:
+        while self._is_polling_thread():
             try:
                 self._tick_once()
             except Exception as e:
@@ -102,7 +129,7 @@ class SnapshotPoller:
 
             # Sleep in small increments to allow quick shutdown
             sleep_time = 0.0
-            while sleep_time < self.poll_interval and self._running:
+            while sleep_time < self.poll_interval and self._is_polling_thread():
                 time.sleep(0.1)
                 sleep_time += 0.1
 

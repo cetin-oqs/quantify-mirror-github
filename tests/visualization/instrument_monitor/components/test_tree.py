@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+import re
 
 from bokeh.document import Document
 
@@ -50,10 +51,21 @@ def test_tree_legend_order_matches_hierarchy_levels() -> None:
     assert instrument_idx < module_idx < parameter_idx
 
 
-def test_tree_colors_keep_red_for_errors_not_hierarchy_entities() -> None:
-    assert "#ed2024" not in TREE_LEGEND_HTML.lower()
-    assert "#ed2024" not in TREE_STYLESHEET.lower()
-    assert "#0f766e" in TREE_LEGEND_HTML.lower()
+def test_tree_uses_teal_for_modules_not_brand_red() -> None:
+    legend = TREE_LEGEND_HTML.lower()
+    stylesheet = TREE_STYLESHEET.lower()
+    assert "#ed2024" not in legend
+    assert "#ed2024" not in stylesheet
+    module_swatch = re.search(
+        r"background: (#[0-9a-f]{6});[^>]*></div><span>module<", legend
+    )
+    module_label = re.search(
+        r"\.tree-item--module \.tree-label \{\s*color: (#[0-9a-f]{6})", stylesheet
+    )
+    assert module_swatch is not None
+    assert module_swatch.group(1) == "#0f766e"
+    assert module_label is not None
+    assert module_label.group(1) == "#0f766e"
 
 
 def test_tree_js_toggle_binding_exports_global_toggle_function() -> None:

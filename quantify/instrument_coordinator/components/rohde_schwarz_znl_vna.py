@@ -1,3 +1,5 @@
+# Repository: https://gitlab.com/quantify-os/quantify
+# Licensed according to the LICENSE file on the main branch
 """Instrument coordinator component for the Rohde & Schwarz ZNL VNA."""
 
 from typing import Any

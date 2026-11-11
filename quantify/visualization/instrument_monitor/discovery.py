@@ -9,7 +9,6 @@ operations to `StateStore`.
 from __future__ import annotations
 
 import contextlib
-import gc
 from typing import TYPE_CHECKING, Any
 
 from qcodes.instrument import Instrument
@@ -30,6 +29,25 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 
+def _all_instrument_classes() -> list[type[Instrument]]:
+    """List ``Instrument`` and every class derived from it, at any depth.
+
+    QCoDeS records each instance only on its exact class, so every class in the
+    hierarchy has to be asked for its instances.
+    """
+    found: list[type[Instrument]] = []
+    seen: set[type[Instrument]] = set()
+    pending: list[type[Instrument]] = [Instrument]
+    while pending:
+        cls = pending.pop()
+        if cls in seen:
+            continue
+        seen.add(cls)
+        found.append(cls)
+        pending.extend(cls.__subclasses__())
+    return found
+
+
 class InstrumentDiscovery:
     """QCoDeS instrument discovery and change tracking state delegation."""
 
@@ -45,15 +63,13 @@ class InstrumentDiscovery:
 
         Discovery sequence:
         1) Station.default components
-        2) Aggregate instances from all Instrument subclasses via instances()
-        3) GC-backed augmentation pass to include live objects not surfaced by
-           Station/components registries
+        2) Aggregate instances from ``Instrument`` and all its subclasses, at any
+           depth, via instances()
         """
         discovered: dict[str, Instrument] = {}
 
         self._discover_from_station(discovered)
         self._discover_from_subclasses(discovered)
-        self._discover_from_gc(discovered)
 
         instruments = list(discovered.values())
         self._log_instrument_changes(set(discovered.keys()))
@@ -78,7 +94,7 @@ class InstrumentDiscovery:
             logger.warning("Station-based discovery failed", extra={"error": str(e)})
 
     def _discover_from_subclasses(self, discovered: dict[str, Instrument]) -> None:
-        for subcls in Instrument.__subclasses__():
+        for subcls in _all_instrument_classes():
             try:
                 # Broad exception handling: instances() may fail, accessing
                 # attributes on closed/invalid instruments may raise AttributeError,
@@ -104,36 +120,6 @@ class InstrumentDiscovery:
                         "error": str(e),
                     },
                 )
-                continue
-
-    def _discover_from_gc(self, discovered: dict[str, Instrument]) -> None:
-        for obj in gc.get_objects():
-            # Some third-party objects raise while `isinstance` inspects
-            # `__class__`; skip those objects to keep discovery resilient.
-            try:
-                if (
-                    not isinstance(obj, Instrument)
-                    or not hasattr(obj, "name")
-                    or not Instrument.is_valid(obj)
-                ):
-                    continue
-            except Exception:
-                continue
-
-            try:
-                name = obj.name
-                if not name or name in discovered:
-                    continue
-
-                root_instr = getattr(obj, "root_instrument", None)
-                inst = (
-                    root_instr
-                    if isinstance(root_instr, Instrument) and root_instr is not None
-                    else obj
-                )
-                discovered[name] = inst
-            except Exception:
-                logger.exception("GC discovery object error")
                 continue
 
     def _log_instrument_changes(self, current_names: set[str]) -> None:

@@ -44,12 +44,37 @@ def make_mock_subscriber(
     )
     for event in events:
         queue.put_nowait(event)
+    idle = asyncio.Event()
+
+    async def get() -> object:
+        if queue.empty():
+            # The loop asks for the next event: all queued events are handled.
+            idle.set()
+        return await queue.get()
+
     subscriber = MagicMock()
-    subscriber.get = queue.get
+    subscriber.get = get
+    subscriber.idle = idle
     subscriber.subscribe = MagicMock()
     subscriber.stop = MagicMock()
     subscriber.listen = MagicMock()
     return subscriber
+
+
+async def run_update_until_idle(
+    subscriber: MagicMock, app: MagicMock, cache: MagicMock
+) -> None:
+    """Run ``_update`` until it has handled every queued event, then stop it.
+
+    Waiting for the loop to ask for the next event, instead of sleeping a fixed
+    time, does not depend on how fast the machine is. Stopping must end with a
+    ``CancelledError``, which also shows the loop was still alive.
+    """
+    task = asyncio.create_task(_update(subscriber, app, cache))
+    await asyncio.wait_for(subscriber.idle.wait(), timeout=5)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
 
 
 @pytest.mark.asyncio
@@ -63,18 +88,13 @@ async def test_update_plotmon_message(monkeypatch: pytest.MonkeyPatch) -> None:
     subscriber = make_mock_subscriber([event])
     # Setup singleton
 
-    dashboard._singleton = {"synced": True}
+    monkeypatch.setattr(dashboard, "_singleton", {"synced": True})
     monkeypatch.setattr(
         "quantify.juice.plotmon.dashboard.process_message",
         # pyright: ignore[reportArgumentType, reportFunctionMemberAccess]
         MagicMock(),
     )
-    # Run one iteration
-    task = asyncio.create_task(_update(subscriber, app, cache))
-    await asyncio.sleep(0.01)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await run_update_until_idle(subscriber, app, cache)
     dashboard.process_message.assert_called_with(event, app, cache)  # type: ignore[reportFunctionMemberAccess]
 
 
@@ -87,7 +107,7 @@ async def test_update_snapshot_event(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     subscriber = make_mock_subscriber([event])
     # Setup singleton
-    dashboard._singleton = {"synced": False}
+    monkeypatch.setattr(dashboard, "_singleton", {"synced": False})
 
     msg1 = PlotmonMessageEvent(
         event=StartExperimentMessage(data_source_name="test_source", tuid="exp1"),
@@ -112,12 +132,7 @@ async def test_update_snapshot_event(monkeypatch: pytest.MonkeyPatch) -> None:
         "quantify.juice.plotmon.dashboard.process_message",
         MagicMock(),
     )
-    # Run one iteration
-    task = asyncio.create_task(_update(subscriber, app, cache))
-    await asyncio.sleep(0.01)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await run_update_until_idle(subscriber, app, cache)
     # No assert_awaited_with since lambda is not async
     for msg in DummyExp.messages:
         dashboard.process_message.assert_any_call(msg, app, cache)  # type: ignore[reportFunctionMemberAccess]
@@ -129,18 +144,14 @@ async def test_update_unknown_event(monkeypatch: pytest.MonkeyPatch) -> None:
     cache = MagicMock()
     event = object()
     subscriber = make_mock_subscriber([event])
+    logger = MagicMock()
 
-    dashboard._singleton = {"synced": True}
-    monkeypatch.setattr(
-        "quantify.juice.plotmon.dashboard._logger",
-        MagicMock(),
-    )
-    # Run one iteration
-    task = asyncio.create_task(_update(subscriber, app, cache))
-    await asyncio.sleep(0.01)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    monkeypatch.setattr(dashboard, "_singleton", {"synced": True})
+    monkeypatch.setattr(dashboard, "_logger", logger)
+    await run_update_until_idle(subscriber, app, cache)
+
+    logger.warning.assert_called_once()
+    assert "Unknown event type" in logger.warning.call_args.kwargs["msg"]
 
 
 @pytest.mark.asyncio
@@ -155,18 +166,13 @@ async def test_update_plotmon_message_before_sync(
         timestamp="2024-01-01T00:00:00Z",
     )
     subscriber = make_mock_subscriber([event])
+    process_message = MagicMock()
 
-    dashboard._singleton = {"synced": False}
-    monkeypatch.setattr(
-        "quantify.juice.plotmon.dashboard._logger",
-        MagicMock(),
-    )
-    # Run one iteration
-    task = asyncio.create_task(_update(subscriber, app, cache))
-    await asyncio.sleep(0.01)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    monkeypatch.setattr(dashboard, "_singleton", {"synced": False})
+    monkeypatch.setattr(dashboard, "process_message", process_message)
+    await run_update_until_idle(subscriber, app, cache)
+
+    process_message.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -179,18 +185,13 @@ async def test_update_snapshot_event_already_synced(
         representation_id=1, max_representations=1, data_source_name="test_source"
     )
     subscriber = make_mock_subscriber([event])
+    load_representation = MagicMock()
 
-    dashboard._singleton = {"synced": True}
-    monkeypatch.setattr(
-        "quantify.juice.plotmon.dashboard._logger",
-        MagicMock(),
-    )
-    # Run one iteration
-    task = asyncio.create_task(_update(subscriber, app, cache))
-    await asyncio.sleep(0.01)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    monkeypatch.setattr(dashboard, "_singleton", {"synced": True})
+    monkeypatch.setattr(dashboard, "load_representation", load_representation)
+    await run_update_until_idle(subscriber, app, cache)
+
+    load_representation.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -216,17 +217,12 @@ async def test_update_survives_malformed_message(
         return await queue_get()
 
     subscriber.get = get
-    dashboard._singleton = {"synced": True}
+    monkeypatch.setattr(dashboard, "_singleton", {"synced": True})
     monkeypatch.setattr(
         "quantify.juice.plotmon.dashboard.process_message",
         MagicMock(),
     )
-    task = asyncio.create_task(_update(subscriber, app, cache))
-    await asyncio.sleep(0.01)
-    assert not task.done()
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await run_update_until_idle(subscriber, app, cache)
     dashboard.process_message.assert_called_once_with(event, app, cache)  # pyright: ignore[reportFunctionMemberAccess]
     errors = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert len(errors) == 1
@@ -241,15 +237,11 @@ async def test_update_retries_sync_after_failed_load(
         representation_id=1, max_representations=1, data_source_name="test_source"
     )
     subscriber = make_mock_subscriber([event, event])
-    dashboard._singleton = {"synced": False}
+    monkeypatch.setattr(dashboard, "_singleton", {"synced": False})
     load = MagicMock(
         side_effect=[FileNotFoundError("snap_1.json"), SimpleNamespace(experiments=[])]
     )
     monkeypatch.setattr("quantify.juice.plotmon.dashboard.load_representation", load)
-    task = asyncio.create_task(_update(subscriber, MagicMock(), MagicMock()))
-    await asyncio.sleep(0.01)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
+    await run_update_until_idle(subscriber, MagicMock(), MagicMock())
     assert load.call_count == 2
     assert dashboard._singleton["synced"] is True  # type: ignore[reportFunctionMemberAccess]

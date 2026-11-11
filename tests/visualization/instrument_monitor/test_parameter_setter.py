@@ -169,7 +169,7 @@ def test_set_parameter_from_text_requires_valid_full_name(
 ) -> None:
     _patch_registry(monkeypatch, {})
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="'invalid_name' is not available"):
         parameter_setter.set_parameter_from_text(
             full_name="invalid_name",
             raw_value="1",

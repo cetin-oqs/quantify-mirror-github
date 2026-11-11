@@ -28,7 +28,7 @@ quantify_core.visualization.ins_mon_widget,
 
 To migrate, we need to do two steps:
 
-1. Ensure that usages of the legacy PyQt `InstrumentMonitor` and `Plotmonitor` are replaced by the new implementations. For the Bokeh-based `InstrumentMonitor`, refer {ref}`Instrument Monitor <instrument-monitor>`. For Plotmon, see {doc}`Plotmon <../howto/plotmon/index>`.
+1. Ensure that usages of the legacy PyQt `InstrumentMonitor` and `Plotmonitor` are replaced by the new implementations. For the Bokeh-based Instrument Monitor (`launch_instrument_monitor`), refer {ref}`Instrument Monitor <instrument-monitor>`. For Plotmon, see {doc}`Plotmon <../howto/plotmon/index>`.
 2. Replace imports to import the functionality from quantify instead of quantify-core or quantify-scheduler.
 
 A user can manually replace all relevant imports or they can call a quantify-provided utility function to scour their environment and replace the imports with quantify. Below we demonstrate how to use the utility function provided by quantify.

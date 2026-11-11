@@ -55,7 +55,7 @@ another control layer.
 ## Editing Parameter Values
 
 Select a parameter row in **Current State of Instruments** to populate the value
-editor, enter a new value, and click **Apply**.
+editor, enter a new value, and click **Set Value**.
 
 - Quantify parses the text using the current parameter value as a type hint.
 - Successful and failed writes are both recorded in **Parameter Edit Logs**.
