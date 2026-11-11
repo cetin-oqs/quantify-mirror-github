@@ -19,6 +19,7 @@
 - Jules van Oven ([GitLab](https://gitlab.com/jvoven))
 - Kelvin Loh ([GitLab](https://gitlab.com/kel85uk))
 - Konstantin Lehmann ([GitLab](https://gitlab.com/konstantin-orangeqs))
+- Koushik Kumaran ([GitLab](https://gitlab.com/koushik52))
 - Kristian Gogora ([GitLab](https://gitlab.com/kikigogo9-OQS))
 - Luis Miguens Fernandez ([GitLab](https://gitlab.com/luis.miguens))
 - Madeline Sebastian ([GitLab](https://gitlab.com/madelineelisesebastian))
