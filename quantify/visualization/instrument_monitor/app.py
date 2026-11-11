@@ -24,6 +24,7 @@ from quantify.visualization.instrument_monitor.ui import (
 from quantify.visualization.instrument_monitor.utils import safe_value_format
 
 if TYPE_CHECKING:
+    from bokeh.application.application import ServerContext
     from bokeh.document import Document
 
     from quantify.visualization.instrument_monitor.config import IngestionConfig
@@ -179,6 +180,12 @@ class InstrumentMonitorApp:
             self.poller.start()
             self._poller_started = True
 
+    def stop(self) -> None:
+        """Stop the poller this app started, which also removes its QCoDeS callback."""
+        if self.poller is not None and self._poller_started:
+            self.poller.stop()
+            self._poller_started = False
+
     def _periodic_update(self, *, ui: InstrumentMonitorUI) -> None:
         """Gather data and apply UI updates in the periodic callback."""
         try:
@@ -254,6 +261,17 @@ class InstrumentMonitorApp:
             return False, _format_user_error_message(e)
 
 
+class _MonitorAppHandler(FunctionHandler):
+    """Build the document of each session and stop the monitor with the server."""
+
+    def __init__(self, monitor_app: InstrumentMonitorApp) -> None:
+        super().__init__(monitor_app.create_document)
+        self._monitor_app = monitor_app
+
+    def on_server_unloaded(self, server_context: ServerContext) -> None:  # noqa: ARG002
+        self._monitor_app.stop()
+
+
 def create_bokeh_app(
     config: IngestionConfig | None = None,
     *,
@@ -268,8 +286,7 @@ def create_bokeh_app(
         poller=poller,
         set_value_handler=set_value_handler,
     )
-    handler = FunctionHandler(monitor_app.create_document)
-    return Application(handler)
+    return Application(_MonitorAppHandler(monitor_app))
 
 
 def create_instrument_monitor_app(

@@ -7,13 +7,17 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import threading
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from orangeqs.juice.client.identity import get_identity
 from orangeqs.juice.client.pubsub import publisher_async
+from pydantic import TypeAdapter
+from pydantic_core import PydanticSerializationError
 
 from quantify.visualization.instrument_monitor.discovery import InstrumentDiscovery
+from quantify.visualization.instrument_monitor.models import Reading
 from quantify.visualization.instrument_monitor.serialization import to_jsonable
 from quantify.visualization.instrument_monitor.streaming import (
     InstrumentMonitorStreamHandle,
@@ -32,12 +36,42 @@ from ._util import (
 )
 
 if TYPE_CHECKING:
-    from quantify.visualization.instrument_monitor.models import Reading
+    from collections.abc import Coroutine
+
     from quantify.visualization.instrument_monitor.updates import (
         InstrumentMonitorUpdate,
     )
 
 _logger = logging.getLogger(__name__)
+
+_SNAPSHOT_ADAPTER = TypeAdapter(list[Reading])
+_READING_ADAPTER = TypeAdapter(Reading)
+
+
+def _serialize_snapshot(snapshot: list[Reading]) -> bytes:
+    """Serialize readings to JSON bytes.
+
+    pydantic's Rust serializer is several times faster than ``to_jsonable`` and
+    creates no Python objects, so it does not trigger the garbage collector on
+    every snapshot. A reading it cannot serialize (for example invalid UTF-8
+    bytes or a lone surrogate) is written by ``to_jsonable`` instead, which gives
+    the same JSON. With pydantic older than 2.11, ``dump_json`` has no
+    ``fallback`` argument (``TypeError``) and the whole snapshot is written that
+    way.
+    """
+    try:
+        return _SNAPSHOT_ADAPTER.dump_json(snapshot, fallback=to_jsonable)
+    except PydanticSerializationError:
+        return b"[" + b",".join(_serialize_reading(r) for r in snapshot) + b"]"
+    except TypeError:
+        return json.dumps(to_jsonable(snapshot)).encode()
+
+
+def _serialize_reading(reading: Reading) -> bytes:
+    try:
+        return _READING_ADAPTER.dump_json(reading, fallback=to_jsonable)
+    except PydanticSerializationError:
+        return json.dumps(to_jsonable(reading)).encode()
 
 
 class InstrumentMonitorPublisher:
@@ -69,6 +103,12 @@ class InstrumentMonitorPublisher:
         UI writes are enabled by default so ``start()`` brings up the full bridge.
         Pass ``enable_ui_writes=False`` only if read-only behavior is desired.
         """
+        if self._thread is not None and not self._thread.is_alive():
+            _logger.warning(
+                "Instrument monitor publisher thread had ended; "
+                "cleaning up before starting again"
+            )
+            self.stop()
         if (
             self._stream is not None
             or self._loop is not None
@@ -130,8 +170,12 @@ class InstrumentMonitorPublisher:
 
     @property
     def running(self) -> bool:
-        """Whether the publisher is currently streaming updates."""
-        return self._stream is not None
+        """Whether the publisher is streaming updates and its thread is alive."""
+        return (
+            self._stream is not None
+            and self._thread is not None
+            and self._thread.is_alive()
+        )
 
     def _handle_update(self, update: InstrumentMonitorUpdate) -> None:
         """Handle an instrument monitor update by queuing it for publishing."""
@@ -201,38 +245,13 @@ class InstrumentMonitorPublisher:
                 if stopping_future in done:
                     break
                 if sleep_future in done:
-                    snapshot = self._discovery.get_current_state()
-                    snapshot_id = self._save_snapshot_to_disk(snapshot)
-                    await self._publisher.publish(
-                        InstrumentMonitorSnapshotEvent(
-                            snapshot_id=snapshot_id,
-                            identity=self._identity,
-                        )
-                    )
                     sleep_future = asyncio.create_task(asyncio.sleep(interval))
+                    await self._keep_running_on_error(self._publish_current_state())
                 if data_future in done:
                     message = data_future.result()
-                    if message.mode == "snapshot":
-                        snapshot_id = self._save_snapshot_to_disk(message.readings)
-                        await self._publisher.publish(
-                            InstrumentMonitorUpdateEvent(
-                                mode="full",
-                                update=FullUpdate(snapshot_id=snapshot_id),
-                                identity=self._identity,
-                            )
-                        )
-                    elif message.mode == "delta":
-                        await self._publisher.publish(
-                            InstrumentMonitorUpdateEvent(
-                                mode="delta",
-                                update=DeltaUpdate(
-                                    readings=to_jsonable(message.readings)
-                                ),
-                                identity=self._identity,
-                            )
-                        )
-                    self._queue.task_done()
                     data_future = asyncio.create_task(self._queue.get())
+                    await self._keep_running_on_error(self._publish_update(message))
+                    self._queue.task_done()
         finally:
             for fut in (sleep_future, data_future, stopping_future):
                 fut.cancel()
@@ -240,12 +259,58 @@ class InstrumentMonitorPublisher:
                 sleep_future, data_future, stopping_future, return_exceptions=True
             )
 
+    @staticmethod
+    async def _keep_running_on_error(step: Coroutine[Any, Any, None]) -> None:
+        """Log a failed step instead of ending the publishing thread."""
+        try:
+            await step
+        except Exception:
+            _logger.exception(
+                "Instrument monitor publisher failed to publish; going on"
+            )
+
+    async def _publish_current_state(self) -> None:
+        snapshot = self._discovery.get_current_state()
+        snapshot_id = self._save_snapshot_to_disk(snapshot)
+        await self._publisher.publish(
+            InstrumentMonitorSnapshotEvent(
+                snapshot_id=snapshot_id,
+                identity=self._identity,
+            )
+        )
+
+    async def _publish_update(self, message: InstrumentMonitorUpdate) -> None:
+        if message.mode == "snapshot":
+            snapshot_id = self._save_snapshot_to_disk(message.readings)
+            await self._publisher.publish(
+                InstrumentMonitorUpdateEvent(
+                    mode="full",
+                    update=FullUpdate(snapshot_id=snapshot_id),
+                    identity=self._identity,
+                )
+            )
+        elif message.mode == "delta":
+            await self._publisher.publish(
+                InstrumentMonitorUpdateEvent(
+                    mode="delta",
+                    update=DeltaUpdate(readings=to_jsonable(message.readings)),
+                    identity=self._identity,
+                )
+            )
+
     def _save_snapshot_to_disk(self, snapshot: list[Reading]) -> int:
         """Save a snapshot to disk and return its identifier."""
         self._snapshot_count += 1
-        data = to_jsonable(snapshot)
+        payload = _serialize_snapshot(snapshot)
         path = snapshot_path(self._snapshot_count % self.max_snapshots)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w") as f:
-            json.dump(data, f)
+        # Write next to the target and rename, so a reader in another process
+        # sees the old or the new file, never half of one.
+        temporary_path = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        try:
+            temporary_path.write_bytes(payload)
+            temporary_path.replace(path)
+        except BaseException:
+            temporary_path.unlink(missing_ok=True)
+            raise
         return self._snapshot_count % self.max_snapshots

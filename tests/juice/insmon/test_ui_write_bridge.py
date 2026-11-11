@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import logging
+import queue
+import threading
+import time
 from typing import Any
 
 import numpy as np
+import pytest
 
+from quantify.juice.insmon import _control
 from quantify.juice.insmon._control import (
     InstrumentMonitorCommandBridge,
     publish_set_parameter_command,
@@ -186,3 +192,165 @@ def test_publish_set_parameter_command_uses_explicit_identity(
     assert len(captured) == 1
     assert captured[0].identity == "service-insmon"
     assert subscribed_topics == ["service-insmon"]
+
+
+class _FakeBus:
+    """Stands in for the blocking Juice subscriber and publisher of the bridge."""
+
+    def __init__(self) -> None:
+        self.inbox: queue.Queue[object] = queue.Queue()
+        self.replies: list[InstrumentMonitorSetParameterResultEvent] = []
+        self.replied = threading.Event()
+        self.publish_failures = 0
+        self.get_calls = 0
+        self.always_fail = False
+        self.timeouts = 0
+
+    def subscriber(self) -> Any:
+        bus = self
+
+        class _Subscriber:
+            def subscribe(self, *_args: Any, **_kwargs: Any) -> None:
+                pass
+
+            def get(self, timeout: float | None = None) -> object:
+                bus.get_calls += 1
+                if bus.always_fail:
+                    raise ConnectionError("socket closed")
+                if bus.timeouts:
+                    bus.timeouts -= 1
+                    raise TimeoutError
+                try:
+                    item = bus.inbox.get(timeout=timeout)
+                except queue.Empty:
+                    raise TimeoutError from None
+                if isinstance(item, Exception):
+                    raise item
+                return item
+
+        return _Subscriber()
+
+    def publisher(self) -> Any:
+        bus = self
+
+        class _Publisher:
+            def publish(self, event: InstrumentMonitorSetParameterResultEvent) -> None:
+                if bus.publish_failures:
+                    bus.publish_failures -= 1
+                    raise ConnectionError("bus down")
+                bus.replies.append(event)
+                bus.replied.set()
+
+        return _Publisher()
+
+
+@pytest.fixture
+def bus(monkeypatch: pytest.MonkeyPatch) -> _FakeBus:
+    fake = _FakeBus()
+    monkeypatch.setattr(_control, "subscriber_blocking", fake.subscriber)
+    monkeypatch.setattr(_control, "publisher_blocking", fake.publisher)
+    monkeypatch.setattr(_control, "set_parameter_from_text", lambda **_kw: 1.0)
+    monkeypatch.setattr(_control, "_ERROR_BACKOFF_SECONDS", 0.0)
+    return fake
+
+
+def _command(request_id: str) -> InstrumentMonitorSetParameterEvent:
+    return InstrumentMonitorSetParameterEvent(
+        identity="user.test",
+        parameter_full_name="dc_voltage",
+        value="1.0",
+        current_value=0.0,
+        request_id=request_id,
+    )
+
+
+def test_command_bridge_survives_a_malformed_frame(bus: _FakeBus) -> None:
+    bridge = InstrumentMonitorCommandBridge(identity="user.test")
+    bridge.start()
+    try:
+        bus.inbox.put(ValueError("malformed frame"))
+        bus.inbox.put(_command("after-malformed"))
+
+        assert bus.replied.wait(timeout=5)
+    finally:
+        bridge.stop()
+
+    assert [r.request_id for r in bus.replies] == ["after-malformed"]
+
+
+def test_command_bridge_survives_a_failed_reply(bus: _FakeBus) -> None:
+    bus.publish_failures = 1
+    bridge = InstrumentMonitorCommandBridge(identity="user.test")
+    bridge.start()
+    try:
+        bus.inbox.put(_command("reply-lost"))
+        bus.inbox.put(_command("reply-sent"))
+
+        assert bus.replied.wait(timeout=5)
+    finally:
+        bridge.stop()
+
+    assert [r.request_id for r in bus.replies] == ["reply-sent"]
+
+
+def _wait_for_get_calls(bus: _FakeBus, calls: int) -> None:
+    deadline = time.monotonic() + 5
+    while bus.get_calls < calls and time.monotonic() < deadline:
+        time.sleep(0.005)
+    assert bus.get_calls >= calls
+
+
+def test_command_bridge_waits_before_retrying_when_get_keeps_failing(
+    bus: _FakeBus, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_control, "_ERROR_BACKOFF_SECONDS", 60.0)
+    bus.always_fail = True
+    bridge = InstrumentMonitorCommandBridge(identity="user.test")
+    bridge.start()
+    try:
+        _wait_for_get_calls(bus, 1)
+        threading.Event().wait(0.2)
+        assert bus.get_calls == 1
+    finally:
+        bridge.stop()
+
+
+def test_command_bridge_stops_without_waiting_for_the_error_backoff(
+    bus: _FakeBus, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_control, "_ERROR_BACKOFF_SECONDS", 60.0)
+    bus.always_fail = True
+    bridge = InstrumentMonitorCommandBridge(identity="user.test")
+    bridge.start()
+    thread = bridge._thread  # pyright: ignore[reportPrivateUsage]
+    assert thread is not None
+    _wait_for_get_calls(bus, 1)
+
+    started = time.monotonic()
+    bridge.stop()
+    elapsed = time.monotonic() - started
+
+    assert not thread.is_alive()
+    assert elapsed < 0.5
+
+
+def test_command_bridge_ignores_timeouts_and_events_of_other_types(
+    bus: _FakeBus, caplog: pytest.LogCaptureFixture
+) -> None:
+    bus.timeouts = 2
+    bridge = InstrumentMonitorCommandBridge(identity="user.test")
+    bridge.start()
+    try:
+        bus.inbox.put(
+            InstrumentMonitorSetParameterResultEvent(
+                identity="user.test", request_id="not-a-command", ok=True, message=""
+            )
+        )
+        bus.inbox.put(_command("the-command"))
+
+        assert bus.replied.wait(timeout=5)
+    finally:
+        bridge.stop()
+
+    assert [r.request_id for r in bus.replies] == ["the-command"]
+    assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []

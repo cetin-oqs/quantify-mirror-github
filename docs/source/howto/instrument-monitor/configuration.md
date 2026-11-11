@@ -77,26 +77,33 @@ handle = launch_instrument_monitor(
 )
 ```
 
+A value outside the ranges below raises `pydantic.ValidationError` from
+`launch_instrument_monitor`, and nothing is started.
+
 ### `warmup_total_passes` (default: `5`)
 
-Number of snapshot passes before callback-only mode.
+Number of snapshot passes before callback-only mode. Must be at least `1`.
 
 - Increase when startup snapshots are incomplete.
 - Decrease when startup latency matters more.
 
 ### `warmup_interval_s` (default: `1.0`)
 
-Delay between warmup passes.
+Delay between warmup passes in seconds. Must not be negative.
 
 - Increase for slower instruments.
 - Decrease for faster startup convergence.
 
 ### `event_batch_limit` (default: `10000`)
 
-Maximum callback events drained per poll tick.
+Maximum readings handed to the monitor per poll tick. Must be at least `1`.
+While waiting, each parameter keeps only its latest value, so the backlog never
+grows beyond the number of parameters.
 
-- Increase for high event throughput.
-- Decrease for tighter memory bounds.
+- Increase to catch up faster when more parameters than this change between two
+  polls. Repeated sets of the same parameter do not need it: only the latest
+  value of each is kept.
+- Decrease for smaller batches per tick.
 
 ## Practical Profiles
 
@@ -104,10 +111,10 @@ Maximum callback events drained per poll tick.
 # Fast startup
 launch_instrument_monitor(warmup_total_passes=2, warmup_interval_s=0.5)
 
-# High event throughput
+# More than 10000 parameters change between two polls
 launch_instrument_monitor(event_batch_limit=50000)
 
-# Conservative memory usage
+# Smaller batches per tick
 launch_instrument_monitor(event_batch_limit=2000)
 ```
 

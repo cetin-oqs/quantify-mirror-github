@@ -25,9 +25,12 @@ from ._events import (
 
 _logger = logging.getLogger(__name__)
 _SET_RESULT_TIMEOUT_SECONDS = 1.0
+_ERROR_BACKOFF_SECONDS = 1.0
+"""Pause after a failed event, so a failure that repeats does not spin the loop."""
 
 if TYPE_CHECKING:
-    from orangeqs.juice.messaging.protocol import PublisherBlocking
+    from orangeqs.juice.messaging import Event
+    from orangeqs.juice.messaging.protocol import PublisherBlocking, SubscriberBlocking
 
 
 def _juice_identity() -> str:
@@ -117,21 +120,32 @@ class InstrumentMonitorCommandBridge:
         subscriber = subscriber_blocking()
         publisher = publisher_blocking()
         subscriber.subscribe(InstrumentMonitorSetParameterEvent, topic=self._identity)
+        while not self._stop.is_set():
+            try:
+                self._handle_next_event(subscriber, publisher)
+            except Exception:
+                _logger.exception(
+                    "Instrument monitor command bridge failed to handle an event; "
+                    "going on"
+                )
+                self._stop.wait(_ERROR_BACKOFF_SECONDS)
+
+    def _handle_next_event(
+        self,
+        subscriber: SubscriberBlocking[Event],
+        publisher: PublisherBlocking,
+    ) -> None:
         try:
-            while not self._stop.is_set():
-                try:
-                    event = subscriber.get(timeout=0.5)
-                except TimeoutError:
-                    continue
-                if not isinstance(event, InstrumentMonitorSetParameterEvent):
-                    _logger.debug(
-                        "Ignoring unexpected event type in command bridge: %s",
-                        type(event).__name__,
-                    )
-                    continue
-                self._apply_command(event, publisher=publisher)
-        except Exception:
-            _logger.exception("Instrument monitor command bridge failed")
+            event = subscriber.get(timeout=0.5)
+        except TimeoutError:
+            return
+        if not isinstance(event, InstrumentMonitorSetParameterEvent):
+            _logger.debug(
+                "Ignoring unexpected event type in command bridge: %s",
+                type(event).__name__,
+            )
+            return
+        self._apply_command(event, publisher=publisher)
 
     def _apply_command(
         self,
