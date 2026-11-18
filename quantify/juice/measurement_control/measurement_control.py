@@ -6,7 +6,8 @@ import asyncio
 import logging
 import threading
 
-from orangeqs.juice.client.influxdb2 import influxdb2_write_api
+from influxdb_client.client.write_api import SYNCHRONOUS
+from orangeqs.juice.client.influxdb2 import influxdb2_client
 from orangeqs.juice.client.pubsub import publisher_async
 from orangeqs.juice.identifiers.run_id import current_run_id
 
@@ -128,9 +129,13 @@ class MeasurementControl(_MeasurementControl):
         tuid = self._dataset.attrs["tuid"]
         try:
             run_id = current_run_id()
-            ExperimentRun(tuid=tuid, run_id=run_id).write(
-                influxdb2_write_api(), bucket_name_for_run(run_id)
-            )
+            # One synchronous write per experiment: the client is closed right
+            # after, so nothing (pool, batching thread) outlives this call.
+            with influxdb2_client() as client:
+                ExperimentRun(tuid=tuid, run_id=run_id).write(
+                    client.write_api(write_options=SYNCHRONOUS),
+                    bucket_name_for_run(run_id),
+                )
         except Exception:
             # No Juice run context available (not running as a Juice service,
             # no run ID has been generated yet, or InfluxDB/pubsub is unreachable).
