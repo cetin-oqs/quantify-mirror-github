@@ -1,6 +1,7 @@
 """Unit tests for the MeasurementControl module."""
 
 # pyright: strict, reportPrivateUsage=false
+from collections.abc import Iterator
 from pathlib import Path
 import random
 import string
@@ -66,12 +67,24 @@ def monkeypatch_dependencies(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-@pytest.fixture
-def measurement_control() -> MeasurementControl:
-    """Fixture for MeasurementControl instance."""
+@pytest.fixture(autouse=True)
+def influx_client() -> Iterator[MagicMock]:
+    """Mocked client yielded by ``with influxdb2_client() as client``."""
+    with patch(
+        "quantify.juice.measurement_control.measurement_control.influxdb2_client",
+    ) as factory:
+        client = factory.return_value
+        client.__enter__.return_value = client
+        yield client
 
+
+@pytest.fixture
+def measurement_control() -> Iterator[MeasurementControl]:
+    """MeasurementControl, closed after the test."""
     name = "".join(random.choices(string.ascii_letters, k=8))
-    return MeasurementControl(name)
+    mc = MeasurementControl(name)
+    yield mc
+    mc.close()
 
 
 @pytest.fixture
@@ -97,32 +110,27 @@ def _run_minimal_measurement(
 ) -> None:
     dh.set_datadir(str(tmp_path))
     t = ManualParameter("t", initial_value=1, unit="s", label="Time")
-    measurement_control.settables(t)
+    measurement_control.settables(t)  # pyright: ignore[reportUnknownMemberType]
     measurement_control.setpoints(np.array([0, 1, 2]))
-    measurement_control.gettables(_DummyGettable())
+    measurement_control.gettables(_DummyGettable())  # pyright: ignore[reportUnknownMemberType]
     measurement_control.run("test_run")
 
 
 def test_init_links_tuid_to_run_id_when_available(
-    measurement_control: MeasurementControl, tmp_path: object
+    measurement_control: MeasurementControl, influx_client: MagicMock, tmp_path: object
 ) -> None:
     """When a Juice run ID is available, the tuid is linked to it in InfluxDB."""
-    write_api = MagicMock()
-    with (
-        patch(
-            "quantify.juice.measurement_control.measurement_control.current_run_id",
-            return_value="run_device_20260722120000",
-        ),
-        patch(
-            "quantify.juice.measurement_control.measurement_control.influxdb2_write_api",
-            return_value=write_api,
-        ),
+    with patch(
+        "quantify.juice.measurement_control.measurement_control.current_run_id",
+        return_value="run_device_20260722120000",
     ):
         _run_minimal_measurement(measurement_control, tmp_path)
 
-    write_api.write.assert_called_once()
-    _, kwargs = write_api.write.call_args
+    write = influx_client.write_api.return_value.write
+    write.assert_called_once()
+    _, kwargs = write.call_args
     assert kwargs["bucket"] == "service-device"
+    influx_client.__exit__.assert_called_once()  # client closed after the write
 
 
 def test_init_does_not_raise_without_run_id(
@@ -137,20 +145,18 @@ def test_init_does_not_raise_without_run_id(
 
 
 def test_init_does_not_raise_when_influxdb_unreachable(
-    measurement_control: MeasurementControl, tmp_path: object
+    measurement_control: MeasurementControl, influx_client: MagicMock, tmp_path: object
 ) -> None:
     """If InfluxDB/pubsub is unreachable, the measurement must still complete."""
-    with (
-        patch(
-            "quantify.juice.measurement_control.measurement_control.current_run_id",
-            return_value="run_device_20260722120000",
-        ),
-        patch(
-            "quantify.juice.measurement_control.measurement_control.influxdb2_write_api",
-            side_effect=ConnectionError("unreachable"),
-        ),
+    influx_client.write_api.return_value.write.side_effect = ConnectionError(
+        "unreachable"
+    )
+    with patch(
+        "quantify.juice.measurement_control.measurement_control.current_run_id",
+        return_value="run_device_20260722120000",
     ):
         _run_minimal_measurement(measurement_control, tmp_path)
+    influx_client.__exit__.assert_called_once()  # closed even when the write fails
 
 
 def test_experiment_run_marks_run_id_as_tag() -> None:
@@ -184,9 +190,9 @@ def test_run_return_dataset_v2_raises(
     """The juice subclass rejects dataset v2 before creating an experiment."""
     dh.set_datadir(str(tmp_path))
     t = ManualParameter("t", initial_value=1, unit="s", label="Time")
-    measurement_control.settables(t)
+    measurement_control.settables(t)  # pyright: ignore[reportUnknownMemberType]
     measurement_control.setpoints(np.array([0, 1, 2]))
-    measurement_control.gettables(_DummyGettable())
+    measurement_control.gettables(_DummyGettable())  # pyright: ignore[reportUnknownMemberType]
 
     with pytest.raises(NotImplementedError, match="return_dataset_v2"):
         measurement_control.run("test_run", return_dataset_v2=True)
