@@ -917,9 +917,10 @@ def test_add_channels_v2_turns_integer_names_into_text_and_keeps_the_original():
 
     # Only text names can be saved to disk, so the name 1 becomes "1".
     assert set(dataset.data_vars) == {"q0.ro", "1"}
-    assert dataset["q0.ro"].dims == ("mc_point", "acq_index_q0.ro")
+    # One acquisition per point: no acquisition index dimension, as when batched.
+    assert dataset["q0.ro"].dims == ("mc_point",)
     assert dataset["1"].dims == ("mc_point", "acq_index_1")
-    assert dataset["q0.ro"].shape == (3, 1)
+    assert dataset["q0.ro"].shape == (3,)
     assert dataset["1"].shape == (3, 2)
     assert dataset["1"].attrs["acq_index_dim_name"] == "acq_index_1"
     # The original name is kept, with its type, in the attribute acq_channel.
@@ -978,9 +979,9 @@ def test_add_channels_v2_takes_one_acquisition_per_gettable():
 
     assert set(dataset.data_vars) == {"q0.ro", "q1.ro"}
     assert dataset["q0.ro"].dims == ("mc_point", "acq_index_q0.ro")
-    assert dataset["q1.ro"].dims == ("mc_point", "acq_index_q1.ro")
+    assert dataset["q1.ro"].dims == ("mc_point",)
     assert dataset["q0.ro"].shape == (3, 2)
-    assert dataset["q1.ro"].shape == (3, 1)
+    assert dataset["q1.ro"].shape == (3,)
 
 
 def test_add_channels_v2_refuses_two_gettables_with_the_same_integer_channel():
@@ -997,7 +998,9 @@ def test_add_channels_v2_refuses_two_gettables_with_the_same_integer_channel():
 
 def test_add_channels_v2_refuses_gettables_whose_dimensions_cannot_be_combined():
     first = xr.Dataset({"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_shared")})
-    second = xr.Dataset({"q1": _binned_channel([3 + 3j], "acq_index_shared")})
+    second = xr.Dataset(
+        {"q1": _binned_channel([3 + 3j, 4 + 4j, 5 + 5j], "acq_index_shared")}
+    )
 
     with pytest.raises(ValueError, match="cannot be combined"):
         dh.add_channels_v2(_v2_frame(), [first, second])
@@ -1059,13 +1062,14 @@ def test_add_channels_v2_keeps_the_real_values_of_a_trace_axis(trace_dim):
 
     dataset = dh.add_channels_v2(_v2_frame(n_points=3), acquisition)
 
-    assert dataset["0"].dims == ("mc_point", "acq_index_0", trace_dim)
-    assert dataset["0"].shape == (3, 1, 5)
+    # One trace per point: the acquisition index dimension of length 1 is left out.
+    assert dataset["0"].dims == ("mc_point", trace_dim)
+    assert dataset["0"].shape == (3, 5)
     assert dataset["0"].attrs["acq_protocol"] == "Trace"
     # The axis is copied as it is. It is not replaced by 0, 1, 2, ...
     np.testing.assert_array_equal(dataset[trace_dim].values, 2e-9 + np.arange(5) * 1e-9)
     assert dataset[trace_dim].dims == (trace_dim,)
-    np.testing.assert_array_equal(dataset["acq_index_0"].values, [0])
+    assert "acq_index_0" not in dataset.variables
 
 
 def test_add_channels_v2_channels_that_share_one_acquisition_dimension():
@@ -1349,6 +1353,51 @@ def test_add_channels_v2_batched_coordinate_is_stored_per_point():
     assert dataset["amp"].shape == (6,)
     assert np.isnan(dataset["amp"].values).all()
     assert set(dataset.coords) == {"x0", "amp"}
+
+
+def test_dataset_v2_has_the_same_shape_for_iterative_and_batched():
+    # One acquisition per point, with a coordinate. Run iteratively, every point is
+    # its own acquisition; batched, one acquisition holds all points. The dataset
+    # must be the same.
+    points = [1 + 1j, 2 + 2j, 3 + 3j]
+    amps = [0.1, 0.2, 0.3]
+    iterative = _v2_frame(n_points=3)
+    for k, (value, amp) in enumerate(zip(points, amps)):
+        acquisition = xr.Dataset(
+            {"q0": _binned_channel([value], "acq_index_q0")},
+            coords={"amp": ("acq_index_q0", [amp])},
+        )
+        if k == 0:
+            iterative = dh.add_channels_v2(iterative, acquisition)
+        point = dh._one_point(acquisition)
+        iterative["q0"].values[k] = point["q0"].values[0]
+        iterative["amp"].values[k] = point["amp"].values[0]
+    batch = xr.Dataset(
+        {"q0": _binned_channel(points, "acq_index_q0")},
+        coords={"amp": ("acq_index_q0", amps)},
+    )
+    batched = dh.add_channels_v2(_v2_frame(n_points=3), batch, batched=True)
+    batched["q0"].values[:] = points
+    batched["amp"].values[:] = amps
+
+    for name in ("q0", "amp"):
+        assert iterative[name].dims == batched[name].dims == ("mc_point",)
+        np.testing.assert_array_equal(iterative[name].values, batched[name].values)
+    assert set(iterative.coords) == set(batched.coords) == {"x0", "amp"}
+
+
+def test_add_channels_v2_keeps_an_acquisition_dimension_with_more_acquisitions():
+    # Several acquisitions per point (for example two quadratures) are real data of
+    # the point, so their dimension and coordinate stay.
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1 + 1j, 2 + 2j], "acq_index_q0")},
+        coords={"quadrature": ("acq_index_q0", [0.0, 1.0])},
+    )
+
+    dataset = dh.add_channels_v2(_v2_frame(n_points=3), acquisition)
+
+    assert dataset["q0"].dims == ("mc_point", "acq_index_q0")
+    assert dataset["quadrature"].dims == ("mc_point", "acq_index_q0")
 
 
 def test_add_channels_v2_batched_coordinate_on_one_of_two_dimensions_is_per_point():
@@ -1660,7 +1709,7 @@ def test_dataset_v2_adaptive_sweep_grows_then_trims(n_start_points):
 
     assert trimmed.sizes["mc_point"] == 11
     np.testing.assert_array_equal(trimmed["x0"].values, values)
-    np.testing.assert_array_equal(trimmed["q0"].values[:, 0], values * (1 + 1j))
+    np.testing.assert_array_equal(trimmed["q0"].values, values * (1 + 1j))
     assert trimmed["x0"].attrs["units"] == "s"
     assert trimmed["q0"].attrs["acq_protocol"] == "SSBIntegrationComplex"
     assert not np.isnan(trimmed["q0"].values).any()
@@ -1684,15 +1733,15 @@ def test_dataset_v2_skeleton_from_settables_setpoints_and_one_acquisition():
     dataset = dh.add_channels_v2(frame, acquisition)
 
     # Shape: one shared sweep dimension, and the channels keep their own dimensions.
+    # The trace channel has one trace per point, so it has no acquisition index.
     assert dict(dataset.sizes) == {
         "mc_point": 4,
         "acq_index_q0.ro": 2,
-        "acq_index_1": 1,
         "trace_index_1": 3,
         "acq_index_q2.ro": 3,
     }
     assert dataset["q0.ro"].dims == ("mc_point", "acq_index_q0.ro")
-    assert dataset["1"].dims == ("mc_point", "acq_index_1", "trace_index_1")
+    assert dataset["1"].dims == ("mc_point", "trace_index_1")
     assert dataset["q2.ro"].dims == ("mc_point", "acq_index_q2.ro")
     assert "dim_0" not in dataset.sizes
     # Labels: settables with their units, names and batch size, then the experiment.
@@ -1700,7 +1749,6 @@ def test_dataset_v2_skeleton_from_settables_setpoints_and_one_acquisition():
         "x0",
         "x1",
         "acq_index_q0.ro",
-        "acq_index_1",
         "trace_index_1",
         "acq_index_q2.ro",
     }

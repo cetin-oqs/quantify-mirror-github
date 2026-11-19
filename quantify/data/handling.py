@@ -836,12 +836,15 @@ def add_channels_v2(
     the values is taken from the acquisition, except that integer and boolean values
     become floats, because only float and complex values can hold NaN.
 
-    In an iterative measurement an acquisition holds the data of one point, and the
-    dimensions of a channel are ``mc_point`` followed by the dimensions that the
-    channel has in the acquisition. In a batched measurement (``batched=True``) an
-    acquisition holds one value per point in every channel, so a channel has no
-    dimension besides ``mc_point``. The acquisition dimensions are then the sweep
-    itself, and their coordinates are not stored.
+    In an iterative measurement an acquisition holds the data of one
+    point, and the dimensions of a channel are ``mc_point`` followed by the dimensions
+    that the channel has in the acquisition. When the point has only one acquisition,
+    its acquisition index dimension (``acq_index_<channel>``, of length 1) is left
+    out, so the channel has the same dimensions as in a batched measurement: only
+    ``mc_point``, plus for example the time axis of a trace. In a batched measurement
+    (``batched=True``) an acquisition holds one value per point in every channel, so
+    a channel has no dimension besides ``mc_point``. The acquisition dimensions are
+    then the sweep itself, and their coordinates are not stored.
 
     The index of an acquisition dimension (for example the time axis of a trace) is
     the same for every point, so it is copied once, with its real values. Every other
@@ -968,7 +971,12 @@ def _acquisitions_to_points(
 
 
 def _one_point(acquisition: xr.Dataset) -> xr.Dataset:
-    """Give an iterative acquisition as one point: ``mc_point`` has length 1."""
+    """Give an iterative acquisition as one point: ``mc_point`` has length 1.
+
+    An acquisition index dimension of length 1 is left out, so that a point with one
+    acquisition has the same dimensions as a point of a batched acquisition.
+    """
+    acquisition = _without_single_acquisition_index(acquisition)
     per_point = {
         name: xr.Variable(
             (MC_POINT_DIM, *coord.dims),
@@ -979,6 +987,29 @@ def _one_point(acquisition: xr.Dataset) -> xr.Dataset:
         if coord.dims != (name,)
     }
     return acquisition.expand_dims({MC_POINT_DIM: 1}).assign_coords(per_point)
+
+
+def _without_single_acquisition_index(acquisition: xr.Dataset) -> xr.Dataset:
+    """Leave out the acquisition index dimensions of length 1 of the channels.
+
+    The acquisition index dimension of a channel is named in its attribute
+    ``acq_index_dim_name``, or else its name starts with ``acq_index_`` (see
+    :func:`~quantify.helpers.generate_acq_channels_data.generate_acq_channels_data`).
+    The index of the dimension is dropped. A coordinate along it, for example
+    ``amp``, keeps its one value. Other dimensions, such as the time axis of a trace,
+    and acquisition index dimensions with more than one acquisition stay.
+    """
+    single = set()
+    for channel in acquisition.data_vars.values():
+        named = channel.attrs.get("acq_index_dim_name")
+        for dim in channel.dims:
+            is_index = dim == named or str(dim).startswith("acq_index_")
+            if is_index and acquisition.sizes[dim] == 1:
+                single.add(dim)
+    if not single:
+        return acquisition
+    index_coords = [dim for dim in single if dim in acquisition.coords]
+    return acquisition.drop_vars(index_coords).squeeze(list(single))
 
 
 def _batch_points(acquisition: xr.Dataset) -> xr.Dataset:
