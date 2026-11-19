@@ -10,9 +10,11 @@ import datetime
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
+import warnings
 
 from dateutil.parser import parse
 import numpy as np
@@ -844,10 +846,13 @@ def add_channels_v2(
     to the dataset. The new variables only hold NaN. No measured values are written
     here.
 
-    Each channel gets the attributes ``long_name``, which is the name of the channel,
-    and ``units``, which is empty, unless the acquisition already gives them. Only text
-    names can be saved to disk, so an integer name such as ``0`` becomes the text
-    ``"0"``. The original name is kept, with its type, in the attribute
+    Each channel gets the attributes ``long_name`` and ``units`` from its attribute
+    ``acq_protocol``: ``Voltage <name>`` and ``V`` for the integration and trace
+    protocols, ``State <name>`` and no units for the thresholded protocols, and
+    ``Counts <name>`` and no units for ``TriggerCount``. Any other channel gets its
+    name as ``long_name`` and no units. Attributes that the acquisition already has
+    are kept. Only text names can be saved to disk, so an integer name such as ``0``
+    becomes the text ``"0"``. The original name is kept, with its type, in the attribute
     ``acq_channel``. The other attributes of each channel are copied, and the type of
     the values is taken from the acquisition, except that integer and boolean values
     become floats, because only float and complex values can hold NaN.
@@ -866,7 +871,11 @@ def add_channels_v2(
     the same for every point, so it is copied once, with its real values. Every other
     coordinate of the acquisition (for example ``amp``) can have another value at
     every point, so it gets its own values per point: its dimensions are ``mc_point``
-    followed by its own dimensions, or only ``mc_point`` when ``batched`` is true.
+    followed by its own dimensions, or only ``mc_point`` when ``batched`` is true. A
+    text coordinate, for example ``quadrature`` with the values ``"X"`` and ``"Y"``, is
+    a label and is stored once too: it has the dimensions of the acquisition without
+    ``mc_point``, the values of the first point, and the unicode type of the width of
+    its longest value.
 
     Parameters
     ----------
@@ -897,9 +906,10 @@ def add_channels_v2(
         channels, if a name in the acquisitions (a channel, a coordinate or a
         dimension) is already used in the dataset, if two gettables give the same
         channel or channel names that are equal once integer names are text, if the
-        acquisitions cannot be combined, if a channel or a coordinate has values that
-        cannot be stored as NaN (for example text), or if a coordinate cannot be
-        stored per point of a batched measurement.
+        acquisitions cannot be combined, if a channel has values that cannot be stored
+        as NaN (for example text), if a coordinate has values that are not text or
+        numbers (for example dates), or if a coordinate cannot be stored per point of
+        a batched measurement.
 
     """
     _sweep_length(dataset)
@@ -973,17 +983,44 @@ def _acquisitions_to_points(
     another size in each of them.
     """
     make_points = _batch_points if batched else _one_point
-    pieces = [make_points(acquisition) for acquisition in acquisitions]
+    return _merge_points([make_points(acquisition) for acquisition in acquisitions])
+
+
+def _merge_points(pieces: list[xr.Dataset]) -> xr.Dataset:
+    """Combine the points of the gettables into one dataset of points."""
     if not pieces:
         return xr.Dataset()
     if len(pieces) == 1:
-        return pieces[0]
+        return _text_as_unicode(pieces[0])
     try:
-        return xr.merge(pieces, join="exact", combine_attrs="drop_conflicts")
+        merged = xr.merge(pieces, join="exact", combine_attrs="drop_conflicts")
     except (xr.MergeError, ValueError) as error:
         raise ValueError(
             f"The acquisitions of the gettables cannot be combined: {error}"
         ) from error
+    return _text_as_unicode(merged)
+
+
+def _text_as_unicode(points: xr.Dataset) -> xr.Dataset:
+    """Give the text coordinates of the points a fixed-width unicode type.
+
+    The instrument coordinator gives text as ``object`` arrays. Unicode text has the
+    width of its longest value and can be saved by every supported version of xarray.
+    An ``object`` array that holds anything else than text, for example NaN, is kept.
+    """
+    text = {
+        name: coord.variable.astype(str, keep_attrs=True)
+        for name, coord in points.coords.items()
+        if coord.dims != (name,)
+        and coord.dtype.kind == "O"
+        and all(isinstance(value, str) for value in coord.values.ravel())
+    }
+    return points.assign_coords(text) if text else points
+
+
+def _is_label(coord: xr.DataArray) -> bool:
+    """Tell if a coordinate is a label: text is stored once, numbers per point."""
+    return coord.dtype.kind == "U"
 
 
 def _one_point(acquisition: xr.Dataset) -> xr.Dataset:
@@ -1101,6 +1138,11 @@ def _add_channels_from_points(dataset: xr.Dataset, points: xr.Dataset) -> xr.Dat
         if coord.dims == (name,):
             # The index of an acquisition dimension is the same for every point.
             coords[name] = coord.variable.copy(deep=True)
+        elif _is_label(coord):
+            # A label is the same for every point too: the first point gives it.
+            coords[name] = xr.Variable(
+                coord.dims[1:], np.array(coord.values[0]), attrs=deepcopy(coord.attrs)
+            )
         else:
             coords[name] = _empty_coordinate(name, coord, n_points)
     return dataset.copy(deep=True).assign_coords(coords).assign(channels)
@@ -1150,11 +1192,30 @@ def _check_acquisitions_fit(
         )
 
 
+# Units and long name prefix that a channel gets from its acquisition protocol. The
+# protocols that are not listed keep the channel name as the long name and no units.
+_PROTOCOL_LABELS: dict[str, tuple[str, str]] = {
+    "SSBIntegrationComplex": ("V", "Voltage"),
+    "WeightedIntegratedSeparated": ("V", "Voltage"),
+    "NumericalSeparatedWeightedIntegration": ("V", "Voltage"),
+    "NumericalWeightedIntegration": ("V", "Voltage"),
+    "Trace": ("V", "Voltage"),
+    "ThresholdedAcquisition": ("", "State"),
+    "WeightedThresholdedAcquisition": ("", "State"),
+    "TriggerCount": ("", "Counts"),
+}
+
+
 def _empty_channel(name: Hashable, channel: xr.DataArray, n_points: int) -> xr.Variable:
     """Make the variable, filled with NaN, that holds one channel of a dataset v2."""
     dims = (MC_POINT_DIM, *channel.dims[1:])
     shape = (n_points, *channel.shape[1:])
-    attrs = {"long_name": str(name), "units": "", **channel.attrs}
+    protocol = channel.attrs.get("acq_protocol", "")
+    units, prefix = _PROTOCOL_LABELS.get(protocol, ("", ""))
+    protocol_defaults = {"units": units}
+    if prefix:
+        protocol_defaults["long_name"] = f"{prefix} {name}"
+    attrs = {"long_name": str(name), "units": "", **protocol_defaults, **channel.attrs}
     return _empty_variable("Channel", name, channel.dtype, dims, shape, attrs)
 
 
@@ -1256,6 +1317,673 @@ def trim_dataset_v2(dataset: xr.Dataset, n_points: int) -> xr.Dataset:
             f"n_points must be between 0 and {size}, but it is {n_points}."
         )
     return dataset.isel({MC_POINT_DIM: slice(0, n_points)}).copy(deep=True)
+
+
+def index_text_labels_v2(dataset: xr.Dataset) -> xr.Dataset:
+    """Make the text labels of a dataset v2 selectable with ``sel``.
+
+    A text label, for example ``quadrature`` with the values ``"X"`` and ``"Y"`` along
+    an acquisition dimension, is stored once (see :func:`~write_acquisition_v2`).
+    xarray can only select by a coordinate that has an index, so this sets the index
+    of every label that is along one dimension. Then, for example,
+    ``dataset.sel(quadrature="X")`` works. Labels along no or several dimensions
+    cannot be indexed and are left as they are. xarray does not select by two
+    indexes of one dimension in one call, so a label and the index of its
+    acquisition dimension cannot be given together to ``sel``. The index is not saved
+    in a file.
+
+    Parameters
+    ----------
+    dataset
+        The dataset v2 with the labels.
+
+    Returns
+    -------
+    :
+        A new dataset with the indexes. The given dataset is not changed.
+
+    """
+    for name, coord in dataset.coords.items():
+        if _is_label(coord) and len(coord.dims) == 1 and name not in dataset.indexes:
+            dataset = dataset.set_xindex([name])
+    return dataset
+
+
+def write_acquisition_v2(
+    dataset: xr.Dataset,
+    acquisitions: Iterable[xr.Dataset],
+    first_point: int,
+    n_points: int,
+    *,
+    batched: bool,
+    loop_count: int = 0,
+    group_by_tags: bool = True,
+) -> xr.Dataset:
+    """Write the acquisitions of all gettables into points of a dataset v2.
+
+    An acquisition is the :class:`~xarray.Dataset` that a gettable returns, for example
+    a :class:`~quantify.gettables.ScheduleGettable` that was made with
+    ``return_xarray=True``. The channels of all acquisitions are written into the
+    points ``first_point`` to ``first_point + n_points - 1`` of the sweep.
+
+    The first write adds the channels to the dataset, with its first point as the
+    example (see :func:`~add_channels_v2`). Every later write has to give the same
+    channels with the same dimensions. Every coordinate that is not the index of a
+    dimension and not text, for example ``amp``, is written per point. It is not
+    averaged, a new value replaces the old one. The index of a dimension and a text
+    coordinate, which is a label such as ``quadrature``, are stored once, with the
+    values of the first point. If a later acquisition has another value of them, or a
+    coordinate that the first one did not have, a ``UserWarning`` is given and these
+    are not stored. A coordinate that a later acquisition does not have stays NaN for
+    its points.
+
+    An iterative acquisition holds the data of one point and its channels keep their
+    dimensions, after ``mc_point``. An acquisition index dimension of length 1 is left
+    out (see :func:`~add_channels_v2`). A batched acquisition holds one value per point
+    in every channel. Each channel is flattened in row-major order, so that value ``k``
+    is point ``first_point + k``. This is also how the legacy conversion flattens the
+    data of a batched gettable. The channel then has no dimension besides
+    ``mc_point``, and a coordinate gets one value per point, spread over the dimensions
+    of the channel in the same way.
+
+    A batched gettable can also give several acquisitions for each point, for example
+    two quadratures, when it tags them. The tags are the coordinates, along the first
+    dimension of a channel, that have the name of a batched settable (the attribute
+    ``name`` of its ``x<i>`` coordinate in the dataset). If the channels do not all
+    hold ``n_points`` values and every channel has all the tags, each acquisition goes
+    to the point of which the setpoints equal its tag values, in the order of the
+    acquisitions. The tag values must be equal to the setpoints, exactly. Every point
+    must get the same number ``k`` of acquisitions. A channel then has the dimensions
+    ``mc_point`` and its acquisition dimension, which has the integer index ``0`` to
+    ``k - 1``, followed by its other dimensions. Every coordinate along the acquisition
+    dimension, the tags included, is stored per point and per acquisition, except text,
+    which is stored once. See
+    :func:`~batch_points_to_write` for the number of points a batch can hold. When
+    every channel holds ``n_points`` values, the tags play no role.
+
+    Integer channel names are turned into text, because only text names can be saved.
+    The original name is kept in the attribute ``acq_channel``.
+
+    Parameters
+    ----------
+    dataset
+        A dataset v2 from :func:`~initialize_dataset_v2`, with or without channels.
+    acquisitions
+        The acquisition of each gettable, in the order of the gettables.
+    first_point
+        The index along ``mc_point`` of the first point that is written.
+    n_points
+        The number of points that are written.
+    batched
+        ``True`` if every channel of the acquisitions holds one value for each of the
+        ``n_points`` points. ``False`` if the acquisitions hold the data of one point,
+        then ``n_points`` has to be 1.
+    loop_count
+        The number of software averages that are already in the dataset. Above 0, the
+        new values are averaged with the old ones, where the old ones are not NaN.
+    group_by_tags
+        If ``True``, a batch of which the channels do not all hold ``n_points`` values
+        is grouped by its tags, when every channel is tagged. If ``False``, every
+        batched channel has to hold exactly ``n_points`` values.
+
+    Returns
+    -------
+    :
+        The dataset. When this write added the channels, it is a new dataset and the
+        given one is not changed. Otherwise it is the given dataset, changed in place.
+
+    Raises
+    ------
+    TypeError
+        If an acquisition is not an xarray dataset.
+    ValueError
+        If two gettables give the same channel, or channel names that are equal once
+        integer names are text. If a batched channel does not hold ``n_points`` values
+        and cannot be grouped by tags, or an iterative acquisition has ``n_points``
+        other than 1. If the points do not fit in the dataset, or the dataset has no
+        ``mc_point`` dimension. If the channels, or their dimensions, are not the ones
+        that the dataset has, or if a coordinate is text in the acquisition but not in
+        the dataset, or the other way round. When grouping by tags: if only some
+        channels have all the tags, if a tag value matches no setpoint, if the
+        setpoints of the batch are not unique, if the points get different numbers of
+        acquisitions or none at all, if a coordinate is not along the acquisition
+        dimension, or if a coordinate is along more than one acquisition dimension.
+
+    """
+    acquisitions = list(acquisitions)
+    _check_gettables_return_datasets(acquisitions)
+    renamed = _text_named_acquisitions(acquisitions)
+    points = _points_to_write(
+        dataset,
+        renamed,
+        first_point,
+        n_points,
+        batched=batched,
+        group_by_tags=group_by_tags,
+    )
+    if not points.data_vars:
+        raise ValueError("The acquisitions have no channels.")
+    _check_number_of_points(
+        points, n_points, batched=batched, group_by_tags=group_by_tags
+    )
+    _check_points_fit(dataset, first_point, n_points)
+    if dataset.data_vars:
+        _check_points_match_channels(dataset, points)
+        _check_coordinates_match(dataset, points)
+    else:
+        _check_acquisitions_fit(dataset, renamed)
+        dataset = _add_channels_from_points(dataset, points)
+    _warn_if_coordinates_cannot_be_stored(dataset, points)
+    stop = first_point + n_points
+    for name, channel in points.data_vars.items():
+        stored = dataset[name].values[first_point:stop]
+        stored[...] = _soft_average(stored, channel.values, loop_count)
+    for name, coord in points.coords.items():
+        if coord.dims != (name,) and not _is_label(coord) and name in dataset.coords:
+            dataset[name].values[first_point:stop] = coord.values
+    return dataset
+
+
+_TAG_HINT = (
+    "Tag your values: give each acquisition a coordinate that has the name of each "
+    "batched settable, or return exactly the points left in the group."
+)
+
+
+def batch_points_to_write(
+    dataset: xr.Dataset,
+    acquisitions: Iterable[xr.Dataset],
+    first_point: int,  # noqa: ARG001 (the same arguments as write_acquisition_v2)
+    n_points: int,
+    points_left: int,
+) -> int:
+    """Give the number of points that a batched write of the acquisitions holds.
+
+    A batched gettable returns the values of the points of one batch, so normally
+    ``n_points`` values for each channel. This function accepts two other cases. The
+    first is a gettable that tags its values: every channel has a coordinate for each
+    batched settable, along its first dimension, and the coordinate has the name of
+    the settable (the attribute ``name`` of its ``x<i>`` coordinate in the dataset).
+    Then the number of values does not matter, because
+    :func:`~write_acquisition_v2` puts each value at the point of its tag. The second
+    is a gettable that returns the values of all points that are left in the group
+    (see ``points_left``), without tags.
+
+    The rules are applied in this order:
+
+    1. Every channel has ``n_points`` values: the answer is ``n_points``. Tags play no
+       role.
+    2. Every channel is tagged: the answer is ``n_points``. A dataset without a
+       batched settable has no tags.
+    3. No channel is tagged, and every channel has the same number of values, which is
+       ``points_left``: the answer is that number.
+
+    Parameters
+    ----------
+    dataset
+        The dataset v2 that is written, from :func:`~initialize_dataset_v2`.
+    acquisitions
+        The acquisition of each gettable. It is read once, so a generator is fine.
+    first_point
+        The index along ``mc_point`` of the first point of the batch. The rules do not
+        use it. It is there for symmetry with :func:`~write_acquisition_v2`.
+    n_points
+        The number of points of the batch.
+    points_left
+        The number of points from ``first_point`` to the end of the group of points in
+        which every iterative settable keeps its value. This is the rest of the sweep
+        when no settable is iterative.
+
+    Returns
+    -------
+    :
+        The number of points to give to :func:`~write_acquisition_v2`.
+
+    Raises
+    ------
+    TypeError
+        If an acquisition is not an xarray dataset.
+    ValueError
+        If only some of the channels are tagged, or a channel has only some of the
+        tags. Or if no channel is tagged and the channels do not all have
+        ``points_left`` values.
+
+    """
+    acquisitions = list(acquisitions)
+    _check_gettables_return_datasets(acquisitions)
+    channels = _named_channels(acquisitions)
+    if _all_channels_have_size(channels, n_points):
+        return n_points
+    if _all_channels_tagged(dataset, acquisitions):
+        return n_points
+    if {channel.size for _, channel in channels} == {points_left}:
+        return points_left
+    name, channel = next(c for c in channels if c[1].size != n_points)
+    raise _wrong_number_of_values(name, channel.size, n_points, ask_for_tags=True)
+
+
+def _named_channels(
+    acquisitions: Iterable[xr.Dataset],
+) -> list[tuple[Hashable, xr.DataArray]]:
+    """Give the name and the data of every channel of the acquisitions."""
+    return [
+        (name, channel)
+        for acquisition in acquisitions
+        for name, channel in acquisition.data_vars.items()
+    ]
+
+
+def _all_channels_have_size(
+    channels: list[tuple[Hashable, xr.DataArray]], size: int
+) -> bool:
+    return all(channel.size == size for _, channel in channels)
+
+
+def _batched_tag_coordinates(dataset: xr.Dataset) -> dict[str, Hashable]:
+    """Give the tags of a dataset v2: the name of each batched settable.
+
+    The values are the names of the coordinates that hold the setpoints (``x0``,
+    ``x1`` and so on). A dataset without a batched settable has no tags.
+    """
+    return {
+        coord.attrs["name"]: name
+        for name, coord in dataset.coords.items()
+        if re.fullmatch(r"x\d+", str(name))
+        and coord.attrs.get("batched")
+        and "name" in coord.attrs
+    }
+
+
+def _all_channels_tagged(
+    dataset: xr.Dataset, acquisitions: Iterable[xr.Dataset]
+) -> bool:
+    """Tell if every channel has all the tags, along its first dimension.
+
+    Return ``False`` if no channel has any tag, or if the dataset has no tags. Raise
+    a ValueError if the channels are only partly tagged.
+    """
+    tag_names = list(_batched_tag_coordinates(dataset))
+    if not tag_names:
+        return False
+    found = {
+        name: _count_tags(acquisition, channel, tag_names)
+        for acquisition in acquisitions
+        for name, channel in acquisition.data_vars.items()
+    }
+    if all(count == len(tag_names) for count in found.values()):
+        return True
+    if not any(found.values()):
+        return False
+    incomplete = [name for name, count in found.items() if count < len(tag_names)]
+    raise ValueError(
+        f"The tags {tag_names} are the names of the batched settables. Give them as "
+        "coordinates along the first dimension of a channel, for all channels or for "
+        f"none. These channels do not have all the tags: {incomplete}."
+    )
+
+
+def _count_tags(
+    acquisition: xr.Dataset, channel: xr.DataArray, tag_names: list[str]
+) -> int:
+    """Count the tags that the acquisition has as a coordinate along a channel."""
+    if not channel.dims:
+        return 0
+    return sum(
+        name in acquisition.coords and acquisition.coords[name].dims == channel.dims[:1]
+        for name in tag_names
+    )
+
+
+def _points_to_write(
+    dataset: xr.Dataset,
+    acquisitions: list[xr.Dataset],
+    first_point: int,
+    n_points: int,
+    *,
+    batched: bool,
+    group_by_tags: bool,
+) -> xr.Dataset:
+    """Give the acquisitions as points, grouped by their tags if that is needed."""
+    channels = _named_channels(acquisitions)
+    # Rules 1 and 2 of batch_points_to_write: they must stay in step with that function.
+    needs_tags = (
+        batched
+        and group_by_tags
+        and not _all_channels_have_size(channels, n_points)
+        and _all_channels_tagged(dataset, acquisitions)
+    )
+    if not needs_tags:
+        return _acquisitions_to_points(acquisitions, batched=batched)
+    _check_points_fit(dataset, first_point, n_points)
+    return _tagged_points(dataset, acquisitions, first_point, n_points)
+
+
+def _tagged_points(
+    dataset: xr.Dataset,
+    acquisitions: list[xr.Dataset],
+    first_point: int,
+    n_points: int,
+) -> xr.Dataset:
+    """Give tagged acquisitions as points: each goes to the point of its tag values.
+
+    The points have the same shape as those of :func:`~_acquisitions_to_points`:
+    ``mc_point`` is the first dimension of every channel and of every coordinate that
+    is not the index of a dimension. The acquisitions of a point are along the next
+    dimension, unless each point has only one acquisition: that dimension is left out,
+    as in an iterative run (see :func:`~_without_single_acquisition_index`).
+    """
+    tag_coordinates = _batched_tag_coordinates(dataset)
+    stop = first_point + n_points
+    setpoints = _rows(
+        [dataset[x].values[first_point:stop] for x in tag_coordinates.values()]
+    )
+    if len(set(setpoints)) != len(setpoints):
+        raise ValueError(
+            f"The setpoints of the batched settables {list(tag_coordinates)} are not "
+            "unique within the batch, so a tag cannot tell which point it belongs to. "
+            "Use a smaller batch_size, so that the setpoints of a batch differ."
+        )
+    pieces = [
+        _grouped_points(acquisition, list(tag_coordinates), setpoints)
+        for acquisition in acquisitions
+        if acquisition.data_vars
+    ]
+    _check_one_acquisition_dimension(pieces)
+    # One acquisition per point has no acquisition index dimension, as in an
+    # iterative run of the same experiment.
+    return _merge_points([_without_single_acquisition_index(p) for p in pieces])
+
+
+def _rows(columns: list[np.ndarray]) -> list[tuple]:
+    """Give the values of the arrays as one tuple per position."""
+    return list(zip(*[np.asarray(column).tolist() for column in columns]))
+
+
+def _grouped_points(
+    acquisition: xr.Dataset, tag_names: list[str], setpoints: list[tuple]
+) -> xr.Dataset:
+    """Give a tagged acquisition as points, with the acquisitions grouped by point."""
+    dim = next(iter(acquisition.data_vars.values())).dims[0]
+    tags = _rows([acquisition[name].values for name in tag_names])
+    order = _acquisitions_of_each_point(tags, setpoints, tag_names)
+    channels = {
+        name: xr.DataArray(
+            channel.values[order],
+            dims=[MC_POINT_DIM, *channel.dims],
+            attrs=deepcopy(channel.attrs),
+        )
+        for name, channel in acquisition.data_vars.items()
+    }
+    return xr.Dataset(channels, coords=_grouped_coordinates(acquisition, dim, order))
+
+
+def _acquisitions_of_each_point(
+    tags: list[tuple], setpoints: list[tuple], tag_names: list[str]
+) -> np.ndarray:
+    """Give for each point the positions of its acquisitions, in the order they came.
+
+    The result has the shape ``(number of points, number of acquisitions per point)``.
+    """
+    point_of_setpoint = {row: point for point, row in enumerate(setpoints)}
+    unmatched = {row for row in tags if row not in point_of_setpoint}
+    if unmatched:
+        raise ValueError(
+            f"The tag values {_listed(unmatched)} of {tag_names} match no setpoint of "
+            "the batch, so they cannot be put at a point."
+        )
+    positions: list[list[int]] = [[] for _ in setpoints]
+    for position, row in enumerate(tags):
+        positions[point_of_setpoint[row]].append(position)
+    numbers = sorted({len(found) for found in positions})
+    if len(numbers) > 1:
+        raise ValueError(
+            "Grouping by tags failed: different numbers of acquisitions per point are "
+            f"not supported, but the points got {numbers} acquisitions."
+        )
+    if numbers == [0]:
+        raise ValueError(
+            "Grouping by tags failed: the acquisitions have no values for the points "
+            "of the batch."
+        )
+    return np.array(positions, dtype=np.intp)
+
+
+def _listed(rows: set[tuple], limit: int = 10) -> str:
+    """List the tag values, sorted, without repeats, and cut after ``limit``.
+
+    A tag of one settable is shown as its value, a tag of several settables as a tuple.
+    """
+    values = [row[0] if len(row) == 1 else row for row in sorted(rows)]
+    shown = ", ".join(str(value) for value in values[:limit])
+    return f"[{shown}, ...]" if len(values) > limit else f"[{shown}]"
+
+
+def _grouped_coordinates(
+    acquisition: xr.Dataset, dim: Hashable, order: np.ndarray
+) -> dict[Hashable, xr.Variable]:
+    """Give the coordinates of a tagged acquisition, per point and per acquisition."""
+    coords: dict[Hashable, xr.Variable] = {}
+    for name, coord in acquisition.coords.items():
+        if coord.dims == (name,):
+            # The index of another dimension, such as a time axis, is kept as it is.
+            coords[name] = coord.variable.to_base_variable()
+        elif coord.dims[:1] == (dim,):
+            coords[name] = xr.Variable(
+                (MC_POINT_DIM, *coord.dims),
+                coord.values[order],
+                attrs=deepcopy(coord.attrs),
+            )
+        else:
+            raise ValueError(
+                f"Coordinate {name!r} is not along the acquisition dimension {dim!r}, "
+                "so it cannot be grouped by the tags."
+            )
+    coords[dim] = xr.Variable((dim,), np.arange(order.shape[1]))
+    return coords
+
+
+def _check_one_acquisition_dimension(pieces: list[xr.Dataset]) -> None:
+    """Raise a ValueError if a coordinate is along two acquisition dimensions."""
+    dims_of: dict[Hashable, tuple[Hashable, ...]] = {}
+    for piece in pieces:
+        for name, coord in piece.coords.items():
+            if coord.dims == (name,):
+                continue
+            first_dims = dims_of.setdefault(name, coord.dims)
+            if first_dims != coord.dims:
+                raise ValueError(
+                    f"Coordinate {name!r} is along more than one acquisition dimension "
+                    f"({first_dims[1]!r} and {coord.dims[1]!r}). Only one gettable "
+                    "can carry the tags, so tag the values of only one gettable."
+                )
+
+
+def _check_gettables_return_datasets(acquisitions: list[Any]) -> None:
+    """Raise a TypeError for the first gettable that did not return a dataset."""
+    for position, acquisition in enumerate(acquisitions, start=1):
+        if not isinstance(acquisition, xr.Dataset):
+            raise TypeError(
+                f"Gettable {position} returned {type(acquisition).__name__} instead "
+                "of an xarray.Dataset. With return_dataset_v2=True every gettable has "
+                "to return its acquisition as an xarray.Dataset, for example a "
+                "ScheduleGettable that was made with return_xarray=True."
+            )
+
+
+def _check_number_of_points(
+    points: xr.Dataset, n_points: int, *, batched: bool, group_by_tags: bool
+) -> None:
+    """Raise a ValueError if the points do not hold ``n_points`` points.
+
+    The points of a batch hold ``n_points`` points along ``mc_point``, the first
+    dimension of every channel, also when they are grouped by their tags. With
+    ``group_by_tags`` the error asks for tags, as a batch of another size can only be
+    written when it is tagged.
+    """
+    if not batched:
+        if n_points != 1:
+            raise ValueError(
+                f"An iterative acquisition holds one point, but n_points is {n_points}."
+            )
+        return
+    for name, channel in points.data_vars.items():
+        if channel.shape[0] != n_points:
+            raise _wrong_number_of_values(
+                name, channel.shape[0], n_points, ask_for_tags=group_by_tags
+            )
+
+
+def _wrong_number_of_values(
+    name: Hashable, size: int, n_points: int, *, ask_for_tags: bool
+) -> ValueError:
+    """Make the error for a batched channel that has the wrong number of values."""
+    message = (
+        f"Channel {str(name)!r} has {size} values, but the batch has {n_points} points."
+    )
+    if ask_for_tags:
+        message += f" {_TAG_HINT}"
+    return ValueError(message)
+
+
+def _warn_if_coordinates_cannot_be_stored(
+    dataset: xr.Dataset, points: xr.Dataset
+) -> None:
+    """Warn about coordinates of the points that the dataset does not store.
+
+    A coordinate that the first acquisition did not have has no place in the dataset.
+    The index of a dimension and a text label are stored once, so another value of
+    them cannot be stored.
+    """
+    new = sorted(str(name) for name in points.coords if name not in dataset.coords)
+    changed = sorted(
+        str(name)
+        for name, coord in points.coords.items()
+        if name in dataset.coords and _differs_from_stored_once(coord, dataset[name])
+    )
+    if new:
+        warnings.warn(
+            f"The coordinates {new} of this acquisition are not stored, because the "
+            "first acquisition did not have them.",
+            UserWarning,
+            stacklevel=3,  # The caller of write_acquisition_v2
+        )
+    if changed:
+        warnings.warn(
+            f"The coordinates {changed} of this acquisition differ from the ones "
+            "stored with the first acquisition. Only the first ones are kept, so for "
+            "this and later points they do not describe the data.",
+            UserWarning,
+            stacklevel=3,  # The caller of write_acquisition_v2
+        )
+
+
+def _differs_from_stored_once(coord: xr.DataArray, stored: xr.DataArray) -> bool:
+    """Tell if a coordinate that is stored once has another value in the points."""
+    if coord.dims == (coord.name,):
+        return not stored.variable.equals(coord.variable)
+    if _is_label(coord) and _is_label(stored):
+        # Every point of the batch must have the stored label.
+        return not bool(np.all(coord.values == stored.values))
+    return False
+
+
+def _check_coordinates_match(dataset: xr.Dataset, points: xr.Dataset) -> None:
+    """Raise a ValueError if a coordinate does not fit the dataset's coordinates."""
+    for name, coord in points.coords.items():
+        if name not in dataset.coords:
+            continue
+        if "batched" in dataset[name].attrs:
+            # Only the settables have this attribute, see initialize_dataset_v2.
+            raise ValueError(
+                f"Coordinate {name!r} of this acquisition has the name of a settable "
+                "of the dataset. Rename it in the acquisition."
+            )
+        if coord.dims == (name,):
+            continue
+        if _is_label(coord) != _is_label(dataset[name]):
+            raise ValueError(
+                f"Coordinate {name!r} is {_text_or_not(coord)} in this acquisition, "
+                f"but {_text_or_not(dataset[name])} in the dataset."
+            )
+        incoming = _dimensions_after_mc_point(coord)
+        # A label is stored once, so its dimensions do not start with mc_point.
+        stored = (
+            dict(zip(dataset[name].dims, dataset[name].shape, strict=True))
+            if _is_label(dataset[name])
+            else _dimensions_after_mc_point(dataset[name])
+        )
+        # Compared as lists, because the order of the dimensions matters.
+        if list(incoming.items()) != list(stored.items()):
+            raise ValueError(
+                f"Coordinate {name!r} has the dimensions {incoming} in this "
+                f"acquisition, but {stored} in the dataset."
+            )
+
+
+def _text_or_not(coord: xr.DataArray) -> str:
+    return "text" if _is_label(coord) else "not text"
+
+
+def _check_points_fit(dataset: xr.Dataset, first_point: int, n_points: int) -> None:
+    """Raise a ValueError if the points are not inside the sweep of the dataset."""
+    size = _sweep_length(dataset)
+    if n_points < 1 or first_point < 0 or first_point + n_points > size:
+        raise ValueError(
+            f"{n_points} point(s) from point {first_point} do not fit in a dataset "
+            f"with {size} points."
+        )
+
+
+def _check_points_match_channels(dataset: xr.Dataset, points: xr.Dataset) -> None:
+    """Raise a ValueError if the points do not have the channels of the dataset."""
+    stored, incoming = list(dataset.data_vars), list(points.data_vars)
+    if set(stored) != set(incoming):
+        raise ValueError(
+            f"The channels of this acquisition, {sorted(incoming, key=str)}, differ "
+            f"from the channels of the dataset, {sorted(stored, key=str)}."
+        )
+    for name in stored:
+        stored_dims = _dimensions_after_mc_point(dataset[name])
+        incoming_dims = _dimensions_after_mc_point(points[name])
+        # Compared as lists, because the order of the dimensions matters.
+        if list(stored_dims.items()) != list(incoming_dims.items()):
+            message = (
+                f"Channel {name!r} has the dimensions {incoming_dims} in this "
+                f"acquisition, but {stored_dims} in the dataset."
+            )
+            differing = _differing_dimension_names(stored_dims, incoming_dims)
+            if any(str(dim).startswith("acq_index_") for dim in differing):
+                message += (
+                    " Points with different numbers of acquisitions are not "
+                    "supported yet."
+                )
+            raise ValueError(message)
+        if points[name].dtype.kind == "c" and dataset[name].dtype.kind != "c":
+            raise ValueError(
+                f"Channel {name!r} has complex values in this acquisition, but real "
+                "values in the dataset, so the imaginary part would be lost."
+            )
+
+
+def _dimensions_after_mc_point(channel: xr.DataArray) -> dict[Hashable, int]:
+    """Give the dimensions of a channel after mc_point, in order, with their sizes."""
+    return dict(zip(channel.dims[1:], channel.shape[1:], strict=True))
+
+
+def _differing_dimension_names(
+    stored_dims: dict[Hashable, int], incoming_dims: dict[Hashable, int]
+) -> set[Hashable]:
+    """Give the names of the dimensions that are missing on a side or differ in size."""
+    differing = set(stored_dims.items()) ^ set(incoming_dims.items())
+    return {dim for dim, _ in differing}
+
+
+def _soft_average(old: np.ndarray, new: np.ndarray, loop_count: int) -> np.ndarray:
+    """Average new values into the old ones, where the old ones are not NaN."""
+    if loop_count == 0:
+        return new
+    averaged = (new + old * loop_count) / (loop_count + 1)
+    return np.where(np.isnan(old), new, averaged)
 
 
 def concat_dataset(

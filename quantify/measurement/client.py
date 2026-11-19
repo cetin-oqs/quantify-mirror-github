@@ -51,6 +51,9 @@ class MeasurementClient:
 
     def _init(self, name: str) -> None:
         self._mc_init(name)
+        if self.mc._return_dataset_v2:
+            # Plotmon does not support dataset v2 yet, so it gets no messages.
+            return
         if self.mc._dataset is None:
             _logger.warning(
                 "Failed to initialize experiment '%s': Dataset not found.", name
@@ -74,6 +77,8 @@ class MeasurementClient:
 
     def _finish(self) -> None:
         self._mc_finish()
+        if self.mc._return_dataset_v2:
+            return
         if self.mc._dataset is None:
             _logger.warning(
                 "Failed to end experiment '%s': Dataset not found.",
@@ -97,6 +102,10 @@ class MeasurementClient:
     def _update(self, print_message: str | None = None) -> None:
         """Call the parent class update method, send a message with recent data."""
         self._mc_update(print_message)
+        if self.mc._return_dataset_v2:
+            # A later change can make the slice of new data from ``mc._last_write``,
+            # the first point and the number of points of the latest write.
+            return
         if self.mc._dataset is not None:
             updates = update_experiment(
                 self.mc._dataset,
