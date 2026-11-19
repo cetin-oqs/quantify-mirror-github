@@ -198,6 +198,34 @@ def test_run_return_dataset_v2_raises(
         measurement_control.run("test_run", return_dataset_v2=True)
 
     assert not any(tmp_path.iterdir())
+    # A rejected call leaves the instance unchanged.
+    assert measurement_control._return_dataset_v2 is False
+
+
+def test_run_adaptive_return_dataset_v2_raises(
+    measurement_control: MeasurementControl, tmp_path: Path
+) -> None:
+    """The juice subclass rejects dataset v2 before an adaptive run starts."""
+    dh.set_datadir(str(tmp_path))
+    t = ManualParameter("t", initial_value=1, unit="s", label="Time")
+    measurement_control.settables(t)
+    measurement_control.gettables(_DummyGettable())
+    adaptive_function = MagicMock()
+    setpoints_before = measurement_control._setpoints
+    dataset_before = measurement_control._dataset
+
+    with pytest.raises(NotImplementedError, match="return_dataset_v2"):
+        measurement_control.run_adaptive(
+            "test_run_adaptive",
+            {"adaptive_function": adaptive_function},
+            return_dataset_v2=True,
+        )
+
+    adaptive_function.assert_not_called()
+    assert measurement_control._setpoints is setpoints_before
+    assert measurement_control._dataset is dataset_before
+    assert measurement_control._return_dataset_v2 is False
+    assert not any(tmp_path.iterdir())
 
 
 def test_run_return_dataset_v2_false_works_after_attach_plotmon(

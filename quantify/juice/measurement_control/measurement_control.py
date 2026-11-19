@@ -117,6 +117,23 @@ class MeasurementControl(_MeasurementControl):
         """
         super().attach_plotmon(ui_tool)
 
+    def _set_return_dataset_v2(self, return_dataset_v2: bool) -> None:
+        """Reject dataset v2, which the Juice Measurement Control cannot publish yet.
+
+        Args:
+            return_dataset_v2: The requested dataset format.
+
+        Raises:
+            NotImplementedError: If dataset v2 is requested.
+        """
+        if return_dataset_v2:
+            raise NotImplementedError(
+                "return_dataset_v2=True is not supported yet. The Juice "
+                "MeasurementControl can only return the legacy dataset format for "
+                "now. Use the default return_dataset_v2=False."
+            )
+        super()._set_return_dataset_v2(return_dataset_v2)
+
     def _init(self, name: str) -> None:
         """Initialize MC, then link the new experiment's TUID to the current run ID.
 

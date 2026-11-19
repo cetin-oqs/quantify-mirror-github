@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+import warnings
 
 import dateutil
 import numpy as np
@@ -930,8 +931,8 @@ def test_add_channels_v2_single_channel():
     assert channel.attrs == {
         "acq_protocol": "SSBIntegrationComplex",
         "acq_index_dim_name": "acq_index_q0.ro",
-        "long_name": "q0.ro",
-        "units": "",
+        "long_name": "Voltage q0.ro",
+        "units": "V",
     }
     np.testing.assert_array_equal(dataset["acq_index_q0.ro"].values, [0, 1])
     assert "mc_point" not in dataset.variables
@@ -966,14 +967,15 @@ def test_add_channels_v2_turns_integer_names_into_text_and_keeps_the_original():
 def test_add_channels_v2_gives_each_channel_a_long_name_and_empty_units():
     acquisition = xr.Dataset(
         {
-            "q0.ro": _binned_channel([1 + 1j], "acq_index_q0.ro"),
-            1: _binned_channel([2 + 2j], "acq_index_1"),
+            "q0.ro": _binned_channel([1 + 1j], "acq_index_q0.ro", "Timetag"),
+            1: _binned_channel([2 + 2j], "acq_index_1", "Timetag"),
         }
     )
 
     dataset = dh.add_channels_v2(_v2_frame(), acquisition)
 
-    # The long name is the name of the channel, as text. No acquisition gives units.
+    # The long name is the name of the channel, as text. The protocol Timetag and the
+    # acquisition give no units.
     assert dataset["q0.ro"].attrs["long_name"] == "q0.ro"
     assert dataset["q0.ro"].attrs["units"] == ""
     assert dataset["1"].attrs["long_name"] == "1"
@@ -988,6 +990,59 @@ def test_add_channels_v2_keeps_a_long_name_and_units_that_the_acquisition_has():
 
     assert dataset["q0"].attrs["long_name"] == "Signal"
     assert dataset["q0"].attrs["units"] == "V"
+
+
+@pytest.mark.parametrize(
+    "protocol, units, long_name",
+    [
+        ("SSBIntegrationComplex", "V", "Voltage 0"),
+        ("WeightedIntegratedSeparated", "V", "Voltage 0"),
+        ("NumericalSeparatedWeightedIntegration", "V", "Voltage 0"),
+        ("NumericalWeightedIntegration", "V", "Voltage 0"),
+        ("Trace", "V", "Voltage 0"),
+        ("ThresholdedAcquisition", "", "State 0"),
+        ("WeightedThresholdedAcquisition", "", "State 0"),
+        ("TriggerCount", "", "Counts 0"),
+    ],
+)
+def test_add_channels_v2_labels_a_channel_from_its_protocol(protocol, units, long_name):
+    acquisition = xr.Dataset({0: _binned_channel([1 + 1j], "acq_index_0", protocol)})
+
+    dataset = dh.add_channels_v2(_v2_frame(), acquisition)
+
+    assert dataset["0"].attrs["units"] == units
+    assert dataset["0"].attrs["long_name"] == long_name
+
+
+@pytest.mark.parametrize(
+    "protocol",
+    [
+        "Timetag",
+        "TimetagTrace",
+        "ThresholdedTriggerCount",
+        "DualThresholdedTriggerCount",
+        None,
+    ],
+)
+def test_add_channels_v2_keeps_the_default_labels_for_the_other_protocols(protocol):
+    channel = _binned_channel([1 + 1j], "acq_index_0", protocol)
+    if protocol is None:
+        del channel.attrs["acq_protocol"]
+
+    dataset = dh.add_channels_v2(_v2_frame(), xr.Dataset({0: channel}))
+
+    assert dataset["0"].attrs["long_name"] == "0"
+    assert dataset["0"].attrs["units"] == ""
+
+
+def test_add_channels_v2_attributes_of_the_acquisition_win_over_the_protocol_labels():
+    channel = _binned_channel([1 + 1j], "acq_index_0", "SSBIntegrationComplex")
+    channel.attrs.update(units="mV", long_name="My signal")
+
+    dataset = dh.add_channels_v2(_v2_frame(), xr.Dataset({0: channel}))
+
+    assert dataset["0"].attrs["units"] == "mV"
+    assert dataset["0"].attrs["long_name"] == "My signal"
 
 
 def test_add_channels_v2_rejects_names_that_are_equal_once_integers_are_text():
@@ -1200,7 +1255,7 @@ def test_add_channels_v2_channel_without_dimensions_and_scalar_coordinate():
     assert np.isnan(dataset["q0"].values).all()
     assert dataset["q0"].attrs == {
         "acq_protocol": "TriggerCount",
-        "long_name": "q0",
+        "long_name": "Counts q0",
         "units": "",
     }
     # A coordinate without dimensions can also change between points.
@@ -1328,12 +1383,15 @@ def test_add_channels_v2_makes_an_integer_coordinate_float_to_hold_nan():
 
 
 def test_add_channels_v2_rejects_a_coordinate_that_cannot_hold_nan():
+    # Dates have no label rule and no NaN, so they are refused with a clear error.
     acquisition = xr.Dataset(
         {"q0": _binned_channel([1 + 1j], "acq_index_q0")},
-        coords={"label": ("acq_index_q0", ["a"])},
+        coords={
+            "when": ("acq_index_q0", np.array(["2026-01-01"], dtype="datetime64[ns]"))
+        },
     )
 
-    with pytest.raises(ValueError, match="Coordinate 'label' has values of type"):
+    with pytest.raises(ValueError, match="Coordinate 'when' has values of type"):
         dh.add_channels_v2(_v2_frame(), acquisition)
 
 
@@ -1352,7 +1410,8 @@ def test_add_channels_v2_batched_channel_has_only_the_sweep_dimension():
     assert channel.dtype == np.complex128
     assert np.isnan(channel.values).all()
     assert channel.attrs["acq_protocol"] == "SSBIntegrationComplex"
-    assert channel.attrs["long_name"] == "q0.ro"
+    assert channel.attrs["long_name"] == "Voltage q0.ro"
+    assert channel.attrs["units"] == "V"
     assert "acq_index_q0.ro" not in dataset.variables
     assert "acq_index_q0.ro" not in dataset.sizes
 
@@ -1809,6 +1868,1176 @@ def test_dataset_v2_skeleton_from_settables_setpoints_and_one_acquisition():
     assert dataset["q0.ro"].dtype == np.complex128
     assert dataset["q2.ro"].dtype == np.float64
     assert "mc_point" not in dataset.variables
+
+
+# Dataset v2 filling: write_acquisition_v2. An iterative acquisition is the data of one
+# point and keeps its own dimensions. A batched acquisition holds one value per point
+# of the batch in every channel, so the channel is flattened in row-major order. This
+# is also what the legacy conversion does with the data of a batched gettable.
+
+
+def _one_point_acquisition(value, name="q0"):
+    return xr.Dataset({name: _binned_channel([value], f"acq_index_{name}")})
+
+
+def test_write_acquisition_v2_iterative_adds_the_channels_and_writes_the_point():
+    frame = _v2_frame(n_points=3)
+
+    dataset = dh.write_acquisition_v2(
+        frame,
+        [_one_point_acquisition(1 + 2j)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    # One acquisition per point: no acquisition index dimension, as when batched.
+    assert dataset["q0"].dims == ("mc_point",)
+    assert dataset["q0"].attrs["acq_protocol"] == "SSBIntegrationComplex"
+    assert dataset["q0"].values[0] == 1 + 2j
+    assert np.isnan(dataset["q0"].values[1:]).all()
+    # Adding the channels makes a new dataset, the given one is not changed.
+    assert not frame.data_vars
+
+
+def test_write_acquisition_v2_iterative_writes_later_points_in_place():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=3),
+        [_one_point_acquisition(1j)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    returned = dh.write_acquisition_v2(
+        dataset,
+        [_one_point_acquisition(2j)],
+        first_point=1,
+        n_points=1,
+        batched=False,
+    )
+
+    assert returned is dataset
+    np.testing.assert_array_equal(dataset["q0"].values[:2], [1j, 2j])
+    assert np.isnan(dataset["q0"].values[2]).all()
+
+
+def test_write_acquisition_v2_iterative_keeps_a_trace_with_its_time_axis():
+    acquisition = xr.Dataset({"trace": _trace_channel(4, "trace_index", "acq_index")})
+
+    # The channels are added by the first write, also when it is not the first point.
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2), [acquisition], first_point=1, n_points=1, batched=False
+    )
+
+    # One trace per point: the acquisition index dimension of length 1 is left out.
+    assert dataset["trace"].dims == ("mc_point", "trace_index")
+    np.testing.assert_array_equal(dataset["trace"].values[1], np.ones(4))
+    assert np.isnan(dataset["trace"].values[0]).all()
+    np.testing.assert_allclose(
+        dataset["trace_index"].values, 2e-9 + np.arange(4) * 1e-9
+    )
+
+
+def test_write_acquisition_v2_iterative_rejects_more_than_one_point():
+    frame = _v2_frame(n_points=3)
+
+    with pytest.raises(ValueError, match="one point"):
+        dh.write_acquisition_v2(
+            frame,
+            [_one_point_acquisition(1j)],
+            first_point=0,
+            n_points=2,
+            batched=False,
+        )
+
+    assert not frame.data_vars
+
+
+def test_write_acquisition_v2_batched_gives_one_value_per_point():
+    values = (1 + 1j) * np.arange(6)
+    first = xr.Dataset({"q0": _binned_channel(values[:4], "acq_index_q0")})
+    second = xr.Dataset({"q0": _binned_channel(values[4:], "acq_index_q0")})
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=6), [first], first_point=0, n_points=4, batched=True
+    )
+    dh.write_acquisition_v2(dataset, [second], first_point=4, n_points=2, batched=True)
+
+    assert dataset["q0"].dims == ("mc_point",)
+    np.testing.assert_array_equal(dataset["q0"].values, values)
+    assert dataset["q0"].attrs["acq_protocol"] == "SSBIntegrationComplex"
+    assert set(dataset.sizes) == {"mc_point"}
+
+
+def test_write_acquisition_v2_batched_flattens_two_dimensions_in_row_major_order():
+    # Like a readout calibration in append mode: 3 repetitions of 2 acquisitions make
+    # 6 points, and the acquisition index changes fastest.
+    channel = xr.DataArray(
+        np.arange(6).reshape(3, 2) * (1 + 0j),
+        dims=["repetition", "acq_index_q0"],
+        attrs={"acq_protocol": "SSBIntegrationComplex"},
+    )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=6),
+        [xr.Dataset({"q0": channel})],
+        first_point=0,
+        n_points=6,
+        batched=True,
+    )
+
+    assert dataset["q0"].dims == ("mc_point",)
+    np.testing.assert_array_equal(dataset["q0"].values, np.arange(6))
+
+
+def test_write_acquisition_v2_batched_stores_a_coordinate_of_a_flattened_dimension():
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1j, 2j, 3j], "acq_index_q0")},
+        coords={"freq": ("acq_index_q0", [100.0, 200.0, 300.0])},
+    )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=3), [acquisition], first_point=0, n_points=3, batched=True
+    )
+
+    # The index of the flattened dimension is gone, but freq has a value per point.
+    assert set(dataset.variables) == {"x0", "q0", "freq"}
+    assert dataset["freq"].dims == ("mc_point",)
+    np.testing.assert_array_equal(dataset["freq"].values, [100.0, 200.0, 300.0])
+
+
+def test_write_acquisition_v2_batched_coordinates_land_at_the_points_of_their_batch():
+    def batch(values, freqs):
+        return xr.Dataset(
+            {"q0": _binned_channel(values, "acq_index_q0")},
+            coords={"freq": ("acq_index_q0", freqs)},
+        )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=5),
+        [batch([1j, 2j, 3j], [10.0, 20.0, 30.0])],
+        first_point=0,
+        n_points=3,
+        batched=True,
+    )
+    dh.write_acquisition_v2(
+        dataset,
+        [batch([4j, 5j], [40.0, 50.0])],
+        first_point=3,
+        n_points=2,
+        batched=True,
+    )
+
+    np.testing.assert_array_equal(dataset["q0"].values, [1j, 2j, 3j, 4j, 5j])
+    np.testing.assert_array_equal(dataset["freq"].values, [10, 20, 30, 40, 50])
+
+
+def test_write_acquisition_v2_batched_coordinate_on_one_dimension_follows_the_flatten():
+    # 3 repetitions of 2 acquisitions. The coordinate has one value per acquisition
+    # index, so it repeats for every repetition, in the order of the flattened points.
+    channel = xr.DataArray(
+        np.arange(6).reshape(3, 2) * (1 + 0j),
+        dims=["repetition", "acq_index_q0"],
+        attrs={"acq_protocol": "SSBIntegrationComplex"},
+    )
+    acquisition = xr.Dataset(
+        {"q0": channel}, coords={"phase": ("acq_index_q0", [0.0, 1.5])}
+    )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=6), [acquisition], first_point=0, n_points=6, batched=True
+    )
+
+    np.testing.assert_array_equal(dataset["phase"].values, [0, 1.5, 0, 1.5, 0, 1.5])
+
+
+def test_write_acquisition_v2_batched_rejects_a_coordinate_no_channel_can_flatten():
+    frame = _v2_frame(n_points=3)
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1j, 2j, 3j], "acq_index_q0")},
+        coords={"info": ("other_dim", [1.0, 2.0])},
+    )
+
+    with pytest.raises(
+        ValueError, match="Coordinate 'info' cannot be stored per point"
+    ):
+        dh.write_acquisition_v2(
+            frame, [acquisition], first_point=0, n_points=3, batched=True
+        )
+
+    assert not frame.data_vars
+
+
+def test_write_acquisition_v2_batched_rejects_a_channel_with_another_number_of_values():
+    frame = _v2_frame(n_points=6)
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel(np.zeros(5, dtype=complex), "acq_index_q0")}
+    )
+
+    with pytest.raises(ValueError, match=r"'q0'.*5 values.*4 points"):
+        dh.write_acquisition_v2(
+            frame, [acquisition], first_point=0, n_points=4, batched=True
+        )
+
+    assert not frame.data_vars
+
+
+def test_write_acquisition_v2_merges_the_channels_of_several_gettables_in_order():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [_one_point_acquisition(1j, "q1"), _one_point_acquisition(2j, "q0")],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    assert list(dataset.data_vars) == ["q1", "q0"]
+    assert dataset["q1"].values[0] == 1j
+    assert dataset["q0"].values[0] == 2j
+
+
+def test_write_acquisition_v2_rejects_two_gettables_with_the_same_channel():
+    frame = _v2_frame(n_points=2)
+
+    with pytest.raises(ValueError, match=r"Channel 'q0'.*gettables 1 and 2"):
+        dh.write_acquisition_v2(
+            frame,
+            [_one_point_acquisition(1j), _one_point_acquisition(2j)],
+            first_point=0,
+            n_points=1,
+            batched=False,
+        )
+
+    assert not frame.data_vars
+
+
+def test_write_acquisition_v2_turns_integer_channel_names_into_text(tmp_path):
+    acquisition = xr.Dataset(
+        {
+            0: _binned_channel([1j], "acq_index_0"),
+            "q1": _binned_channel([2j], "acq_index_q1"),
+        }
+    )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2), [acquisition], first_point=0, n_points=1, batched=False
+    )
+
+    assert list(dataset.data_vars) == ["0", "q1"]
+    assert dataset["0"].attrs["acq_channel"] == 0
+    assert "acq_channel" not in dataset["q1"].attrs
+    # The data can be saved and loaded only because the names are text.
+    path = tmp_path / "dataset.hdf5"
+    dh.write_dataset(path, dataset)
+    loaded = dh.load_dataset_from_path(path)
+    assert list(loaded.data_vars) == ["0", "q1"]
+    assert loaded["0"].attrs["acq_channel"] == 0
+
+
+def test_write_acquisition_v2_rejects_integer_and_text_names_that_become_equal():
+    acquisition = xr.Dataset(
+        {
+            0: _binned_channel([1j], "acq_index_0"),
+            "0": _binned_channel([2j], "acq_index_text"),
+        }
+    )
+
+    with pytest.raises(ValueError, match="same name"):
+        dh.write_acquisition_v2(
+            _v2_frame(n_points=2),
+            [acquisition],
+            first_point=0,
+            n_points=1,
+            batched=False,
+        )
+
+
+@pytest.mark.parametrize(
+    "acquisition", [3.0, np.array([1.0, 2.0]), (np.array([1.0]), np.array([2.0]))]
+)
+def test_write_acquisition_v2_rejects_a_gettable_that_does_not_return_a_dataset(
+    acquisition,
+):
+    frame = _v2_frame(n_points=2)
+
+    with pytest.raises(
+        TypeError, match=r"Gettable 2.*xarray\.Dataset.*return_xarray=True"
+    ):
+        dh.write_acquisition_v2(
+            frame,
+            [_one_point_acquisition(1j), acquisition],
+            first_point=0,
+            n_points=1,
+            batched=False,
+        )
+
+    assert not frame.data_vars
+
+
+def test_write_acquisition_v2_soft_average_weights_the_old_and_new_values():
+    dataset = _v2_frame(n_points=1)
+
+    for loop_count, value in enumerate([2 + 2j, 4 + 4j, 6 + 6j]):
+        dataset = dh.write_acquisition_v2(
+            dataset,
+            [_one_point_acquisition(value)],
+            first_point=0,
+            n_points=1,
+            batched=False,
+            loop_count=loop_count,
+        )
+
+    np.testing.assert_allclose(dataset["q0"].values, [4 + 4j])
+
+
+def test_write_acquisition_v2_soft_average_takes_the_new_value_where_the_old_is_nan():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [_one_point_acquisition(1j)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    # The second point has not been measured in the first loop, for example because
+    # that loop was interrupted.
+    dh.write_acquisition_v2(
+        dataset,
+        [_one_point_acquisition(4j)],
+        first_point=1,
+        n_points=1,
+        batched=False,
+        loop_count=1,
+    )
+
+    np.testing.assert_array_equal(dataset["q0"].values, [1j, 4j])
+
+
+@pytest.mark.parametrize(("first_point", "n_points"), [(2, 2), (-1, 1), (3, 1), (0, 0)])
+def test_write_acquisition_v2_rejects_points_outside_the_dataset(first_point, n_points):
+    frame = _v2_frame(n_points=3)
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel(np.zeros(n_points, dtype=complex), "acq_index_q0")}
+    )
+
+    with pytest.raises(ValueError, match="do not fit"):
+        dh.write_acquisition_v2(
+            frame,
+            [acquisition],
+            first_point=first_point,
+            n_points=n_points,
+            batched=True,
+        )
+
+    assert not frame.data_vars
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_write_acquisition_v2_does_not_change_or_share_the_acquisition(batched):
+    acquisition = _one_point_acquisition(1 + 1j)
+    before = acquisition.copy(deep=True)
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [acquisition],
+        first_point=0,
+        n_points=1,
+        batched=batched,
+    )
+    # Changing the dataset afterwards, its values and its attributes, must not reach
+    # the acquisition.
+    dataset["q0"].values[0, ...] = 99
+    dataset["q0"].attrs["acq_protocol"] = "changed"
+
+    xr.testing.assert_identical(acquisition, before)
+    assert acquisition["q0"].attrs["acq_protocol"] == "SSBIntegrationComplex"
+
+
+def test_write_acquisition_v2_rejects_channels_that_differ_from_the_first_write():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [_one_point_acquisition(1j)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    with pytest.raises(ValueError, match=r"'q1'.*'q0'"):
+        dh.write_acquisition_v2(
+            dataset,
+            [_one_point_acquisition(2j, "q1")],
+            first_point=1,
+            n_points=1,
+            batched=False,
+        )
+
+    assert np.isnan(dataset["q0"].values[1]).all()
+
+
+def test_write_acquisition_v2_rejects_other_dimensions_than_the_first_write():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [_one_point_acquisition(1j)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+    longer = xr.Dataset({"q0": _binned_channel([1j, 2j], "acq_index_q0")})
+
+    with pytest.raises(ValueError, match="'q0'.*dimensions"):
+        dh.write_acquisition_v2(
+            dataset, [longer], first_point=1, n_points=1, batched=False
+        )
+
+    assert np.isnan(dataset["q0"].values[1]).all()
+
+
+@pytest.mark.parametrize(("first", "later"), [(2, 1), (1, 2)])
+def test_write_acquisition_v2_says_that_different_numbers_of_acquisitions_per_point_are_not_supported(  # noqa: E501
+    first, later
+):
+    def acquisition(n_acquisitions):
+        values = np.arange(n_acquisitions) * 1j
+        return xr.Dataset({"q0": _binned_channel(values, "acq_index_q0")})
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [acquisition(first)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match=r"Points with different numbers of acquisitions are not supported yet",
+    ):
+        dh.write_acquisition_v2(
+            dataset, [acquisition(later)], first_point=1, n_points=1, batched=False
+        )
+
+
+def test_write_acquisition_v2_keeps_the_old_message_for_another_trace_length():
+    first = xr.Dataset({"q0": _trace_channel(5, "trace_index_q0", "acq_index_q0")})
+    later = xr.Dataset({"q0": _trace_channel(6, "trace_index_q0", "acq_index_q0")})
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2), [first], first_point=0, n_points=1, batched=False
+    )
+
+    with pytest.raises(ValueError, match="'q0'.*dimensions") as error:
+        dh.write_acquisition_v2(
+            dataset, [later], first_point=1, n_points=1, batched=False
+        )
+
+    assert "not supported yet" not in str(error.value)
+
+
+def _acquisition_with_freq(value, freq=None):
+    # An acquisition on channel q0, optionally with the coordinate freq on acq_index.
+    channel = _binned_channel([value], "acq_index_q0")
+    if freq is not None:
+        channel = channel.assign_coords(freq=("acq_index_q0", [freq]))
+    return xr.Dataset({"q0": channel})
+
+
+def _write_freq_point(dataset, value, freq, first_point, **kwargs):
+    return dh.write_acquisition_v2(
+        dataset,
+        [_acquisition_with_freq(value, freq=freq)],
+        first_point=first_point,
+        n_points=1,
+        batched=kwargs.pop("batched", False),
+        **kwargs,
+    )
+
+
+def test_write_acquisition_v2_stores_a_coordinate_per_point():
+    dataset = _write_freq_point(_v2_frame(n_points=3), 1j, 100, first_point=0)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _write_freq_point(dataset, 2j, 200, first_point=1)
+
+    np.testing.assert_array_equal(dataset["q0"].values[:2], [1j, 2j])
+    # Every point has its own value of freq, one number per point (the length-1
+    # acquisition index is left out). The third point is not measured yet.
+    assert dataset["freq"].dims == ("mc_point",)
+    np.testing.assert_array_equal(dataset["freq"].values[:2], [100, 200])
+    assert np.isnan(dataset["freq"].values[2])
+
+
+def test_write_acquisition_v2_warns_when_a_later_acquisition_has_a_new_coordinate():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [_acquisition_with_freq(1j)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    with pytest.warns(UserWarning, match=r"coordinates \['freq'\] .* not stored"):
+        _write_freq_point(dataset, 2j, 200, first_point=1)
+
+    np.testing.assert_array_equal(dataset["q0"].values[:2], [1j, 2j])
+    assert "freq" not in dataset.coords
+
+
+def test_write_acquisition_v2_leaves_nan_for_a_coordinate_that_a_later_one_lacks():
+    dataset = _write_freq_point(_v2_frame(n_points=2), 1j, 100, first_point=0)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        dh.write_acquisition_v2(
+            dataset,
+            [_acquisition_with_freq(2j)],
+            first_point=1,
+            n_points=1,
+            batched=False,
+        )
+
+    np.testing.assert_array_equal(dataset["q0"].values[:2], [1j, 2j])
+    assert dataset["freq"].values[0] == 100
+    assert np.isnan(dataset["freq"].values[1])
+
+
+@pytest.mark.parametrize("freq", [None, 100])
+def test_write_acquisition_v2_does_not_warn_when_the_coordinates_are_the_same(freq):
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [_acquisition_with_freq(1j, freq=freq)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        dh.write_acquisition_v2(
+            dataset,
+            [_acquisition_with_freq(2j, freq=freq)],
+            first_point=1,
+            n_points=1,
+            batched=False,
+        )
+
+    np.testing.assert_array_equal(dataset["q0"].values[:2], [1j, 2j])
+    if freq is not None:
+        np.testing.assert_array_equal(dataset["freq"].values[:2], [100, 100])
+
+
+def test_write_acquisition_v2_rejects_a_coordinate_with_other_dimensions():
+    # Two acquisitions per point, so acq_index_q0 stays and freq is stored along it.
+    first = xr.Dataset(
+        {"q0": _binned_channel([1j, 2j], "acq_index_q0")},
+        coords={"freq": ("acq_index_q0", [100, 101])},
+    )
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2), [first], first_point=0, n_points=1, batched=False
+    )
+    # A later acquisition gives freq without dimensions. The first one had acq_index_q0.
+    later = xr.Dataset(
+        {"q0": _binned_channel([3j, 4j], "acq_index_q0")}, coords={"freq": 200.0}
+    )
+
+    with pytest.raises(ValueError, match=r"Coordinate 'freq'.*dimensions"):
+        dh.write_acquisition_v2(
+            dataset, [later], first_point=1, n_points=1, batched=False
+        )
+
+    assert np.isnan(dataset["q0"].values[1]).all()
+    assert np.isnan(dataset["freq"].values[1]).all()
+
+
+def test_write_acquisition_v2_takes_a_scalar_coordinate_for_one_acquisition():
+    # With one acquisition per point, the length-1 acquisition index is left out, so a
+    # coordinate along it and one without dimensions are both one value per point.
+    dataset = _write_freq_point(_v2_frame(n_points=2), 1j, 100, first_point=0)
+    later = xr.Dataset(
+        {"q0": _binned_channel([2j], "acq_index_q0")}, coords={"freq": 200.0}
+    )
+
+    dh.write_acquisition_v2(dataset, [later], first_point=1, n_points=1, batched=False)
+
+    np.testing.assert_array_equal(dataset["freq"].values, [100, 200])
+
+
+def test_write_acquisition_v2_batched_coordinate_follows_the_order_of_the_channel():
+    # The coordinate lists its dimensions in the other order than the channel does.
+    channel = xr.DataArray(
+        np.arange(6).reshape(3, 2) * (1 + 0j),
+        dims=["repetition", "acq_index_q0"],
+        attrs={"acq_protocol": "SSBIntegrationComplex"},
+    )
+    grid = np.array([[0.0, 1.0, 2.0], [10.0, 11.0, 12.0]])  # acq_index, repetition
+    acquisition = xr.Dataset(
+        {"q0": channel}, coords={"grid": (("acq_index_q0", "repetition"), grid)}
+    )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=6), [acquisition], first_point=0, n_points=6, batched=True
+    )
+
+    # Point k is the row-major flatten of the channel: repetition changes slowest.
+    np.testing.assert_array_equal(dataset["grid"].values, grid.T.reshape(-1))
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_write_acquisition_v2_rejects_a_name_that_the_dataset_already_has(batched):
+    frame = _v2_frame(n_points=1)
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1j], "acq_index_q0")},
+        coords={"x0": ("acq_index_q0", [5.0])},
+    )
+
+    with pytest.raises(ValueError, match="names that the dataset already has"):
+        dh.write_acquisition_v2(
+            frame, [acquisition], first_point=0, n_points=1, batched=batched
+        )
+
+    # The settable x0 is not replaced by the coordinate of the acquisition.
+    assert frame["x0"].dims == ("mc_point",)
+    assert not frame.data_vars
+
+
+def test_write_acquisition_v2_rejects_a_later_coordinate_named_like_a_settable():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=3),
+        [_one_point_acquisition(1j)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+    later = xr.Dataset(
+        {"q0": _binned_channel([2j], "acq_index_q0")}, coords={"x0": 0.123}
+    )
+
+    with pytest.raises(ValueError, match=r"Coordinate 'x0'.*settable"):
+        dh.write_acquisition_v2(
+            dataset, [later], first_point=1, n_points=1, batched=False
+        )
+
+    # The setpoints are not replaced and the point is not written.
+    np.testing.assert_array_equal(dataset["x0"].values, [0.0, 1.0, 2.0])
+    assert np.isnan(dataset["q0"].values[1]).all()
+
+
+def test_write_acquisition_v2_warns_when_an_index_coordinate_has_another_value():
+    # The index of a dimension is stored once, so another time axis cannot be stored.
+    first = xr.Dataset({"trace": _trace_channel(3, "trace_index", "acq_index")})
+    later_axis = 3e-9 + np.arange(3) * 1e-9
+    later = xr.Dataset(
+        {
+            "trace": _trace_channel(3, "trace_index", "acq_index").assign_coords(
+                trace_index=later_axis
+            )
+        }
+    )
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2), [first], first_point=0, n_points=1, batched=False
+    )
+
+    with pytest.warns(UserWarning, match=r"coordinates \['trace_index'\] .* differ"):
+        dh.write_acquisition_v2(
+            dataset, [later], first_point=1, n_points=1, batched=False
+        )
+
+    # The data is written, the axis of the first write is kept.
+    assert not np.isnan(dataset["trace"].values[1]).any()
+    np.testing.assert_allclose(
+        dataset["trace_index"].values, 2e-9 + np.arange(3) * 1e-9
+    )
+
+
+def test_write_acquisition_v2_soft_average_overwrites_a_coordinate_and_averages_data():
+    dataset = _write_freq_point(_v2_frame(n_points=1), 1j, 100, first_point=0)
+
+    _write_freq_point(dataset, 3j, 200, first_point=0, loop_count=1)
+
+    assert dataset["q0"].values[0] == 2j
+    assert dataset["freq"].values[0] == 200
+
+
+def test_write_acquisition_v2_batched_stores_a_coordinate_that_changes_per_batch():
+    dataset = _write_freq_point(
+        _v2_frame(n_points=4), 1j, 100, first_point=0, batched=True
+    )
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _write_freq_point(dataset, 2j, 200, first_point=1, batched=True)
+
+    assert dataset["freq"].dims == ("mc_point",)
+    np.testing.assert_array_equal(dataset["freq"].values[:2], [100, 200])
+    assert np.isnan(dataset["freq"].values[2:]).all()
+
+
+def test_write_acquisition_v2_batched_gettables_may_share_a_dimension_name():
+    # The dimensions are flattened away, so they can have another size in each gettable.
+    first = xr.Dataset(
+        {
+            "a": xr.DataArray(
+                np.arange(6) * (1 + 0j),
+                dims=["repetition"],
+                attrs={"acq_protocol": "SSBIntegrationComplex"},
+            )
+        }
+    )
+    second = xr.Dataset(
+        {
+            "b": xr.DataArray(
+                np.arange(6).reshape(3, 2) * (1 + 0j),
+                dims=["repetition", "acq_index_b"],
+                attrs={"acq_protocol": "SSBIntegrationComplex"},
+            )
+        }
+    )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=6), [first, second], first_point=0, n_points=6, batched=True
+    )
+
+    assert list(dataset.data_vars) == ["a", "b"]
+    np.testing.assert_array_equal(dataset["a"].values, np.arange(6))
+    np.testing.assert_array_equal(dataset["b"].values, np.arange(6))
+
+
+@pytest.mark.parametrize("acquisitions", [[], [xr.Dataset()]])
+def test_write_acquisition_v2_rejects_acquisitions_without_channels(acquisitions):
+    frame = _v2_frame(n_points=2)
+
+    with pytest.raises(ValueError, match="no channels"):
+        dh.write_acquisition_v2(
+            frame, acquisitions, first_point=0, n_points=1, batched=False
+        )
+
+    assert not frame.data_vars
+
+
+@pytest.mark.parametrize(
+    ("first_shape", "second_shape"), [((2, 3), (3, 2)), ((2, 2), (2, 2))]
+)
+def test_write_acquisition_v2_rejects_dimensions_in_another_order_without_writing(
+    first_shape, second_shape
+):
+    def acquisition(value, dims, shape):
+        channel_b = xr.DataArray(np.zeros(shape, dtype=complex), dims=dims)
+        return xr.Dataset(
+            {"a": _binned_channel([value], "acq_index_a"), "b": channel_b}
+        )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [acquisition(1j, ("p", "q"), first_shape)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    with pytest.raises(ValueError, match=r"'b'.*dimensions"):
+        dh.write_acquisition_v2(
+            dataset,
+            [acquisition(9j, ("q", "p"), second_shape)],
+            first_point=1,
+            n_points=1,
+            batched=False,
+        )
+
+    # The channel "a" that comes before "b" is not written either.
+    assert np.isnan(dataset["a"].values[1]).all()
+
+
+def test_write_acquisition_v2_rejects_complex_values_for_a_real_channel():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [xr.Dataset({"q0": _binned_channel(np.array([1.0]), "acq_index_q0")})],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    with pytest.raises(ValueError, match=r"'q0'.*complex.*real"):
+        dh.write_acquisition_v2(
+            dataset,
+            [_one_point_acquisition(2 + 3j)],
+            first_point=1,
+            n_points=1,
+            batched=False,
+        )
+
+    assert np.isnan(dataset["q0"].values[1]).all()
+
+
+def test_write_acquisition_v2_accepts_real_values_for_a_complex_channel():
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2),
+        [_one_point_acquisition(1j)],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+    dh.write_acquisition_v2(
+        dataset,
+        [xr.Dataset({"q0": _binned_channel(np.array([2.0]), "acq_index_q0")})],
+        first_point=1,
+        n_points=1,
+        batched=False,
+    )
+
+    np.testing.assert_array_equal(dataset["q0"].values, [1j, 2])
+
+
+@pytest.mark.parametrize(
+    "dtype", [np.float32, np.int8, np.uint8, np.int64, np.bool_, np.complex64]
+)
+def test_write_acquisition_v2_channel_types_that_hold_the_values(dtype):
+    values = np.array([1, 1], dtype=dtype)
+    acquisition = xr.Dataset({"q0": _binned_channel(values, "acq_index_q0")})
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(n_points=2), [acquisition], first_point=0, n_points=2, batched=True
+    )
+
+    assert dataset["q0"].dtype.kind in "fc"
+    np.testing.assert_array_equal(dataset["q0"].values, [1, 1])
+
+
+def _tag_frame(n_points=4):
+    tau = ManualParameter("tau", unit="s")
+    tau.batched = True
+    return dh.initialize_dataset_v2([tau], [np.arange(n_points, dtype=float)])
+
+
+def _tagged_acquisition(taus, values, quadrature):
+    return xr.Dataset(
+        {"q0": _binned_channel(values, "acq_index_q0")},
+        coords={
+            "tau": ("acq_index_q0", taus),
+            "quadrature": ("acq_index_q0", quadrature),
+        },
+    )
+
+
+def _grouped_acquisition(taus=(0, 0, 1, 1, 2, 2, 3, 3)):
+    values = np.arange(1, len(taus) + 1)
+    quadrature = np.arange(len(taus)) % 2
+    return _tagged_acquisition(list(taus), values, quadrature)
+
+
+def test_batch_points_to_write_one_value_per_point():
+    frame = _tag_frame(n_points=4)
+    setpoints = frame["x0"].values
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel([1, 2, 3, 4], "acq_index_q0")},
+        coords={"tau": ("acq_index_q0", 10 * setpoints)},
+    )
+
+    count = dh.batch_points_to_write(frame, [acquisition], 0, 4, points_left=4)
+    written = dh.write_acquisition_v2(
+        frame, [acquisition], first_point=0, n_points=4, batched=True
+    )
+
+    assert count == 4
+    np.testing.assert_array_equal(written["tau"].values, 10 * setpoints)
+    np.testing.assert_array_equal(written["q0"].values, [1, 2, 3, 4])
+
+
+def test_batch_points_to_write_accepts_the_points_left_in_the_group():
+    frame = _tag_frame(n_points=6)
+    six = xr.Dataset({"q0": _binned_channel(np.zeros(6), "acq_index_q0")})
+    four = xr.Dataset({"q0": _binned_channel(np.zeros(4), "acq_index_q0")})
+
+    assert dh.batch_points_to_write(frame, [six], 0, 4, points_left=6) == 6
+    assert dh.batch_points_to_write(frame, [four], 2, 3, points_left=4) == 4
+
+
+def test_batch_points_to_write_does_not_accept_more_than_the_points_left_in_the_group():
+    frame = _tag_frame(n_points=10)
+    acquisition = xr.Dataset({"q0": _binned_channel(np.zeros(10), "acq_index_q0")})
+
+    with pytest.raises(ValueError, match="Tag your values"):
+        dh.batch_points_to_write(frame, [acquisition], 0, 5, points_left=5)
+
+
+def test_batch_points_to_write_asks_for_tags_for_another_number():
+    frame = _tag_frame(n_points=6)
+    acquisition = xr.Dataset({"q0": _binned_channel(np.zeros(5), "acq_index_q0")})
+
+    with pytest.raises(ValueError, match=r"'q0'.*5 values.*4 points") as error:
+        dh.batch_points_to_write(frame, [acquisition], 0, 4, points_left=6)
+
+    assert "Tag your values" in str(error.value)
+
+
+def test_batch_points_to_write_needs_acquisitions_that_are_datasets():
+    with pytest.raises(TypeError, match=r"Gettable 1.*ndarray.*xarray\.Dataset"):
+        dh.batch_points_to_write(_tag_frame(), [np.arange(4.0)], 0, 4, points_left=4)
+
+
+def test_batch_points_to_write_accepts_a_one_shot_iterable_of_acquisitions():
+    frame = _tag_frame(n_points=6)
+    acquisition = xr.Dataset({"q0": _binned_channel(np.zeros(5), "acq_index_q0")})
+
+    with pytest.raises(ValueError, match="Tag your values"):
+        dh.batch_points_to_write(frame, (a for a in [acquisition]), 0, 4, points_left=6)
+
+
+def test_batch_points_to_write_treats_a_dataset_without_batched_settables_as_untagged():
+    acquisition = xr.Dataset({"q0": _binned_channel(np.zeros(8), "acq_index_q0")})
+
+    with pytest.raises(ValueError, match="Tag your values"):
+        dh.batch_points_to_write(_v2_frame(n_points=4), [acquisition], 0, 4, 4)
+
+
+def test_write_acquisition_v2_groups_the_acquisitions_by_their_tag():
+    dataset = dh.write_acquisition_v2(
+        _tag_frame(),
+        [_grouped_acquisition()],
+        first_point=0,
+        n_points=4,
+        batched=True,
+    )
+
+    assert dataset["q0"].dims == ("mc_point", "acq_index_q0")
+    assert dataset["q0"].shape == (4, 2)
+    np.testing.assert_array_equal(
+        dataset["q0"].values, [[1, 2], [3, 4], [5, 6], [7, 8]]
+    )
+    assert dataset["quadrature"].dims == ("mc_point", "acq_index_q0")
+    np.testing.assert_array_equal(dataset["quadrature"].values, [[0, 1]] * 4)
+    assert dataset["tau"].dims == ("mc_point", "acq_index_q0")
+    np.testing.assert_array_equal(
+        dataset["tau"].values, np.repeat(np.arange(4.0), 2).reshape(4, 2)
+    )
+    np.testing.assert_array_equal(dataset["acq_index_q0"].values, [0, 1])
+    assert dataset["acq_index_q0"].dtype.kind == "i"
+
+
+def test_write_acquisition_v2_puts_a_value_at_the_point_of_its_tag():
+    dataset = dh.write_acquisition_v2(
+        _tag_frame(),
+        [_grouped_acquisition(taus=[3, 0, 1, 2, 3, 0, 1, 2])],
+        first_point=0,
+        n_points=4,
+        batched=True,
+    )
+
+    np.testing.assert_array_equal(
+        dataset["q0"].values, [[2, 6], [3, 7], [4, 8], [1, 5]]
+    )
+
+
+def test_write_acquisition_v2_grouped_batch_equals_the_iterative_writes():
+    taus = [0, 0, 1, 1, 2, 2, 3, 3]
+    values = np.arange(1, 9)
+    quadrature = [0, 1] * 4
+    grouped = dh.write_acquisition_v2(
+        _tag_frame(),
+        [_tagged_acquisition(taus, values, quadrature)],
+        first_point=0,
+        n_points=4,
+        batched=True,
+    )
+    iterative = _tag_frame()
+    for point in range(4):
+        piece = slice(2 * point, 2 * point + 2)
+        iterative = dh.write_acquisition_v2(
+            iterative,
+            [_tagged_acquisition(taus[piece], values[piece], quadrature[piece])],
+            first_point=point,
+            n_points=1,
+            batched=False,
+        )
+
+    assert grouped.equals(iterative)
+
+
+def test_write_acquisition_v2_grouped_batches_at_an_offset_fill_the_dataset():
+    frame = _tag_frame(n_points=4)
+    first = _grouped_acquisition(taus=[0, 0, 1, 1])
+    second = _grouped_acquisition(taus=[2, 2, 3, 3])
+
+    dataset = dh.write_acquisition_v2(
+        frame, [first], first_point=0, n_points=2, batched=True
+    )
+    dataset = dh.write_acquisition_v2(
+        dataset, [second], first_point=2, n_points=2, batched=True
+    )
+
+    np.testing.assert_array_equal(
+        dataset["q0"].values, [[1, 2], [3, 4], [1, 2], [3, 4]]
+    )
+
+
+def test_batch_points_to_write_rejects_partly_tagged_channels():
+    tagged = _grouped_acquisition()
+    untagged = xr.Dataset({"q1": _binned_channel(np.zeros(8), "acq_index_q1")})
+
+    with pytest.raises(ValueError, match="(?i)tag"):
+        dh.batch_points_to_write(_tag_frame(), [tagged, untagged], 0, 4, 4)
+
+
+def test_batch_points_to_write_rejects_a_channel_that_has_only_some_of_the_tags():
+    tau = ManualParameter("tau", unit="s")
+    tau.batched = True
+    amp = ManualParameter("amp", unit="V")
+    amp.batched = True
+    frame = dh.initialize_dataset_v2([tau, amp], [np.arange(4.0), np.arange(4.0)])
+
+    with pytest.raises(ValueError, match="(?i)tag"):
+        dh.batch_points_to_write(frame, [_grouped_acquisition()], 0, 4, 4)
+
+
+def test_write_acquisition_v2_rejects_a_tag_that_matches_no_setpoint():
+    acquisition = _grouped_acquisition(taus=[0, 0, 1, 1, 2, 2, 7.0, 7.0])
+
+    with pytest.raises(ValueError, match="7"):
+        dh.write_acquisition_v2(
+            _tag_frame(), [acquisition], first_point=0, n_points=4, batched=True
+        )
+
+
+def test_write_acquisition_v2_lists_all_the_tags_that_match_no_setpoint():
+    acquisition = _grouped_acquisition(taus=[9.0, 0, 1, 1, 2, 2, 7.0, 7.0, 9.0])
+
+    with pytest.raises(ValueError, match=r"\[7\.0, 9\.0\].*match no setpoint"):
+        dh.write_acquisition_v2(
+            _tag_frame(), [acquisition], first_point=0, n_points=4, batched=True
+        )
+
+
+def test_write_acquisition_v2_shortens_a_long_list_of_tags_that_match_no_setpoint():
+    acquisition = _grouped_acquisition(taus=[0, 1, 2, 3, *range(10, 30)])
+
+    with pytest.raises(ValueError, match=r"\[10, 11.*, \.\.\.\].*match no setpoint"):
+        dh.write_acquisition_v2(
+            _tag_frame(), [acquisition], first_point=0, n_points=4, batched=True
+        )
+
+
+def test_write_acquisition_v2_rejects_setpoints_that_repeat_within_the_batch():
+    tau = ManualParameter("tau", unit="s")
+    tau.batched = True
+    frame = dh.initialize_dataset_v2([tau], [np.array([0.0, 0.0, 1.0, 1.0])])
+
+    with pytest.raises(ValueError, match="not unique within the batch") as error:
+        dh.write_acquisition_v2(
+            frame, [_grouped_acquisition()], first_point=0, n_points=4, batched=True
+        )
+
+    assert "smaller batch_size" in str(error.value)
+
+
+def test_write_acquisition_v2_rejects_different_numbers_of_acquisitions_per_tag():
+    acquisition = _grouped_acquisition(taus=[0, 0, 1, 2, 3])
+
+    with pytest.raises(
+        ValueError,
+        match="different numbers of acquisitions per point are not supported",
+    ):
+        dh.write_acquisition_v2(
+            _tag_frame(), [acquisition], first_point=0, n_points=4, batched=True
+        )
+
+
+def test_write_acquisition_v2_rejects_acquisitions_without_values_for_the_batch():
+    acquisition = _tagged_acquisition([], np.zeros(0), np.zeros(0))
+
+    with pytest.raises(ValueError, match="no values for the points of the batch"):
+        dh.write_acquisition_v2(
+            _tag_frame(), [acquisition], first_point=0, n_points=4, batched=True
+        )
+
+
+def _tagged_trace(taus):
+    """Give one trace of 3 samples for each tag value, with the tag along the traces."""
+    n_traces = len(taus)
+    trace = xr.DataArray(
+        np.arange(3 * n_traces, dtype=float).reshape(n_traces, 3) * (1 + 0j),
+        dims=["acq_index_0", "trace_index_0"],
+        coords={"acq_index_0": np.arange(n_traces), "trace_index_0": [0, 1e-9, 2e-9]},
+        attrs={"acq_protocol": "Trace"},
+    )
+    return xr.Dataset({0: trace}, coords={"tau": ("acq_index_0", taus)})
+
+
+def test_write_acquisition_v2_tagged_batch_with_one_acquisition_equals_iterative():
+    traces = _tagged_trace([0.0, 1.0, 2.0, 3.0])
+    batched = dh.write_acquisition_v2(
+        _tag_frame(), [traces], first_point=0, n_points=4, batched=True
+    )
+    iterative = _tag_frame()
+    for point in range(4):
+        iterative = dh.write_acquisition_v2(
+            iterative,
+            [traces.isel(acq_index_0=[point])],
+            first_point=point,
+            n_points=1,
+            batched=False,
+        )
+
+    assert batched["0"].dims == ("mc_point", "trace_index_0")
+    assert batched["tau"].dims == ("mc_point",)
+    assert "acq_index_0" not in batched.coords
+    assert batched.equals(iterative)
+
+
+def test_write_acquisition_v2_rejects_the_same_tag_on_two_acquisition_dimensions():
+    taus = [0, 0, 1, 1, 2, 2, 3, 3]
+    first = xr.Dataset(
+        {"q0": _binned_channel(np.arange(8), "acq_index_q0")},
+        coords={"tau": ("acq_index_q0", taus)},
+    )
+    second = xr.Dataset(
+        {"q1": _binned_channel(np.arange(8), "acq_index_q1")},
+        coords={"tau": ("acq_index_q1", taus)},
+    )
+
+    with pytest.raises(ValueError, match="more than one acquisition dimension"):
+        dh.write_acquisition_v2(
+            _tag_frame(), [first, second], first_point=0, n_points=4, batched=True
+        )
+
+
+def test_write_acquisition_v2_rejects_a_coordinate_that_cannot_be_grouped():
+    acquisition = _grouped_acquisition().assign_coords(label=3)
+
+    with pytest.raises(ValueError, match="'label'"):
+        dh.write_acquisition_v2(
+            _tag_frame(), [acquisition], first_point=0, n_points=4, batched=True
+        )
+
+
+def test_write_acquisition_v2_uses_the_name_of_the_settable_for_the_tag():
+    frame = _tag_frame()
+    frame["x0"].attrs["name"] = "q0.rxy.amp180"
+    acquisition = xr.Dataset(
+        {"q0": _binned_channel(np.arange(1, 9), "acq_index_q0")},
+        coords={"q0.rxy.amp180": ("acq_index_q0", [0, 0, 1, 1, 2, 2, 3, 3])},
+    )
+
+    dataset = dh.write_acquisition_v2(
+        frame, [acquisition], first_point=0, n_points=4, batched=True
+    )
+
+    np.testing.assert_array_equal(
+        dataset["q0"].values, [[1, 2], [3, 4], [5, 6], [7, 8]]
+    )
+
+
+def test_write_acquisition_v2_without_group_by_tags_keeps_the_old_error():
+    with pytest.raises(ValueError, match=r"8 values.*4 points") as error:
+        dh.write_acquisition_v2(
+            _tag_frame(),
+            [_grouped_acquisition()],
+            first_point=0,
+            n_points=4,
+            batched=True,
+            group_by_tags=False,
+        )
+
+    assert "Tag your values" not in str(error.value)
 
 
 def test_to_gridded_dataset(tmp_test_data_dir):
@@ -2560,3 +3789,139 @@ def test_find_experiment_with_existing_title_but_no_category_match(
     result_metadata = dh.find_experiments(category=category, title=title)
 
     assert not result_metadata
+
+
+# Text coordinates are labels: they are stored once, not per point.
+
+
+def _labelled_acquisition(value, labels=("X", "Y")):
+    # The instrument coordinator gives text as object arrays.
+    return xr.Dataset(
+        {"q0": _binned_channel([value, 2 * value], "acq_index_q0")},
+        coords={"quadrature": ("acq_index_q0", np.array(labels, dtype=object))},
+    )
+
+
+def _write_labelled_point(dataset, value, point, labels=("X", "Y")):
+    return dh.write_acquisition_v2(
+        dataset,
+        [_labelled_acquisition(value, labels)],
+        first_point=point,
+        n_points=1,
+        batched=False,
+    )
+
+
+def test_add_channels_v2_stores_a_text_coordinate_once():
+    dataset = dh.add_channels_v2(_v2_frame(n_points=3), _labelled_acquisition(1j))
+
+    assert dataset["quadrature"].dims == ("acq_index_q0",)
+    assert dataset["quadrature"].values.tolist() == ["X", "Y"]
+    assert dataset["quadrature"].dtype.kind == "U"
+    assert dataset["q0"].dims == ("mc_point", "acq_index_q0")
+
+
+def test_add_channels_v2_stores_a_text_coordinate_of_one_acquisition_as_a_scalar():
+    acquisition = _one_point_acquisition(1j).assign_coords(state="cal")
+
+    dataset = dh.add_channels_v2(_v2_frame(), acquisition)
+
+    assert dataset["state"].dims == ()
+    assert dataset["state"].item() == "cal"
+
+
+def test_write_acquisition_v2_stores_a_text_label_once_for_all_points():
+    dataset = _v2_frame(n_points=3)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for point in range(3):
+            dataset = _write_labelled_point(dataset, (point + 1) * 1j, point)
+
+    assert dataset["quadrature"].values.tolist() == ["X", "Y"]
+    np.testing.assert_array_equal(dataset["q0"].values, [[1j, 2j], [2j, 4j], [3j, 6j]])
+
+
+@pytest.mark.parametrize("labels", [("Y", "X"), ("Calibration", "Y")])
+def test_write_acquisition_v2_warns_when_a_later_label_differs(labels):
+    dataset = _write_labelled_point(_v2_frame(n_points=2), 1j, 0)
+
+    with pytest.warns(UserWarning, match=r"coordinates \['quadrature'\] .* differ"):
+        _write_labelled_point(dataset, 2j, 1, labels)
+
+    assert dataset["quadrature"].values.tolist() == ["X", "Y"]
+    np.testing.assert_array_equal(dataset["q0"].values, [[1j, 2j], [2j, 4j]])
+
+
+def test_write_acquisition_v2_refuses_numbers_for_a_stored_text_label():
+    dataset = _write_labelled_point(_v2_frame(n_points=2), 1j, 0)
+
+    with pytest.raises(ValueError, match="quadrature.*text"):
+        _write_labelled_point(dataset, 2j, 1, labels=(0.0, 1.0))
+
+
+def test_write_acquisition_v2_stores_the_text_label_of_a_tagged_batch_once():
+    quadrature = np.array(["X", "Y"] * 4, dtype=object)
+
+    dataset = dh.write_acquisition_v2(
+        _tag_frame(),
+        [_tagged_acquisition([0, 0, 1, 1, 2, 2, 3, 3], np.arange(1, 9), quadrature)],
+        first_point=0,
+        n_points=4,
+        batched=True,
+    )
+
+    assert dataset["quadrature"].dims == ("acq_index_q0",)
+    assert dataset["quadrature"].values.tolist() == ["X", "Y"]
+    assert dataset["tau"].dims == ("mc_point", "acq_index_q0")
+    np.testing.assert_array_equal(
+        dataset["q0"].values, [[1, 2], [3, 4], [5, 6], [7, 8]]
+    )
+
+
+def test_write_acquisition_v2_warns_when_the_labels_of_a_batch_differ():
+    quadrature = np.array(["X", "Y", "X", "Y", "Y", "X", "X", "Y"], dtype=object)
+
+    with pytest.warns(UserWarning, match=r"coordinates \['quadrature'\] .* differ"):
+        dataset = dh.write_acquisition_v2(
+            _tag_frame(),
+            [_tagged_acquisition([0, 0, 1, 1, 2, 2, 3, 3], np.arange(8), quadrature)],
+            first_point=0,
+            n_points=4,
+            batched=True,
+        )
+
+    assert dataset["quadrature"].values.tolist() == ["X", "Y"]
+
+
+def test_a_stored_text_label_survives_saving_and_loading(tmp_path):
+    dataset = dh.add_channels_v2(_v2_frame(n_points=3), _labelled_acquisition(1j))
+    path = tmp_path / "labels.nc"
+
+    dh.write_dataset(path, dataset)
+    loaded = dh.load_dataset_from_path(path)
+
+    assert loaded["quadrature"].values.tolist() == ["X", "Y"]
+    assert loaded["quadrature"].dims == ("acq_index_q0",)
+
+
+def test_index_text_labels_v2_makes_sel_work_on_a_label():
+    dataset = _v2_frame(n_points=2)
+    for point in range(2):
+        dataset = _write_labelled_point(dataset, (point + 1) * 1j, point)
+
+    indexed = dh.index_text_labels_v2(dataset)
+
+    np.testing.assert_array_equal(indexed.sel(quadrature="Y")["q0"].values, [2j, 4j])
+    assert "quadrature" not in dataset.indexes
+
+
+def test_index_text_labels_v2_leaves_numbers_and_labels_with_two_dimensions_alone():
+    dataset = _write_labelled_point(_v2_frame(n_points=2), 1j, 0)
+    dataset = dataset.assign_coords(
+        grid_label=(("mc_point", "acq_index_q0"), np.full((2, 2), "a")),
+        amp=("mc_point", np.array([1.0, 2.0])),
+    )
+
+    indexed = dh.index_text_labels_v2(dataset)
+
+    assert set(indexed.indexes) == set(dataset.indexes) | {"quadrature"}

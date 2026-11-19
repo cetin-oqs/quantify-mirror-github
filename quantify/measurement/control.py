@@ -40,12 +40,20 @@ import xarray as xr
 from quantify.data.experiment import QuantifyExperiment
 from quantify.data.handling import (
     DATASET_NAME,
+    MC_POINT_DIM,
     _is_uniformly_spaced_array,
+    _soft_average,
+    batch_points_to_write,
     create_exp_folder,
     grow_dataset,
+    grow_dataset_v2,
+    index_text_labels_v2,
     initialize_dataset,
+    initialize_dataset_v2,
     snapshot,
     trim_dataset,
+    trim_dataset_v2,
+    write_acquisition_v2,
 )
 from quantify.measurement.client import MeasurementClient
 from quantify.measurement.services.ui_tool import QuantifyUI, UITool
@@ -195,14 +203,22 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         self._return_dataset_v2 = False
         self._nr_acquired_values = 0
         self._adaptive_acquired_values = 0
+        self._is_adaptive_run = False
         self._loop_count = 0
         self._begintime = time.time()
         self._last_upd = time.time()
         self._batch_size_last = None
         self._dataarray_cache: dict[str, Any] | None = None
+        # The first point and the number of points of the latest write to a dataset v2.
+        # A consumer of live data, like Plotmon, can build its slice of data from it.
+        self._last_write: tuple[int, int] | None = None
+        # The numbers of the gettables since the start of an adaptive measure() call,
+        # which are what the adaptive function gets. None when they are not needed.
+        self._latest_numbers: dict[int, list[NDArray]] | None = None
 
         # variables used for persistence, plotting and data handling
         self._dataset = None
+        self._client: MeasurementClient | None = None
         self._exp_folder: Path = None
         self._experiment = None
         self._plotmon_name = ""
@@ -500,22 +516,36 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         """Resets all experiment specific variables for a new run."""
         self._nr_acquired_values = 0
         self._adaptive_acquired_values = 0
+        self._is_adaptive_run = False
         self._loop_count = 0
         self._begintime = time.time()
         self._batch_size_last = None
         self._save_data = save_data
         self._dataarray_cache = None
+        self._last_write = None
+        self._latest_numbers = None
 
     def _set_return_dataset_v2(self, return_dataset_v2: bool) -> None:
-        """Validates and stores the dataset format requested for the next run."""
-        # Validate before storing, so a rejected call leaves the instance unchanged.
-        if return_dataset_v2:
-            raise NotImplementedError(
-                "return_dataset_v2=True is not supported yet. MeasurementControl "
-                "can only return the legacy dataset format for now. Use the default "
-                "return_dataset_v2=False."
-            )
+        """
+        Validates and stores the dataset format requested for the next run.
+
+        A subclass that cannot return dataset v2 raises here, before anything is
+        created, so that a rejected call leaves the instance unchanged.
+        """
         self._return_dataset_v2 = return_dataset_v2
+
+    def _warn_if_live_plotting_is_unsupported(self) -> None:
+        """Warns that live plots get no data when the run returns dataset v2."""
+        if not self._return_dataset_v2:
+            return
+        if self._client is None and not self.instr_plotmon():
+            return
+        warnings.warn(
+            "Live plotting does not support dataset v2 yet, so no data is sent to "
+            "Plotmon during this run. The saved dataset is not affected.",
+            UserWarning,
+            stacklevel=3,  # The caller of run() or run_adaptive()
+        )
 
     def _reset_post(self) -> None:
         """Resets specific variables that can change before `.run()`."""
@@ -531,6 +561,23 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self.pbar.close()
             del self.pbar
 
+    def _make_empty_dataset(self, name: str) -> xr.Dataset:
+        """Initializes the empty dataset, in the format that the run returns."""
+        if self._return_dataset_v2:
+            # The plot info cannot be a nested dict, so it is flat.
+            return initialize_dataset_v2(
+                self._settable_pars,
+                self._setpoints,
+                experiment_attrs={"name": name, **self._plot_info},
+            )
+        dataset = initialize_dataset(
+            self._settable_pars, self._setpoints, self._gettable_pars
+        )
+        dataset.attrs["name"] = name
+        # cannot add it as a separate (nested) dict so make it flat.
+        dataset.attrs.update(self._plot_info)
+        return dataset
+
     def _init(self, name) -> None:
         """Initializes MC, such as creating the Dataset, experiment folder and such."""
         # needs to be calculated here because we need the settables' `.batched`
@@ -538,13 +585,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._setpoints = grid_setpoints(self._setpoints_input, self._settable_pars)
 
         # initialize an empty dataset
-        self._dataset = initialize_dataset(
-            self._settable_pars, self._setpoints, self._gettable_pars
-        )
-
-        self._dataset.attrs["name"] = name
-        # cannot add it as a separate (nested) dict so make it flat.
-        self._dataset.attrs.update(self._plot_info)
+        self._dataset = self._make_empty_dataset(name)
 
         tuid = self._dataset.attrs["tuid"]
 
@@ -560,7 +601,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         else:
             self._exp_folder = None
 
-        if self.instr_plotmon():
+        if self.instr_plotmon() and not self._return_dataset_v2:
             # Tell plotmon to start monitoring the new dataset
             self.instr_plotmon.get_instr().update(tuid=tuid)
 
@@ -595,12 +636,23 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         save_data
             If ``True`` that the measurement data is stored.
         return_dataset_v2
-            If ``True``, return the dataset in the v2 format. Not supported yet: passing
-            ``True`` raises a :class:`NotImplementedError` before the measurement
-            starts. The default ``False`` returns the legacy dataset format.
+            If ``True``, return the dataset in the v2 format: the settables are the
+            coordinates ``x0``, ``x1``, ... along the dimension ``mc_point``, and every
+            acquisition channel is a data variable that keeps its complex values and
+            its attributes. Its name is kept too, except that an integer name such as
+            ``0`` becomes the text ``"0"``, with the original in the attribute
+            ``acq_channel`` (see
+            :func:`~quantify.data.handling.write_acquisition_v2`). Every gettable has
+            to return its acquisition as an :class:`xarray.Dataset`, for example a
+            :class:`~quantify.gettables.ScheduleGettable` that was made with
+            ``return_xarray=True``. A text coordinate (a label such as ``quadrature``)
+            is stored once and can be selected with ``sel``. Live plotting does not
+            support this format yet, so no data is sent to Plotmon. The default
+            ``False`` returns the legacy dataset format.
 
         """
         self._set_return_dataset_v2(return_dataset_v2)
+        self._warn_if_live_plotting_is_unsupported()
         with self._interrupt_manager:
             lazy_set = lazy_set if lazy_set is not None else self.lazy_set()
             self._soft_avg_validator(soft_avg)  # validate first
@@ -627,7 +679,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._finish()
             self._reset_post()
 
-        return self._dataset
+        return self._dataset_to_return()
 
     def run_adaptive(
         self,
@@ -667,12 +719,15 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             If ``True``, prints the update messages of of each batched experiment. Since
             this can pollute the output, it is recommended to keep this ``False``.
         return_dataset_v2
-            If ``True``, return the dataset in the v2 format. Not supported yet: passing
-            ``True`` raises a :class:`NotImplementedError` before the measurement
-            starts. The default ``False`` returns the legacy dataset format.
+            If ``True``, return the dataset in the v2 format, as described for
+            :meth:`.run`. The adaptive function still gets the same numbers as with
+            the legacy dataset, converted from the acquisitions of the gettables, so it
+            can only measure what an adaptive run with the legacy dataset can measure.
+            The default ``False`` returns the legacy dataset format.
 
         """
         self._set_return_dataset_v2(return_dataset_v2)
+        self._warn_if_live_plotting_is_unsupported()
         lazy_set = lazy_set if lazy_set is not None else self.lazy_set()
 
         def measure(vec) -> float | NDArray[np.floating]:
@@ -736,8 +791,11 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             batch_index_end = batch_index_start + required_new_points
 
             # Grow dataset until it fits all new datapoints
-            while len(self._dataset["y0"]) < batch_index_end:
-                self._dataset = grow_dataset(self._dataset)
+            self._grow_dataset_until_it_fits(batch_index_end)
+
+            # With dataset v2, the numbers for the adaptive function are collected from
+            # the acquisitions of this call
+            self._latest_numbers = {} if self._return_dataset_v2 else None
 
             # Run the requested data point(s)
             if is_batched:
@@ -747,25 +805,33 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 # Run the experiment in batched mode. Setting _setpoints is required to
                 # make them accessible in self._run_batched()
                 self._setpoints = vec  # pyright: ignore
+                if self._return_dataset_v2:
+                    # The points of a dataset v2 are readable as soon as they are
+                    # written, so their setpoints have to be there before.
+                    self._store_batched_setpoints(
+                        vec, batch_index_start, batch_index_end
+                    )
                 self._run_batched(batch_index_start, verbose=verbose_batched)
 
                 # Update the setpoints in the dataset. self._iterative_set_and_get does
                 # this already for iterative mode, but self._run_batched does not, so we
                 # need to do it here
-                for i, setpoints in enumerate(vec):
-                    self._dataset[f"x{i}"].values[batch_index_start:batch_index_end] = (
-                        setpoints
-                    )
+                self._store_batched_setpoints(vec, batch_index_start, batch_index_end)
             else:
                 # Iterative measurement
                 self._iterative_set_and_get(vec, batch_index_start, lazy_set)
 
-            # Select the data corresponding to these last setpoints
-            ret = self._dataset.isel(dim_0=slice(batch_index_start, batch_index_end))
-            self._adaptive_acquired_values += ret.sizes["dim_0"]
+            # Count the points before the update, because the update reads the counter
+            self._adaptive_acquired_values += required_new_points
             self._update(".")
             self._interrupt_manager.raise_if_interrupted()
 
+            if self._return_dataset_v2:
+                return self._adaptive_values_v2(
+                    return_all=return_all_gettables, is_batched=is_batched
+                )
+            # Select the data corresponding to these last setpoints
+            ret = self._dataset.isel(dim_0=slice(batch_index_start, batch_index_end))
             return reshape_adaptive_measure_return(
                 ret, return_all=return_all_gettables, is_batched=is_batched
             )
@@ -802,6 +868,7 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
 
         with self._interrupt_manager:
             self._reset()
+            self._is_adaptive_run = True
             self.setpoints(
                 np.zeros((64, len(self._settable_pars)))
             )  # block out some space in the dataset
@@ -816,9 +883,19 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                 print("\nInterrupt signaled, exiting gracefully...")
 
             self._finish()
-            self._dataset = trim_dataset(self._dataset)
+            self._dataset = self._trim_adaptive_dataset()
             self._safe_write_dataset()  # Wrap up experiment and store data
 
+        return self._dataset_to_return()
+
+    def _dataset_to_return(self) -> xr.Dataset:
+        """Gives the dataset that a run returns.
+
+        A dataset v2 gets the index of its text labels, so that ``sel`` works on them.
+        The saved file has no index.
+        """
+        if self._return_dataset_v2:
+            return index_text_labels_v2(self._dataset)
         return self._dataset
 
     def _run_iterative(self, lazy_set: bool = False) -> None:
@@ -881,6 +958,14 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             self._batch_size_last = min(self._batch_size_last, len(pnts))
 
             self._prepare_gettables()
+
+            if self._return_dataset_v2:
+                self._acquire_batch_v2(
+                    setpoint_idx + gettable_index_offset, int(self._batch_size_last)
+                )
+                self._update()
+                self._interrupt_manager.raise_if_interrupted()
+                continue
 
             y_off = 0
             for gpar in self._gettable_pars:
@@ -961,6 +1046,11 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
             if not (lazy_set and spt == prev_spt):
                 spar.set(spt)
 
+        if self._return_dataset_v2:
+            acquisitions = [gpar.get() for gpar in self._gettable_pars]
+            self._write_acquisitions_v2(acquisitions, idx, 1, batched=False)
+            return
+
         # get all data points
         y_offset = 0
         for gpar in self._gettable_pars:
@@ -1002,6 +1092,156 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
                     )
                     yi_dataarray_values[idx] = averaged
                 y_offset += 1
+
+    def _points_left_in_group(self, first_point: int) -> int:
+        """Counts the setpoints from ``first_point`` that keep the iterative values.
+
+        These are the consecutive setpoints in which every iterative settable keeps
+        the setpoint value that it has at ``first_point``. A batch never goes beyond
+        this group, because the iterative settables are set once for the batch. The
+        count goes over the rest of the setpoints, not only over one batch. Without
+        an iterative settable, the group is the rest of the sweep.
+        """
+        n_setpoints = len(self._setpoints[0])
+        group_end = n_setpoints
+        for index in self._get_where_iterative():
+            values = np.asarray(self._setpoints[index])[first_point:]
+            changes = np.flatnonzero(values != values[0])
+            if changes.size:
+                group_end = min(group_end, first_point + int(changes[0]))
+        return group_end - first_point
+
+    def _acquire_batch_v2(self, first_point: int, n_points: int) -> None:
+        """Gets the acquisitions of one batch and writes them into the dataset v2.
+
+        A sweep run accepts more values than the batch has points, as far as they fit
+        the points left in the group of the iterative settables. An adaptive run asks
+        the adaptive function for exactly the points of the batch.
+        """
+        acquisitions = [gpar.get() for gpar in self._gettable_pars]
+        if self._is_adaptive_run:
+            n_written = n_points
+        else:
+            n_written = batch_points_to_write(
+                self._dataset,
+                acquisitions,
+                first_point,
+                n_points,
+                self._points_left_in_group(first_point),
+            )
+        self._write_acquisitions_v2(
+            acquisitions,
+            first_point,
+            n_written,
+            batched=True,
+            group_by_tags=not self._is_adaptive_run,
+        )
+        self._nr_acquired_values += n_written
+
+    def _write_acquisitions_v2(
+        self,
+        acquisitions: list[xr.Dataset],
+        first_point: int,
+        n_points: int,
+        *,
+        batched: bool,
+        group_by_tags: bool = True,
+    ) -> None:
+        """Writes the acquisitions of all gettables into the dataset v2."""
+        assert self._dataset is not None
+        self._dataset = write_acquisition_v2(
+            self._dataset,
+            [
+                _with_real_imag(acquisition, gettable)
+                for acquisition, gettable in zip(
+                    acquisitions, self._gettable_pars, strict=True
+                )
+            ],
+            first_point,
+            n_points,
+            batched=batched,
+            loop_count=self._loop_count,
+            group_by_tags=group_by_tags,
+        )
+        self._last_write = (first_point, n_points)
+        if self._latest_numbers is not None:
+            numbers = self._numbers_of_acquisitions(acquisitions)
+            earlier = self._latest_numbers.get(first_point)
+            if earlier is not None:
+                # The same points in a later soft average loop: average like the
+                # legacy dataset does.
+                numbers = [
+                    _soft_average(old, new, self._loop_count)
+                    for old, new in zip(earlier, numbers, strict=True)
+                ]
+            self._latest_numbers[first_point] = numbers
+
+    def _numbers_of_acquisitions(self, acquisitions: list[xr.Dataset]) -> list[NDArray]:
+        """Converts the acquisitions to the numbers that the legacy dataset holds."""
+        numbers: list[NDArray] = []
+        for gettable, acquisition in zip(
+            self._gettable_pars, acquisitions, strict=True
+        ):
+            numbers.extend(
+                self._process_acquired_data(
+                    acquisition, gettable.batched, gettable.real_imag
+                )
+            )
+        return numbers
+
+    def _store_batched_setpoints(self, vec, first_point: int, stop: int) -> None:
+        """Writes the setpoints of a batch of an adaptive run into the dataset."""
+        for i, setpoints in enumerate(vec):
+            self._dataset[f"x{i}"].values[first_point:stop] = setpoints
+
+    def _grow_dataset_until_it_fits(self, n_points: int) -> None:
+        """Doubles the size of the dataset until it has room for ``n_points`` points."""
+        assert self._dataset is not None
+        if self._return_dataset_v2:
+            point_dim, grow = MC_POINT_DIM, grow_dataset_v2
+        else:
+            point_dim, grow = "dim_0", grow_dataset
+        while self._dataset.sizes[point_dim] < n_points:
+            self._dataset = grow(self._dataset)
+
+    def _trim_adaptive_dataset(self) -> xr.Dataset:
+        """Trims the dataset of an adaptive run to the points that were measured."""
+        assert self._dataset is not None
+        if self._return_dataset_v2:
+            # The points are written one after the other, so the last write ends at
+            # the number of points that were written, also in an interrupted run.
+            n_written = 0 if self._last_write is None else sum(self._last_write)
+            return trim_dataset_v2(self._dataset, n_written)
+        return trim_dataset(self._dataset)
+
+    def _adaptive_values_v2(
+        self, *, return_all: bool, is_batched: bool
+    ) -> float | NDArray[np.floating]:
+        """
+        Gives the adaptive function the numbers of the latest ``measure`` call.
+
+        These are the numbers that the legacy dataset would hold: the acquisitions are
+        converted with :meth:`_process_acquired_data`, so an adaptive run can only
+        measure what an adaptive run with the legacy dataset can measure.
+        """
+        if self._latest_numbers is None:
+            raise RuntimeError(
+                "The numbers of the latest measure() call were not collected."
+            )
+        # One legacy variable y0, y1, ... for each converted array, over all batches.
+        # The legacy dataset holds float64, also for the unsigned integers that a
+        # TriggerCount gives, which would wrap around in a subtraction.
+        legacy_view = xr.Dataset(
+            {
+                f"y{idx}": ("dim_0", np.concatenate(chunks).astype(np.float64))
+                for idx, chunks in enumerate(
+                    zip(*self._latest_numbers.values(), strict=True)
+                )
+            }
+        )
+        return reshape_adaptive_measure_return(
+            legacy_view, return_all=return_all, is_batched=is_batched
+        )
 
     ############################################
     # Methods used to control the measurements #
@@ -1309,6 +1549,23 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         self._init = self._client._init
         self._update = self._client._update
         self._finish = self._client._finish
+
+
+def _with_real_imag(acquisition: xr.Dataset, gettable: Any) -> xr.Dataset:
+    """Gives every channel of an acquisition the ``real_imag`` of its gettable.
+
+    A gettable without the attribute leaves the acquisition as it is, and so does a
+    return value that is not a dataset: the write refuses it with a clear message. The
+    acquisition that the gettable returned is not changed: the channels are on a
+    shallow copy.
+    """
+    if not hasattr(gettable, "real_imag") or not isinstance(acquisition, xr.Dataset):
+        return acquisition
+    real_imag = bool(gettable.real_imag)
+    labelled = acquisition.copy(deep=False)
+    for variable in labelled.data_vars.values():
+        variable.attrs = {**variable.attrs, "real_imag": real_imag}
+    return labelled
 
 
 def grid_setpoints(

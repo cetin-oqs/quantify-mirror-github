@@ -6,12 +6,14 @@
 # pylint: disable=invalid-name
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+import itertools
 from pathlib import Path
 import random
 import signal
 import time
 from types import SimpleNamespace
 from unittest.mock import Mock
+import warnings
 
 import adaptive
 import numpy as np
@@ -1914,46 +1916,6 @@ def _without_tuid(dataset: Dataset) -> Dataset:
 
 
 @pytest.mark.parametrize("batched", [False, True])
-def test_run_return_dataset_v2_raises_without_side_effects(
-    meas_ctrl, parameters, batched: bool
-):
-    _setup_toggle_measurement(meas_ctrl, parameters, batched)
-    dataset_before = meas_ctrl._dataset
-    folders_before = _experiment_folders()
-
-    with pytest.raises(NotImplementedError, match="return_dataset_v2"):
-        meas_ctrl.run("v2_toggle", return_dataset_v2=True)
-
-    assert meas_ctrl._dataset is dataset_before
-    assert _experiment_folders() == folders_before
-    assert meas_ctrl._return_dataset_v2 is False
-
-
-def test_run_adaptive_return_dataset_v2_raises_without_side_effects(
-    meas_ctrl, dummy_parabola
-):
-    meas_ctrl.settables([dummy_parabola.x, dummy_parabola.y])
-    meas_ctrl.gettables(dummy_parabola.parabola)
-    adaptive_function = Mock()
-    setpoints_before = meas_ctrl._setpoints
-    dataset_before = meas_ctrl._dataset
-    folders_before = _experiment_folders()
-
-    with pytest.raises(NotImplementedError, match="return_dataset_v2"):
-        meas_ctrl.run_adaptive(
-            "v2_toggle_adaptive",
-            {"adaptive_function": adaptive_function},
-            return_dataset_v2=True,
-        )
-
-    adaptive_function.assert_not_called()
-    assert meas_ctrl._setpoints is setpoints_before
-    assert meas_ctrl._dataset is dataset_before
-    assert _experiment_folders() == folders_before
-    assert meas_ctrl._return_dataset_v2 is False
-
-
-@pytest.mark.parametrize("batched", [False, True])
 def test_run_return_dataset_v2_false_matches_default(
     meas_ctrl_empty, parameters, batched: bool
 ):
@@ -1970,19 +1932,6 @@ def test_run_return_dataset_v2_false_matches_default(
 def test_return_dataset_v2_is_not_a_qcodes_parameter(meas_ctrl):
     # A qcodes parameter would end up in the saved snapshot of every run.
     assert "return_dataset_v2" not in meas_ctrl.parameters
-
-
-def test_attach_plotmon_return_dataset_v2_sends_no_messages(
-    meas_ctrl_empty, parameters
-):
-    ui_tool = Mock(spec=UITool)
-    meas_ctrl_empty.attach_plotmon(ui_tool)
-    _setup_toggle_measurement(meas_ctrl_empty, parameters, batched=False)
-
-    with pytest.raises(NotImplementedError, match="return_dataset_v2"):
-        meas_ctrl_empty.run("v2_toggle_plotmon", return_dataset_v2=True)
-
-    ui_tool.callback.assert_not_called()
 
 
 @pytest.mark.parametrize("batched", [False, True])
@@ -2067,3 +2016,1136 @@ def test_acquisition_steps_find_the_flag_stored_by_run(
     for step, flags in seen.items():
         assert flags, f"{step} was never called"
         assert not any(flags), f"{step} found a stale return_dataset_v2=True"
+
+
+# Dataset v2 from a run: return_dataset_v2=True. The gettables below return their
+# acquisition as a dataset, like a ScheduleGettable made with return_xarray=True.
+
+
+def _acquisition(channel, values, protocol="SSBIntegrationComplex"):
+    dim = f"acq_index_{channel}"
+    return Dataset(
+        {
+            channel: xr.DataArray(
+                np.asarray(values, dtype=complex),
+                dims=[dim],
+                coords={dim: np.arange(len(values))},
+                attrs={"acq_protocol": protocol},
+            )
+        }
+    )
+
+
+class _AcquisitionGettable:
+    """Acquires ``scale * (1 + 2j) * read()`` on one acquisition channel.
+
+    ``read`` gives the real value, or the batch of real values, to scale. With the
+    protocol ``"TriggerCount"`` the values are real, as counts are. With
+    ``interrupt_at`` the call with that number sends a keyboard interrupt, like
+    pressing ``ctrl`` + ``c`` during a run. ``before_get`` is called with the number
+    of each call before the data is acquired.
+    """
+
+    def __init__(
+        self,
+        read,
+        *,
+        channel=0,
+        name="sig",
+        scale=1,
+        batched=False,
+        real_imag=True,
+        protocol="SSBIntegrationComplex",
+        interrupt_at=None,
+        before_get=None,
+    ):
+        # Like a ScheduleGettable, the legacy dataset gets one variable for the real
+        # and one for the imaginary part of a complex channel, and one for a count.
+        parts = ["count"] if protocol == "TriggerCount" else ["I", "Q"]
+        self.name = [f"{name}_{part}" for part in parts]
+        self.label = [f"Signal {part}" for part in parts]
+        self.unit = ["V"] * len(parts)
+        self.batched = batched
+        self.real_imag = real_imag
+        self.channel = channel
+        self._protocol = protocol
+        self._read = read
+        self._scale = scale
+        self._interrupt_at = interrupt_at
+        self._before_get = before_get
+        self.n_calls = 0
+
+    def get(self):
+        self.n_calls += 1
+        if self._before_get is not None:
+            self._before_get(self.n_calls)
+        if self.n_calls == self._interrupt_at:
+            signal.raise_signal(signal.SIGINT)
+        values = np.atleast_1d(self._read()) * self._scale
+        if self._protocol != "TriggerCount":
+            values = values * (1 + 2j)
+        return _acquisition(self.channel, values, self._protocol)
+
+
+class _SequenceGettable:
+    """Acquires the next ``size`` values of ``values`` at every call, as v * (1+1j)."""
+
+    name = ["seq_I", "seq_Q"]
+    label = ["Sequence I", "Sequence Q"]
+    unit = ["V", "V"]
+    real_imag = True
+
+    def __init__(self, values, size, *, batched):
+        # A list of sizes gives the number of values of each call, again and again.
+        self._values = iter(values)
+        self._sizes = itertools.cycle(size if isinstance(size, list) else [size])
+        self.batched = batched
+
+    def get(self):
+        chunk = [next(self._values) for _ in range(next(self._sizes))]
+        return _acquisition(0, np.array(chunk) * (1 + 1j))
+
+
+def _time_parameter(*, batched, batch_size=None):
+    t = ManualParameter("t", initial_value=0, unit="s", label="Time")
+    t.batched = batched
+    if batch_size is not None:
+        t.batch_size = batch_size
+    return t
+
+
+def _setup_v2_measurement(meas_ctrl, *, batched, batch_size=None, n_points=5):
+    t = _time_parameter(batched=batched, batch_size=batch_size)
+    meas_ctrl.settables(t)
+    meas_ctrl.gettables(_AcquisitionGettable(t, batched=batched))
+    meas_ctrl.setpoints(np.linspace(0, 1, n_points))
+
+
+def _record_writes(meas_ctrl, monkeypatch):
+    """Record the first point and the number of points of every write."""
+    writes = []
+    write = meas_ctrl._write_acquisitions_v2
+
+    def spy(acquisitions, first_point, n_points, **kwargs):
+        writes.append((first_point, n_points))
+        return write(acquisitions, first_point, n_points, **kwargs)
+
+    monkeypatch.setattr(meas_ctrl, "_write_acquisitions_v2", spy)
+    return writes
+
+
+def _record_last_writes_at_updates(meas_ctrl, monkeypatch):
+    """Record ``meas_ctrl._last_write`` at every update."""
+    seen = []
+    update = meas_ctrl._update
+
+    def spy(*args, **kwargs):
+        seen.append(meas_ctrl._last_write)
+        return update(*args, **kwargs)
+
+    monkeypatch.setattr(meas_ctrl, "_update", spy)
+    return seen
+
+
+@pytest.mark.parametrize(
+    ("batched", "batch_size"), [(False, None), (True, None), (True, 2)]
+)
+def test_run_return_dataset_v2_sweep(meas_ctrl_empty, batched, batch_size):
+    _setup_v2_measurement(meas_ctrl_empty, batched=batched, batch_size=batch_size)
+    expected = np.linspace(0, 1, 5)
+
+    dataset = meas_ctrl_empty.run("v2_sweep", return_dataset_v2=True)
+
+    assert dataset is meas_ctrl_empty._dataset
+    assert dataset.sizes["mc_point"] == 5
+    assert "dim_0" not in dataset.sizes
+    # One value per point, in batched and in iterative mode (one acquisition per
+    # point has no acquisition index dimension).
+    assert dataset["0"].dims == ("mc_point",)
+    np.testing.assert_array_equal(dataset["x0"].values, expected)
+    np.testing.assert_allclose(dataset["0"].values.reshape(-1), expected * (1 + 2j))
+    assert dataset["0"].attrs == {
+        "acq_protocol": "SSBIntegrationComplex",
+        "acq_channel": 0,
+        "long_name": "Voltage 0",
+        "units": "V",
+        "real_imag": True,
+    }
+    assert dataset["x0"].attrs["units"] == "s"
+    assert dataset.attrs["name"] == "v2_sweep"
+    assert TUID.is_valid(dataset.tuid)
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_run_return_dataset_v2_saves_the_dataset_that_it_returns(
+    meas_ctrl_empty, batched
+):
+    _setup_v2_measurement(meas_ctrl_empty, batched=batched)
+
+    dataset = meas_ctrl_empty.run("v2_saved", return_dataset_v2=True)
+
+    loaded = dh.load_dataset(dataset.tuid)
+    assert loaded.attrs["name"] == "v2_saved"
+    assert dict(loaded.sizes) == dict(dataset.sizes)
+    for name in dataset.variables:
+        np.testing.assert_array_equal(loaded[name].values, dataset[name].values)
+    assert loaded["0"].attrs["acq_channel"] == 0
+
+
+def _setup_v2_measurement_with_gettable(meas_ctrl, **gettable_kwargs):
+    t = _time_parameter(batched=False)
+    gettable = _AcquisitionGettable(t, batched=False, **gettable_kwargs)
+    meas_ctrl.settables(t)
+    meas_ctrl.gettables(gettable)
+    meas_ctrl.setpoints(np.linspace(0, 1, 5))
+    return gettable
+
+
+@pytest.mark.parametrize("real_imag", [True, False])
+def test_run_return_dataset_v2_adds_real_imag_to_the_channel_attributes(
+    meas_ctrl_empty, real_imag
+):
+    _setup_v2_measurement_with_gettable(meas_ctrl_empty, real_imag=real_imag)
+
+    dataset = meas_ctrl_empty.run("v2_real_imag", return_dataset_v2=True)
+
+    assert dataset["0"].attrs["real_imag"] == real_imag
+    assert isinstance(dataset["0"].attrs["real_imag"], bool)
+
+
+def test_run_return_dataset_v2_leaves_real_imag_out_without_the_attribute(
+    meas_ctrl_empty,
+):
+    gettable = _setup_v2_measurement_with_gettable(meas_ctrl_empty)
+    del gettable.real_imag
+
+    dataset = meas_ctrl_empty.run("v2_no_real_imag", return_dataset_v2=True)
+
+    assert "real_imag" not in dataset["0"].attrs
+
+
+@pytest.mark.parametrize("real_imag", [True, False])
+def test_run_return_dataset_v2_real_imag_survives_saving(meas_ctrl_empty, real_imag):
+    _setup_v2_measurement_with_gettable(meas_ctrl_empty, real_imag=real_imag)
+
+    dataset = meas_ctrl_empty.run("v2_saved_real_imag", return_dataset_v2=True)
+
+    loaded = dh.load_dataset(dataset.tuid)
+    assert isinstance(loaded["0"].attrs["real_imag"], np.bool_)
+    assert loaded["0"].attrs["real_imag"] == real_imag
+
+
+def test_run_return_dataset_v2_grid_sweep_with_two_settables(meas_ctrl_empty):
+    t = _time_parameter(batched=False)
+    amp = ManualParameter("amp", initial_value=0, unit="V", label="Amplitude")
+    amp.batched = False
+    meas_ctrl_empty.settables([t, amp])
+    meas_ctrl_empty.gettables(_AcquisitionGettable(lambda: t() + 10 * amp()))
+    meas_ctrl_empty.setpoints_grid([np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0])])
+
+    dataset = meas_ctrl_empty.run("v2_grid", return_dataset_v2=True)
+
+    x0, x1 = dataset["x0"].values, dataset["x1"].values
+    assert dataset.sizes["mc_point"] == 6
+    assert set(zip(x0, x1)) == {(a, b) for a in (0.0, 1.0, 2.0) for b in (0.0, 1.0)}
+    np.testing.assert_allclose(dataset["0"].values, (x0 + 10 * x1) * (1 + 2j))
+    assert dataset["x1"].attrs["units"] == "V"
+    # The plot information of the sweep is kept as attributes, like in the legacy one.
+    assert dataset.attrs["grid_2d"]
+
+
+@pytest.mark.parametrize(("batched", "size"), [(False, 1), (True, 2)])
+def test_run_return_dataset_v2_soft_average(meas_ctrl_empty, batched, size):
+    t = _time_parameter(batched=batched, batch_size=2 if batched else None)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_SequenceGettable(range(1, 9), size, batched=batched))
+    meas_ctrl_empty.setpoints(np.arange(4.0))
+
+    dataset = meas_ctrl_empty.run("v2_soft_avg", soft_avg=2, return_dataset_v2=True)
+
+    # The second loop measures 5, 6, 7 and 8, after 1, 2, 3 and 4 in the first loop.
+    np.testing.assert_allclose(
+        dataset["0"].values.reshape(-1), np.array([3, 4, 5, 6]) * (1 + 1j)
+    )
+
+
+def test_run_return_dataset_v2_two_gettables(meas_ctrl_empty):
+    t = _time_parameter(batched=False)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(
+        [
+            _AcquisitionGettable(t, channel=0, name="a"),
+            _AcquisitionGettable(t, channel=1, name="b", scale=2),
+        ]
+    )
+    meas_ctrl_empty.setpoints(np.arange(3.0))
+
+    dataset = meas_ctrl_empty.run("v2_two_gettables", return_dataset_v2=True)
+
+    assert list(dataset.data_vars) == ["0", "1"]
+    np.testing.assert_allclose(dataset["1"].values, 2 * dataset["0"].values)
+    np.testing.assert_allclose(dataset["0"].values, np.arange(3.0) * (1 + 2j))
+
+
+def test_run_return_dataset_v2_rejects_two_gettables_on_the_same_channel(
+    meas_ctrl_empty,
+):
+    t = _time_parameter(batched=False)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(
+        [_AcquisitionGettable(t, name="a"), _AcquisitionGettable(t, name="b")]
+    )
+    meas_ctrl_empty.setpoints(np.arange(3.0))
+
+    with pytest.raises(ValueError, match=r"Channel 0.*gettables 1 and 2"):
+        meas_ctrl_empty.run("v2_same_channel", return_dataset_v2=True)
+
+
+def test_run_return_dataset_v2_needs_gettables_that_return_a_dataset(
+    meas_ctrl_empty, parameters
+):
+    meas_ctrl_empty.settables(parameters.t)
+    meas_ctrl_empty.gettables(parameters.sig)
+    meas_ctrl_empty.setpoints(np.arange(3.0))
+
+    with pytest.raises(
+        TypeError, match=r"Gettable 1.*xarray\.Dataset.*return_xarray=True"
+    ):
+        meas_ctrl_empty.run("v2_no_dataset", return_dataset_v2=True)
+
+
+class _ArrayGettable:
+    """A gettable with ``real_imag`` that returns a NumPy array, not a dataset."""
+
+    name = ["arr_I", "arr_Q"]
+    label = ["Array I", "Array Q"]
+    unit = ["V", "V"]
+    real_imag = True
+
+    def __init__(self, *, batched):
+        self.batched = batched
+
+    def get(self):
+        return np.arange(4.0) if self.batched else np.array([1.0])
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_run_return_dataset_v2_needs_gettables_with_real_imag_that_return_a_dataset(
+    meas_ctrl_empty, batched
+):
+    meas_ctrl_empty.settables(_time_parameter(batched=batched))
+    meas_ctrl_empty.gettables(_ArrayGettable(batched=batched))
+    meas_ctrl_empty.setpoints(np.arange(4.0))
+
+    with pytest.raises(
+        TypeError, match=r"Gettable 1.*ndarray.*xarray\.Dataset.*return_xarray=True"
+    ):
+        meas_ctrl_empty.run("v2_array_real_imag", return_dataset_v2=True)
+
+
+def test_run_return_dataset_v2_without_saving(meas_ctrl_empty):
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+    folders_before = _experiment_folders()
+
+    dataset = meas_ctrl_empty.run(
+        "v2_not_saved", save_data=False, return_dataset_v2=True
+    )
+
+    assert _experiment_folders() == folders_before
+    assert dataset["0"].notnull().all()
+
+
+def test_run_after_a_dataset_v2_run_returns_the_legacy_dataset(meas_ctrl_empty):
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+    meas_ctrl_empty.run("v2_first", return_dataset_v2=True)
+
+    legacy = meas_ctrl_empty.run("legacy_second")
+
+    assert "dim_0" in legacy.sizes
+    assert "mc_point" not in legacy.sizes
+    assert "y0" in legacy
+
+
+def test_measurement_description_after_a_dataset_v2_run(meas_ctrl_empty):
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+    dataset = meas_ctrl_empty.run("v2_description", return_dataset_v2=True)
+
+    description = meas_ctrl_empty.measurement_description()
+
+    assert description["name"] == "v2_description"
+    assert description["acquired_dataset"] == {"tuid": dataset.tuid}
+    assert description["setpoints_shape"] == (5, 1)
+
+
+@pytest.mark.parametrize(
+    ("batched", "batch_size", "expected"),
+    [
+        (False, None, [(0, 1), (1, 1), (2, 1), (3, 1), (4, 1)]),
+        (True, 2, [(0, 2), (2, 2), (4, 1)]),
+        (True, None, [(0, 5)]),
+    ],
+)
+def test_run_return_dataset_v2_records_the_points_of_every_write(
+    meas_ctrl_empty, monkeypatch, batched, batch_size, expected
+):
+    _setup_v2_measurement(meas_ctrl_empty, batched=batched, batch_size=batch_size)
+    writes = _record_writes(meas_ctrl_empty, monkeypatch)
+    seen_at_updates = _record_last_writes_at_updates(meas_ctrl_empty, monkeypatch)
+
+    meas_ctrl_empty.run("v2_writes", return_dataset_v2=True)
+
+    assert writes == expected
+    # Every update comes after exactly one write and sees it.
+    assert seen_at_updates == expected
+    assert meas_ctrl_empty._last_write == expected[-1]
+
+
+def _measure_points(points, results):
+    """An adaptive function that measures the given points one by one."""
+
+    def adaptive_function(measure, **_):
+        results.extend(measure(point) for point in points)
+
+    return adaptive_function
+
+
+def _measure_batches(batches, results):
+    """An adaptive function that measures the given batches of points."""
+
+    def adaptive_function(measure, **_):
+        results.extend(measure(batch) for batch in batches)
+
+    return adaptive_function
+
+
+@pytest.mark.parametrize("return_all", [False, True])
+def test_run_adaptive_return_dataset_v2_iterative(meas_ctrl_empty, return_all):
+    t = _time_parameter(batched=False)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(
+        [
+            _AcquisitionGettable(t, channel=0, name="a"),
+            _AcquisitionGettable(t, channel=1, name="b", scale=2),
+        ]
+    )
+    points = [0.1, 0.2, 0.3]
+    legacy_results, v2_results = [], []
+
+    meas_ctrl_empty.run_adaptive(
+        "legacy",
+        {"adaptive_function": _measure_points(points, legacy_results)},
+        return_all_gettables=return_all,
+    )
+    dataset = meas_ctrl_empty.run_adaptive(
+        "v2",
+        {"adaptive_function": _measure_points(points, v2_results)},
+        return_all_gettables=return_all,
+        return_dataset_v2=True,
+    )
+
+    # The adaptive function gets the same numbers as in a legacy run.
+    np.testing.assert_array_equal(v2_results, legacy_results)
+    # The last x values are there although they are only written while measuring.
+    assert dataset.sizes["mc_point"] == 3
+    np.testing.assert_array_equal(dataset["x0"].values, points)
+    np.testing.assert_allclose(dataset["0"].values, np.array(points) * (1 + 2j))
+    np.testing.assert_allclose(dataset["1"].values, np.array(points) * 2 * (1 + 2j))
+
+
+def test_run_adaptive_return_dataset_v2_batched(meas_ctrl_empty):
+    t = _time_parameter(batched=True)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_AcquisitionGettable(t, batched=True))
+    batches = [np.array([0.1, 0.2]), np.array([0.3, 0.4, 0.5])]
+    legacy_results, v2_results = [], []
+
+    meas_ctrl_empty.run_adaptive(
+        "legacy", {"adaptive_function": _measure_batches(batches, legacy_results)}
+    )
+    dataset = meas_ctrl_empty.run_adaptive(
+        "v2",
+        {"adaptive_function": _measure_batches(batches, v2_results)},
+        return_dataset_v2=True,
+    )
+
+    for v2_result, legacy_result in zip(v2_results, legacy_results, strict=True):
+        np.testing.assert_array_equal(v2_result, legacy_result)
+    points = np.concatenate(batches)
+    assert dataset["0"].dims == ("mc_point",)
+    np.testing.assert_array_equal(dataset["x0"].values, points)
+    np.testing.assert_allclose(dataset["0"].values, points * (1 + 2j))
+
+
+def _adaptive_numbers_after_a_soft_average_run(meas_ctrl, *, return_dataset_v2):
+    """What the adaptive function gets after an earlier run with ``soft_avg=2``.
+
+    That run leaves the soft average at 2, so every batch of the adaptive run is
+    measured twice. Every acquisition has another value, so the average of the two
+    loops is not the value of one of them.
+    """
+    t = _time_parameter(batched=True, batch_size=100)
+    calls = itertools.count(1)
+    meas_ctrl.settables(t)
+    meas_ctrl.gettables(
+        _AcquisitionGettable(lambda: t() + 100 * next(calls), batched=True)
+    )
+    meas_ctrl.setpoints(np.arange(4.0))
+    meas_ctrl.run("earlier_run", soft_avg=2)
+    results = []
+    meas_ctrl.run_adaptive(
+        "adaptive",
+        {"adaptive_function": _measure_batches([np.arange(3.0)], results)},
+        return_dataset_v2=return_dataset_v2,
+    )
+    return results[0]
+
+
+def test_run_adaptive_return_dataset_v2_averages_the_numbers_of_repeated_loops(
+    meas_ctrl_empty,
+):
+    legacy = _adaptive_numbers_after_a_soft_average_run(
+        meas_ctrl_empty, return_dataset_v2=False
+    )
+    v2 = _adaptive_numbers_after_a_soft_average_run(
+        meas_ctrl_empty, return_dataset_v2=True
+    )
+
+    assert legacy.shape == (3,)
+    np.testing.assert_array_equal(v2, legacy)
+
+
+def test_run_adaptive_return_dataset_v2_grows_and_trims_the_dataset(meas_ctrl_empty):
+    t = _time_parameter(batched=False)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_AcquisitionGettable(t))
+    # More points than the dataset has room for at the start.
+    points = np.linspace(0, 1, 70)
+
+    dataset = meas_ctrl_empty.run_adaptive(
+        "v2_grow",
+        {"adaptive_function": _measure_points(points, [])},
+        return_dataset_v2=True,
+    )
+
+    assert dataset.sizes["mc_point"] == 70
+    np.testing.assert_array_equal(dataset["x0"].values, points)
+    np.testing.assert_allclose(dataset["0"].values, points * (1 + 2j))
+    assert dh.load_dataset(dataset.tuid).sizes["mc_point"] == 70
+
+
+def test_run_adaptive_return_dataset_v2_keeps_the_last_point_of_an_interrupted_run(
+    meas_ctrl_empty,
+):
+    t = _time_parameter(batched=False)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_AcquisitionGettable(t, interrupt_at=3))
+    points = [0.0, 0.1, 0.2, 0.3, 0.4]
+
+    with pytest.raises(KeyboardInterrupt):
+        meas_ctrl_empty.run_adaptive(
+            "v2_interrupted",
+            {"adaptive_function": _measure_points(points, [])},
+            return_dataset_v2=True,
+        )
+
+    # The interrupt is signaled while the third point is measured. That point is
+    # finished and kept, like in a legacy run.
+    dataset = meas_ctrl_empty._dataset
+    assert dataset.sizes["mc_point"] == 3
+    np.testing.assert_array_equal(dataset["x0"].values, points[:3])
+    assert dataset["0"].notnull().all()
+    assert dh.load_dataset(dataset.tuid).sizes["mc_point"] == 3
+
+
+def test_run_adaptive_return_dataset_v2_records_the_points_of_every_write(
+    meas_ctrl_empty, monkeypatch
+):
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+    writes = _record_writes(meas_ctrl_empty, monkeypatch)
+
+    meas_ctrl_empty.run_adaptive(
+        "v2_writes",
+        {"adaptive_function": _measure_points([0.1, 0.2, 0.3], [])},
+        return_dataset_v2=True,
+    )
+
+    assert writes == [(0, 1), (1, 1), (2, 1)]
+
+
+def test_run_adaptive_return_dataset_v2_batched_records_the_points_of_every_write(
+    meas_ctrl_empty, monkeypatch
+):
+    t = _time_parameter(batched=True)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_AcquisitionGettable(t, batched=True))
+    writes = _record_writes(meas_ctrl_empty, monkeypatch)
+    batches = [np.array([0.1, 0.2]), np.array([0.3, 0.4, 0.5])]
+
+    meas_ctrl_empty.run_adaptive(
+        "v2_batched_writes",
+        {"adaptive_function": _measure_batches(batches, [])},
+        return_dataset_v2=True,
+    )
+
+    assert writes == [(0, 2), (2, 3)]
+
+
+class _PlotmonSpy(Instrument):
+    """Stands in for the instrument that ``instr_plotmon`` refers to."""
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.update = Mock()
+
+
+@pytest.fixture
+def plotmon_spy():
+    spy = _PlotmonSpy("plotmon_spy")
+    yield spy
+    spy.close()
+
+
+def test_run_return_dataset_v2_with_plotmon_warns_and_sends_no_messages(
+    meas_ctrl_empty,
+):
+    ui_tool = Mock(spec=UITool)
+    meas_ctrl_empty.attach_plotmon(ui_tool)
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+
+    with pytest.warns(UserWarning, match="(?i)live plotting"):
+        dataset = meas_ctrl_empty.run("v2_plotmon", return_dataset_v2=True)
+
+    assert dataset.sizes["mc_point"] == 5
+    ui_tool.callback.assert_not_called()
+
+
+def test_run_adaptive_return_dataset_v2_with_plotmon_warns_and_sends_no_messages(
+    meas_ctrl_empty,
+):
+    ui_tool = Mock(spec=UITool)
+    meas_ctrl_empty.attach_plotmon(ui_tool)
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+
+    with pytest.warns(UserWarning, match="(?i)live plotting"):
+        meas_ctrl_empty.run_adaptive(
+            "v2_plotmon_adaptive",
+            {"adaptive_function": _measure_points([0.1, 0.2], [])},
+            return_dataset_v2=True,
+        )
+
+    ui_tool.callback.assert_not_called()
+
+
+def test_run_return_dataset_v2_does_not_tell_the_old_plotmon_about_the_dataset(
+    meas_ctrl_empty, plotmon_spy
+):
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+    meas_ctrl_empty.instr_plotmon(plotmon_spy.name)
+
+    with pytest.warns(UserWarning, match="(?i)live plotting"):
+        meas_ctrl_empty.run("v2_old_plotmon", return_dataset_v2=True)
+
+    plotmon_spy.update.assert_not_called()
+
+
+def test_run_tells_the_old_plotmon_about_the_dataset(meas_ctrl_empty, plotmon_spy):
+    # The control for the test above: the legacy run does call the old Plotmon.
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+    meas_ctrl_empty.instr_plotmon(plotmon_spy.name)
+
+    dataset = meas_ctrl_empty.run("legacy_old_plotmon")
+
+    plotmon_spy.update.assert_called_once_with(tuid=dataset.tuid)
+
+
+def test_run_return_dataset_v2_does_not_warn_without_live_plotting(meas_ctrl_empty):
+    _setup_v2_measurement(meas_ctrl_empty, batched=False)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        meas_ctrl_empty.run("v2_no_warning", return_dataset_v2=True)
+
+    assert not [w for w in caught if "live plotting" in str(w.message).lower()]
+
+
+@pytest.mark.parametrize("return_all", [False, True])
+def test_run_adaptive_return_dataset_v2_call_longer_than_the_batch_size(
+    meas_ctrl_empty, monkeypatch, return_all
+):
+    # One measure() call of 5 points runs as three batches of 2, 2 and 1 point.
+    t = _time_parameter(batched=True, batch_size=2)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(
+        [
+            _AcquisitionGettable(t, channel=0, name="a", batched=True),
+            _AcquisitionGettable(t, channel=1, name="b", scale=2, batched=True),
+        ]
+    )
+    points = np.array([0.1, 0.2, 0.3, 0.4, 0.5])
+    legacy_results, v2_results = [], []
+
+    meas_ctrl_empty.run_adaptive(
+        "legacy",
+        {"adaptive_function": _measure_batches([points], legacy_results)},
+        return_all_gettables=return_all,
+    )
+    writes = _record_writes(meas_ctrl_empty, monkeypatch)
+    dataset = meas_ctrl_empty.run_adaptive(
+        "v2",
+        {"adaptive_function": _measure_batches([points], v2_results)},
+        return_all_gettables=return_all,
+        return_dataset_v2=True,
+    )
+
+    # The adaptive function gets the numbers of all three batches, as in a legacy run.
+    np.testing.assert_array_equal(v2_results[0], legacy_results[0])
+    assert writes == [(0, 2), (2, 2), (4, 1)]
+    np.testing.assert_array_equal(dataset["x0"].values, points)
+    np.testing.assert_allclose(dataset["0"].values, points * (1 + 2j))
+    np.testing.assert_allclose(dataset["1"].values, points * 2 * (1 + 2j))
+
+
+def test_run_adaptive_return_dataset_v2_batched_interrupt_keeps_the_written_points(
+    meas_ctrl_empty,
+):
+    t = _time_parameter(batched=True, batch_size=2)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_AcquisitionGettable(t, batched=True, interrupt_at=2))
+    points = np.array([0.1, 0.2, 0.3, 0.4, 0.5])
+
+    with pytest.raises(KeyboardInterrupt):
+        meas_ctrl_empty.run_adaptive(
+            "v2_interrupted_batched",
+            {"adaptive_function": _measure_batches([points], [])},
+            return_dataset_v2=True,
+        )
+
+    # The interrupt is signaled while the second batch is measured. The two batches
+    # that were measured are kept, in the dataset and in the saved file.
+    dataset = meas_ctrl_empty._dataset
+    assert dataset.sizes["mc_point"] == 4
+    np.testing.assert_array_equal(dataset["x0"].values, points[:4])
+    np.testing.assert_allclose(dataset["0"].values, points[:4] * (1 + 2j))
+    assert dh.load_dataset(dataset.tuid).sizes["mc_point"] == 4
+
+
+def test_run_adaptive_return_dataset_v2_batched_setpoints_are_there_before_the_batches(
+    meas_ctrl_empty,
+):
+    t = _time_parameter(batched=True, batch_size=2)
+    points = np.array([0.1, 0.2, 0.3, 0.4, 0.5])
+    seen = {}
+
+    def before_get(n_call):
+        if n_call == 2:
+            seen["x0"] = meas_ctrl_empty._dataset["x0"].values[:5].copy()
+
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(
+        _AcquisitionGettable(t, batched=True, before_get=before_get)
+    )
+
+    meas_ctrl_empty.run_adaptive(
+        "v2_setpoints_first",
+        {"adaptive_function": _measure_batches([points], [])},
+        return_dataset_v2=True,
+    )
+
+    # When the second batch is measured, the first one is written, and the setpoints
+    # of all five points are already in the dataset.
+    np.testing.assert_array_equal(seen["x0"], points)
+
+
+@pytest.mark.parametrize("batched", [False, True])
+@pytest.mark.parametrize("return_all", [False, True])
+def test_run_adaptive_return_dataset_v2_gives_floats_for_counts(
+    meas_ctrl_empty, batched, return_all
+):
+    # A count is an unsigned integer. The legacy dataset holds floats, and a function
+    # that negates or subtracts numbers must not get values that wrap around.
+    t = _time_parameter(batched=batched)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(
+        _AcquisitionGettable(t, batched=batched, protocol="TriggerCount")
+    )
+    measure = _measure_batches if batched else _measure_points
+    points = [np.array([5.0, 15.0])] if batched else [5.0, 15.0]
+    legacy_results, v2_results = [], []
+
+    meas_ctrl_empty.run_adaptive(
+        "legacy",
+        {"adaptive_function": measure(points, legacy_results)},
+        return_all_gettables=return_all,
+    )
+    meas_ctrl_empty.run_adaptive(
+        "v2",
+        {"adaptive_function": measure(points, v2_results)},
+        return_all_gettables=return_all,
+        return_dataset_v2=True,
+    )
+
+    for v2_result, legacy_result in zip(v2_results, legacy_results, strict=True):
+        assert np.asarray(v2_result).dtype == np.asarray(legacy_result).dtype
+        assert np.asarray(v2_result).dtype == np.float64
+        np.testing.assert_array_equal(v2_result, legacy_result)
+
+
+def test_run_adaptive_return_dataset_v2_follows_real_imag_of_the_gettable(
+    meas_ctrl_empty,
+):
+    t = _time_parameter(batched=False)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_AcquisitionGettable(t, real_imag=False))
+    points = [0.5, 1.0]
+    legacy_results, v2_results = [], []
+
+    meas_ctrl_empty.run_adaptive(
+        "legacy", {"adaptive_function": _measure_points(points, legacy_results)}
+    )
+    meas_ctrl_empty.run_adaptive(
+        "v2",
+        {"adaptive_function": _measure_points(points, v2_results)},
+        return_dataset_v2=True,
+    )
+
+    # The magnitude of the acquired value, and not its real part.
+    np.testing.assert_array_equal(v2_results, legacy_results)
+    np.testing.assert_allclose(v2_results, np.abs(np.array(points) * (1 + 2j)))
+
+
+def test_adaptive_values_v2_without_collected_numbers_raises(meas_ctrl_empty):
+    # Outside of a measure() call of an adaptive dataset v2 run nothing is collected.
+    assert meas_ctrl_empty._latest_numbers is None
+
+    with pytest.raises(RuntimeError, match="numbers of the latest measure"):
+        meas_ctrl_empty._adaptive_values_v2(return_all=False, is_batched=False)
+
+
+def test_run_return_dataset_v2_lazy_set(meas_ctrl_empty):
+    class CountingSettable:
+        name = "t"
+        label = "Time"
+        unit = "s"
+        batched = False
+
+        def __init__(self):
+            self.value = 0.0
+            self.n_sets = 0
+
+        def set(self, value):
+            self.value = value
+            self.n_sets += 1
+
+    settable = CountingSettable()
+    setpoints = np.array([0.0, 0.0, 1.0, 1.0])
+    meas_ctrl_empty.settables(settable)
+    meas_ctrl_empty.gettables(_AcquisitionGettable(lambda: settable.value))
+    meas_ctrl_empty.setpoints(setpoints)
+
+    dataset = meas_ctrl_empty.run("v2_lazy", lazy_set=True, return_dataset_v2=True)
+
+    # The settable is set for the first point and when the setpoint changes.
+    assert settable.n_sets == 2
+    np.testing.assert_array_equal(dataset["x0"].values, setpoints)
+    np.testing.assert_allclose(dataset["0"].values, setpoints * (1 + 2j))
+
+
+def test_run_return_dataset_v2_soft_average_with_a_short_last_batch(meas_ctrl_empty):
+    # Five points in batches of 2, 2 and 1, measured twice.
+    t = _time_parameter(batched=True, batch_size=2)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_SequenceGettable(range(1, 11), [2, 2, 1], batched=True))
+    meas_ctrl_empty.setpoints(np.arange(5.0))
+
+    dataset = meas_ctrl_empty.run(
+        "v2_soft_avg_short", soft_avg=2, return_dataset_v2=True
+    )
+
+    np.testing.assert_allclose(
+        dataset["0"].values, np.array([3.5, 4.5, 5.5, 6.5, 7.5]) * (1 + 1j)
+    )
+
+
+def test_run_return_dataset_v2_batched_gettable_may_return_all_points_left_in_the_sweep(
+    meas_ctrl_empty, monkeypatch
+):
+    t = _time_parameter(batched=True, batch_size=4)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_SequenceGettable(range(10), 10, batched=True))
+    meas_ctrl_empty.setpoints(np.linspace(0, 1, 10))
+    writes = _record_writes(meas_ctrl_empty, monkeypatch)
+
+    dataset = meas_ctrl_empty.run("v2_all_points_left", return_dataset_v2=True)
+
+    assert writes == [(0, 10)]
+    assert dataset.sizes["mc_point"] == 10
+    np.testing.assert_allclose(dataset["0"].values, np.arange(10) * (1 + 1j))
+
+
+def test_run_return_dataset_v2_batched_asks_for_tags_for_another_number_of_values(
+    meas_ctrl_empty,
+):
+    t = _time_parameter(batched=True, batch_size=4)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_SequenceGettable(range(3), 3, batched=True))
+    meas_ctrl_empty.setpoints(np.linspace(0, 1, 10))
+
+    with pytest.raises(ValueError, match="Tag your values"):
+        meas_ctrl_empty.run("v2_asks_for_tags", return_dataset_v2=True)
+
+
+def _amp_and_time_sweep(meas_ctrl, gettable):
+    """Sweep an iterative outer settable ``amp`` and a batched ``t`` over 5 points."""
+    amp = ManualParameter("amp", initial_value=0, unit="V", label="Amplitude")
+    meas_ctrl.settables([amp, _time_parameter(batched=True)])
+    meas_ctrl.gettables(gettable)
+    meas_ctrl.setpoints_grid([np.array([1.0, 2.0]), np.linspace(0, 1, 5)])
+
+
+def test_run_return_dataset_v2_batched_in_an_iterative_group_refuses_more_points(
+    meas_ctrl_empty,
+):
+    _amp_and_time_sweep(meas_ctrl_empty, _SequenceGettable(range(10), 10, batched=True))
+
+    with pytest.raises(ValueError, match="Tag your values"):
+        meas_ctrl_empty.run("v2_group_too_many", return_dataset_v2=True)
+
+
+def test_run_return_dataset_v2_batched_iterative_settable_one_group_per_call(
+    meas_ctrl_empty, monkeypatch
+):
+    _amp_and_time_sweep(meas_ctrl_empty, _SequenceGettable(range(10), 5, batched=True))
+    writes = _record_writes(meas_ctrl_empty, monkeypatch)
+
+    dataset = meas_ctrl_empty.run("v2_one_group", return_dataset_v2=True)
+
+    assert dataset.sizes["mc_point"] == 10
+    np.testing.assert_array_equal(dataset["x0"].values, [1.0] * 5 + [2.0] * 5)
+    np.testing.assert_allclose(dataset["0"].values, np.arange(10) * (1 + 1j))
+    assert writes == [(0, 5), (5, 5)]
+
+
+class _TaggedGettable:
+    """Acquires two values per setpoint ``v`` of ``t``: ``v`` and ``10 * v``.
+
+    The values carry the coordinate ``t`` (the name of the settable) and a
+    ``quadrature``, like the acquisitions of a gettable that tags its values.
+    """
+
+    name = ["tagged_I", "tagged_Q"]
+    label = ["Tagged I", "Tagged Q"]
+    unit = ["V", "V"]
+    real_imag = True
+
+    def __init__(self, t, *, batched, quadrature=(0.0, 1.0)):
+        self._t = t
+        self.batched = batched
+        self._quadrature = np.asarray(quadrature)
+
+    def get(self):
+        setpoints = np.atleast_1d(self._t())
+        values = np.stack([setpoints, 10 * setpoints], axis=1).reshape(-1)
+        dim = "acq_index_0"
+        return _acquisition(0, values).assign_coords(
+            t=(dim, np.repeat(setpoints, 2)),
+            quadrature=(dim, np.tile(self._quadrature, len(setpoints))),
+        )
+
+
+def test_run_return_dataset_v2_batched_groups_the_values_of_a_tag_like_an_iterative_run(
+    meas_ctrl_empty,
+):
+    datasets = {}
+    for batched in (False, True):
+        t = _time_parameter(batched=batched)
+        meas_ctrl_empty.settables(t)
+        meas_ctrl_empty.gettables(_TaggedGettable(t, batched=batched))
+        meas_ctrl_empty.setpoints(np.linspace(0, 1, 4))
+        datasets[batched] = meas_ctrl_empty.run(
+            f"v2_tagged_{batched}", return_dataset_v2=True
+        )
+
+    iterative, batched = datasets[False], datasets[True]
+    for dataset in (iterative, batched):
+        assert dataset["0"].dims == ("mc_point", "acq_index_0")
+    np.testing.assert_allclose(batched["0"].values, iterative["0"].values)
+    np.testing.assert_array_equal(batched["quadrature"], iterative["quadrature"])
+    np.testing.assert_array_equal(batched["t"], iterative["t"])
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_run_return_dataset_v2_stores_a_text_label_once_and_selects_by_it(
+    meas_ctrl_empty, batched
+):
+    t = _time_parameter(batched=batched)
+    meas_ctrl_empty.settables(t)
+    # The instrument coordinator gives text as an object array.
+    labels = np.array(["X", "Y"], dtype=object)
+    meas_ctrl_empty.gettables(_TaggedGettable(t, batched=batched, quadrature=labels))
+    meas_ctrl_empty.setpoints(np.linspace(0, 1, 4))
+
+    dataset = meas_ctrl_empty.run("v2_text_label", return_dataset_v2=True)
+
+    assert dataset["quadrature"].dims == ("acq_index_0",)
+    assert dataset["quadrature"].values.tolist() == ["X", "Y"]
+    # sel works on the returned dataset without set_xindex.
+    x_values = dataset.sel(quadrature="X")["0"].values
+    y_values = dataset.sel(quadrature="Y")["0"].values
+    np.testing.assert_allclose(x_values, np.linspace(0, 1, 4))
+    np.testing.assert_allclose(y_values, 10 * x_values)
+    # The saved file keeps the label and has no index.
+    loaded = dh.load_dataset(dataset.tuid)
+    assert loaded["quadrature"].values.tolist() == ["X", "Y"]
+    assert "quadrature" not in loaded.indexes
+
+
+def test_run_return_dataset_v2_soft_average_with_all_points_left(meas_ctrl_empty):
+    t = _time_parameter(batched=True, batch_size=4)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_SequenceGettable(range(20), 10, batched=True))
+    meas_ctrl_empty.setpoints(np.linspace(0, 1, 10))
+
+    dataset = meas_ctrl_empty.run(
+        "v2_soft_avg_all_left", soft_avg=2, return_dataset_v2=True
+    )
+
+    values = np.arange(10)
+    np.testing.assert_allclose(
+        dataset["0"].values, (values + (values + 10)) / 2 * (1 + 1j)
+    )
+
+
+def test_run_adaptive_return_dataset_v2_batched_still_needs_one_value_per_point(
+    meas_ctrl_empty,
+):
+    t = _time_parameter(batched=True)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(
+        _AcquisitionGettable(lambda: np.repeat(t(), 2), batched=True)
+    )
+    batches = [np.array([0.1, 0.2, 0.3])]
+
+    with pytest.raises(ValueError, match=r"values, but the batch has") as error:
+        meas_ctrl_empty.run_adaptive(
+            "v2_adaptive_twice",
+            {"adaptive_function": _measure_batches(batches, [])},
+            return_dataset_v2=True,
+        )
+
+    assert "Tag your values" not in str(error.value)
+
+
+def test_run_return_dataset_v2_after_an_adaptive_run_uses_the_batch_rule_again(
+    meas_ctrl_empty, monkeypatch
+):
+    t = _time_parameter(batched=True, batch_size=4)
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_AcquisitionGettable(t, batched=True))
+    meas_ctrl_empty.run_adaptive(
+        "v2_adaptive_first",
+        {"adaptive_function": _measure_batches([np.array([0.1, 0.2])], [])},
+        return_dataset_v2=True,
+    )
+    meas_ctrl_empty.settables(t)
+    meas_ctrl_empty.gettables(_SequenceGettable(range(10), 10, batched=True))
+    meas_ctrl_empty.setpoints(np.linspace(0, 1, 10))
+    writes = _record_writes(meas_ctrl_empty, monkeypatch)
+
+    dataset = meas_ctrl_empty.run("v2_sweep_second", return_dataset_v2=True)
+
+    # Only the sweep rule accepts all the points left, an adaptive run does not.
+    assert writes == [(0, 10)]
+    np.testing.assert_allclose(dataset["0"].values, np.arange(10) * (1 + 1j))
+
+
+def _setpoint_columns(*columns):
+    return np.stack([np.asarray(column, dtype=float) for column in columns], axis=1)
+
+
+@pytest.mark.parametrize(
+    ("batched", "columns", "expected"),
+    [
+        pytest.param(
+            [True],
+            [np.arange(10)],
+            {0: 10, 3: 7, 9: 1},
+            id="no-iterative-settable",
+        ),
+        pytest.param(
+            [False, True],
+            [[1] * 5 + [2] * 5, np.arange(10)],
+            {0: 5, 2: 3, 5: 5, 7: 3, 9: 1},
+            id="one-outer-settable",
+        ),
+        pytest.param(
+            [False, False, True],
+            [[0] * 4 + [1] * 6, [0] * 6 + [1] * 4, np.arange(10)],
+            {0: 4, 4: 2, 6: 4, 9: 1},
+            id="two-iterative-settables-that-change-at-different-points",
+        ),
+        pytest.param(
+            [True, False],
+            [np.arange(10), [0] * 3 + [1] * 7],
+            {0: 3, 2: 1, 3: 7, 9: 1},
+            id="iterative-settable-after-the-batched-one",
+        ),
+    ],
+)
+def test_points_left_in_group(meas_ctrl_empty, batched, columns, expected):
+    parameters = []
+    for index, is_batched in enumerate(batched):
+        parameter = ManualParameter(f"s{index}", initial_value=0, unit="V")
+        parameter.batched = is_batched
+        parameters.append(parameter)
+    meas_ctrl_empty.settables(parameters)
+    meas_ctrl_empty.setpoints(_setpoint_columns(*columns))
+
+    found = {
+        first_point: meas_ctrl_empty._points_left_in_group(first_point)
+        for first_point in expected
+    }
+
+    assert found == expected
+
+
+class _TwoTagGettable:
+    """Acquires ``t + 10 * u`` twice for each point, tagged with ``t`` and ``u``.
+
+    The acquisitions come in reverse order, so that only the tags tell the point.
+    """
+
+    name = ["two_tags_I", "two_tags_Q"]
+    label = ["Two tags I", "Two tags Q"]
+    unit = ["V", "V"]
+    real_imag = True
+    batched = True
+
+    def __init__(self, t, u):
+        self._t = t
+        self._u = u
+
+    def get(self):
+        t_values = np.atleast_1d(self._t())
+        u_values = np.atleast_1d(self._u())
+        dim = "acq_index_0"
+        tags = {"t": np.repeat(t_values, 2)[::-1], "u": np.repeat(u_values, 2)[::-1]}
+        return _acquisition(0, tags["t"] + 10 * tags["u"]).assign_coords(
+            t=(dim, tags["t"]), u=(dim, tags["u"])
+        )
+
+
+def test_run_return_dataset_v2_batched_tags_two_settables(meas_ctrl_empty):
+    t = _time_parameter(batched=True, batch_size=4)
+    u = ManualParameter("u", initial_value=0, unit="V")
+    u.batched = True
+    u.batch_size = 4
+    meas_ctrl_empty.settables([t, u])
+    meas_ctrl_empty.gettables(_TwoTagGettable(t, u))
+    meas_ctrl_empty.setpoints_grid([np.arange(3.0), np.arange(4.0) + 1])
+
+    dataset = meas_ctrl_empty.run("v2_two_tags", return_dataset_v2=True)
+
+    assert dataset.sizes["mc_point"] == 12
+    assert dataset["0"].dims == ("mc_point", "acq_index_0")
+    expected = dataset["x0"].values + 10 * dataset["x1"].values
+    np.testing.assert_allclose(dataset["0"].values.real, np.stack([expected] * 2, 1))
