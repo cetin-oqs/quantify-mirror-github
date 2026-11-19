@@ -46,17 +46,27 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
     compiled instructions by matching the instrument name to the key in
     ``compiled_instructions``, and that key is fixed to
     :data:`~quantify.backends.qblox_scheduler.COMPONENT_NAME`.
+
+    Parameters
+    ----------
+    recreate_instruments
+        If True (default), ``HardwareAgent`` closes any existing instrument with the
+        same name as one in the hardware description and creates a new one. If False,
+        it reuses an already-connected instrument, so a ``Cluster`` created beforehand
+        stays valid after a schedule has run.
+
     """
 
     _DEFAULT_INSTRUMENT_NAME = COMPONENT_NAME
 
     def __new__(
         cls,
+        recreate_instruments: bool = True,  # noqa: ARG004
     ) -> InstrumentCoordinatorComponentBase:
         instrument = Instrument(name=cls._DEFAULT_INSTRUMENT_NAME)
         return super().__new__(cls, instrument)
 
-    def __init__(self) -> None:
+    def __init__(self, recreate_instruments: bool = True) -> None:
         instrument = self._no_gc_instances.get(self._DEFAULT_INSTRUMENT_NAME)
         if instrument is None:
             raise RuntimeError(
@@ -70,6 +80,7 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
         self._hardware_agent: Any = None
         self._hardware_description_key: str | None = None
         self._other_config_key: str | None = None
+        self._recreate_instruments = recreate_instruments
 
     @property
     def is_running(self) -> bool:
@@ -213,7 +224,8 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
             if self._hardware_agent is not None:
                 logger.info(
                     "Hardware description changed; replacing the qblox-scheduler "
-                    "hardware agent. The cluster connection will be re-established."
+                    "hardware agent. The cluster connection will be %s.",
+                    "re-established" if self._recreate_instruments else "kept",
                 )
             return self._replace_hardware_agent(
                 program, hardware_description_key, other_config_key
@@ -329,6 +341,7 @@ class QbloxSchedulerInstrumentCoordinatorComponent(InstrumentCoordinatorComponen
 
         return hardware_agent_module.HardwareAgent(
             hardware_configuration=program["hardware_configuration"],
+            recreate_instruments=self._recreate_instruments,
         )
 
 
