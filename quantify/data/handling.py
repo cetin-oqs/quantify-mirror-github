@@ -58,6 +58,10 @@ PROCESSED_DATASET_NAME = "dataset_processed.hdf5"
 # share. It never has a coordinate of its own.
 MC_POINT_DIM = "mc_point"
 
+# Name of the attribute that marks a dataset v2. Unlike ``mc_point`` it stays when the
+# dataset is reshaped, for example onto a grid.
+DATASET_V2_ATTR = "dataset_v2"
+
 
 # pylint: disable=keyword-arg-before-vararg
 class DecodeToNumpy(json.JSONDecoder):
@@ -750,7 +754,10 @@ def initialize_dataset_v2(
     Returns
     -------
     :
-        The dataset, with a new ``tuid`` in its attributes.
+        The dataset, with a new ``tuid`` and ``dataset_v2 = True`` in its attributes.
+        ``dataset_v2`` marks it as a dataset v2, also after it is reshaped and has no
+        ``mc_point`` any more (for example onto a grid). After saving and loading,
+        its value is a numpy boolean.
 
     Raises
     ------
@@ -758,13 +765,18 @@ def initialize_dataset_v2(
         If there are no settables, if the number of setpoint arrays is not equal to
         the number of settables, if a setpoint array is not one-dimensional, if the
         setpoint arrays do not all have the same length, or if ``experiment_attrs``
-        has a ``tuid`` key.
+        has a ``tuid`` or ``dataset_v2`` key.
 
     """
     if experiment_attrs is not None and "tuid" in experiment_attrs:
         raise ValueError(
             "experiment_attrs cannot have a 'tuid' key, because every dataset gets "
             "a new tuid."
+        )
+    if experiment_attrs is not None and DATASET_V2_ATTR in experiment_attrs:
+        raise ValueError(
+            f"experiment_attrs cannot have a {DATASET_V2_ATTR!r} key, because it "
+            "marks every dataset v2."
         )
     settables = list(settable_pars)
     points_per_settable = _copy_setpoints(settables, setpoints)
@@ -774,7 +786,11 @@ def initialize_dataset_v2(
         )
         for i, (settable, points) in enumerate(zip(settables, points_per_settable))
     }
-    attrs = {"tuid": gen_tuid(), **deepcopy(dict(experiment_attrs or {}))}
+    attrs = {
+        "tuid": gen_tuid(),
+        DATASET_V2_ATTR: True,
+        **deepcopy(dict(experiment_attrs or {})),
+    }
     return xr.Dataset(coords=coords, attrs=attrs)
 
 

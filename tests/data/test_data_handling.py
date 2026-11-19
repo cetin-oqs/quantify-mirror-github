@@ -782,13 +782,14 @@ def test_initialize_dataset_v2_tuid_and_experiment_attrs(monkeypatch):
     assert dataset.attrs["name"] == "my_experiment"
     assert dataset.attrs["grid_2d"] is False
     assert dataset.attrs["xlen"] == 3
-    # The tuid comes first, like in the legacy dataset, and the given attrs are kept.
-    assert list(dataset.attrs) == ["tuid", "name", "grid_2d", "xlen"]
+    # The tuid comes first, like in the legacy dataset, then the marker of a dataset
+    # v2, and the given attrs are kept.
+    assert list(dataset.attrs) == ["tuid", "dataset_v2", "name", "grid_2d", "xlen"]
     assert experiment_attrs == {"name": "my_experiment", "grid_2d": False, "xlen": 3}
 
-    # Without experiment attrs there is only a tuid, like the legacy dataset.
+    # Without experiment attrs there is only a tuid and the marker.
     plain = dh.initialize_dataset_v2([setpar], [np.arange(3.0)])
-    assert plain.attrs.keys() == {"tuid"}
+    assert plain.attrs.keys() == {"tuid", "dataset_v2"}
     assert plain.attrs["tuid"] != dataset.attrs["tuid"]
 
     # The tuid comes from gen_tuid, the helper that the legacy function uses.
@@ -869,13 +870,46 @@ def test_initialize_dataset_v2_rejects_setpoints_that_do_not_fit(
         dh.initialize_dataset_v2(settables, setpoints)
 
 
-def test_initialize_dataset_v2_rejects_a_tuid_in_the_experiment_attrs():
-    with pytest.raises(ValueError, match="cannot have a 'tuid' key"):
+@pytest.mark.parametrize(
+    "key, value",
+    [("tuid", "20200430-170837-001-315f36"), ("dataset_v2", False)],
+)
+def test_initialize_dataset_v2_rejects_its_own_attrs_in_the_experiment_attrs(
+    key, value
+):
+    with pytest.raises(ValueError, match=f"cannot have a '{key}' key"):
         dh.initialize_dataset_v2(
             [ManualParameter("x", unit="m")],
             [np.arange(3.0)],
-            experiment_attrs={"tuid": "20200430-170837-001-315f36"},
+            experiment_attrs={key: value},
         )
+
+
+def test_initialize_dataset_v2_marks_the_dataset(tmp_path):
+    dataset = dh.initialize_dataset_v2(
+        [ManualParameter("x", unit="m")], [np.arange(3.0)]
+    )
+
+    assert dataset.attrs[dh.DATASET_V2_ATTR] is True
+
+    # The marker is saved. It comes back as a numpy boolean.
+    path = tmp_path / "dataset_v2.hdf5"
+    dh.write_dataset(path, dataset)
+    loaded = dh.load_dataset_from_path(path).attrs[dh.DATASET_V2_ATTR]
+    assert isinstance(loaded, np.bool_)
+    assert loaded
+
+
+def test_initialize_dataset_v2_marker_stays_on_a_grid():
+    dataset = dh.initialize_dataset_v2(
+        [ManualParameter("x", unit="m"), ManualParameter("y", unit="m")],
+        [np.tile(np.arange(2.0), 3), np.repeat(np.arange(3.0), 2)],
+    )
+
+    gridded = dh.to_gridded_dataset(dataset, dimension="mc_point")
+
+    assert "mc_point" not in gridded.dims
+    assert gridded.attrs[dh.DATASET_V2_ATTR] is True
 
 
 def test_add_channels_v2_single_channel():
