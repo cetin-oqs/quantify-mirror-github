@@ -155,8 +155,14 @@ before running a schedule. Give it the same name as in `hardware_description`.
 When a schedule then runs, `HardwareAgent.connect_clusters()` creates each
 cluster through qcodes' `find_or_create_instrument` with `recreate=True`, which
 closes an instrument that already carries that name and constructs a new one in
-its place. Your variable then points to a closed instrument, so do not keep
-using it after a schedule has run.
+its place. With this default, your variable then points to a closed instrument,
+so do not keep using it after a schedule has run.
+
+To keep using a `Cluster` you created yourself, create the component with
+`QbloxSchedulerInstrumentCoordinatorComponent(recreate_instruments=False)`.
+`HardwareAgent` then reuses the existing instrument with that name instead of
+closing it and building a new one, so your variable stays valid after a
+schedule has run.
 
 Reach the live objects through the component instead, using the
 `qblox_scheduler_component` from the minimal setup above. Both are available
@@ -172,9 +178,11 @@ cluster0.module12.in0_att(40)
 qblox_scheduler_component.hardware_agent
 ```
 
-The replacement happens only when the `hardware_description` entry changes. A
-change to the rest of the hardware compilation config updates the configuration
-of the running `HardwareAgent` instead, so the existing `Cluster` object stays
+The replacement happens only when the `hardware_description` entry changes. With
+`recreate_instruments=False` the new `HardwareAgent` reuses the existing `Cluster`
+objects, so they stay open in that case too. A change to the rest of the
+hardware compilation config updates the configuration of the running
+`HardwareAgent` instead, so the existing `Cluster` object stays
 open and references to it remain valid. That covers `hardware_options`, for
 example a `lo_freq` under `modulation_frequencies` or a setting under
 `mixer_corrections`, as well as `connectivity`.

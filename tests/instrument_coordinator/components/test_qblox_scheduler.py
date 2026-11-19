@@ -123,6 +123,57 @@ def test_component_executes_with_mocked_hardware_agent(mocker):
     component.close()
 
 
+@pytest.mark.parametrize(
+    ("component_kwargs", "expected"),
+    [
+        ({}, True),
+        ({"recreate_instruments": True}, True),
+        ({"recreate_instruments": False}, False),
+    ],
+)
+def test_recreate_instruments_is_forwarded_to_the_hardware_agent(
+    mocker, component_kwargs, expected
+):
+    created_with = {}
+
+    class FakeHardwareAgent:
+        def __init__(self, **kwargs):
+            created_with.update(kwargs)
+
+        def run(self, **kwargs):
+            _ = kwargs
+            return xr.Dataset()
+
+    original_import_module = importlib.import_module
+
+    def _fake_import_module(module_name: str, package: str | None = None):
+        if module_name == "qblox_scheduler.qblox.hardware_agent":
+            return SimpleNamespace(HardwareAgent=FakeHardwareAgent)
+        return original_import_module(module_name, package)
+
+    mocker.patch(
+        "quantify.instrument_coordinator.components.qblox_scheduler"
+        ".importlib.import_module",
+        side_effect=_fake_import_module,
+    )
+
+    component = QbloxSchedulerInstrumentCoordinatorComponent(**component_kwargs)
+    component.prepare(
+        {
+            "timeable_schedule": "fake-timeable-schedule",
+            "hardware_configuration": {
+                "config_type": "QbloxHardwareCompilationConfig",
+            },
+        }
+    )
+    component.start()
+    component.wait_done(timeout_sec=10)
+
+    assert created_with["recreate_instruments"] is expected
+
+    component.close()
+
+
 class _RecordingHardwareAgent:
     """Fake HardwareAgent recording run() calls; class attrs reset per test."""
 
