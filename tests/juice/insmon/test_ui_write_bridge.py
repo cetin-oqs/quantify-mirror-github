@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 import queue
+import subprocess
+import sys
 import threading
 import time
 from typing import Any
@@ -205,6 +207,8 @@ class _FakeBus:
         self.get_calls = 0
         self.always_fail = False
         self.timeouts = 0
+        self.in_get = threading.Event()
+        self.close_socket: threading.Event | None = None
 
     def subscriber(self) -> Any:
         bus = self
@@ -215,6 +219,10 @@ class _FakeBus:
 
             def get(self, timeout: float | None = None) -> object:
                 bus.get_calls += 1
+                bus.in_get.set()
+                if bus.close_socket is not None:
+                    bus.close_socket.wait(timeout=5)
+                    raise ConnectionError("socket closed while polling")
                 if bus.always_fail:
                     raise ConnectionError("socket closed")
                 if bus.timeouts:
@@ -354,3 +362,110 @@ def test_command_bridge_ignores_timeouts_and_events_of_other_types(
 
     assert [r.request_id for r in bus.replies] == ["the-command"]
     assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
+
+
+def test_command_bridge_does_not_report_a_failure_while_stopping(
+    bus: _FakeBus, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A socket closed under the bridge while it stops is teardown, not a failure."""
+    bus.close_socket = threading.Event()
+    bridge = InstrumentMonitorCommandBridge(identity="user.test")
+    bridge.start()
+    thread = bridge._thread  # pyright: ignore[reportPrivateUsage]
+    assert thread is not None
+    assert bus.in_get.wait(timeout=5)
+
+    stopper = threading.Thread(target=bridge.stop)
+    stopper.start()
+    assert bridge._stop.wait(timeout=5)  # pyright: ignore[reportPrivateUsage]
+    bus.close_socket.set()
+    stopper.join(timeout=5)
+
+    assert not thread.is_alive()
+    assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
+
+
+class _FakeAtexit:
+    def __init__(self) -> None:
+        self.hooks: list[Any] = []
+
+    def register(self, hook: Any) -> None:
+        self.hooks.append(hook)
+
+    def unregister(self, hook: Any) -> None:
+        self.hooks = [h for h in self.hooks if h != hook]
+
+
+def test_command_bridge_stops_from_its_exit_hook_and_then_removes_it(
+    bus: _FakeBus, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_atexit = _FakeAtexit()
+    monkeypatch.setattr(_control, "atexit", fake_atexit)
+    bridge = InstrumentMonitorCommandBridge(identity="user.test")
+    bridge.start()
+    thread = bridge._thread  # pyright: ignore[reportPrivateUsage]
+    assert thread is not None
+    _wait_for_get_calls(bus, 1)
+    assert len(fake_atexit.hooks) == 1
+
+    fake_atexit.hooks[0]()  # what the interpreter does at exit
+
+    assert not thread.is_alive()
+    assert fake_atexit.hooks == []
+
+
+_EXIT_WITHOUT_STOPPING_THE_BRIDGE = """
+import atexit, logging, sys, threading, time
+
+
+def _report_bridge_thread() -> None:
+    names = [t.name for t in threading.enumerate()]
+    alive = "InstrumentMonitorCommandBridge" in names
+    print(f"bridge thread alive after the exit hooks: {alive}", file=sys.stderr)
+
+
+# Registered before any socket exists, so it runs after the hook that closes them.
+atexit.register(_report_bridge_thread)
+logging.basicConfig(level=logging.INFO, stream=sys.stderr)
+
+from orangeqs.juice.messaging.zmq import ZMQPublisherBlocking, ZMQSubscriberBlocking
+from quantify.juice.insmon import _control
+
+sockets_created = threading.Event()
+
+
+def _publisher() -> ZMQPublisherBlocking:
+    publisher = ZMQPublisherBlocking("tcp://127.0.0.1:9")
+    sockets_created.set()
+    return publisher
+
+
+_control.subscriber_blocking = lambda: ZMQSubscriberBlocking("tcp://127.0.0.1:9")
+_control.publisher_blocking = _publisher
+_control.InstrumentMonitorCommandBridge(identity="test").start()
+sockets_created.wait(timeout=30)
+time.sleep(0.2)  # let the bridge thread reach its poll
+"""
+
+
+def test_command_bridge_stops_before_its_sockets_close_at_exit() -> None:
+    """Exit while the bridge polls its real Juice sockets, without calling stop().
+
+    Juice closes its sockets with ``weakref.finalize``, which also runs at exit.
+    If the bridge thread still polls then, the poll can fail with "Socket
+    operation on non-socket".
+    """
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-W", "ignore", "-c", _EXIT_WITHOUT_STOPPING_THE_BRIDGE],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "bridge thread alive after the exit hooks: False" in result.stderr, (
+        result.stderr
+    )
+    assert "Instrument monitor command bridge stopped" in result.stderr
+    assert "ERROR" not in result.stderr, result.stderr

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import atexit
 import logging
 import threading
 from time import monotonic
@@ -119,16 +120,42 @@ class InstrumentMonitorCommandBridge:
     def _run(self) -> None:
         subscriber = subscriber_blocking()
         publisher = publisher_blocking()
-        subscriber.subscribe(InstrumentMonitorSetParameterEvent, topic=self._identity)
-        while not self._stop.is_set():
-            try:
-                self._handle_next_event(subscriber, publisher)
-            except Exception:
-                _logger.exception(
-                    "Instrument monitor command bridge failed to handle an event; "
-                    "going on"
-                )
-                self._stop.wait(_ERROR_BACKOFF_SECONDS)
+        # Juice closes these sockets with weakref.finalize, which also runs at
+        # interpreter exit. A socket closed while this thread polls it fails with
+        # "Socket operation on non-socket", so stop the thread before that.
+        # atexit runs the latest registered function first, and creating the
+        # sockets above has already registered the weakref.finalize hook.
+        atexit.register(self.stop)
+        try:
+            subscriber.subscribe(
+                InstrumentMonitorSetParameterEvent, topic=self._identity
+            )
+            while not self._stop.is_set():
+                try:
+                    self._handle_next_event(subscriber, publisher)
+                except Exception:
+                    if self._stop.is_set():
+                        _logger.debug(
+                            "Instrument monitor command bridge for identity '%s' "
+                            "failed after it was asked to stop, for example "
+                            "because its sockets were closed during interpreter "
+                            "exit; ignoring the error and stopping",
+                            self._identity,
+                            exc_info=True,
+                        )
+                        break
+                    _logger.exception(
+                        "Instrument monitor command bridge for identity '%s' "
+                        "failed to receive a parameter set command or to "
+                        "publish its result; that command is not retried, and "
+                        "the bridge listens for the next one after a %.1f s "
+                        "pause",
+                        self._identity,
+                        _ERROR_BACKOFF_SECONDS,
+                    )
+                    self._stop.wait(_ERROR_BACKOFF_SECONDS)
+        finally:
+            atexit.unregister(self.stop)
 
     def _handle_next_event(
         self,
