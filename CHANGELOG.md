@@ -1,5 +1,23 @@
 # Changelog
 
+## Release v26.47.0 (2026-11-19)
+
+### 🚀 Features
+
+- Mark a dataset v2 with the attribute dataset_v2 ([!285](https://gitlab.com/quantify-os/quantify/-/merge_requests/285))
+- Let QbloxSchedulerInstrumentCoordinatorComponent reuse existing cluster instruments ([!253](https://gitlab.com/quantify-os/quantify/-/merge_requests/253))
+- Fill dataset v2 during runs ([!271](https://gitlab.com/quantify-os/quantify/-/merge_requests/271))
+
+### 🐛 Bug fixes
+
+- Fixed Juice Measurement Control memory leak of influxdb writers ([!279](https://gitlab.com/quantify-os/quantify/-/merge_requests/279))
+- Same dataset v2 shape for iterative and batched runs ([!286](https://gitlab.com/quantify-os/quantify/-/merge_requests/286))
+- Stop the command bridge before its sockets close at exit ([!287](https://gitlab.com/quantify-os/quantify/-/merge_requests/287))
+
+### 🔧 Other
+
+- Make the coverage target of the pytest-linux job a variable ([!264](https://gitlab.com/quantify-os/quantify/-/merge_requests/264))
+
 ## Release v26.46.0 (2026-11-11)
 
 ### 🚀 Features
