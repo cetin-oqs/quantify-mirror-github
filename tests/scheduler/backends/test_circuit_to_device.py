@@ -9,7 +9,6 @@ import pytest
 from quantify import BasicTransmonElement
 from quantify.backends import SerialCompiler
 from quantify.backends.circuit_to_device import (
-    ACQ_CHANNEL_DEVICE_ELEMENTS,
     ConfigKeyError,
     DeviceCompilationConfig,
     OperationCompilationConfig,
@@ -270,28 +269,6 @@ def test_measurement_compile(device_cfg_transmon_example, get_subschedule_operat
     assert len(m4_q1_acq) == 1
     assert m4_q1_acq[0]["acq_channel"] == 1
     assert m4_q1_acq[0]["acq_index"] is None
-
-
-def test_measure_records_the_device_element_of_each_acq_channel(
-    device_cfg_transmon_example,
-):
-    sched = Schedule("Test schedule")
-    sched.add(Measure("q0", "q1"))
-    # Also a measurement inside a loop body, and on a channel given explicitly.
-    sched.add(LoopOperation(body=Measure("q1", acq_channel=2), repetitions=2))
-
-    compiled = compile_circuit_to_device_with_config_validation(
-        sched,
-        config=SerialCompilationConfig(
-            name="test", device_compilation_config=device_cfg_transmon_example
-        ),
-    )
-
-    assert compiled.data[ACQ_CHANNEL_DEVICE_ELEMENTS] == [
-        [0, "q0"],
-        [1, "q1"],
-        [2, "q1"],
-    ]
 
 
 @pytest.mark.parametrize(

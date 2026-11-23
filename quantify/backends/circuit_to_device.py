@@ -27,17 +27,8 @@ from quantify.operations.pulse_compensation_library import (
 from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedulable, Schedule, ScheduleBase
 
-ACQ_CHANNEL_DEVICE_ELEMENTS = "acq_channel_device_elements"
-"""
-Key of the schedule data that holds the device element of each acquisition channel.
-
-The value is a list of ``[acq_channel, device_element]`` pairs, for example
-``[[0, "q0"], [1, "q1"]]``. The circuit to device compilation writes it for every
-channel that a gate on a device element (such as ``Measure("q0")``) acquires on.
-"""
-
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Sequence
+    from collections.abc import Sequence
 
     from quantify.operations.operation import Operation
 
@@ -79,22 +70,9 @@ def compile_circuit_to_device_with_config_validation(
         config.device_compilation_config
     )
 
-    acq_channel_device_elements: dict[Hashable, str] = {}
-    compiled = _compile_circuit_to_device(
-        operation=schedule,
-        device_cfg=device_cfg,
-        device_overrides={},
-        acq_channel_device_elements=acq_channel_device_elements,
+    return _compile_circuit_to_device(
+        operation=schedule, device_cfg=device_cfg, device_overrides={}
     )
-    if acq_channel_device_elements:
-        # Stored as [channel, device element] pairs, because JSON turns the keys of
-        # a dict into text and channels are often integers.
-        known = dict(compiled.data.get(ACQ_CHANNEL_DEVICE_ELEMENTS, []))
-        known.update(acq_channel_device_elements)
-        compiled.data[ACQ_CHANNEL_DEVICE_ELEMENTS] = [
-            [channel, device_element] for channel, device_element in known.items()
-        ]
-    return compiled
 
 
 # It is important that if the operation is a Schedule type, we always return a Schedule.
@@ -104,20 +82,17 @@ def _compile_circuit_to_device(
     operation: Schedule,
     device_cfg: DeviceCompilationConfig,
     device_overrides: dict,
-    acq_channel_device_elements: dict[Hashable, str] | None = None,
 ) -> Schedule: ...
 @overload
 def _compile_circuit_to_device(
     operation: Operation | Schedule,
     device_cfg: DeviceCompilationConfig,
     device_overrides: dict,
-    acq_channel_device_elements: dict[Hashable, str] | None = None,
 ) -> Operation | Schedule: ...
 def _compile_circuit_to_device(
     operation,
     device_cfg,
     device_overrides,
-    acq_channel_device_elements=None,
 ):
     device_overrides = {
         **operation.data.get("gate_info", {}).get("device_overrides", {}),
@@ -129,7 +104,6 @@ def _compile_circuit_to_device(
                 operation=operation.operations[inner_op_key],
                 device_cfg=device_cfg,
                 device_overrides=device_overrides,
-                acq_channel_device_elements=acq_channel_device_elements,
             )
         return operation
     elif isinstance(operation, ControlFlowOperation):
@@ -137,13 +111,12 @@ def _compile_circuit_to_device(
             operation=operation.body,
             device_cfg=device_cfg,
             device_overrides=device_overrides,
-            acq_channel_device_elements=acq_channel_device_elements,
         )
         return operation
 
     elif isinstance(operation, PulseCompensation):
         return _compile_circuit_to_device_pulse_compensation(
-            operation, device_cfg, device_overrides, acq_channel_device_elements
+            operation, device_cfg, device_overrides
         )
 
     elif not (operation.valid_pulse or operation.valid_acquisition):
@@ -158,7 +131,6 @@ def _compile_circuit_to_device(
         if len(device_elements) == 1:
             return _compile_single_device_element(
                 operation=operation,
-                acq_channel_device_elements=acq_channel_device_elements,
                 device_element=device_elements[0],
                 operation_type=operation_type,
                 device_cfg=device_cfg,
@@ -173,7 +145,6 @@ def _compile_circuit_to_device(
         ):
             return _compile_two_device_elements(
                 operation=operation,
-                acq_channel_device_elements=acq_channel_device_elements,
                 device_elements=device_elements,
                 operation_type=operation_type,
                 device_cfg=device_cfg,
@@ -186,7 +157,6 @@ def _compile_circuit_to_device(
         else:
             return _compile_multiplexed(
                 operation=operation,
-                acq_channel_device_elements=acq_channel_device_elements,
                 device_elements=device_elements,
                 operation_type=operation_type,
                 device_cfg=device_cfg,
@@ -506,7 +476,6 @@ def _compile_multiplexed(
     operation_type: str,
     device_cfg: DeviceCompilationConfig,
     device_overrides: dict,
-    acq_channel_device_elements: dict[Hashable, str] | None = None,
 ) -> Operation | Schedule:
     """
     Compile a gate that targets multiple device elements.
@@ -539,7 +508,6 @@ def _compile_multiplexed(
             mux_idx=mux_idx,
             device_overrides=device_overrides,
         )
-        _record_acq_channels(device_op, device_element, acq_channel_device_elements)
 
         device_op_device_overrides = device_op.data.get("gate_info", {}).get(
             "device_overrides", {}
@@ -552,7 +520,6 @@ def _compile_multiplexed(
                     operation=device_op,
                     device_cfg=device_cfg,
                     device_overrides=new_device_overrides,
-                    acq_channel_device_elements=acq_channel_device_elements,
                 )
             )
         else:
@@ -606,7 +573,6 @@ def _compile_single_device_element(
     operation_type: str,
     device_cfg: DeviceCompilationConfig,
     device_overrides: dict,
-    acq_channel_device_elements: dict[Hashable, str] | None = None,
 ) -> Operation | Schedule:
     """
     Compiles gate with single device_element.
@@ -633,7 +599,6 @@ def _compile_single_device_element(
         operation_cfg=element_cfg[operation_type],
         device_overrides=device_overrides,
     )
-    _record_acq_channels(device_op, device_element, acq_channel_device_elements)
 
     device_op_device_overrides = device_op.data.get("gate_info", {}).get(
         "device_overrides", {}
@@ -645,36 +610,10 @@ def _compile_single_device_element(
             operation=device_op,
             device_cfg=device_cfg,
             device_overrides=new_device_overrides,
-            acq_channel_device_elements=acq_channel_device_elements,
         )
     else:
         operation.add_device_representation(device_op)
         return operation
-
-
-def _record_acq_channels(
-    operation: Operation | ScheduleBase,
-    device_element: str,
-    acq_channel_device_elements: dict[Hashable, str] | None,
-) -> None:
-    """Record that the acquisition channels of ``operation`` measure ``device_element``.
-
-    ``operation`` is what a gate on ``device_element`` compiled into. It is only read.
-    """
-    if acq_channel_device_elements is None:
-        return
-    if isinstance(operation, ScheduleBase):
-        for inner_operation in operation.operations.values():
-            _record_acq_channels(
-                inner_operation, device_element, acq_channel_device_elements
-            )
-    elif isinstance(operation, ControlFlowOperation):
-        _record_acq_channels(
-            operation.body, device_element, acq_channel_device_elements
-        )
-    else:
-        for acq_info in operation.data.get("acquisition_info", []):
-            acq_channel_device_elements[acq_info["acq_channel"]] = device_element
 
 
 def _compile_two_device_elements(
@@ -683,7 +622,6 @@ def _compile_two_device_elements(
     operation_type: str,
     device_cfg: DeviceCompilationConfig,
     device_overrides: dict,
-    acq_channel_device_elements: dict[Hashable, str] | None = None,
 ) -> Operation | Schedule:
     """
     Compiles gate with multiple device elements.
@@ -741,7 +679,6 @@ def _compile_two_device_elements(
             operation=device_op,
             device_cfg=device_cfg,
             device_overrides=new_device_overrides,
-            acq_channel_device_elements=acq_channel_device_elements,
         )
     else:
         operation.add_device_representation(device_op)
@@ -752,7 +689,6 @@ def _compile_circuit_to_device_pulse_compensation(
     operation: PulseCompensation,
     device_cfg: DeviceCompilationConfig,
     device_overrides: dict,
-    acq_channel_device_elements: dict[Hashable, str] | None = None,
 ) -> PulseCompensation:
     """Compiles circuit-level pulse compensation operation to device-level."""
     if (
@@ -810,10 +746,7 @@ def _compile_circuit_to_device_pulse_compensation(
 
         return PulseCompensation(
             body=_compile_circuit_to_device(
-                operation.body,
-                device_cfg,
-                device_overrides,
-                acq_channel_device_elements=acq_channel_device_elements,
+                operation.body, device_cfg, device_overrides
             ),
             max_compensation_amp=max_compensation_amp,
             time_grid=time_grid,
@@ -822,10 +755,7 @@ def _compile_circuit_to_device_pulse_compensation(
     else:
         return PulseCompensation(
             body=_compile_circuit_to_device(
-                operation.body,
-                device_cfg,
-                device_overrides,
-                acq_channel_device_elements=acq_channel_device_elements,
+                operation.body, device_cfg, device_overrides
             ),
             max_compensation_amp=operation.max_compensation_amp,
             time_grid=operation.time_grid,
