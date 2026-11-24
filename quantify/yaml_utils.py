@@ -15,6 +15,7 @@ from qcodes.instrument.instrument_meta import InstrumentMeta
 import ruamel.yaml as ry
 
 from quantify.data.handling import get_datadir
+from quantify.utilities.fast_compilation import NumericList
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -59,6 +60,13 @@ def construct_ndarray(constructor: ry.Constructor, node: ry.MappingNode) -> np.n
     return np.array(data["data"], dtype=data["dtype"]).reshape(data["shape"])
 
 
+def represent_numeric_list(
+    representer: ry.Representer, data: NumericList
+) -> ry.SequenceNode:
+    """Represent a NumericList as a plain list."""
+    return representer.represent_list(data)
+
+
 # The "rt" (round-trip) loader can be advantageous compared to the "safe" loader,
 # particularly when working with complex, nested Python classes:
 # - Comments: it retains comments present in the YAML file
@@ -73,6 +81,8 @@ yaml.representer.add_multi_representer(Enum, represent_enum)
 # Support NumPy arrays
 yaml.representer.add_representer(np.ndarray, represent_ndarray)
 yaml.constructor.add_constructor("!numpy.ndarray", construct_ndarray)
+# Support NumericList, loaded back as a plain list
+yaml.representer.add_representer(NumericList, represent_numeric_list)
 
 
 class YAMLSerializableMeta(InstrumentMeta):
