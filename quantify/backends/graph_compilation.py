@@ -33,6 +33,7 @@ from quantify.structure.model import (
     deserialize_class,
     deserialize_function,
 )
+from quantify.utilities.fast_compilation import convert_numeric_lists
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -115,6 +116,13 @@ class OperationCompilationConfig(DataStructure):
         if isinstance(fun, str):
             return deserialize_function(fun)
         return fun  # type: ignore
+
+    @field_validator("factory_kwargs", mode="after")
+    @classmethod
+    def _convert_numeric_lists(cls, factory_kwargs: dict[str, Any]) -> dict[str, Any]:
+        # The operation config is deep-copied for every operation during compilation,
+        # which is slow for long lists of numbers (e.g. acquisition weights).
+        return convert_numeric_lists(factory_kwargs)
 
 
 class DeviceCompilationConfig(DataStructure):
