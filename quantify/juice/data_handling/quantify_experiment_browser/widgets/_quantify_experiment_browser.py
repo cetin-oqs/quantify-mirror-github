@@ -15,7 +15,10 @@ from quantify.juice.data_handling._experiment_containers import (
     exp_container_filebrowser_url,
 )
 
-from ._experiment_container_entry import ExperimentContainer
+from ._experiment_container_entry import (
+    ExperimentContainer,
+    ExperimentContainerCard,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -209,7 +212,7 @@ class SingleDateRow:
 
     def create_single_date_row(self) -> pn.Column:
         """Panel view of the row."""
-        row_entries: list[pn.pane.HTML | pn.layout.Spacer] = []
+        row_entries: list[ExperimentContainerCard | pn.layout.Spacer] = []
         for container in self.exp_containers:
             row_entries.append(container.root)
             row_entries.append(pn.layout.Spacer(width=5))
