@@ -1,5 +1,22 @@
 # Changelog
 
+## Release v26.48.0 (2026-11-27)
+
+### 🚀 Features
+
+- Add navigation arrows to experiment browser preview ([!278](https://gitlab.com/quantify-os/quantify/-/merge_requests/278))
+- Record the device element of each acquisition channel ([!290](https://gitlab.com/quantify-os/quantify/-/merge_requests/290))
+
+### 📚 Documentation
+
+- Update AUTHORS.md file ([!293](https://gitlab.com/quantify-os/quantify/-/merge_requests/293))
+
+### 🔧 Other
+
+- Speed up deepcopy of numeric lists in operation configs ([!274](https://gitlab.com/quantify-os/quantify/-/merge_requests/274))
+- Add dataset v2 examples of the test data pool ([!291](https://gitlab.com/quantify-os/quantify/-/merge_requests/291))
+- Reduce deepcopy depth when extracting a parameter from snapshot ([!292](https://gitlab.com/quantify-os/quantify/-/merge_requests/292))
+
 ## Release v26.47.0 (2026-11-19)
 
 ### 🚀 Features
