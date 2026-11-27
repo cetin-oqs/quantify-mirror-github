@@ -2136,10 +2136,8 @@ def extract_parameter_from_snapshot(
             "parameter must be a string of the form 'instrument.submodule.parameter'",
         )
 
-    sub_snapshot = deepcopy(snapshot)
-
     try:
-        sub_snapshot = sub_snapshot["instruments"][parameter_address[0]]
+        sub_snapshot = snapshot["instruments"][parameter_address[0]]
         for submodule in parameter_address[1:-1]:
             sub_snapshot = sub_snapshot["submodules"][submodule]
 
@@ -2149,7 +2147,9 @@ def extract_parameter_from_snapshot(
             f"Parameter {parameter} not found in snapshot. {key_error} not found.",
         ) from key_error
 
-    return parameter_dict
+    # Only copy the (small) parameter dict instead of the full snapshot, so that
+    # modifying the result does not modify the snapshot
+    return deepcopy(parameter_dict)
 
 
 # pylint: disable=too-many-arguments

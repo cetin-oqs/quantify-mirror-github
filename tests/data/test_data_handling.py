@@ -1,11 +1,13 @@
 # pylint: disable=missing-module-docstring
 # pylint: disable=missing-class-docstring
 # pylint: disable=missing-function-docstring
+from copy import deepcopy
 from datetime import datetime, timedelta
 import gc
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import warnings
@@ -3475,6 +3477,19 @@ def test_extract_parameter_from_snapshot(tmp_test_data_dir, mock_instr_nested):
     assert a_unit == "Hz"
     assert b == 42
     assert c == 23.1
+
+    # Modifying the extracted parameter does not modify the snapshot
+    orig_snap = deepcopy(snap)
+    b_dict = dh.extract_parameter_from_snapshot(snap, "DummyInstrument.mod_a.b")
+    b_dict["value"] = 0
+    assert (
+        dh.extract_parameter_from_snapshot(snap, "DummyInstrument.mod_a.b")["value"]
+        == 42
+    )
+    assert snap == orig_snap
+
+    with pytest.raises(KeyError, match=re.escape("DummyInstrument.mod_a.missing")):
+        dh.extract_parameter_from_snapshot(snap, "DummyInstrument.mod_a.missing")
 
 
 def test_get_varying_parameter(tmp_test_data_dir):
