@@ -12,6 +12,7 @@ from qcodes.parameters import ManualParameter
 from qcodes.validators import Lists, Numbers, Strings
 from xarray import Dataset
 
+from quantify.backends.circuit_to_device import ACQ_CHANNEL_DEVICE_ELEMENTS
 from quantify.compilation import _raise_on_uncompiled_static_settings
 from quantify.instrument_coordinator.components import base, generic
 from quantify.instrument_coordinator.utility import (
@@ -401,6 +402,18 @@ class InstrumentCoordinator(Instrument):
                     new_dataset=component_acquisitions, current_dataset=acquisitions
                 )
                 acquisitions = acquisitions.merge(component_acquisitions)
+
+        # The circuit to device compilation knows on which device elements (qubits)
+        # each channel measures; the components do not, so they are added here.
+        # Note: once the dataset is saved and loaded, a list with one device element
+        # comes back as the text itself ("q0", not ["q0"]).
+        for acq_channel, device_elements in self._compiled_schedule.get(
+            ACQ_CHANNEL_DEVICE_ELEMENTS, []
+        ):
+            if acq_channel in acquisitions.data_vars:
+                acquisitions[acq_channel].attrs["device_elements"] = list(
+                    device_elements
+                )
 
         return acquisitions
 

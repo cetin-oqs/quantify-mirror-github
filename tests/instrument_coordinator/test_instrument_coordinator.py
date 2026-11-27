@@ -12,6 +12,7 @@ import pytest
 from qcodes import Instrument
 from xarray import DataArray, Dataset
 
+from quantify.backends.circuit_to_device import ACQ_CHANNEL_DEVICE_ELEMENTS
 from quantify.instrument_coordinator import (
     InstrumentCoordinator,
 )
@@ -504,6 +505,25 @@ def test_retrieve_acquisition_cw_only(instrument_coordinator_clean, dummy_compon
     # Assert
     component1.retrieve_acquisition.assert_called()
     assert data.equals(expected)
+
+
+def test_retrieve_acquisition_adds_the_device_elements_of_each_channel(
+    instrument_coordinator_clean, dummy_components
+):
+    component1 = dummy_components.pop(0)
+    instrument_coordinator_clean.add_component(component1)
+    component1.retrieve_acquisition.return_value = Dataset(
+        {0: DataArray([1.0 + 2.0j], dims=["acq_index_0"])}
+    )
+    compiled_sched = _make_compiled_sched(compiled_settings={"dev0": {}})
+    # Written by the circuit to device compilation.
+    compiled_sched[ACQ_CHANNEL_DEVICE_ELEMENTS] = [[0, ["q0"]]]
+    instrument_coordinator_clean.prepare(compiled_sched)
+    instrument_coordinator_clean.start()
+
+    data = instrument_coordinator_clean.retrieve_acquisition()
+
+    assert data[0].attrs["device_elements"] == ["q0"]
 
 
 def test_retrieve_acquisition_mixed(instrument_coordinator_clean, dummy_components):

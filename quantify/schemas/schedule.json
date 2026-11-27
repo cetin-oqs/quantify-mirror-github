@@ -37,6 +37,10 @@
         "compiled_settings": {
             "description": "A MutableMapping object containing compiled settings for near-term (CW/DC) signal instruments."
         },
+        "acq_channel_device_elements": {
+            "type": "array",
+            "description": "The device elements that each acquisition channel measures, as [acq_channel, device_elements] pairs. Written by the circuit to device compilation."
+        },
         "duration": {
             "type": "number",
             "description": "Duration of the schedule."
