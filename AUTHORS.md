@@ -30,6 +30,7 @@
 - Nicolas Piot ([GitLab](https://gitlab.com/npiot))
 - Nikolas Tsioplos ([GitLab](https://gitlab.com/NikosTsiop))
 - Olga Lebiga ([GitLab](https://gitlab.com/olebiga))
+- Peter Schaefers ([GitLab](https://gitlab.com/peterschaefersoqs))
 - Pieter Eendebak ([GitLab](https://gitlab.com/peendebak))
 - Robert Sokolewicz ([GitLab](https://gitlab.com/rsokolewicz))
 - Sander de Snoo ([GitLab](https://gitlab.com/sldesnoo-Delft))
