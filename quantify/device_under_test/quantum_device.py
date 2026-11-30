@@ -29,10 +29,11 @@ from quantify.json_utils import (
     JSONSerializable,
     QuantifyJSONDecoder,
 )
+from quantify.utilities.instrument_idn import QuantifyIDNMixin
 from quantify.yaml_utils import YAMLSerializable
 
 
-class QuantumDevice(YAMLSerializable, JSONSerializable, Instrument):
+class QuantumDevice(YAMLSerializable, JSONSerializable, QuantifyIDNMixin, Instrument):
     """
     The QuantumDevice directly represents the device under test (DUT).
 

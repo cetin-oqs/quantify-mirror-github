@@ -150,7 +150,10 @@ class InstrumentDiscovery:
     def get_snapshot(self, instrument: Instrument) -> dict[str, Any]:
         """Get a snapshot of an instrument."""
         try:
-            return instrument.snapshot()
+            # Read cached values only. Since qcodes 0.62 the default would `get`
+            # every parameter with an empty cache, which queries the hardware and
+            # sends `*IDN?` to instruments that cannot answer it.
+            return instrument.snapshot(update=False)
         except Exception:
             logger.exception(f"Snapshot failed for {instrument.name}")
             return {}

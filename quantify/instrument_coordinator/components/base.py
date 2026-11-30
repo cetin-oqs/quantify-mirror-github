@@ -11,6 +11,8 @@ from qcodes import validators
 from qcodes.instrument import Instrument, InstrumentBase
 from qcodes.parameters import InstrumentRefParameter, ManualParameter
 
+from quantify.utilities.instrument_idn import QuantifyIDNMixin
+
 if TYPE_CHECKING:
     from xarray import Dataset
 
@@ -35,7 +37,7 @@ def instrument_to_component_name(instrument_name: str) -> str:
     return f"ic_{instrument_name}"
 
 
-class InstrumentCoordinatorComponentBase(Instrument):
+class InstrumentCoordinatorComponentBase(QuantifyIDNMixin, Instrument):
     """The InstrumentCoordinator component abstract interface."""
 
     # NB `_instances` also used by `Instrument` class

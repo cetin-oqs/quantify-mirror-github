@@ -6,8 +6,10 @@ from qcodes import validators
 from qcodes.instrument import Instrument
 from qcodes.parameters import ManualParameter
 
+from quantify.utilities.instrument_idn import QuantifyIDNMixin
 
-class MockLocalOscillator(Instrument):
+
+class MockLocalOscillator(QuantifyIDNMixin, Instrument):
     """
     A class representing a dummy Local Oscillator.
 

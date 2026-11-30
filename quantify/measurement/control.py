@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Iterable, Sequence
 from functools import reduce
-from importlib.metadata import PackageNotFoundError, version
 import itertools
 from itertools import chain
 import logging
@@ -59,6 +58,7 @@ from quantify.measurement.client import MeasurementClient
 from quantify.measurement.services.ui_tool import QuantifyUI, UITool
 from quantify.measurement.types import Gettable, Settable, is_batched
 from quantify.utilities.general import call_if_has_method
+from quantify.utilities.instrument_idn import QuantifyIDNMixin
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Iterable, Sequence
@@ -69,21 +69,11 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _get_quantify_version() -> str:
-    try:
-        return version("quantify")
-    except PackageNotFoundError:
-        return "unknown"
-
-
-_quantify_version = _get_quantify_version()
-
-
 # Intended for plotting monitors that run in separate processes
 _DATASET_LOCKS_DIR = Path(tempfile.gettempdir())
 
 
-class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attributes
+class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-many-instance-attributes
     """
     Instrument responsible for controlling the data acquisition loop.
 
@@ -280,14 +270,6 @@ class MeasurementControl(Instrument):  # pylint: disable=too-many-instance-attri
         shells.
         """
         return self.__repr__full__()
-
-    def get_idn(self) -> dict[str, str | None]:
-        return {
-            "vendor": "Quantify",
-            "model": f"{self.__module__}.{self.__class__.__name__}",
-            "serial": self.name,
-            "firmware": _quantify_version,
-        }
 
     def show(self) -> None:
         """Print short representation of the object to stdout."""

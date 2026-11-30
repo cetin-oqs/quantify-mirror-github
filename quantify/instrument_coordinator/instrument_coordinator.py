@@ -19,9 +19,10 @@ from quantify.instrument_coordinator.utility import (
     check_already_existing_acquisition,
 )
 from quantify.schedules.schedule import CompiledSchedule
+from quantify.utilities.instrument_idn import QuantifyIDNMixin
 
 
-class InstrumentCoordinator(Instrument):
+class InstrumentCoordinator(QuantifyIDNMixin, Instrument):
     """
     The :class:`~.InstrumentCoordinator` serves as
     the central interface of the hardware abstraction layer.
