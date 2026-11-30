@@ -28,7 +28,8 @@ from quantify.operations.acquisition_library import (
     TriggerCount,
     WeightedThresholdedAcquisition,
 )
-from quantify.operations.control_flow_library import LoopOperation
+from quantify.operations.control_flow_library import ConditionalOperation, LoopOperation
+from quantify.operations.gate_library import Measure, X
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import (
     IdlePulse,
@@ -1213,3 +1214,69 @@ def optical_measurement(
         acq_time_source=acq_time_source,
         acq_time_ref=acq_time_ref,
     )
+
+
+def conditional_reset(
+    qubit: str, feedback_delay: float, bin_mode: BinMode | str | None = None
+) -> Schedule:
+    r"""
+    Generate a schedule that resets a qubit to :math:`|0\rangle` using feedback.
+
+    Also known as active reset. The qubit is measured with a thresholded
+    acquisition, and an X gate is played only if the result is :math:`|1\rangle`.
+
+    Schedule sequence
+        .. centered:: Measure -- feedback_delay -- Conditional X
+
+    .. warning::
+
+        Currently, the qubit's readout and drive must be on modules in the same
+        Qblox cluster. Otherwise the schedule compiles and runs without an error,
+        but the X is never played.
+
+    See :ref:`sec-control-flow-conditional-reset` for the other limitations and
+    how to check that the reset works.
+
+    Parameters
+    ----------
+    qubit
+        The name of the device element to reset, e.g. :code:`"q0"`.
+    feedback_delay
+        Time in seconds between the end of the measurement and the start of the
+        conditional X. It must be longer than the time the hardware takes to deliver
+        the measurement result to the drive sequencer; if it is too short, the X is
+        never played.
+    bin_mode
+        Bin mode of the reset's measurement. ``None`` (the default) averages it over
+        the repetitions; ``BinMode.APPEND`` keeps the decision of every shot.
+
+    Returns
+    -------
+    :
+        A conditional reset subschedule, to be added to a parent schedule with
+        :meth:`~quantify.schedules.schedule.Schedule.add`.
+
+    """
+    qubit_name = qubit
+
+    schedule = Schedule("Conditional Reset")
+    schedule.add(
+        Measure(
+            qubit_name,
+            acq_protocol="ThresholdedAcquisition",
+            bin_mode=bin_mode,
+            feedback_trigger_label=qubit_name,
+        ),
+        label="Measurement",
+    )
+    schedule.add(
+        ConditionalOperation(
+            body=X(qubit_name),
+            qubit_name=qubit_name,
+            # The time qblox-scheduler reserves after a conditional body
+            # (its MIN_TIME_BETWEEN_OPERATIONS) to end conditional playback.
+            hardware_buffer_time=4e-9,
+        ),
+        rel_time=feedback_delay,
+    )
+    return schedule

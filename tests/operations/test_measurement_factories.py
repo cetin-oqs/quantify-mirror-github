@@ -3,7 +3,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from quantify.operations.measurement_factories import optical_measurement
+from quantify.enums import BinMode
+from quantify.operations.control_flow_library import ConditionalOperation
+from quantify.operations.gate_library import Measure, X
+from quantify.operations.measurement_factories import (
+    conditional_reset,
+    optical_measurement,
+)
+from quantify.schedules.schedule import Schedule
 
 
 @pytest.fixture
@@ -173,3 +180,63 @@ def test_optical_measurement_multiple_pulses(
     acq_info = operation.data["acquisition_info"][0]
     assert isinstance(acq_info, dict)
     assert_acquisition_equal(acq_info, kwargs)
+
+
+def test_conditional_reset_returns_measure_and_conditional_operation() -> None:
+    # Act
+    schedule = conditional_reset("q0", feedback_delay=364e-9)
+
+    # Assert
+    assert isinstance(schedule, Schedule)
+    operations = list(schedule.operations.values())
+    assert len(operations) == 2
+    assert isinstance(operations[0], Measure)
+    assert isinstance(operations[1], ConditionalOperation)
+
+
+def test_conditional_reset_feedback_trigger_label_matches() -> None:
+    # Act
+    schedule = conditional_reset("q0", feedback_delay=364e-9)
+
+    # Assert
+    measure, conditional_op = schedule.operations.values()
+    measure_label = measure.data["gate_info"]["feedback_trigger_label"]
+    conditional_label = conditional_op.data["control_flow_info"][
+        "feedback_trigger_label"
+    ]
+    assert measure_label == "q0"
+    assert conditional_label == "q0"
+    assert measure_label == conditional_label
+
+
+def test_conditional_reset_body_is_x_gate_on_same_qubit() -> None:
+    # Act
+    schedule = conditional_reset("q0", feedback_delay=364e-9)
+
+    # Assert
+    _, conditional_op = schedule.operations.values()
+    body = conditional_op.data["control_flow_info"]["body"]
+    assert isinstance(body, X)
+    assert body.data["gate_info"]["device_elements"] == ["q0"]
+
+
+@pytest.mark.parametrize("bin_mode", [None, BinMode.APPEND])
+def test_conditional_reset_passes_bin_mode_to_measure(bin_mode) -> None:
+    # Act
+    schedule = conditional_reset("q0", feedback_delay=364e-9, bin_mode=bin_mode)
+
+    # Assert
+    measure, _ = schedule.operations.values()
+    assert measure.data["gate_info"]["bin_mode"] == bin_mode
+
+
+@pytest.mark.parametrize("feedback_delay", [200e-9, 364e-9, 500e-9])
+def test_conditional_reset_uses_feedback_delay_as_rel_time(feedback_delay) -> None:
+    # Act
+    schedule = conditional_reset("q0", feedback_delay=feedback_delay)
+
+    # Assert
+    schedulables = list(schedule.schedulables.values())
+    conditional_schedulable = schedulables[1]
+    rel_time = conditional_schedulable.data["timing_constraints"][0].rel_time
+    assert rel_time == feedback_delay
