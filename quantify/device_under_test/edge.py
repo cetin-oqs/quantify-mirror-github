@@ -12,13 +12,14 @@ import ruamel.yaml as ry
 from quantify.device_under_test.device_element import DeviceElement
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.json_utils import JSONSerializable
+from quantify.utilities.instrument_idn import QuantifyIDNMixin
 from quantify.yaml_utils import YAMLSerializable
 
 if TYPE_CHECKING:
     from quantify.backends.graph_compilation import OperationCompilationConfig
 
 
-class Edge(YAMLSerializable, JSONSerializable, Instrument):
+class Edge(YAMLSerializable, JSONSerializable, QuantifyIDNMixin, Instrument):
     """
     Create an Edge.
 

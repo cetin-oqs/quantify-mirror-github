@@ -14,6 +14,7 @@ import ruamel.yaml as ry
 
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.json_utils import JSONSerializable
+from quantify.utilities.instrument_idn import QuantifyIDNMixin
 from quantify.yaml_utils import YAMLSerializable
 
 if TYPE_CHECKING:
@@ -70,7 +71,7 @@ def _extract_serializable_root_parameters(snapshot: dict[str, Any]) -> dict[str,
     }
 
 
-class DeviceElement(YAMLSerializable, JSONSerializable, Instrument):
+class DeviceElement(YAMLSerializable, JSONSerializable, QuantifyIDNMixin, Instrument):
     """
     Create a device element for managing parameters.
 
