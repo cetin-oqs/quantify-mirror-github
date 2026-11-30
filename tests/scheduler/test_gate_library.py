@@ -20,6 +20,7 @@ from quantify.operations.gate_library import (
     X90,
     Y90,
     Z90,
+    ConditionalReset,
     H,
     Measure,
     Reset,
@@ -159,6 +160,7 @@ def test_rxy_angle_modulo() -> None:
         Measure("q0", "q6"),
         Measure("q0"),
         Measure("q0", "q6", acq_index=92),
+        ConditionalReset("q0", feedback_delay=364e-9),
     ],
 )
 class TestGateLevelOperation:
@@ -210,6 +212,18 @@ class TestGateLevelOperation:
             del operation.data["gate_info"]["unitary"]
 
         TestCase().assertDictEqual(obj.data, operation.data)
+
+
+def test_conditional_reset_gate_info() -> None:
+    # Arrange / Act
+    operation = ConditionalReset("q0", feedback_delay=364e-9)
+
+    # Assert
+    gate_info = operation.data["gate_info"]
+    assert gate_info["device_elements"] == ["q0"]
+    assert gate_info["operation_type"] == "conditional_reset"
+    assert gate_info["feedback_delay"] == 364e-9
+    assert gate_info["unitary"] is None
 
 
 def test_rotation_unitaries() -> None:

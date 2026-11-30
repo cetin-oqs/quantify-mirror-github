@@ -779,6 +779,15 @@ class BasicTransmonElement(DeviceElement):
                     port=self.ports.readout(),
                     clock=f"{self.name}.ro",
                 ),
+                "conditional_reset": OperationCompilationConfig(
+                    factory_func=measurement_factories.conditional_reset,
+                    factory_kwargs={
+                        "qubit": f"{self.name}",
+                    },
+                    gate_info_factory_kwargs=[
+                        "feedback_delay",
+                    ],
+                ),
             }
         }
         return device_element_config

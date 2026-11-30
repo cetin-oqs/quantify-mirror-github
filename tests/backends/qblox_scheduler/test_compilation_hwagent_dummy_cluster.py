@@ -21,7 +21,12 @@ import pytest
 
 from quantify.enums import BinMode, SchedulingStrategy
 from quantify.measurement.control import MeasurementControl
-from quantify.operations import acquisition_library, gate_library, pulse_library
+from quantify.operations import (
+    acquisition_library,
+    gate_library,
+    measurement_factories,
+    pulse_library,
+)
 from quantify.operations.control_flow_library import (
     ConditionalOperation,
     LoopOperation,
@@ -330,6 +335,27 @@ class TestAveraging:
         acquisitions = run.qbs_timing_table.is_acquisition.sum()
         assert acquisitions == len(frequencies) * loop_repetitions
 
+    def test_conditional_reset_keeps_every_shot(self, dummy_cluster: DummyClusterSetup):
+        # The reset's decision and the final readout, both per shot on the qubit's
+        # channel, give one value per readout per shot.
+        repetitions = 8
+        schedule = Schedule("conditional reset single shot", repetitions=repetitions)
+        schedule.add(X("q0"))
+        schedule.add(
+            measurement_factories.conditional_reset(
+                "q0", feedback_delay=364e-9, bin_mode=BinMode.APPEND
+            )
+        )
+        schedule.add(
+            Measure(
+                "q0", acq_protocol="ThresholdedAcquisition", bin_mode=BinMode.APPEND
+            )
+        )
+
+        dataset = dummy_cluster.run(schedule).dataset
+
+        assert dataset[0].size == 2 * repetitions
+
 
 class TestDataset:
     """The dataset is labelled the quantify way and quantify can read it."""
@@ -455,19 +481,35 @@ class TestOperationAcceptance:
 
         dummy_cluster.compile_with_hardware_agent(schedule)
 
-    def test_conditional_operation_is_not_supported_yet(
-        self, dummy_cluster: DummyClusterSetup
+    @pytest.mark.parametrize("body_is_schedule", [True, False])
+    def test_conditional_operation_is_accepted(
+        self, dummy_cluster: DummyClusterSetup, body_is_schedule
     ):
-        # Not implemented in the backend yet; this should become an acceptance test.
-        body = Schedule("conditional body")
-        body.add(gate_library.X("q0"))
+        body = gate_library.X("q0")
+        if body_is_schedule:
+            body = Schedule("conditional body")
+            body.add(gate_library.X("q0"))
         schedule = Schedule("conditional")
         schedule.add(
             gate_library.Measure(
                 "q0", acq_protocol="ThresholdedAcquisition", feedback_trigger_label="q0"
             )
         )
-        schedule.add(ConditionalOperation(body=body, qubit_name="q0"))
+        schedule.add(
+            ConditionalOperation(body=body, qubit_name="q0", hardware_buffer_time=4e-9),
+            rel_time=364e-9,
+        )
 
-        with pytest.raises(NotImplementedError, match="ConditionalOperation"):
-            dummy_cluster.compile(schedule)
+        dummy_cluster.compile_with_hardware_agent(schedule)
+
+    def test_gate_right_after_conditional_reset_is_accepted(
+        self, dummy_cluster: DummyClusterSetup
+    ):
+        # The conditional X and the next X play on the same port back to back, so
+        # the buffer conditional_reset reserves has to cover the end of conditional
+        # playback ("Attempting to wait for -4 ns" otherwise).
+        schedule = Schedule("conditional reset then X")
+        schedule.add(gate_library.ConditionalReset("q0", feedback_delay=364e-9))
+        schedule.add(X("q0"))
+
+        dummy_cluster.compile_with_hardware_agent(schedule)

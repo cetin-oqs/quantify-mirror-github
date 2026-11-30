@@ -973,6 +973,73 @@ class Measure(Operation):
         )
 
 
+class ConditionalReset(Operation):
+    r"""
+    Reset a qubit to the :math:`|0\rangle` state using measurement-based feedback.
+
+    Also known as active reset. Measures the qubit and applies an X gate only if
+    it was found in :math:`|1\rangle`, instead of waiting for passive relaxation.
+    Compiles to the schedule built by
+    :func:`~quantify.operations.measurement_factories.conditional_reset`. See
+    :ref:`sec-control-flow-conditional-reset` for the limitations.
+
+    .. warning::
+
+        Currently, the qubit's readout and drive must be on modules in the same
+        Qblox cluster. If they are in different clusters, the schedule compiles
+        and runs without an error, but the X is never played.
+
+    .. note::
+
+        Strictly speaking this is not a gate as it can not
+        be described by a unitary.
+
+    Parameters
+    ----------
+    qubit
+        The device element, e.g., :code:`"q0"`, to conditionally reset.
+    feedback_delay
+        Time in seconds between the end of the measurement and the start of the
+        conditional X. It must be longer than the time the hardware takes to
+        deliver the measurement result to the drive sequencer; if it is too short,
+        the X is never played.
+    device_overrides
+        Device level parameters that override device configuration values
+        when compiling from circuit to device level.
+
+    """
+
+    def __init__(self, qubit: str, feedback_delay: float, **device_overrides) -> None:
+        """Initialize a conditional reset operation."""
+        super().__init__(f"ConditionalReset {qubit}")
+        plot_func = "quantify.schedules._visualization.circuit_diagram.reset"
+        self.data.update(
+            {
+                "name": f"ConditionalReset {qubit}",
+                "gate_info": {
+                    "unitary": None,
+                    "tex": r"$|0\rangle_{fb}$",
+                    "plot_func": plot_func,
+                    "device_elements": [qubit],
+                    "operation_type": "conditional_reset",
+                    "feedback_delay": feedback_delay,
+                    "device_overrides": device_overrides,
+                },
+            }
+        )
+        self._update()
+
+    def __str__(self) -> str:
+        """Return a string representation of the conditional reset operation."""
+        gate_info = self.data["gate_info"]
+        device_element = gate_info["device_elements"][0]
+        feedback_delay = gate_info["feedback_delay"]
+        return (
+            f"{self.__class__.__name__}('{device_element}', "
+            f"feedback_delay={feedback_delay})"
+        )
+
+
 def _modulo_360_with_mapping(theta: float) -> float:
     """
     Maps an input angle ``theta`` (in degrees) onto the range ``]-180, 180]``.

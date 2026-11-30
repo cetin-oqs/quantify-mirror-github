@@ -25,11 +25,13 @@ from quantify.helpers.generate_acq_channels_data import (
     SchedulableLabelToAcquisitionIndex,
     generate_acq_channels_data,
 )
+from quantify.operations.operation import Operation
 from quantify.schedules.schedule import Schedulable, ScheduleBase
 from quantify.schedules.schedule import Schedule as QSchedule
 
 if TYPE_CHECKING:
     from qblox_scheduler import Schedule as TimeableSchedule
+    from qblox_scheduler.operations.operation import Operation as QBSOperation
 
 logger = logging.getLogger(__name__)
 
@@ -240,6 +242,130 @@ def _ensure_absolute_timing(
     return _determine_absolute_timing(comp_sched_data, time_unit="physical")
 
 
+def _build_qbs_operation(
+    operation: dict[str, Any],
+    full_label: FullSchedulableLabel,
+    acq_indices: SchedulableLabelToAcquisitionIndex,
+) -> tuple[QBSOperation, float]:
+    """Translate an operation that is not a control flow into a qblox-scheduler one.
+
+    Returns the operation and the ``t0`` taken out of it, see ``_pop_t0``.
+    ``full_label`` is the operation's full schedulable label, as used by
+    ``generate_acq_channels_data``; it contains ``None`` if the operation is inside
+    the body of a control-flow operation.
+    """
+    from qblox_scheduler.enums import BinMode as QbloxBinMode  # noqa: PLC0415
+    from qblox_scheduler.operations.operation import (  # noqa: PLC0415
+        Operation as QBSOperation,
+    )
+
+    qbs_op = QBSOperation(operation["name"])
+    pulse_t0 = None
+    t0 = 0.0
+    # as required by QBS, we now insist that there is only one pulse info
+    # entry per operation
+    pulse_info = operation.get("pulse_info", {})
+    if pulse_info:
+        if len(pulse_info) != 1:
+            raise ValueError(
+                "Pulse information is limited to one entry for QBlox Scheduler "
+                f"backend per Operation. Operation '{operation['name']}' contains "
+                f"{len(pulse_info)} pulses."
+            )
+        operation_pulse_info, pulse_t0 = _pop_t0(pulse_info[0])
+        t0 = pulse_t0
+        qbs_op["pulse_info"] = _translate_pulse_info_for_qblox_scheduler(
+            _drop_reference_magnitude(operation_pulse_info)
+        )
+    acquisition_info = operation.get("acquisition_info", {})
+    if acquisition_info:
+        if len(acquisition_info) != 1:
+            raise ValueError(
+                "Acquisition info limited to one entry for QBlox Scheduler backend "
+                f"per Operation. Operation '{operation['name']}' contains "
+                f"{len(acquisition_info)} acquisitions."
+            )
+        operation_acquisition_info, acquisition_t0 = _pop_t0(acquisition_info[0])
+        # Both t0 move the same schedulable, so they can only be kept if equal.
+        if pulse_t0 is not None and pulse_t0 != acquisition_t0:
+            raise ValueError(
+                "qblox-scheduler >= 1.0 does not support t0 in pulse_info or "
+                "acquisition_info, so the backend moves the whole operation by t0 "
+                "instead. This only works if the pulse and the acquisition of an "
+                f"operation have the same t0, but operation '{operation['name']}' "
+                f"has a pulse t0 of {pulse_t0} s and an acquisition t0 of "
+                f"{acquisition_t0} s."
+            )
+        t0 = acquisition_t0
+        # qblox-scheduler >= 1.0 decides whether schedule repetitions are averaged
+        # or kept from average_segment_repetitions, not from the bin mode, and
+        # only accepts average_append as the bin mode for that.
+        bin_mode = operation_acquisition_info["bin_mode"]
+        # qblox-scheduler averages over a loop without a domain, so append in a
+        # loop body would give one value instead of one per loop repetition. In a
+        # conditional body the acquisition would only happen on some shots.
+        if None in full_label and bin_mode == "append":
+            raise NotImplementedError(
+                "The qblox-scheduler backend does not support bin mode append "
+                "inside the body of a control-flow operation: in a LoopOperation, "
+                "qblox-scheduler would average over the loop repetitions instead of "
+                "keeping one value per repetition. "
+                f"Operation '{operation['name']}' uses append inside a control flow."
+            )
+        if (
+            "average" in bin_mode or bin_mode == "append"
+        ) and "Trace" not in operation_acquisition_info["protocol"]:
+            operation_acquisition_info["average_segment_repetitions"] = (
+                bin_mode != "append"
+            )
+            operation_acquisition_info["bin_mode"] = QbloxBinMode.AVERAGE_APPEND
+        protocol = operation_acquisition_info["protocol"]
+        operation_acquisition_info["protocol"] = _QBLOX_SCHEDULER_PROTOCOLS.get(
+            protocol, protocol
+        )
+        # qblox-scheduler >= 1.0 renamed acq_channel to acq_label.
+        operation_acquisition_info["acq_label"] = operation_acquisition_info.pop(
+            "acq_channel"
+        )
+        # An acquisition in a loop body has one index per loop repetition in
+        # append mode; the first one keeps it apart from other acquisitions.
+        acq_index = acq_indices.get((full_label, 0))
+        if isinstance(acq_index, list):
+            acq_index = acq_index[0]
+        if acq_index is not None:
+            acq_label = operation_acquisition_info["acq_label"]
+            operation_acquisition_info["coords"] = {
+                **(operation_acquisition_info.get("coords") or {}),
+                f"{ACQ_INDEX_COORD_PREFIX}{acq_label}": acq_index,
+            }
+        qbs_op["acquisition_info"] = operation_acquisition_info
+    return qbs_op, t0
+
+
+def _build_control_flow_body(
+    body: Operation | QSchedule,
+    full_label: FullSchedulableLabel,
+    acq_indices: SchedulableLabelToAcquisitionIndex,
+) -> QBSOperation | TimeableSchedule:
+    """Translate the body of a control-flow operation.
+
+    The body can be a schedule or a bare operation, whichever control-flow operation
+    it belongs to. ``full_label`` is the full schedulable label of the body, ending
+    in ``None``.
+    """
+    if not isinstance(body, Operation):
+        return _build_timeable_schedule(body, acq_indices, full_label)
+    qbs_body, t0 = _build_qbs_operation(body.data, full_label, acq_indices)
+    if t0:
+        raise ValueError(
+            "qblox-scheduler >= 1.0 does not support t0 in pulse_info or "
+            "acquisition_info, and the backend can only move an operation by t0 if "
+            f"it is in a schedule. Operation '{body.name}' is the bare body of a "
+            f"control-flow operation and has a t0 of {t0} s; wrap it in a Schedule."
+        )
+    return qbs_body
+
+
 def build_timeable_schedule(
     comp_sched_data: QSchedule | dict[str, Any],
 ) -> TimeableSchedule:
@@ -263,12 +389,14 @@ def _build_timeable_schedule(
     """
 
     from qblox_scheduler import Schedule as TimeableSchedule  # noqa: PLC0415
-    from qblox_scheduler.enums import BinMode as QbloxBinMode  # noqa: PLC0415
+    from qblox_scheduler.backends.qblox import (  # noqa: PLC0415
+        constants as qbs_constants,
+    )
+    from qblox_scheduler.operations.control_flow_library import (  # noqa: PLC0415
+        ConditionalOperation as QBSConditionalOperation,
+    )
     from qblox_scheduler.operations.control_flow_library import (  # noqa: PLC0415
         LoopOperation as QBSLoopOperation,
-    )
-    from qblox_scheduler.operations.operation import (  # noqa: PLC0415
-        Operation as QBSOperation,
     )
 
     comp_sched_data = _ensure_absolute_timing(comp_sched_data)
@@ -308,105 +436,61 @@ def _build_timeable_schedule(
         # circuit-to-device with KeyError 'device_elements'.
         control_flow_info = operation.get("control_flow_info")
         if control_flow_info:
-            if "repetitions" not in control_flow_info:
+            # A qblox-scheduler control-flow operation only plays its body, so
+            # anything set on the control-flow operation itself would be lost.
+            if operation.get("pulse_info") or operation.get("acquisition_info"):
+                raise ValueError(
+                    f"Control flow operation '{operation['name']}' has pulse or "
+                    "acquisition info of its own, which the qblox-scheduler backend "
+                    "cannot pass on. Put it in the body instead."
+                )
+            _, t0_offsets[source_key] = _pop_t0(control_flow_info)
+            # None stands for the body of the control flow.
+            body_label = full_labels[source_key] + (None,)
+            if (
+                operation["name"] == "LoopOperation"
+                and "repetitions" in control_flow_info
+            ):
+                qbs_op = QBSLoopOperation(
+                    body=_build_control_flow_body(
+                        control_flow_info["body"], body_label, acq_indices
+                    ),
+                    repetitions=control_flow_info["repetitions"],
+                )
+            elif operation["name"] == "ConditionalOperation":
+                # qblox-scheduler's default buffer is longer than quantify's, so
+                # quantify's is passed on; otherwise the operation outlasts the slot
+                # quantify timed it in and overlaps whatever follows on the same
+                # port. qblox-scheduler needs a minimum buffer to end conditional
+                # playback, which quantify's default of 0 does not give.
+                hardware_buffer_time = control_flow_info.get(
+                    "hardware_buffer_time", 0.0
+                )
+                min_buffer_ns = qbs_constants.MIN_TIME_BETWEEN_OPERATIONS
+                if hardware_buffer_time * 1e9 < min_buffer_ns - 1e-6:
+                    raise ValueError(
+                        f"Operation '{operation['name']}' has a hardware_buffer_time "
+                        f"of {hardware_buffer_time} s, but qblox-scheduler needs at "
+                        f"least {min_buffer_ns} ns after a conditional body to end "
+                        "conditional playback. Set hardware_buffer_time to at least "
+                        f"{min_buffer_ns}e-9."
+                    )
+                qbs_op = QBSConditionalOperation(
+                    body=_build_control_flow_body(
+                        control_flow_info["body"], body_label, acq_indices
+                    ),
+                    feedback_trigger_label=control_flow_info["feedback_trigger_label"],
+                    hardware_buffer_time=hardware_buffer_time,
+                )
+            else:
                 raise NotImplementedError(
                     f"Control flow operation '{operation['name']}' is not supported"
                     " by the qblox-scheduler backend."
                 )
-            _, t0_offsets[source_key] = _pop_t0(control_flow_info)
-            timeable_schedule.add(
-                QBSLoopOperation(
-                    body=_build_timeable_schedule(
-                        control_flow_info["body"],
-                        acq_indices,
-                        # None stands for the body of the loop.
-                        full_labels[source_key] + (None,),
-                    ),
-                    repetitions=control_flow_info["repetitions"],
-                )
+        else:
+            qbs_op, t0_offsets[source_key] = _build_qbs_operation(
+                operation, full_labels[source_key], acq_indices
             )
-            continue
-
-        qbs_op = QBSOperation(operation["name"])
-        # as required by QBS, we now insist that there is only one pulse info
-        # entry per operation
-        pulse_info = operation.get("pulse_info", {})
-        if pulse_info:
-            if len(pulse_info) != 1:
-                raise ValueError(
-                    "Pulse information is limited to one entry for QBlox Scheduler "
-                    f"backend per Operation. Operation '{operation['name']}' contains "
-                    f"{len(pulse_info)} pulses."
-                )
-            operation_pulse_info, t0_offsets[source_key] = _pop_t0(
-                operation["pulse_info"][0]
-            )
-            qbs_op["pulse_info"] = _translate_pulse_info_for_qblox_scheduler(
-                _drop_reference_magnitude(operation_pulse_info)
-            )
-        acquisition_info = operation.get("acquisition_info", {})
-        if acquisition_info:
-            if len(acquisition_info) != 1:
-                raise ValueError(
-                    "Acquisition info limited to one entry for QBlox Scheduler backend "
-                    f"per Operation. Operation '{operation['name']}' contains "
-                    f"{len(acquisition_info)} acquisitions."
-                )
-            operation_acquisition_info, acquisition_t0 = _pop_t0(
-                operation["acquisition_info"][0]
-            )
-            # Both t0 move the same schedulable, so they can only be kept if equal.
-            pulse_t0 = t0_offsets.get(source_key, acquisition_t0)
-            if pulse_t0 != acquisition_t0:
-                raise ValueError(
-                    "qblox-scheduler >= 1.0 does not support t0 in pulse_info or "
-                    "acquisition_info, so the backend moves the whole operation by t0 "
-                    "instead. This only works if the pulse and the acquisition of an "
-                    f"operation have the same t0, but operation '{operation['name']}' "
-                    f"has a pulse t0 of {pulse_t0} s and an acquisition t0 of "
-                    f"{acquisition_t0} s."
-                )
-            t0_offsets[source_key] = acquisition_t0
-            # qblox-scheduler >= 1.0 decides whether schedule repetitions are averaged
-            # or kept from average_segment_repetitions, not from the bin mode, and
-            # only accepts average_append as the bin mode for that.
-            bin_mode = operation_acquisition_info["bin_mode"]
-            # qblox-scheduler averages over a loop without a domain, so append in a
-            # loop body would give one value instead of one per loop repetition.
-            if label_prefix and bin_mode == "append":
-                raise NotImplementedError(
-                    "The qblox-scheduler backend does not support bin mode append "
-                    "inside a LoopOperation: qblox-scheduler would average over the "
-                    "loop repetitions instead of keeping one value per repetition. "
-                    f"Operation '{operation['name']}' uses append inside a loop."
-                )
-            if (
-                "average" in bin_mode or bin_mode == "append"
-            ) and "Trace" not in operation_acquisition_info["protocol"]:
-                operation_acquisition_info["average_segment_repetitions"] = (
-                    bin_mode != "append"
-                )
-                operation_acquisition_info["bin_mode"] = QbloxBinMode.AVERAGE_APPEND
-            protocol = operation_acquisition_info["protocol"]
-            operation_acquisition_info["protocol"] = _QBLOX_SCHEDULER_PROTOCOLS.get(
-                protocol, protocol
-            )
-            # qblox-scheduler >= 1.0 renamed acq_channel to acq_label.
-            operation_acquisition_info["acq_label"] = operation_acquisition_info.pop(
-                "acq_channel"
-            )
-            # An acquisition in a loop body has one index per loop repetition in
-            # append mode; the first one keeps it apart from other acquisitions.
-            acq_index = acq_indices.get((full_labels[source_key], 0))
-            if isinstance(acq_index, list):
-                acq_index = acq_index[0]
-            if acq_index is not None:
-                acq_label = operation_acquisition_info["acq_label"]
-                operation_acquisition_info["coords"] = {
-                    **(operation_acquisition_info.get("coords") or {}),
-                    f"{ACQ_INDEX_COORD_PREFIX}{acq_label}": acq_index,
-                }
-            qbs_op["acquisition_info"] = operation_acquisition_info
 
         timeable_schedule.add(qbs_op)
 

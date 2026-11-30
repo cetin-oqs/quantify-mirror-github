@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 import warnings
 
 import numpy as np
@@ -30,7 +31,11 @@ from quantify.backends.qblox_scheduler.backend import (
 from quantify.compilation import _determine_absolute_timing
 from quantify.device_under_test.quantum_device import QuantumDevice
 from quantify.enums import SchedulingStrategy
-from quantify.operations.control_flow_library import LoopOperation
+from quantify.operations import ConditionalReset, conditional_reset
+from quantify.operations.control_flow_library import (
+    ConditionalOperation,
+    LoopOperation,
+)
 from quantify.operations.gate_library import Measure, Reset, Rxy, X
 from quantify.operations.operation import Operation
 from quantify.operations.pulse_library import (
@@ -43,6 +48,9 @@ from quantify.resources import ClockResource
 from quantify.schedules.schedule import Schedule
 from quantify.schedules.timedomain_schedules import t1_sched
 from tests.fixtures.mock_setup import *  # noqa: F403
+
+if TYPE_CHECKING:
+    from tests.backends.qblox_scheduler.conftest import DummyClusterSetup
 
 
 def _device_compiled(sched: Schedule, mock_setup) -> Schedule:
@@ -985,4 +993,132 @@ class TestBuildTimeableSchedule:
         sched.add(op)
 
         with pytest.raises(ValueError, match="'acquisition' contains 2 acquisitions"):
+            build_timeable_schedule(sched)
+
+    def test_conditional_reset_translates_to_conditional_operation(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        from qblox_scheduler.operations.control_flow_library import (
+            ConditionalOperation as QBSConditionalOperation,
+        )
+
+        sched = Schedule("test")
+        sched.add(conditional_reset("q0", feedback_delay=364e-9))
+
+        result = build_timeable_schedule(
+            _device_compiled(sched, mock_setup_basic_transmon_with_standard_params)
+        )
+
+        conditional_ops = [
+            op
+            for op in result.operations.values()
+            if isinstance(op, QBSConditionalOperation)
+        ]
+        assert len(conditional_ops) == 1
+
+    def test_conditional_operation_keeps_quantify_duration(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # qblox-scheduler's ConditionalOperation has its own default hardware buffer.
+        # If the backend dropped quantify's value, the operation would not last as
+        # long as the slot quantify timed it in; a longer one overlaps whatever
+        # follows on the same port ("Attempting to wait for -4 ns").
+        from qblox_scheduler.operations.control_flow_library import (
+            ConditionalOperation as QBSConditionalOperation,
+        )
+
+        sched = Schedule("test")
+        sched.add(Measure("q0", acq_protocol="ThresholdedAcquisition"))
+        sched.add(
+            ConditionalOperation(
+                body=X("q0"), qubit_name="q0", hardware_buffer_time=8e-9
+            ),
+            rel_time=364e-9,
+        )
+        compiled = _device_compiled(
+            sched, mock_setup_basic_transmon_with_standard_params
+        )
+
+        (quantify_conditional,) = [
+            op
+            for op in compiled.operations.values()
+            if isinstance(op, ConditionalOperation)
+        ]
+        (qbs_conditional,) = [
+            op
+            for op in build_timeable_schedule(compiled).operations.values()
+            if isinstance(op, QBSConditionalOperation)
+        ]
+        assert qbs_conditional.duration == pytest.approx(quantify_conditional.duration)
+
+    def test_conditional_operation_buffer_below_qbs_minimum_raises(
+        self, mock_setup_basic_transmon_with_standard_params
+    ):
+        # qblox-scheduler needs 4 ns after a conditional body to end conditional
+        # playback; quantify's default of 0 fails deep inside its compilation.
+        sched = Schedule("test")
+        sched.add(Measure("q0", acq_protocol="ThresholdedAcquisition"))
+        sched.add(ConditionalOperation(body=X("q0"), qubit_name="q0"), rel_time=364e-9)
+        compiled = _device_compiled(
+            sched, mock_setup_basic_transmon_with_standard_params
+        )
+
+        with pytest.raises(ValueError, match="hardware_buffer_time"):
+            build_timeable_schedule(compiled)
+
+    def test_conditional_reset_gate_matches_function_output(
+        self, dummy_cluster: DummyClusterSetup
+    ):
+        # ConditionalReset (the gate class) and conditional_reset() (the factory
+        # function it's wired to via the device config) must compile identically.
+        sched_gate = Schedule("gate", repetitions=1)
+        sched_gate.add(ConditionalReset("q0", feedback_delay=364e-9))
+        compiled_gate = dummy_cluster.compile(sched_gate)
+
+        sched_func = Schedule("func", repetitions=1)
+        sched_func.add(conditional_reset("q0", feedback_delay=364e-9))
+        compiled_func = dummy_cluster.compile(sched_func)
+
+        assert compiled_gate.get_schedule_duration() == pytest.approx(
+            compiled_func.get_schedule_duration()
+        )
+
+    def test_conditional_reset_followed_by_measure_compiles(
+        self, dummy_cluster: DummyClusterSetup
+    ):
+        # Regression test: a subschedule-producing operation (conditional_reset)
+        # immediately followed by another one (Measure, which also expands into a
+        # sub-schedule during device compilation) used to leave the second
+        # operation's first child pointing at conditional_reset's vanished
+        # top-level schedulable id, raising "ValueError: '<uuid>' is not in list".
+        # The backend now hands absolute times to qblox-scheduler instead of
+        # copying timing constraints across, which rules this out.
+        sched = Schedule("test", repetitions=1)
+        sched.add(Reset("q0"))
+        sched.add(X("q0"))
+        sched.add(conditional_reset("q0", feedback_delay=364e-9))
+        sched.add(Measure("q0", acq_channel=1, acq_protocol="SSBIntegrationComplex"))
+
+        compiled = dummy_cluster.compile(sched)  # must not raise
+
+        timeable_schedule = compiled["compiled_instructions"]["qblox_scheduler"][
+            "timeable_schedule"
+        ]
+        assert len(timeable_schedule.operations) == 7
+
+    def test_unknown_control_flow_operation_raises(self):
+        # An operation with control_flow_info but a name that isn't
+        # LoopOperation or ConditionalOperation must fail loudly instead of
+        # silently falling through to the plain-operation branch (which would
+        # discard control_flow_info and later crash confusingly, elsewhere,
+        # with KeyError 'device_elements').
+        fake_control_flow_op = Operation("FakeControlFlow")
+        fake_control_flow_op.data["control_flow_info"] = {"body": Reset("q0")}
+
+        sched = Schedule("test")
+        # Already timed, so the backend doesn't try to time an operation that has no
+        # pulse to take a duration from.
+        sched.add(fake_control_flow_op)["abs_time"] = 0.0
+
+        with pytest.raises(NotImplementedError, match="not supported"):
             build_timeable_schedule(sched)
