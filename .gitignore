@@ -120,8 +120,9 @@ jupyter_execute/
 # ====================================================================
 # 9. AI coding assistant files (local only)
 # --------------------------------------------------------------------
-# Claude Code
-.claude/
+# Claude Code (shared project skills are tracked; everything else stays local)
+.claude/*
+!.claude/skills/
 CLAUDE.md
 CLAUDE.local.md
 
