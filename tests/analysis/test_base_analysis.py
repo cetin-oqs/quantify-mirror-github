@@ -12,6 +12,7 @@ from jsonschema import ValidationError
 import lmfit
 import numpy as np
 import pytest
+from qcodes import ManualParameter
 import xarray as xr
 
 from quantify.analysis import base_analysis as ba
@@ -242,6 +243,153 @@ def test_basic_analysis_plot_repeated_pnts(tmp_test_data_dir):
     )
 
 
+_V2_X = np.array([0.0, 1.0, 1.0, 2.0])  # a repeated setpoint, like AllXY
+_V2_S21 = np.array([1 + 2j, 3 - 1j, -2 + 0.5j, 0.5 + 0.5j])
+
+
+def _v2_basic_dataset(n_settables=1, **channels):
+    """A dataset v2 over _V2_X with the given channels (name=values)."""
+    settables = [ManualParameter(f"s{i}", unit="s") for i in range(n_settables)]
+    dataset = dh.initialize_dataset_v2(
+        settables, [_V2_X] * n_settables, experiment_attrs={"name": "v2 test"}
+    )
+    for name, values in channels.items():
+        dims = ["mc_point", f"acq_index_{name}"][: np.ndim(values)]
+        dataset[name] = (dims, values, {"long_name": name, "units": "V"})
+    return dataset
+
+
+def _lines(a_obj, fig_id):
+    return [line.get_ydata() for line in a_obj.axs_mpl[fig_id].lines]
+
+
+def test_basic_analysis_v2_plots_i_and_q(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_basic_dataset(**{"0": _V2_S21})
+
+    a_obj = ba.BasicAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert set(a_obj.figs_mpl) == {"Line plot x0-ch0-I", "Line plot x0-ch0-Q"}  # type: ignore
+    (i_line,) = _lines(a_obj, "Line plot x0-ch0-I")
+    (q_line,) = _lines(a_obj, "Line plot x0-ch0-Q")
+    np.testing.assert_allclose(i_line, _V2_S21.real)
+    np.testing.assert_allclose(q_line, _V2_S21.imag)
+    # The repeated setpoint is plotted twice: the data is not put on a grid.
+    x_values = a_obj.axs_mpl["Line plot x0-ch0-I"].lines[0].get_xdata()  # type: ignore
+    np.testing.assert_array_equal(x_values, _V2_X)
+
+
+def test_basic_analysis_v2_plots_magnitude_and_phase(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_basic_dataset(**{"0": _V2_S21})
+
+    a_obj = ba.BasicAnalysis(dataset=dataset, dry_run=True).run(real_imag=False)
+
+    assert set(a_obj.figs_mpl) == {  # type: ignore
+        "Line plot x0-ch0-Magnitude",
+        "Line plot x0-ch0-Phase",
+    }
+    (phase,) = _lines(a_obj, "Line plot x0-ch0-Phase")
+    np.testing.assert_allclose(phase, np.angle(_V2_S21, deg=True))
+
+
+def test_basic_analysis_v2_follows_real_imag_of_each_channel(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_basic_dataset(**{"0": _V2_S21, "1": _V2_S21, "2": _V2_S21})
+    # Measurement control copies real_imag of the gettable to its channels.
+    dataset["0"].attrs["real_imag"] = False
+    dataset["1"].attrs["real_imag"] = True
+
+    a_obj = ba.BasicAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert set(a_obj.figs_mpl) == {  # type: ignore
+        "Line plot x0-ch0-Magnitude",
+        "Line plot x0-ch0-Phase",
+        "Line plot x0-ch1-I",
+        "Line plot x0-ch1-Q",
+        # A channel without the attribute is plotted as I and Q.
+        "Line plot x0-ch2-I",
+        "Line plot x0-ch2-Q",
+    }
+
+
+def test_basic_analysis_v2_real_imag_argument_overrides_the_channel(
+    tmp_test_data_dir,
+):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_basic_dataset(**{"0": _V2_S21})
+    dataset["0"].attrs["real_imag"] = False
+
+    a_obj = ba.BasicAnalysis(dataset=dataset, dry_run=True).run(real_imag=True)
+
+    assert set(a_obj.figs_mpl) == {"Line plot x0-ch0-I", "Line plot x0-ch0-Q"}  # type: ignore
+
+
+def test_basic_analysis_v2_plots_a_real_channel_once(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    states = np.array([0.0, 1.0, 1.0, 0.0])
+    dataset = _v2_basic_dataset(**{"0": _V2_S21, "1": states})
+
+    a_obj = ba.BasicAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert set(a_obj.figs_mpl) == {  # type: ignore
+        "Line plot x0-ch0-I",
+        "Line plot x0-ch0-Q",
+        "Line plot x0-ch1",
+    }
+    (line,) = _lines(a_obj, "Line plot x0-ch1")
+    np.testing.assert_array_equal(line, states)
+
+
+def test_basic_analysis_v2_one_line_per_acquisition(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    two_per_point = np.stack([_V2_S21, 2 * _V2_S21], axis=1)
+    dataset = _v2_basic_dataset(**{"0": two_per_point})
+
+    a_obj = ba.BasicAnalysis(dataset=dataset, dry_run=True).run()
+
+    lines = _lines(a_obj, "Line plot x0-ch0-I")
+    assert len(lines) == 2
+    np.testing.assert_allclose(lines[0], _V2_S21.real)
+    np.testing.assert_allclose(lines[1], 2 * _V2_S21.real)
+
+
+@pytest.mark.parametrize(
+    "dims",
+    [
+        ["mc_point", "trace_index_1"],  # the samples of a trace
+        ["mc_point", "acq_index_1", "repetition"],  # acquisitions and repetitions
+    ],
+)
+def test_basic_analysis_v2_leaves_out_a_channel_with_other_dims_with_a_warning(
+    tmp_test_data_dir, dims
+):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_basic_dataset(**{"0": _V2_S21})
+    shape = (len(_V2_X), *([2] * (len(dims) - 1)))
+    dataset["1"] = (dims, np.ones(shape, dtype=complex), {"units": "V"})
+
+    with pytest.warns(UserWarning, match="Channel '1' has the dimensions"):
+        a_obj = ba.BasicAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert not any("ch1" in fig_id for fig_id in a_obj.figs_mpl)  # type: ignore
+    assert "Line plot x0-ch0-I" in a_obj.figs_mpl  # type: ignore
+
+
+def test_basic_analysis_v2_plots_against_every_settable(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_basic_dataset(n_settables=2, **{"0": _V2_S21})
+
+    a_obj = ba.BasicAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert set(a_obj.figs_mpl) == {  # type: ignore
+        "Line plot x0-ch0-I",
+        "Line plot x0-ch0-Q",
+        "Line plot x1-ch0-I",
+        "Line plot x1-ch0-Q",
+    }
+
+
 def test_basic2d_analysis(tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
 
@@ -310,6 +458,129 @@ def test_basic2d_adjust_cmap(tmp_test_data_dir):
     # Change cmap
     a_obj.adjust_cmap("Accent")
     assert qm.get_cmap().name == "Accent"
+
+
+_GRID_X0 = np.array([0.0, 1.0, 2.0])
+_GRID_X1 = np.array([10.0, 20.0])
+# One value per point; point (i, j) is x0 = _GRID_X0[i], x1 = _GRID_X1[j].
+_GRID_S21 = np.array([[1 + 2j, 3 - 1j], [-2 + 0.5j, 0.5 + 0.5j], [1 - 1j, -1 + 2j]])
+
+
+def _v2_grid_dataset(**channels):
+    """A dataset v2 on the grid _GRID_X0 x _GRID_X1, with the given channels.
+
+    Each channel holds values of shape (len(_GRID_X0), len(_GRID_X1), ...): one per
+    point, and more dimensions after that if given.
+    """
+    settables = [ManualParameter("s0", unit="s"), ManualParameter("s1", unit="V")]
+    x0, x1 = np.meshgrid(_GRID_X0, _GRID_X1, indexing="ij")
+    dataset = dh.initialize_dataset_v2(
+        settables, [x0.ravel(), x1.ravel()], experiment_attrs={"name": "v2 test"}
+    )
+    for name, values in channels.items():
+        per_point = np.reshape(values, (x0.size, *np.shape(values)[2:]))
+        dims = ["mc_point", f"acq_index_{name}", "trace"][: per_point.ndim]
+        dataset[name] = (dims, per_point, {"long_name": name, "units": "V"})
+    return dataset
+
+
+def _heatmap(a_obj, fig_id):
+    """The values of a heatmap, as (x1, x0)."""
+    return np.asarray(a_obj.axs_mpl[fig_id].collections[0].get_array())
+
+
+def test_basic2d_analysis_v2_plots_i_and_q(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_grid_dataset(**{"0": _GRID_S21})
+
+    a_obj = ba.Basic2DAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert set(a_obj.figs_mpl) == {  # type: ignore
+        "Heatmap x0x1-ch0-I",
+        "Heatmap x0x1-ch0-Q",
+        "Linecuts x0x1-ch0-I",
+        "Linecuts x0x1-ch0-Q",
+    }
+    # x0 is on the x-axis and x1 on the y-axis.
+    np.testing.assert_allclose(_heatmap(a_obj, "Heatmap x0x1-ch0-I"), _GRID_S21.real.T)
+    np.testing.assert_allclose(_heatmap(a_obj, "Heatmap x0x1-ch0-Q"), _GRID_S21.imag.T)
+    # One line per value of x1.
+    lines = a_obj.axs_mpl["Linecuts x0x1-ch0-I"].lines  # type: ignore
+    assert len(lines) == len(_GRID_X1)
+    np.testing.assert_allclose(lines[1].get_xdata(), _GRID_X0)
+    np.testing.assert_allclose(lines[1].get_ydata(), _GRID_S21[:, 1].real)
+
+
+def test_basic2d_analysis_v2_plots_magnitude_and_phase(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_grid_dataset(**{"0": _GRID_S21})
+
+    a_obj = ba.Basic2DAnalysis(dataset=dataset, dry_run=True).run(real_imag=False)
+
+    assert "Heatmap x0x1-ch0-Magnitude" in a_obj.figs_mpl  # type: ignore
+    np.testing.assert_allclose(
+        _heatmap(a_obj, "Heatmap x0x1-ch0-Phase"), np.angle(_GRID_S21, deg=True).T
+    )
+    # The phase is in degrees, so it gets a circular colormap.
+    quadmesh = a_obj.axs_mpl["Heatmap x0x1-ch0-Phase"].collections[0]  # type: ignore
+    assert quadmesh.get_cmap().name.startswith("twilight")
+
+
+def test_basic2d_analysis_v2_follows_real_imag_of_the_channel(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    dataset = _v2_grid_dataset(**{"0": _GRID_S21})
+    dataset["0"].attrs["real_imag"] = False
+
+    a_obj = ba.Basic2DAnalysis(dataset=dataset, dry_run=True).run()
+
+    # The attribute is still there after the data is put on the grid.
+    assert set(a_obj.figs_mpl) == {  # type: ignore
+        "Heatmap x0x1-ch0-Magnitude",
+        "Heatmap x0x1-ch0-Phase",
+        "Linecuts x0x1-ch0-Magnitude",
+        "Linecuts x0x1-ch0-Phase",
+    }
+
+
+def test_basic2d_analysis_v2_plots_a_real_channel_once(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    states = np.array([[0.0, 1.0], [1.0, 1.0], [0.0, 0.0]])
+    dataset = _v2_grid_dataset(**{"1": states})
+
+    a_obj = ba.Basic2DAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert set(a_obj.figs_mpl) == {"Heatmap x0x1-ch1", "Linecuts x0x1-ch1"}  # type: ignore
+    np.testing.assert_array_equal(_heatmap(a_obj, "Heatmap x0x1-ch1"), states.T)
+
+
+def test_basic2d_analysis_v2_plots_each_acquisition(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    two_per_point = np.stack([_GRID_S21, 2 * _GRID_S21], axis=-1)
+    dataset = _v2_grid_dataset(**{"0": two_per_point})
+
+    a_obj = ba.Basic2DAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert set(a_obj.figs_mpl) == {  # type: ignore
+        f"{kind} x0x1-ch0-{part}-acq{k}"
+        for kind in ("Heatmap", "Linecuts")
+        for part in ("I", "Q")
+        for k in (0, 1)
+    }
+    np.testing.assert_allclose(
+        _heatmap(a_obj, "Heatmap x0x1-ch0-Q-acq1"), 2 * _GRID_S21.imag.T
+    )
+
+
+def test_basic2d_analysis_v2_leaves_out_a_trace_with_a_warning(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    trace = np.ones((3, 2, 1, 5), dtype=complex)  # 5 samples per point
+    dataset = _v2_grid_dataset(**{"0": _GRID_S21, "1": trace})
+
+    with pytest.warns(UserWarning, match="Channel '1' has the dimensions"):
+        a_obj = ba.Basic2DAnalysis(dataset=dataset, dry_run=True).run()
+
+    assert not any("ch1" in fig_id for fig_id in a_obj.figs_mpl)  # type: ignore
+    assert "Heatmap x0x1-ch0-I" in a_obj.figs_mpl  # type: ignore
 
 
 def test_display_figs(tmp_test_data_dir):

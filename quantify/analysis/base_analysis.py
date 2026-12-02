@@ -34,15 +34,19 @@ import xarray as xr
 
 from quantify.data.handling import (
     DATASET_NAME,
+    MC_POINT_DIM,
     PROCESSED_DATASET_NAME,
     QUANTITIES_OF_INTEREST_NAME,
+    _settable_names_v2,
     create_exp_folder,
     extract_parameter_from_snapshot,
     get_datadir,
     get_latest_tuid,
+    is_dataset_v2,
     load_dataset,
     load_snapshot,
     locate_experiment_container,
+    split_complex,
     to_gridded_dataset,
     write_dataset,
 )
@@ -53,6 +57,8 @@ from quantify.visualization.SI_utilities import adjust_axeslabels_SI, set_cbarla
 from .types import AnalysisSettings
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+
     from matplotlib.colors import Colormap
 
 FIGURES_LRU_CACHE_SIZE = 8
@@ -1110,7 +1116,85 @@ class BaseAnalysis(metaclass=AnalysisMeta):
                     image_or_collection.set_cmap(cmap)  # type: ignore
 
 
-class BasicAnalysis(BaseAnalysis):
+class _ChannelPlotAnalysis(BaseAnalysis):
+    """The shared part of :class:`BasicAnalysis` and :class:`Basic2DAnalysis`: how the
+    channels of a dataset v2 are turned into real values to plot.
+    """
+
+    # How complex channels of a dataset v2 are plotted, see ``run``.
+    real_imag: bool | None = None
+
+    def run(self, real_imag: bool | None = None) -> Self:
+        """
+        Execute the analysis.
+
+        Parameters
+        ----------
+        real_imag
+            How the complex channels of a dataset v2 are plotted: if ``True``, the
+            real and imaginary part (I and Q), if ``False``, the magnitude and the
+            phase. If ``None``, each channel is plotted as its attribute
+            ``real_imag`` says, which is the ``real_imag`` of the gettable that
+            measured it. A channel without this attribute is plotted as I and Q.
+            A legacy dataset already holds real variables, so this has no effect on
+            it.
+
+        Returns
+        -------
+        :
+            The analysis object.
+
+        """
+        self.real_imag = real_imag
+        self.execute_analysis_steps()
+        return self
+
+    def _split_channel(
+        self, channel: Hashable, values: xr.DataArray
+    ) -> dict[str, xr.DataArray]:
+        """Split one channel of a dataset v2 into the real values to plot, by name.
+
+        The names are for example ``"ch0-I"`` and ``"ch0-Q"``. A real channel is not
+        split, so it is only ``"ch0"``.
+        """
+        real_imag = self.real_imag
+        if real_imag is None:
+            real_imag = bool(values.attrs.get("real_imag", True))
+        parts = split_complex(values, real_imag=real_imag)
+        return {
+            f"ch{channel}" + ("" if name == channel else f"-{name}"): part
+            for name, part in parts.data_vars.items()
+        }
+
+
+def _acquisition_dims_to_plot(
+    channel: Hashable,
+    values: xr.DataArray,
+    point_dims: tuple[Hashable, ...],
+    plot: str,
+) -> list[Hashable] | None:
+    """The acquisition dimension of a channel of a dataset v2, if it can be plotted.
+
+    A channel can be plotted if, next to ``point_dims``, it has no dimension or one
+    acquisition index (``acq_index_<channel>``). Then that dimension is given, as a
+    list with zero or one item. Other dimensions, for example the samples of a trace
+    or repetitions, cannot be shown on ``plot``: then a warning is given and the
+    result is ``None``.
+    """
+    other_dims = [dim for dim in values.dims if dim not in point_dims]
+    if len(other_dims) > 1 or not all(
+        str(dim).startswith("acq_index_") for dim in other_dims
+    ):
+        warnings.warn(
+            f"Channel {channel!r} has the dimensions {values.dims}, which cannot be "
+            f"shown on {plot}, so it is not plotted.",
+            stacklevel=3,
+        )
+        return None
+    return other_dims
+
+
+class BasicAnalysis(_ChannelPlotAnalysis):
     """
     A basic analysis that extracts the data from the latest file matching the label
     and plots and stores the data in the experiment container.
@@ -1120,6 +1204,13 @@ class BasicAnalysis(BaseAnalysis):
         """
         Creates a line plot x vs y for every data variable yi and coordinate xi in the
         dataset.
+
+        For a dataset v2 there is a line plot for every settable xi and every channel.
+        A complex channel is split with :func:`~quantify.data.handling.split_complex`
+        into two real parts, each with its own plot. A channel with more than one
+        acquisition per point gets one line per acquisition. A channel with other
+        dimensions, for example the samples of a trace, cannot be shown on a line
+        plot, so it is left out with a warning.
         """
         # NB we do not use `to_gridded_dataset` because that can potentially drop
         # repeated measurement of the same x0_i setpoint (e.g., AllXY experiment)
@@ -1130,6 +1221,9 @@ class BasicAnalysis(BaseAnalysis):
             raise TypeError(
                 f"dataset must be of type xr.Dataset but is {type(dataset)}"
             )
+        if is_dataset_v2(dataset):
+            self._create_figures_v2(dataset)
+            return
         coords = list(dataset.coords)
         dims = list(dataset.dims)
         plot_against = coords or (dims or [None])
@@ -1155,6 +1249,34 @@ class BasicAnalysis(BaseAnalysis):
                     self.figs_mpl[fig_id] = fig  # type: ignore
                     self.axs_mpl[fig_id] = ax  # type: ignore
 
+    def _create_figures_v2(self, dataset: xr.Dataset) -> None:
+        """The line plots of :meth:`create_figures` for a dataset v2."""
+        to_plot = {
+            channel: values
+            for channel, values in dataset.data_vars.items()
+            if _acquisition_dims_to_plot(
+                channel, values, (MC_POINT_DIM,), "a line plot"
+            )
+            is not None
+        }
+        for xi in _settable_names_v2(dataset):
+            for channel, values in to_plot.items():
+                for part_id, part in self._split_channel(channel, values).items():
+                    fig, ax = plt.subplots()
+                    fig_id = f"Line plot {xi}-{part_id}"
+
+                    # The acquisition index, if the channel has one, gives one
+                    # line per acquisition.
+                    hue = [dim for dim in part.dims if dim != MC_POINT_DIM]
+                    part.plot.line(ax=ax, x=xi, hue=hue[0] if hue else None, marker=".")
+
+                    adjust_axeslabels_SI(ax)
+                    qpl.set_suptitle_from_dataset(fig, dataset, f"{xi}-{part_id}")
+
+                    # add the figure and axis to the dicts for saving
+                    self.figs_mpl[fig_id] = fig  # type: ignore
+                    self.axs_mpl[fig_id] = ax  # type: ignore
+
 
 class Basic1DAnalysis(BasicAnalysis):
     """
@@ -1162,43 +1284,59 @@ class Basic1DAnalysis(BasicAnalysis):
     for backwards compatibility.
     """
 
-    def run(self) -> BaseAnalysis:
+    def run(self, real_imag: bool | None = None) -> Self:
         warnings.warn("Use `BasicAnalysis`", category=FutureWarning)
-        return super().run()
+        return super().run(real_imag=real_imag)
 
 
-class Basic2DAnalysis(BaseAnalysis):
+class Basic2DAnalysis(_ChannelPlotAnalysis):
     """
     A basic analysis that extracts the data from the latest file matching the label
     and plots and stores the data in the experiment container.
     """
 
     def create_figures(self) -> None:
-        gridded_dataset = to_gridded_dataset(self.dataset)  # type: ignore
+        """
+        Creates a heatmap and a plot of linecuts for every data variable yi, with x0
+        on the x-axis and x1 on the y-axis (or as the lines).
+
+        For a dataset v2 there are a heatmap and a plot of linecuts for every channel.
+        A complex channel is split with :func:`~quantify.data.handling.split_complex`
+        into two real parts, each with its own plots. A channel with more than one
+        acquisition per point gets its own plots for each acquisition.
+        """
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
+        gridded_dataset = to_gridded_dataset(self.dataset)
+        if is_dataset_v2(self.dataset):
+            to_plot = self._values_to_plot_v2(gridded_dataset)
+        else:
+            to_plot = dict(gridded_dataset.data_vars.items())
 
         # plot heatmaps of the data
-        for yi, yvals in gridded_dataset.data_vars.items():
+        for yi, yvals in to_plot.items():
             fig, ax = plt.subplots()
             fig_id = f"Heatmap x0x1-{yi}"
 
-            # transpose is required to have x0 on the xaxis and x1 on the y-axis
-            quadmesh = yvals.transpose().plot(ax=ax, cmap=plt.get_cmap())  # type: ignore
+            # x0 on the x-axis and x1 on the y-axis
+            quadmesh = yvals.plot(ax=ax, x="x0", y="x1", cmap=plt.get_cmap())  # type: ignore
             # adjust the labels to be SI aware
             adjust_axeslabels_SI(ax)
-            set_cbarlabel(quadmesh.colorbar, yvals.long_name, yvals.units)
+            units = yvals.attrs.get("units", "")
+            set_cbarlabel(quadmesh.colorbar, yvals.attrs.get("long_name", yi), units)
             # autodect degrees and radians to use circular colormap.
-            qpl.set_cyclic_colormap(
-                quadmesh, shifted=bool(yvals.min() < 0), unit=yvals.units
-            )
+            qpl.set_cyclic_colormap(quadmesh, shifted=bool(yvals.min() < 0), unit=units)
 
-            qpl.set_suptitle_from_dataset(fig, self.dataset, f"x0x1-{yi}")  # type: ignore
+            qpl.set_suptitle_from_dataset(fig, self.dataset, f"x0x1-{yi}")
 
             # add the figure and axis to the dicts for saving
             self.figs_mpl[fig_id] = fig  # type: ignore
             self.axs_mpl[fig_id] = ax  # type: ignore
 
         # plot linecuts of the data
-        for yi, yvals in gridded_dataset.data_vars.items():
+        for yi, yvals in to_plot.items():
             fig, ax = plt.subplots()
             fig_id = f"Linecuts x0x1-{yi}"
 
@@ -1226,11 +1364,39 @@ class Basic2DAnalysis(BaseAnalysis):
             # adjust the labels to be SI aware
             adjust_axeslabels_SI(ax)
 
-            qpl.set_suptitle_from_dataset(fig, self.dataset, f"x0x1-{yi}")  # type: ignore
+            qpl.set_suptitle_from_dataset(fig, self.dataset, f"x0x1-{yi}")
 
             # add the figure and axis to the dicts for saving
             self.figs_mpl[fig_id] = fig  # type: ignore
             self.axs_mpl[fig_id] = ax  # type: ignore
+
+    def _values_to_plot_v2(self, gridded: xr.Dataset) -> dict[str, xr.DataArray]:
+        """The real values on the (x0, x1) grid to plot for a dataset v2, by name.
+
+        The names are for example ``"ch0-I"``, or ``"ch0-I-acq1"`` for the second
+        acquisition of each point. A channel with other dimensions, for example the
+        samples of a trace, cannot be shown on a heatmap, so it is left out with a
+        warning.
+        """
+        to_plot = {}
+        for channel, values in gridded.data_vars.items():
+            acq_dims = _acquisition_dims_to_plot(
+                channel, values, ("x0", "x1"), "a heatmap of x0 and x1"
+            )
+            if acq_dims is None:
+                continue
+            if acq_dims:
+                (acq_dim,) = acq_dims
+                per_acquisition = {
+                    f"-acq{k}": values.isel({acq_dim: k}, drop=True)
+                    for k in range(values.sizes[acq_dim])
+                }
+            else:
+                per_acquisition = {"": values}
+            for suffix, acquisition in per_acquisition.items():
+                for part_id, part in self._split_channel(channel, acquisition).items():
+                    to_plot[part_id + suffix] = part
+        return to_plot
 
 
 def flatten_lmfit_modelresult(model):

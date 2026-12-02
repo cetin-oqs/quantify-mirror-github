@@ -915,6 +915,264 @@ def test_initialize_dataset_v2_marker_stays_on_a_grid():
     assert gridded.attrs[dh.DATASET_V2_ATTR] is True
 
 
+def _v2_dataset_with_a_channel_named_y0():
+    """A channel can have any name, also the name of a legacy variable."""
+    return dh.write_acquisition_v2(
+        _v2_frame(),
+        [_one_point_acquisition(1 + 2j, name="y0")],
+        first_point=0,
+        n_points=1,
+        batched=False,
+    )
+
+
+def _gridded_v2_dataset():
+    """A dataset v2 on a grid: it has no mc_point any more, only the marker."""
+    return dh.to_gridded_dataset(_v2_frame())
+
+
+@pytest.mark.parametrize(
+    "make_dataset",
+    [
+        _v2_frame,
+        _v2_dataset_with_values,
+        _v2_dataset_with_a_channel_named_y0,
+        _gridded_v2_dataset,
+    ],
+    ids=["without_channels", "channels", "channel_named_y0", "gridded"],
+)
+def test_is_dataset_v2_true_for_a_dataset_v2(make_dataset):
+    assert dh.is_dataset_v2(make_dataset())
+
+
+@pytest.mark.parametrize("marker", [True, np.True_, False, np.False_])
+def test_is_dataset_v2_follows_the_marker(marker):
+    # The marker wins over the dimension; after loading it is a numpy boolean.
+    dataset = xr.Dataset(
+        {"a": ("dim_0", np.arange(3.0))}, attrs={dh.DATASET_V2_ATTR: marker}
+    )
+
+    assert dh.is_dataset_v2(dataset) is bool(marker)
+
+
+def _legacy_dataset():
+    xpar = ManualParameter("x", unit="s")
+    ypar = ManualParameter("y", unit="V")
+    return dh.initialize_dataset([xpar], [np.arange(3.0)], [ypar])
+
+
+def _legacy_dataset_without_y_variables():
+    return xr.Dataset(
+        {"signal": ("dim_0", np.arange(3.0))}, coords={"x0": ("dim_0", np.arange(3.0))}
+    )
+
+
+def _gridded_legacy_dataset():
+    return dh.to_gridded_dataset(_legacy_dataset())
+
+
+@pytest.mark.parametrize(
+    "make_dataset",
+    [_legacy_dataset, _legacy_dataset_without_y_variables, _gridded_legacy_dataset],
+    ids=["legacy", "legacy_without_y_variables", "gridded"],
+)
+def test_is_dataset_v2_false_for_a_legacy_dataset(make_dataset):
+    assert not dh.is_dataset_v2(make_dataset())
+
+
+_S21_VALUES = np.array([1 + 2j, 3 - 1j, -2 + 0.5j])
+
+
+def _legacy_s21_dataset(units=("V", "V")):
+    """A legacy dataset that holds _S21_VALUES in y0, y1.
+
+    With units ("V", "deg") they are magnitude and phase, otherwise I and Q.
+    """
+    xpar = ManualParameter("x", unit="s")
+    gettables = [ManualParameter(f"y{i}", unit=units[i]) for i in range(2)]
+    dataset = dh.initialize_dataset([xpar], [np.arange(3.0)], gettables)
+    dataset = dataset.set_coords("x0")
+    if units[1] == "deg":
+        parts = np.abs(_S21_VALUES), np.angle(_S21_VALUES, deg=True)
+    else:
+        parts = _S21_VALUES.real, _S21_VALUES.imag
+    dataset["y0"].values[:] = parts[0]
+    dataset["y1"].values[:] = parts[1]
+    return dataset
+
+
+def _v2_s21_dataset(channels=("0",), protocol="SSBIntegrationComplex"):
+    """A dataset v2 whose channel number k holds _S21_VALUES * (k + 1)."""
+    dataset = _v2_frame()
+    acquisition = xr.Dataset(
+        {
+            name: _binned_channel(_S21_VALUES * (k + 1), f"acq_index_{name}", protocol)
+            for k, name in enumerate(channels)
+        }
+    )
+    return dh.write_acquisition_v2(
+        dataset, [acquisition], first_point=0, n_points=3, batched=True
+    )
+
+
+@pytest.mark.parametrize("units", [("V", "V"), ("V", "deg")], ids=["IQ", "mag_phase"])
+def test_get_s21_legacy(units):
+    dataset = _legacy_s21_dataset(units=units)
+
+    s21 = dh.get_s21(dataset)
+
+    np.testing.assert_allclose(s21.values, _S21_VALUES)
+    assert s21.dims == ("mc_point",)
+    np.testing.assert_array_equal(s21["x0"].values, [0.0, 1.0, 2.0])
+    assert s21.name == "S21"
+    assert s21.attrs == {
+        "units": "V",
+        "name": "S21",
+        "long_name": "Transmission $S_{21}$",
+    }
+
+
+def test_get_s21_legacy_with_only_y0():
+    xpar, ypar = ManualParameter("x", unit="s"), ManualParameter("p", unit="")
+    dataset = dh.initialize_dataset([xpar], [np.arange(3.0)], [ypar])
+    dataset["y0"].values[:] = [0.1, 0.5, 0.9]
+
+    s21 = dh.get_s21(dataset)
+
+    np.testing.assert_array_equal(s21.values, [0.1, 0.5, 0.9])
+    assert s21.dims == ("mc_point",)
+
+
+@pytest.mark.parametrize("channel", [1, "0", "q0"])
+def test_get_s21_legacy_only_gives_channel_0(channel):
+    dataset = _legacy_s21_dataset()
+
+    with pytest.raises(ValueError, match="only gives channel 0"):
+        dh.get_s21(dataset, channel=channel)
+
+
+@pytest.mark.parametrize("channel", [None, 0, "0"])
+def test_get_s21_v2(channel):
+    dataset = _v2_s21_dataset()
+
+    s21 = dh.get_s21(dataset, channel=channel)
+
+    np.testing.assert_array_equal(s21.values, _S21_VALUES)
+    assert s21.dims == ("mc_point",)
+    np.testing.assert_array_equal(s21["x0"].values, [0.0, 1.0, 2.0])
+    assert s21.name == "S21"
+    assert s21.attrs["long_name"] == "Transmission $S_{21}$"
+    assert s21.attrs["acq_protocol"] == "SSBIntegrationComplex"
+    # The dataset itself is not changed.
+    assert dataset["0"].attrs["long_name"] == "Voltage 0"
+
+
+def test_get_s21_v2_keeps_the_other_dimensions_of_the_channel():
+    dataset = _v2_frame()
+    for k in range(3):
+        acquisition = xr.Dataset({"q0": _binned_channel([k, k + 0.5j], "acq_index_q0")})
+        dataset = dh.write_acquisition_v2(
+            dataset, [acquisition], first_point=k, n_points=1, batched=False
+        )
+
+    s21 = dh.get_s21(dataset)
+
+    assert s21.dims == ("mc_point", "acq_index_q0")
+    np.testing.assert_array_equal(s21.values[2], [2, 2 + 0.5j])
+
+
+def test_get_s21_v2_selects_a_channel_by_name():
+    dataset = _v2_s21_dataset(channels=("q0", "q1"))
+
+    np.testing.assert_array_equal(dh.get_s21(dataset, "q1").values, 2 * _S21_VALUES)
+
+
+@pytest.mark.parametrize(
+    "channel, match",
+    [(None, "pass the one to use"), ("q2", "Channel 'q2' is not in the dataset")],
+)
+def test_get_s21_v2_rejects_a_channel_that_is_not_there(channel, match):
+    dataset = _v2_s21_dataset(channels=("q0", "q1"))
+
+    with pytest.raises(ValueError, match=match):
+        dh.get_s21(dataset, channel=channel)
+
+
+@pytest.mark.parametrize(
+    "protocol",
+    [
+        "ThresholdedAcquisition",
+        "WeightedThresholdedAcquisition",
+        "TriggerCount",
+        "ThresholdedTriggerCount",
+        "DualThresholdedTriggerCount",
+        "Timetag",
+        "TimetagTrace",
+    ],
+)
+def test_get_s21_v2_rejects_a_channel_that_is_not_a_voltage(protocol):
+    dataset = _v2_s21_dataset(protocol=protocol)
+
+    with pytest.raises(ValueError, match="not a voltage"):
+        dh.get_s21(dataset)
+
+
+def test_get_s21_gives_the_same_signal_for_both_formats():
+    legacy = dh.get_s21(_legacy_s21_dataset())
+    v2 = dh.get_s21(_v2_s21_dataset())
+
+    xr.testing.assert_allclose(legacy, v2)
+
+
+def test_split_complex_into_i_and_q():
+    split = dh.split_complex(dh.get_s21(_v2_s21_dataset()))
+
+    assert list(split.data_vars) == ["I", "Q"]
+    np.testing.assert_allclose(split["I"].values, _S21_VALUES.real)
+    np.testing.assert_allclose(split["Q"].values, _S21_VALUES.imag)
+    # The units come from the acquisition protocol of the channel.
+    assert split["I"].attrs == {"long_name": "I", "units": "V"}
+    assert split["Q"].attrs == {"long_name": "Q", "units": "V"}
+    assert split["I"].dims == ("mc_point",)
+    np.testing.assert_array_equal(split["x0"].values, [0.0, 1.0, 2.0])
+
+
+def test_split_complex_into_magnitude_and_phase():
+    s21 = dh.get_s21(_legacy_s21_dataset())
+
+    split = dh.split_complex(s21, real_imag=False)
+
+    assert list(split.data_vars) == ["Magnitude", "Phase"]
+    np.testing.assert_allclose(split["Magnitude"].values, np.abs(_S21_VALUES))
+    np.testing.assert_allclose(split["Phase"].values, np.angle(_S21_VALUES, deg=True))
+    assert split["Magnitude"].attrs == {"long_name": "Magnitude", "units": "V"}
+    assert split["Phase"].attrs == {"long_name": "Phase", "units": "deg"}
+
+
+@pytest.mark.parametrize("real_imag", [True, False], ids=["IQ", "mag_phase"])
+def test_split_complex_gives_back_the_legacy_variables(real_imag):
+    units = ("V", "V") if real_imag else ("V", "deg")
+    legacy = _legacy_s21_dataset(units=units)
+
+    split = dh.split_complex(dh.get_s21(legacy), real_imag=real_imag)
+
+    first, second = split.data_vars.values()
+    np.testing.assert_allclose(first.values, legacy["y0"].values)
+    np.testing.assert_allclose(second.values, legacy["y1"].values)
+    assert second.attrs["units"] == units[1]
+
+
+def test_split_complex_keeps_real_values_as_they_are():
+    states = xr.DataArray(
+        [0.0, 1.0, 1.0], dims="mc_point", name="0", attrs={"units": "state"}
+    )
+
+    split = dh.split_complex(states)
+
+    assert list(split.data_vars) == ["0"]
+    xr.testing.assert_identical(split["0"], states)
+
+
 def test_add_channels_v2_single_channel():
     frame = _v2_frame(n_points=4)
     acquisition = xr.Dataset(
@@ -3099,6 +3357,163 @@ def _make_flat_2d_dataset(
     # Promote x0/x1 to coordinates, matching MeasurementControl output convention.
     ds = ds.set_coords(["x0", "x1"])
     return ds
+
+
+def _v2_grid_dataset(setpoints, extra_dim=False, attrs=None):
+    """A dataset v2 with one settable per setpoint array, all points measured.
+
+    Point k measures the value k * (1 + 1j). With ``extra_dim`` every point measures
+    two values along ``acq_index_q0``, k and k + 0.5j, with a coordinate ``quad`` per
+    point (as ``Measure(coords=...)`` gives). Otherwise there is one value per point,
+    written as one batch.
+    """
+    settables = [
+        ManualParameter(name, unit=unit, label=name.upper())
+        for name, unit in zip(["a", "f", "t"], ["V", "Hz", "s"])
+    ][: len(setpoints)]
+    dataset = dh.initialize_dataset_v2(
+        settables, setpoints, experiment_attrs=attrs or {"name": "grid"}
+    )
+    n_points = len(setpoints[0])
+    if not extra_dim:
+        acquisition = xr.Dataset(
+            {"q0": _binned_channel(np.arange(n_points) * (1 + 1j), "acq_index_q0")}
+        )
+        return dh.write_acquisition_v2(
+            dataset, [acquisition], first_point=0, n_points=n_points, batched=True
+        )
+    for k in range(n_points):
+        acquisition = xr.Dataset(
+            {"q0": _binned_channel([k, k + 0.5j], "acq_index_q0")},
+            coords={"quad": ("acq_index_q0", [0.0, 1.0])},
+        )
+        dataset = dh.write_acquisition_v2(
+            dataset, [acquisition], first_point=k, n_points=1, batched=False
+        )
+    return dataset
+
+
+def _grid_2x3():
+    """Setpoints of setpoints_grid([[0, 1, 2], [10, 20]]): x0 fast, x1 slow."""
+    return [np.tile([0.0, 1.0, 2.0], 2), np.repeat([10.0, 20.0], 3)]
+
+
+def test_to_gridded_dataset_v2_1d():
+    dataset = _v2_grid_dataset([np.array([0.0, 1.0, 2.0])])
+
+    gridded = dh.to_gridded_dataset(dataset)
+
+    assert dict(gridded.sizes) == {"x0": 3}
+    assert gridded["q0"].dims == ("x0",)
+    np.testing.assert_array_equal(gridded["q0"].values, [0, 1 + 1j, 2 + 2j])
+    np.testing.assert_array_equal(gridded["x0"].values, [0.0, 1.0, 2.0])
+    assert gridded["x0"].attrs == dataset["x0"].attrs
+    assert gridded["q0"].attrs == dataset["q0"].attrs
+    assert gridded.attrs == dataset.attrs
+
+
+@pytest.mark.parametrize("extra_dim", [False, True], ids=["fast_path", "extra_dim"])
+def test_to_gridded_dataset_v2_2d(extra_dim):
+    dataset = _v2_grid_dataset(_grid_2x3(), extra_dim=extra_dim)
+
+    gridded = dh.to_gridded_dataset(dataset)
+
+    np.testing.assert_array_equal(gridded["x0"].values, [0.0, 1.0, 2.0])
+    np.testing.assert_array_equal(gridded["x1"].values, [10.0, 20.0])
+    for name in ("x0", "x1", "q0"):
+        assert gridded[name].attrs == dataset[name].attrs
+    # Point k is at x0 = k % 3, x1 = 10 * (k // 3 + 1).
+    if extra_dim:
+        assert gridded["q0"].dims == ("x0", "x1", "acq_index_q0")
+        np.testing.assert_array_equal(
+            gridded["q0"].sel(x0=1.0, x1=20.0).values, [4, 4 + 0.5j]
+        )
+        assert gridded["quad"].dims == ("x0", "x1", "acq_index_q0")
+        np.testing.assert_array_equal(gridded["quad"].values[..., 1], 1.0)
+    else:
+        assert gridded["q0"].dims == ("x0", "x1")
+        np.testing.assert_array_equal(
+            gridded["q0"].values, (1 + 1j) * np.array([[0, 3], [1, 4], [2, 5]])
+        )
+
+
+def test_to_gridded_dataset_v2_3d():
+    x0, x1, x2 = (
+        grid.ravel() for grid in np.meshgrid([0.0, 1.0], [10.0, 20.0, 30.0], [5.0, 6.0])
+    )
+    dataset = _v2_grid_dataset([x0, x1, x2])
+
+    gridded = dh.to_gridded_dataset(dataset)
+
+    assert gridded["q0"].dims == ("x0", "x1", "x2")
+    assert dict(gridded.sizes) == {"x0": 2, "x1": 3, "x2": 2}
+    for k in range(len(x0)):
+        value = gridded["q0"].sel(x0=x0[k], x1=x1[k], x2=x2[k]).item()
+        assert value == k * (1 + 1j)
+
+
+def test_to_gridded_dataset_v2_fills_missing_points_with_nan():
+    x0, x1 = _grid_2x3()
+    dataset = _v2_grid_dataset([x0[:5], x1[:5]])  # the last point is missing
+
+    gridded = dh.to_gridded_dataset(dataset)
+
+    assert np.isnan(gridded["q0"].sel(x0=2.0, x1=20.0).item())
+    assert gridded["q0"].sel(x0=1.0, x1=20.0).item() == 4 * (1 + 1j)
+
+
+def test_to_gridded_dataset_v2_rejects_setpoints_that_are_not_unique():
+    dataset = _v2_grid_dataset([np.array([0.0, 1.0, 0.0]), np.array([5.0, 5.0, 5.0])])
+
+    with pytest.raises(ValueError, match="are not unique"):
+        dh.to_gridded_dataset(dataset)
+
+
+def test_to_gridded_dataset_v2_with_one_of_two_settables_as_grid():
+    # x1 depends on x0, as in coords_names=["x0"] for a legacy dataset.
+    x0 = np.array([0.0, 1.0, 2.0])
+    dataset = _v2_grid_dataset([x0, 2 * x0])
+
+    gridded = dh.to_gridded_dataset(dataset, coords_names=["x0"])
+
+    assert gridded["q0"].dims == ("x0",)
+    assert gridded["x1"].dims == ("x0",)
+    np.testing.assert_array_equal(gridded["x1"].values, 2 * x0)
+
+
+def test_to_gridded_dataset_v2_follows_the_order_of_coords_names():
+    dataset = _v2_grid_dataset(_grid_2x3())
+
+    gridded = dh.to_gridded_dataset(dataset, coords_names=["x1", "x0"])
+
+    assert gridded["q0"].dims == ("x1", "x0")
+    assert gridded["q0"].sel(x0=1.0, x1=20.0).item() == 4 * (1 + 1j)
+
+
+def test_to_gridded_dataset_v2_resets_grid_2d():
+    dataset = _v2_grid_dataset(_grid_2x3(), attrs={"name": "grid", "grid_2d": True})
+
+    gridded = dh.to_gridded_dataset(dataset)
+
+    assert gridded.attrs["grid_2d"] is False
+    assert dataset.attrs["grid_2d"] is True
+
+
+def test_to_gridded_dataset_v2_rejects_a_coordinate_that_is_not_a_settable():
+    dataset = _v2_grid_dataset([np.array([0.0, 1.0, 2.0])], extra_dim=True)
+
+    with pytest.raises(ValueError, match="'quad' is not a settable"):
+        dh.to_gridded_dataset(dataset, coords_names=["quad"])
+
+
+@pytest.mark.parametrize("dimension", ["mc_point", "dim_0"])
+def test_to_gridded_dataset_v2_ignores_the_dimension(dimension):
+    # Code written for legacy datasets can pass dimension="dim_0" explicitly.
+    dataset = _v2_grid_dataset([np.array([0.0, 1.0, 2.0])])
+
+    gridded = dh.to_gridded_dataset(dataset, dimension=dimension)
+
+    assert gridded["q0"].dims == ("x0",)
 
 
 class TestToGriddedFast2D:
