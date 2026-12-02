@@ -721,6 +721,208 @@ def trim_dataset(dataset: xr.Dataset) -> xr.Dataset:
     return dataset
 
 
+def is_dataset_v2(dataset: xr.Dataset) -> bool:
+    """Tell whether a dataset is a dataset v2 or a legacy dataset.
+
+    A dataset v2, as made by :func:`~initialize_dataset_v2` and filled by
+    :class:`~quantify.measurement.control.MeasurementControl` with
+    ``return_dataset_v2=True``, has:
+
+    - the dimension ``mc_point``, with one entry per point of the sweep;
+    - the settables as the coordinates ``x0``, ``x1``, ... along ``mc_point``;
+    - one data variable per acquisition channel, usually complex, which can have
+      more dimensions after ``mc_point`` (for example ``acq_index_<channel>`` or the
+      samples of a trace).
+
+    A legacy dataset uses the dimension ``dim_0`` instead.
+
+    The check uses the attribute ``dataset_v2`` that :func:`~initialize_dataset_v2`
+    sets. Unlike ``mc_point`` it stays when the dataset is reshaped, for example by
+    :func:`~to_gridded_dataset`. A dataset without the attribute (made before it
+    existed) is a dataset v2 if it has the dimension ``mc_point``. Both are there from
+    the moment the dataset is made, also before any channel is added. The names of
+    the data variables cannot be used: a channel can have any name (also ``"y0"``),
+    and a dataset v2 of a run that stopped before the first acquisition has no
+    channels.
+
+    Parameters
+    ----------
+    dataset
+        The dataset to check.
+
+    Returns
+    -------
+    :
+        ``True`` for a dataset v2, ``False`` otherwise.
+
+    """
+    marker = dataset.attrs.get(DATASET_V2_ATTR)
+    if marker is not None:
+        # After saving and loading, the value is a numpy boolean.
+        return bool(marker)
+    return MC_POINT_DIM in dataset.dims
+
+
+# Acquisition protocols whose values are not a voltage (states, counts, times), so
+# they cannot be a transmission S21.
+_NOT_S21_PROTOCOLS = (
+    "ThresholdedAcquisition",
+    "WeightedThresholdedAcquisition",
+    "TriggerCount",
+    "ThresholdedTriggerCount",
+    "DualThresholdedTriggerCount",
+    "Timetag",
+    "TimetagTrace",
+)
+
+
+def get_s21(dataset: xr.Dataset, channel: Hashable | None = None) -> xr.DataArray:
+    """Give the complex transmission S21 of one channel, from either dataset format.
+
+    This is the signal that most analyses start from. It works on a legacy dataset
+    and on a dataset v2 (see :func:`~is_dataset_v2`), and gives the same result for
+    both, so an analysis can be written once:
+
+    - **Dataset v2**: the channel itself, which already holds the complex values.
+    - **Legacy dataset**: S21 is rebuilt from ``y0`` and ``y1``, as the analyses do.
+      If ``y1`` has the unit ``deg``, they are the magnitude and the phase, otherwise
+      the real and imaginary part (I and Q). A dataset with only ``y0`` gives ``y0``
+      itself. Further variables (``y2``, ...) are not used.
+
+    The result is along ``mc_point`` for both formats: the ``dim_0`` of a legacy
+    dataset is renamed. The coordinates (for example ``x0``) and the other
+    dimensions of the channel are kept. It gets the attributes ``name="S21"``,
+    ``long_name="Transmission $S_{21}$"`` and the ``units`` of the channel (of
+    ``y0`` for a legacy dataset). The other attributes of a dataset v2 channel,
+    such as ``acq_protocol``, are kept.
+
+    Parameters
+    ----------
+    dataset
+        A legacy dataset or a dataset v2.
+    channel
+        Which channel to give. For a dataset v2 the name of the channel; an integer
+        finds the channel with that number as its name (``0`` finds ``"0"``). If
+        ``None``, the dataset must have exactly one channel. A legacy dataset only
+        gives channel ``0`` (``y0``, ``y1``), so there it can be ``None`` or ``0``.
+
+    Returns
+    -------
+    :
+        The complex S21, or the real ``y0`` of a legacy dataset that has only ``y0``.
+
+    Raises
+    ------
+    ValueError
+        If the channel is not in the dataset, if ``channel`` is ``None`` and the
+        dataset does not have exactly one channel, or if the channel of a dataset v2
+        is not a voltage (for example thresholded states or trigger counts).
+
+    """
+    if is_dataset_v2(dataset):
+        s21 = _s21_v2(dataset, channel)
+    else:
+        s21 = _s21_legacy(dataset, channel)
+    s21.attrs.update(name="S21", long_name="Transmission $S_{21}$")
+    s21.name = "S21"
+    return s21
+
+
+def _s21_v2(dataset: xr.Dataset, channel: Hashable | None) -> xr.DataArray:
+    """The channel of a dataset v2 for :func:`~get_s21`."""
+    names = [str(name) for name in dataset.data_vars]
+    if channel is None:
+        if len(names) != 1:
+            raise ValueError(
+                f"The dataset has the channels {names}, so pass the one to use as "
+                "`channel`."
+            )
+        name = names[0]
+    else:
+        name = str(channel)
+        if name not in names:
+            raise ValueError(
+                f"Channel {name!r} is not in the dataset. The channels are {names}."
+            )
+    protocol = dataset[name].attrs.get("acq_protocol")
+    if protocol in _NOT_S21_PROTOCOLS:
+        raise ValueError(
+            f"Channel {name!r} holds {protocol} values, which are not a voltage, so "
+            "it has no S21."
+        )
+    s21 = dataset[name].copy()
+    s21.attrs.setdefault("units", "")
+    return s21
+
+
+def _s21_legacy(dataset: xr.Dataset, channel: Hashable | None) -> xr.DataArray:
+    """The S21 of a legacy dataset, rebuilt from y0 and y1."""
+    if channel is not None and channel != 0:
+        raise ValueError(
+            f"A legacy dataset only gives channel 0 (y0, y1), not {channel!r}."
+        )
+    if "y0" not in dataset.data_vars:
+        raise ValueError("The dataset has no variable y0.")
+    y0 = dataset["y0"]
+    if "y1" not in dataset.data_vars:
+        s21 = y0.copy()
+    elif dataset["y1"].attrs.get("units") == "deg":
+        s21 = y0 * np.exp(1j * np.deg2rad(dataset["y1"]))
+    else:
+        s21 = y0 + 1j * dataset["y1"]
+    s21.attrs = {"units": y0.attrs.get("units", "")}
+    if "dim_0" in s21.dims:
+        s21 = s21.rename({"dim_0": MC_POINT_DIM})
+    return s21
+
+
+def split_complex(values: xr.DataArray, real_imag: bool = True) -> xr.Dataset:
+    """Split complex values into two real variables, for example to plot them.
+
+    This is the opposite of :func:`~get_s21`, which builds the complex values. It
+    works on one channel, for example the result of :func:`~get_s21` or a channel of
+    a dataset v2:
+
+    - with ``real_imag=True`` the variables are ``"I"`` (the real part) and ``"Q"``
+      (the imaginary part), both with the units of ``values``;
+    - with ``real_imag=False`` they are ``"Magnitude"``, with the units of
+      ``values``, and ``"Phase"``, in ``deg``.
+
+    Values that are not complex, such as thresholded states or trigger counts, are
+    already real, so they are given as one variable, with the name of ``values``.
+
+    The dimensions and coordinates of ``values`` are kept. Each variable gets the
+    attributes ``long_name``, which is its name, and ``units``.
+
+    Parameters
+    ----------
+    values
+        The values of one channel.
+    real_imag
+        If ``True``, split into I and Q, otherwise into magnitude and phase.
+
+    Returns
+    -------
+    :
+        A dataset with the two real variables, or with ``values`` itself if it is not
+        complex.
+
+    """
+    units = values.attrs.get("units", "")
+    if not np.iscomplexobj(values):
+        name = values.name if values.name is not None else "values"
+        return values.to_dataset(name=name)
+    if real_imag:
+        parts = {"I": (values.real, units), "Q": (values.imag, units)}
+    else:
+        phase = np.rad2deg(np.arctan2(values.imag, values.real))
+        parts = {"Magnitude": (np.abs(values), units), "Phase": (phase, "deg")}
+    split = xr.Dataset({name: part for name, (part, _) in parts.items()})
+    for name, (_, part_units) in parts.items():
+        split[name].attrs = {"long_name": name, "units": part_units}
+    return split
+
+
 def initialize_dataset_v2(
     settable_pars: Iterable,
     setpoints: Iterable[np.ndarray],
@@ -2360,7 +2562,7 @@ def _can_use_fast_2d(
 
 def to_gridded_dataset(
     quantify_dataset: xr.Dataset,
-    dimension: str = "dim_0",
+    dimension: str | None = None,
     coords_names: Any = None,
 ) -> xr.Dataset:
     """Converts a flattened (a.k.a. "stacked") dataset as the one generated by the
@@ -2370,17 +2572,30 @@ def to_gridded_dataset(
     This will be meaningful only if the data itself corresponds to a gridded
     measurement.
 
+    Two dataset formats are supported, see :func:`~is_dataset_v2`:
+
+    - A **legacy dataset** is flattened along ``dim_0``. The settables are the
+      variables ``x0, x1, ...`` and the measured values are ``y0, y1, ...``.
+    - A **dataset v2** is flattened along ``mc_point``. The settables are the
+      coordinates ``x0, x1, ...`` and every acquisition channel is a data variable.
+      A channel keeps its own dimensions after the grid (for example
+      ``acq_index_<channel>`` or the samples of a trace), and its values and
+      attributes. Coordinates that have a value per point (for example ``amp`` from
+      the schedule) are reshaped onto the grid in the same way.
+
     .. note::
 
         Each individual :code:`(x0[i], x1[i], x2[i], ...)` setpoint must be unique.
+        For a dataset v2 with more than one grid coordinate, a ``ValueError`` is
+        raised if they are not.
 
     Conversions applied:
 
     - The names :code:`"x0", "x1", ...` will correspond to the names of the Dimensions.
     - The unique values for each of the :code:`x0, x1, ...` Variables are converted to
         Coordinates.
-    - The :code:`y0, y1, ...` Variables are reshaped into a (multi-)dimensional grid
-        and associated to the Coordinates.
+    - The :code:`y0, y1, ...` Variables (the channels of a dataset v2) are reshaped
+        into a (multi-)dimensional grid and associated to the Coordinates.
 
     .. seealso::
 
@@ -2390,9 +2605,11 @@ def to_gridded_dataset(
     Parameters
     ----------
     quantify_dataset
-        Input dataset in the format generated by the :class:`~initialize_dataset`.
+        Input dataset in the format generated by :func:`~initialize_dataset` or by
+        :func:`~initialize_dataset_v2`.
     dimension
-        The flattened xarray Dimension.
+        The flattened xarray Dimension of a legacy dataset, by default ``"dim_0"``.
+        Not used for a dataset v2, which is always flattened along ``"mc_point"``.
     coords_names
         Optionally specify explicitly which Variables correspond to orthogonal
         coordinates, e.g. datasets holds values for :code:`("x0", "x1")` but only "x0"
@@ -2403,7 +2620,92 @@ def to_gridded_dataset(
     :
         The new dataset.
 
+    Raises
+    ------
+    ValueError
+        If the dimension (legacy) or a coordinate is not in the dataset. For a
+        dataset v2 also if a coordinate is not a settable along ``mc_point``, if it
+        has no settables, or if the setpoints of more than one grid coordinate are
+        not unique.
+
     """
+    if is_dataset_v2(quantify_dataset):
+        return _to_gridded_dataset_v2(quantify_dataset, coords_names)
+    return _to_gridded_dataset_legacy(
+        quantify_dataset, "dim_0" if dimension is None else dimension, coords_names
+    )
+
+
+def _to_gridded_dataset_v2(dataset: xr.Dataset, coords_names: Any) -> xr.Dataset:
+    """The dataset v2 version of :func:`~to_gridded_dataset`."""
+    settables = _settable_names_v2(dataset)
+    if coords_names is None:
+        coords_names = settables
+        if not coords_names:
+            raise ValueError(
+                f"The dataset v2 has no settables x0, x1, ... along {MC_POINT_DIM!r}."
+            )
+    else:
+        coords_names = list(coords_names)
+        for coord in coords_names:
+            if coord not in settables:
+                raise ValueError(
+                    f"Coordinate {coord!r} is not a settable along {MC_POINT_DIM!r}. "
+                    f"The settables are {tuple(settables)}."
+                )
+
+    # xarray drops the attributes of a coordinate that becomes a dimension, see
+    # https://github.com/pydata/xarray/issues/2245, so they are restored at the end.
+    attrs_coords = {name: dict(dataset[name].attrs) for name in coords_names}
+
+    gridded = None
+    if len(coords_names) == 2:
+        # Only used for channels with one value per point and no other coordinates
+        # along mc_point, see _can_use_fast_2d.
+        gridded = _to_gridded_fast_2d(dataset, MC_POINT_DIM, coords_names)
+    if gridded is None:
+        if len(coords_names) == 1:
+            gridded = dataset.swap_dims({MC_POINT_DIM: coords_names[0]})
+        else:
+            stacked = dataset.set_index({MC_POINT_DIM: coords_names})
+            if not stacked.indexes[MC_POINT_DIM].is_unique:
+                raise ValueError(
+                    f"The setpoints of {tuple(coords_names)} are not unique, so they "
+                    "do not form a grid. Pass fewer coords_names, for example only "
+                    "the independent ones."
+                )
+            gridded = stacked.unstack(MC_POINT_DIM)
+    # The grid comes first, in the order of coords_names, then the dimensions that a
+    # channel has itself, as with mc_point. unstack puts the new dimensions last, and
+    # the fast path sorts them.
+    gridded = gridded.transpose(*coords_names, ...)
+
+    for name, attrs in attrs_coords.items():
+        gridded[name].attrs = attrs
+    if "grid_2d" in gridded.attrs:
+        gridded.attrs["grid_2d"] = False
+    return gridded
+
+
+def _settable_names_v2(dataset: xr.Dataset) -> list[str]:
+    """Give the settable coordinates x0, x1, ... of a dataset v2, in numerical order."""
+    names = [
+        str(name)
+        for name, coord in dataset.coords.items()
+        if isinstance(name, str)
+        and name[:1] == "x"
+        and name[1:].isdigit()
+        and coord.dims == (MC_POINT_DIM,)
+    ]
+    return sorted(names, key=lambda name: int(name[1:]))
+
+
+def _to_gridded_dataset_legacy(
+    quantify_dataset: xr.Dataset,
+    dimension: str,
+    coords_names: Any,
+) -> xr.Dataset:
+    """The legacy dataset version of :func:`~to_gridded_dataset`."""
     if dimension not in (dims := tuple(quantify_dataset.dims)):
         raise ValueError(f"Dimension {dimension} not in dims {dims}.")
 
