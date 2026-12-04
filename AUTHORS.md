@@ -35,6 +35,7 @@
 - Robert Sokolewicz ([GitLab](https://gitlab.com/rsokolewicz))
 - Sander de Snoo ([GitLab](https://gitlab.com/sldesnoo-Delft))
 - Sibasish Mishra ([GitLab](https://gitlab.com/sibasish-orangeqs))
+- Stavros Topkas ([GitLab](https://gitlab.com/stavros.t))
 - Thomas Middelburg ([GitLab](https://gitlab.com/ThomasMiddelburg))
 - Thomas Reynders ([GitLab](https://gitlab.com/treynders))
 - Tim Vroomans ([GitLab](https://gitlab.com/TimVroomans))
