@@ -1,5 +1,24 @@
 # Changelog
 
+## Release v26.49.0 (2026-12-04)
+
+### 🚀 Features
+
+- Active Reset Implementation ([!213](https://gitlab.com/quantify-os/quantify/-/merge_requests/213))
+- Support dataset v2 in BasicAnalysis, Basic2DAnalysis and to_gridded_dataset ([!284](https://gitlab.com/quantify-os/quantify/-/merge_requests/284))
+
+### 🐛 Bug fixes
+
+- Stop *IDN? warnings from software instruments with qcodes 0.62 ([!296](https://gitlab.com/quantify-os/quantify/-/merge_requests/296))
+
+### 📚 Documentation
+
+- Update AUTHORS.md file ([!301](https://gitlab.com/quantify-os/quantify/-/merge_requests/301))
+
+### 🔧 Other
+
+- Add Claude skill similar to SCQT for first round review ([!289](https://gitlab.com/quantify-os/quantify/-/merge_requests/289))
+
 ## Release v26.48.0 (2026-11-27)
 
 ### 🚀 Features
