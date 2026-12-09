@@ -505,25 +505,47 @@ class TestBuildTimeableSchedule:
         assert pulse_info["amplitude"] == 0.5
         assert "amp" not in pulse_info
 
-    def test_translate_pulse_info_warns_and_drops_unrecognized_keys(self):
-        # e.g. a downstream subclass of SquarePulse adding its own extra field.
-        pulse_info = {
+    @staticmethod
+    def _square_pulse_info(**extra):
+        # e.g. a downstream subclass of SquarePulse adding its own extra fields.
+        return {
             "wf_func": "quantify.waveforms.square",
             "amp": 0.5,
             "duration": 200e-6,
             "port": "q0:mw",
             "clock": "q0.01",
-            "t0": 0,
-            "reference_magnitude": None,
-            "phase": 0,
+            **extra,
         }
 
-        with pytest.warns(RuntimeWarning, match="'phase'"):
+    def test_translate_pulse_info_drops_zero_phase_silently(self):
+        pulse_info = self._square_pulse_info(phase=0)
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
             translated = _translate_pulse_info_for_qblox_scheduler(pulse_info)
 
         assert translated["wf_func"] == "qblox_scheduler.waveforms.square"
         assert translated["amplitude"] == 0.5
         assert "phase" not in translated
+
+    def test_translate_pulse_info_warns_and_drops_nonzero_phase(self):
+        pulse_info = self._square_pulse_info(phase=45)
+
+        with pytest.warns(RuntimeWarning, match="'phase'"):
+            translated = _translate_pulse_info_for_qblox_scheduler(pulse_info)
+
+        assert translated["amplitude"] == 0.5
+        assert "phase" not in translated
+
+    def test_translate_pulse_info_warns_and_drops_unrecognized_keys(self):
+        pulse_info = self._square_pulse_info(phase=0, my_extra_field=1)
+
+        with pytest.warns(RuntimeWarning, match="'my_extra_field'") as record:
+            translated = _translate_pulse_info_for_qblox_scheduler(pulse_info)
+
+        assert "'phase'" not in str(record[0].message)
+        assert translated["amplitude"] == 0.5
+        assert "my_extra_field" not in translated
 
     def test_reference_magnitude_is_dropped_with_one_warning(self):
         # qblox-scheduler ignores reference magnitudes (b6) or rejects them (>= 1.0).

@@ -128,6 +128,9 @@ def _translate_pulse_info_for_qblox_scheduler(
         return pulse_info
     new_wf_func, key_map = remap
     unknown_keys = pulse_info.keys() - key_map.keys() - {"wf_func"}
+    # A zero phase is the default and has no effect, so dropping it loses nothing.
+    if pulse_info.get("phase") == 0:
+        unknown_keys.discard("phase")
     if unknown_keys:
         warnings.warn(
             f"Cannot translate {sorted(unknown_keys)} to {new_wf_func!r}: "
