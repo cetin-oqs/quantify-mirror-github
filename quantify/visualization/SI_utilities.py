@@ -104,16 +104,20 @@ def _set_offset_string(formatter: Formatter, offset: float, unit: str) -> None:
 def _wrap_label(text: str, wrap_width: int | None) -> str:
     """Wrap a label onto multiple lines if it exceeds `wrap_width` characters.
 
-    Mirrors :func:`xarray.plot.utils.label_from_attrs`: a LaTeX sequence (delimited
-    by an even number of ``$``) is wrapped at twice `wrap_width` and joined with
-    ``"$\\n$"`` so line breaks never fall inside inline math; other text is wrapped
-    at `wrap_width` and joined with ``"\\n"``.
+    Lines are only broken at whitespace outside inline math (``$...$``), so math
+    spans stay whole and every line remains valid mathtext, e.g.
+    ``r"$\\log_{10}(1-F)$ [a.u.]"``.
     """
     if not wrap_width or not text:
         return text
-    if text.startswith("$") and text.count("$") % 2 == 0:
-        return "$\n$".join(textwrap.wrap(text, wrap_width * 2, break_long_words=False))
-    return "\n".join(textwrap.wrap(text, wrap_width))
+    # Mask spaces and hyphens inside math so textwrap cannot break there.
+    masked = re.sub(
+        r"\$[^$]*\$",
+        lambda m: m.group().replace(" ", "\0").replace("-", "\1"),
+        text,
+    )
+    lines = textwrap.wrap(masked, wrap_width, break_long_words="$" not in text)
+    return "\n".join(lines).replace("\0", " ").replace("\1", "-")
 
 
 def set_xlabel(
