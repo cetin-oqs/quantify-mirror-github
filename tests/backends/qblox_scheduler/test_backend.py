@@ -693,7 +693,9 @@ class TestBuildTimeableSchedule:
             == "QbloxHardwareCompilationConfig"
         )
 
-    def test_prepare_drops_invalid_hardware_description_entries(self, caplog):
+    def test_prepare_drops_non_qblox_hardware_description_entries_at_debug(
+        self, caplog
+    ):
         # Pulse level, because compiling with only a hardware configuration does
         # not expand gates, and this checks the plumbing rather than the gates.
         sched = Schedule("test")
@@ -708,7 +710,7 @@ class TestBuildTimeableSchedule:
                         "instrument_type": "Cluster",
                         "ref": "internal",
                     },
-                    # Invalid for QbloxHardwareDescription: missing instrument_type
+                    # Not a Qblox instrument, as in a hybrid setup with e.g. a VNA
                     "test_device": {"instrument_type": "NotACluster"},
                 },
                 "hardware_options": {},
@@ -720,7 +722,7 @@ class TestBuildTimeableSchedule:
             hardware_compilation_config=hw_cfg,
         )
 
-        with caplog.at_level("WARNING"):
+        with caplog.at_level("DEBUG"):
             result = prepare_qblox_scheduler_execution_program(sched, config)
 
         hd = result["compiled_instructions"]["qblox_scheduler"][
@@ -729,9 +731,39 @@ class TestBuildTimeableSchedule:
 
         assert "cluster0" in hd
         assert "test_device" not in hd
+        records = [rec for rec in caplog.records if "'test_device'" in rec.message]
+        assert records
+        assert {rec.levelname for rec in records} == {"DEBUG"}
+
+    def test_prepare_warns_for_invalid_qblox_hardware_description_entry(self, caplog):
+        sched = Schedule("test")
+        sched.add(SquarePulse(amp=0.1, duration=20e-9, port="q0:mw", clock="q0.01"))
+
+        hw_cfg = QbloxSchedulerHardwareCompilationConfig.model_validate(
+            {
+                "config_type": "quantify.backends.qblox_scheduler"
+                ".QbloxSchedulerHardwareCompilationConfig",
+                "hardware_description": {
+                    # A Qblox instrument, but "ref" is missing
+                    "cluster0": {"instrument_type": "Cluster"},
+                },
+                "hardware_options": {},
+                "connectivity": {"graph": []},
+            }
+        )
+        config = SerialCompilationConfig(
+            name="test-config",
+            hardware_compilation_config=hw_cfg,
+        )
+
+        with caplog.at_level("DEBUG"):
+            prepare_qblox_scheduler_execution_program(sched, config)
+
+        warnings_ = [rec for rec in caplog.records if rec.levelname == "WARNING"]
         assert any(
-            "not valid as per QbloxHardwareDescription" in rec.message
-            for rec in caplog.records
+            "'cluster0'" in rec.message
+            and "not valid as per QbloxHardwareDescription" in rec.message
+            for rec in warnings_
         )
 
     def test_prepare_drops_connectivity_of_dropped_instruments(self):

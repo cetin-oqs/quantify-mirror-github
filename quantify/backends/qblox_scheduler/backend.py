@@ -597,20 +597,27 @@ def prepare_qblox_scheduler_execution_program(
             adapter.validate_python(value)
             clean_hd[key] = value
         except ValidationError as error:
-            logger.warning(
-                f"Hardware description for '{key}' is not valid as "
-                "per QbloxHardwareDescription. This entry will be dropped "
-                "from the hardware configuration."
-            )
             # drop non-qblox entry generically
             # An error at the top level means the instrument type is not a Qblox one,
             # so its connectivity edges are dropped as well. A Qblox instrument with
             # an invalid or missing field keeps its edges on purpose: qblox-scheduler
             # then rejects the config and names that instrument, instead of failing
             # on a port missing from the connectivity, or of losing the instrument
-            # with only the warning above.
+            # with only the warning below.
             if any(detail["loc"] == () for detail in error.errors()):
                 non_qblox.add(key)
+                # Expected in hybrid setups (e.g. a VNA or SPI rack), and logged on
+                # every compile, so not worth a warning.
+                logger.debug(
+                    f"Hardware description for '{key}' is not a Qblox instrument. "
+                    "This entry will be dropped from the hardware configuration."
+                )
+            else:
+                logger.warning(
+                    f"Hardware description for '{key}' is not valid as "
+                    "per QbloxHardwareDescription. This entry will be dropped "
+                    "from the hardware configuration."
+                )
     hardware_configuration["hardware_description"] = clean_hd
     _drop_edges_of_dropped_instruments(hardware_configuration, non_qblox)
 
