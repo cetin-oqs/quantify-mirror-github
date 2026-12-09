@@ -8,6 +8,7 @@ import warnings
 from lmfit.parameter import Parameter
 import matplotlib.pyplot as plt
 import numpy as np
+import pytest
 import uncertainties
 
 from quantify.visualization.SI_utilities import (
@@ -157,9 +158,31 @@ def test_wrap_label() -> None:
     assert all(len(line) <= 30 for line in wrapped.split("\n"))
     assert wrapped.replace("\n", " ") == long_label
 
-    latex_label = "$f_{\\rm qubit}$ some very long and descriptive extra text [Hz]!!"
-    wrapped_latex = _wrap_label(latex_label, 30)
-    assert "$\n$" in wrapped_latex
+    # Math spans are never broken and no stray `$` is added.
+    assert _wrap_label(r"$\log_{10}(1-F_{ass.})$ [a.u.]", 10) == (
+        "$\\log_{10}(1-F_{ass.})$\n[a.u.]"
+    )
+    # Hyphens are still break points outside math.
+    assert _wrap_label("single-shot-readout fidelity", 12) == (
+        "single-shot-\nreadout\nfidelity"
+    )
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        r"$f_{\rm qubit}$ some very long and descriptive extra text [Hz]!!",
+        r"Readout fidelity $\log_{10}(1-F_{ass.})$ of qubit q12 [a.u.]",
+        r"$a + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p$ [V]",
+        r"$f_q-f_r$ [GHz]",
+    ],
+)
+def test_wrap_label_keeps_math_intact(label: str) -> None:
+    """Every wrapped line has balanced `$` delimiters and no text is lost."""
+    for width in (5, 10, 20, 30):
+        wrapped = _wrap_label(label, width)
+        assert all(line.count("$") % 2 == 0 for line in wrapped.split("\n"))
+        assert wrapped.replace("\n", " ") == label
 
 
 def test_set_xyzlabel_wrap_width() -> None:
