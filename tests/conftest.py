@@ -3,6 +3,7 @@
 Ensures test helpers are discovered and test data is copied into a temp directory.
 """
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -42,3 +43,27 @@ def tmp_test_data_dir(
     request.addfinalizer(cleanup_tmp)
 
     return temp_data_dir
+
+
+@pytest.fixture
+def tmp_test_data_v2_dir(tmp_path: Path, tmp_test_data_dir: Path) -> Iterator[Path]:
+    """
+    Copy the dataset v2 test data (``tests/test_data_v2``) into a temporary directory
+    and make it the data directory for one test.
+
+    After the test the data directory is the copy of the legacy test data again, so
+    the other tests are not affected.
+
+    Returns
+    -------
+    Path
+        Temporary dataset v2 test data directory path.
+
+    """
+    temp_data_dir = tmp_path / "test_data_v2"
+    remove_target_then_copy_from(
+        source=get_test_data_dir().parent / "test_data_v2", target=temp_data_dir
+    )
+    set_datadir(str(temp_data_dir))
+    yield temp_data_dir
+    set_datadir(str(tmp_test_data_dir))

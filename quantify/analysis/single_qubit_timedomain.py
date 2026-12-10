@@ -16,6 +16,7 @@ from quantify.analysis.calibration import (
     has_calibration_points,
     rotate_to_calibrated_axis,
 )
+from quantify.data.handling import MC_POINT_DIM, get_s21, is_dataset_v2
 from quantify.visualization.mpl_plotting import (
     plot_fit,
     plot_textbox,
@@ -65,24 +66,22 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
         Populates self.dataset_processed.S21 with the complex (I,Q) valued transmission,
         and if calibration points are present for the 0 and 1 state, populates
         self.dataset_processed.pop_exc with the excited state population.
+
+        - Legacy dataset: S21 is built from ``y0`` and ``y1``, with ``dim_0`` as its
+          dimension, as in the dataset.
+        - Dataset v2: S21 is the complex values of the only channel, with ``x0`` as
+          its dimension.
         """
         if not isinstance(self.dataset, xr.Dataset):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
             )
-        if not hasattr(self.dataset, "y1"):
-            self.dataset_processed["S21"] = self.dataset.y0
-
-        elif self.dataset.y1.units == "deg":
-            self.dataset_processed["S21"] = self.dataset.y0 * np.exp(
-                1j * np.deg2rad(self.dataset.y1)
-            )
+        s21 = get_s21(self.dataset)
+        if is_dataset_v2(self.dataset):
+            s21 = s21.swap_dims({MC_POINT_DIM: "x0"})
         else:
-            self.dataset_processed["S21"] = self.dataset.y0 + 1j * self.dataset.y1
-
-        self.dataset_processed.S21.attrs["name"] = "S21"
-        self.dataset_processed.S21.attrs["units"] = self.dataset.y0.units
-        self.dataset_processed.S21.attrs["long_name"] = "Transmission $S_{21}$"
+            s21 = s21.rename({MC_POINT_DIM: "dim_0"})
+        self.dataset_processed["S21"] = s21
 
         if self.calibration_points == "auto":
             self.calibration_points = has_calibration_points(
@@ -109,7 +108,9 @@ class SingleQubitTimedomainAnalysis(ba.BaseAnalysis):
         self.dataset_processed.pop_exc.attrs["units"] = ""
         self.dataset_processed.pop_exc.attrs["long_name"] = r"$|1\rangle$ population"
 
-        self.dataset_processed = self.dataset_processed.swap_dims({"dim_0": "x0"})
+        # A legacy dataset gets x0 as its dimension only here, as before.
+        if "dim_0" in self.dataset_processed.dims:
+            self.dataset_processed = self.dataset_processed.swap_dims({"dim_0": "x0"})
 
     def _choose_data_for_fit(self):
         if self.calibration_points:
@@ -644,7 +645,7 @@ class RabiAnalysis(SingleQubitTimedomainAnalysis):
 
         self.dataset_processed["S21_rot"] = rot_data
         self.dataset_processed.S21_rot.attrs["name"] = "S21_rot"
-        self.dataset_processed.S21_rot.attrs["units"] = self.dataset.y0.units
+        self.dataset_processed.S21_rot.attrs["units"] = self.dataset_processed.S21.units
         self.dataset_processed.S21_rot.attrs["long_name"] = (
             "Rotated transmission $S_{21}^R$"
         )
