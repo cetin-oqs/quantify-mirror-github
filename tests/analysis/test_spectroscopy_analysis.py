@@ -6,6 +6,7 @@
 from pathlib import Path
 import warnings
 
+import numpy as np
 import pytest
 from pytest import approx
 from uncertainties.core import Variable
@@ -16,7 +17,6 @@ import quantify.data.handling as dh
 
 @pytest.fixture(
     scope="session",
-    autouse=True,
     params=[
         (
             "20210305-152943-497-ad8670",
@@ -116,3 +116,39 @@ def test_quantities_of_interest(analysis_and_ref):
     assert fr == approx(qoi["fr"].nominal_value, abs=5 * qoi["fr"].std_dev)
     assert Ql == approx(qoi["Ql"].nominal_value, abs=5 * qoi["Ql"].std_dev)
     assert Qe == approx(qoi["Qe"].nominal_value, abs=5 * qoi["Qe"].std_dev)
+
+
+@pytest.mark.parametrize(
+    "tuid, fr, Ql, Qe",
+    [
+        ("20210305-152943-497-ad8670", 4.482666e9, 4939, 6559),
+        ("20210305-154735-413-142768", 4.482701e9, 4155, 7295),
+        ("20210305-160157-184-3c17e9", 4.540268e9, 4907, 5212),
+        ("20210305-161550-671-982c6d", 4.576408e9, 6488, 7824),
+    ],
+)
+def test_resonator_spectroscopy_analysis_on_dataset_v2(
+    tmp_test_data_v2_dir, tuid, fr, Ql, Qe
+):
+    analysis = sa.ResonatorSpectroscopyAnalysis(tuid=tuid).run()
+
+    assert dh.is_dataset_v2(analysis.dataset)
+    assert set(analysis.figs_mpl) == {"S21-RealImag", "S21-MagnPhase", "S21-complex"}
+    assert analysis.dataset_processed.S21.dims == ("x0",)
+    qoi = analysis.quantities_of_interest
+    assert qoi["fit_success"] is True
+    # The fitted values are correct to within 5 standard deviations.
+    assert fr == approx(qoi["fr"].nominal_value, abs=5 * qoi["fr"].std_dev)
+    assert Ql == approx(qoi["Ql"].nominal_value, abs=5 * qoi["Ql"].std_dev)
+    assert Qe == approx(qoi["Qe"].nominal_value, abs=5 * qoi["Qe"].std_dev)
+
+
+def test_resonator_spectroscopy_analysis_y1_not_in_deg(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    tuid = "20210305-152943-497-ad8670"
+    dataset = dh.load_dataset(tuid)
+    dataset["y1"] = np.deg2rad(dataset.y1).assign_attrs(units="rad")
+
+    analysis = sa.ResonatorSpectroscopyAnalysis(tuid=tuid, dataset=dataset)
+    with pytest.raises(AssertionError):
+        analysis.process_data()
