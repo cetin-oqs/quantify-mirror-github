@@ -7,6 +7,7 @@ from pathlib import Path
 import warnings
 
 import pytest
+from pytest import approx
 
 from quantify.analysis.spectroscopy_analysis import QubitSpectroscopyAnalysis
 import quantify.data.handling as dh
@@ -15,7 +16,6 @@ from tests.fixtures.data import *  # noqa: F403
 
 @pytest.fixture(
     scope="session",
-    autouse=True,
     params=[
         ("20230523-175716-868-8746ad", 5635062937.11554),
         ("20230523-114322-399-dacb68", 4544928307.951747),
@@ -69,3 +69,26 @@ def test_quantities_of_interest(analysis_and_ref):
 
     # Tests that the fitted values are approximately correct.
     assert abs(frequency_0 - fitted_freq) < 5 * fitted_freq.std_dev
+
+
+@pytest.mark.parametrize(
+    "tuid, frequency_0",
+    [
+        ("20230523-175716-868-8746ad", 5.63506e9),
+        ("20230523-114322-399-dacb68", 4.54493e9),
+        ("20230508-122129-027-38881c", 6.230584e9),
+    ],
+)
+def test_qubit_spectroscopy_analysis_on_dataset_v2(
+    tmp_test_data_v2_dir, tuid, frequency_0
+):
+    analysis = QubitSpectroscopyAnalysis(tuid=tuid).run()
+
+    assert dh.is_dataset_v2(analysis.dataset)
+    assert set(analysis.figs_mpl) == {"QubitSpectroscopyAnalysis"}
+    assert analysis.dataset_processed.Magnitude.dims == ("x0",)
+    qoi = analysis.quantities_of_interest
+    assert qoi["fit_success"] is True
+    # The fitted frequency is correct to within 5 standard deviations.
+    fitted_freq = qoi["frequency_01"]
+    assert frequency_0 == approx(fitted_freq.nominal_value, abs=5 * fitted_freq.std_dev)

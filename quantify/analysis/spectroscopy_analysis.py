@@ -12,6 +12,7 @@ import xarray as xr
 from quantify.analysis import base_analysis as ba
 from quantify.analysis import fitting_models as fm
 import quantify.data.handling as dh
+from quantify.data.handling import MC_POINT_DIM, get_s21
 from quantify.visualization import mpl_plotting as qpl
 from quantify.visualization.SI_utilities import format_value_string
 
@@ -236,22 +237,23 @@ class QubitSpectroscopyAnalysis(ba.BaseAnalysis):
     # pylint: disable=no-member
 
     def process_data(self) -> None:
-        """Populate the :code:`.dataset_processed`."""
-        # y0 = amplitude, no check for the amplitude unit as the name/label is
-        # often different.
+        """Populate the :code:`.dataset_processed` with the magnitude of :math:`S_{21}`.
+
+        - Legacy dataset: :math:`S_{21}` is built from ``y0`` and ``y1``.
+        - Dataset v2: :math:`S_{21}` is the complex values of the only channel.
+
+        The magnitude is a function of ``x0``.
+        """
         if not isinstance(self.dataset, xr.Dataset):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
             )
-        self.dataset_processed["Magnitude"] = self.dataset.y0
+        # The magnitude of the complex S21; for a legacy dataset this is y0.
+        s21 = get_s21(self.dataset)
+        self.dataset_processed["Magnitude"] = abs(s21).swap_dims({MC_POINT_DIM: "x0"})
         self.dataset_processed.Magnitude.attrs["name"] = "Magnitude"
-        self.dataset_processed.Magnitude.attrs["units"] = self.dataset.y0.units
+        self.dataset_processed.Magnitude.attrs["units"] = s21.units
         self.dataset_processed.Magnitude.attrs["long_name"] = "Magnitude, $|S_{21}|$"
-
-        self.dataset_processed["x0"] = self.dataset.x0
-        self.dataset_processed = self.dataset_processed.set_coords("x0")
-        # replace the default dim_0 with x0
-        self.dataset_processed = self.dataset_processed.swap_dims({"dim_0": "x0"})
 
     def run_fitting(self) -> None:
         """Fit a Lorentzian function to the data."""
@@ -324,30 +326,25 @@ class ResonatorSpectroscopyAnalysis(ba.BaseAnalysis):
 
     def process_data(self) -> None:
         """
-        Verifies that the data is measured as magnitude and phase and casts it to
-        a dataset of complex valued transmission :math:`S_{21}`.
+        Casts the data to a dataset of complex valued transmission :math:`S_{21}`.
+
+        - Legacy dataset: :math:`S_{21}` is built from ``y0`` and ``y1``, the
+          magnitude and the phase in deg.
+        - Dataset v2: :math:`S_{21}` is the complex values of the only channel.
+
+        :math:`S_{21}` is a function of ``x0``.
         """
-        # y0 = amplitude, no check for the amplitude unit as the name/label is
-        # often different.
-        # y1 = phase in deg, this unit should always be correct
         if not isinstance(self.dataset, xr.Dataset):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
             )
-        assert self.dataset.y1.units == "deg"
-
-        S21 = self.dataset.y0 * np.cos(
-            np.deg2rad(self.dataset.y1)
-        ) + 1j * self.dataset.y0 * np.sin(np.deg2rad(self.dataset.y1))
-        self.dataset_processed["S21"] = S21
+        if not dh.is_dataset_v2(self.dataset):
+            # y1 = phase in deg, this unit should always be correct
+            assert self.dataset.y1.units == "deg"
+        s21 = get_s21(self.dataset)
+        self.dataset_processed["S21"] = s21.swap_dims({MC_POINT_DIM: "x0"})
         self.dataset_processed.S21.attrs["name"] = "S21"
-        self.dataset_processed.S21.attrs["units"] = self.dataset.y0.units
         self.dataset_processed.S21.attrs["long_name"] = "Transmission, $S_{21}$"
-
-        self.dataset_processed["x0"] = self.dataset.x0
-        self.dataset_processed = self.dataset_processed.set_coords("x0")
-        # replace the default dim_0 with x0
-        self.dataset_processed = self.dataset_processed.swap_dims({"dim_0": "x0"})
 
     def run_fitting(self) -> None:
         """
