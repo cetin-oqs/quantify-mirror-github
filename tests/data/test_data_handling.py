@@ -1032,6 +1032,15 @@ def test_get_s21_legacy(units):
     }
 
 
+def test_get_s21_legacy_gives_x_variables_as_coordinates():
+    dataset = _legacy_s21_dataset().reset_coords("x0")
+    assert "x0" in dataset.data_vars
+
+    s21 = dh.get_s21(dataset)
+
+    np.testing.assert_array_equal(s21["x0"].values, [0.0, 1.0, 2.0])
+
+
 def test_get_s21_legacy_with_only_y0():
     xpar, ypar = ManualParameter("x", unit="s"), ManualParameter("p", unit="")
     dataset = dh.initialize_dataset([xpar], [np.arange(3.0)], [ypar])

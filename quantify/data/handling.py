@@ -791,10 +791,11 @@ def get_s21(dataset: xr.Dataset, channel: Hashable | None = None) -> xr.DataArra
 
     The result is along ``mc_point`` for both formats: the ``dim_0`` of a legacy
     dataset is renamed. The coordinates (for example ``x0``) and the other
-    dimensions of the channel are kept. It gets the attributes ``name="S21"``,
-    ``long_name="Transmission $S_{21}$"`` and the ``units`` of the channel (of
-    ``y0`` for a legacy dataset). The other attributes of a dataset v2 channel,
-    such as ``acq_protocol``, are kept.
+    dimensions of the channel are kept. In an old legacy dataset ``x0``, ``x1``, ...
+    can be variables; they are given as coordinates too. It gets the attributes
+    ``name="S21"``, ``long_name="Transmission $S_{21}$"`` and the ``units`` of the
+    channel (of ``y0`` for a legacy dataset). The other attributes of a dataset v2
+    channel, such as ``acq_protocol``, are kept.
 
     Parameters
     ----------
@@ -863,7 +864,10 @@ def _s21_legacy(dataset: xr.Dataset, channel: Hashable | None) -> xr.DataArray:
         )
     if "y0" not in dataset.data_vars:
         raise ValueError("The dataset has no variable y0.")
-    y0 = dataset["y0"]
+    # Old legacy datasets hold the settables x0, x1, ... as variables. As
+    # coordinates they are kept in S21, as in any other dataset.
+    settables = [name for name in dataset.data_vars if re.fullmatch(r"x\d+", str(name))]
+    y0 = dataset.set_coords(settables)["y0"]
     if "y1" not in dataset.data_vars:
         s21 = y0.copy()
     elif dataset["y1"].attrs.get("units") == "deg":

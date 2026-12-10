@@ -15,7 +15,7 @@ from quantify.analysis.single_qubit_timedomain import (
     RamseyAnalysis,
     T1Analysis,
 )
-from quantify.data.handling import set_datadir
+from quantify.data.handling import is_dataset_v2, load_dataset, set_datadir
 from tests.fixtures.data import *  # noqa: F403
 
 
@@ -565,3 +565,108 @@ def test_quantities_of_interest_bad_fit(rabi_analysis_obj_bad_fit):
         "fit_result",
         "fit_success",
     }
+
+
+@pytest.mark.parametrize(
+    ("analysis_class", "tuid", "run_kwargs", "figure", "expected"),
+    [
+        (T1Analysis, "20210322-205253-758-6689", {}, "T1_decay", {"T1": 1.07e-5}),
+        (T1Analysis, "20210827-174946-357-70a986", {}, "T1_decay", {"T1": 7.716e-6}),
+        (
+            EchoAnalysis,
+            "20210420-001339-580-97bdef",
+            {},
+            "Echo_decay",
+            {"t2_echo": 10.00e-6},
+        ),
+        (
+            EchoAnalysis,
+            "20210827-175021-521-251f28",
+            {},
+            "Echo_decay",
+            {"t2_echo": 13.61e-6},
+        ),
+        (
+            RamseyAnalysis,
+            "20210422-104958-297-7d6034",
+            {"artificial_detuning": 250e3, "qubit_frequency": 4.7149e9},
+            "Ramsey_decay",
+            {
+                "T2*": 9.029e-6,
+                "fitted_detuning": 260217,
+                "detuning": 10.217e3,
+                "qubit_frequency": 4.7149e9,
+            },
+        ),
+        (
+            RamseyAnalysis,
+            "20210827-175004-087-ab1aab",
+            {},
+            "Ramsey_decay",
+            {"T2*": 10.43e-6, "detuning": 166557},
+        ),
+        (
+            RamseyAnalysis,
+            "20210901-132357-561-5c3ef7",
+            {"artificial_detuning": 150e3, "qubit_frequency": 6140002015.621445},
+            "Ramsey_decay",
+            {
+                "T2*": 7.239e-6,
+                "detuning": -244.65,
+                "fitted_detuning": 149609,
+                "qubit_frequency": 6.140002406e9,
+            },
+        ),
+        (
+            RabiAnalysis,
+            "20210419-153127-883-fa4508",
+            {},
+            "Rabi_oscillation",
+            {"Pi-pulse amplitude": 498.8e-3},
+        ),
+    ],
+)
+def test_timedomain_analysis_on_dataset_v2(
+    tmp_test_data_v2_dir, analysis_class, tuid, run_kwargs, figure, expected
+):
+    analysis = analysis_class(tuid=tuid).run(**run_kwargs)
+
+    assert is_dataset_v2(analysis.dataset)
+    assert set(analysis.figs_mpl) == {figure}
+    assert analysis.dataset_processed.S21.dims == ("x0",)
+    assert analysis.quantities_of_interest["fit_success"] is True
+    for name, value in expected.items():
+        assert analysis.quantities_of_interest[name].nominal_value == approx(
+            value, rel=0.01
+        ), name
+
+
+def test_allxy_analysis_on_dataset_v2(tmp_test_data_v2_dir):
+    analysis = AllXYAnalysis(tuid="20210419-173649-456-23c5f3").run()
+
+    assert is_dataset_v2(analysis.dataset)
+    assert set(analysis.figs_mpl) == {"AllXY"}
+    assert analysis.dataset_processed.pop_exc.dims == ("x0",)
+    assert analysis.dataset_processed.ideal_data.dims == ("x0",)
+    assert analysis.quantities_of_interest["deviation"] == approx(0.022, rel=0.01)
+
+
+def test_timedomain_on_legacy_dataset_with_x0_variable(tmp_test_data_dir):
+    """Old legacy datasets hold x0 as a variable; it is still the x axis."""
+    set_datadir(tmp_test_data_dir)
+    dataset = load_dataset("20210827-174946-357-70a986").reset_coords("x0")
+    assert "x0" in dataset.data_vars
+
+    analysis = T1Analysis(dataset=dataset).run()
+
+    assert analysis.dataset_processed.x0.values[-1] > 1e-6
+    np.testing.assert_array_equal(analysis.dataset_processed.x0, dataset.x0)
+
+
+def test_rabi_on_legacy_dataset_keeps_dim_0(tmp_test_data_dir):
+    """On a legacy dataset the dimension stays dim_0, as before dataset v2."""
+    set_datadir(tmp_test_data_dir)
+    analysis = RabiAnalysis(tuid="20210419-153127-883-fa4508").run()
+
+    assert analysis.dataset_processed.S21.dims == ("dim_0",)
+    assert analysis.dataset_processed.S21_rot.dims == ("dim_0",)
