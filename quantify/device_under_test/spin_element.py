@@ -15,10 +15,7 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
-from quantify.device_under_test.device_element import (
-    DeviceElement,
-    resolve_factory_callable,
-)
+from quantify.device_under_test.device_element import DeviceElement
 from quantify.device_under_test.transmon_element import (
     DispersiveMeasurement,
     IdlingReset,
@@ -265,7 +262,7 @@ class RxyGaussian(InstrumentChannel):
     def generate_operation_compilation_config(self) -> OperationCompilationConfig:
         """Generate the compilation config for Rxy operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "amp180": self.amp180(),
                 "port": self.parent.ports.microwave(),
@@ -362,7 +359,7 @@ class DispersiveMeasurementSpin(DispersiveMeasurement):
             )
 
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "port": port,
                 "clock": clock,

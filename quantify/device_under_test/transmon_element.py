@@ -19,10 +19,7 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
-from quantify.device_under_test.device_element import (
-    DeviceElement,
-    resolve_factory_callable,
-)
+from quantify.device_under_test.device_element import DeviceElement
 from quantify.helpers.validators import Numbers, _Hashable
 from quantify.operations import (
     composite_factories,
@@ -147,7 +144,7 @@ class IdlingReset(InstrumentChannel):
     def generate_operation_compilation_config(self) -> OperationCompilationConfig:
         """Generate the compilation config for reset operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "duration": self.duration(),
             },
@@ -222,7 +219,7 @@ class RxyDRAG(InstrumentChannel):
     def generate_operation_compilation_config(self) -> OperationCompilationConfig:
         """Generate the compilation config for Rxy operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "amp180": self.amp180(),
                 "motzoi": self.motzoi(),
@@ -530,7 +527,7 @@ class DispersiveMeasurement(InstrumentChannel):
     ) -> OperationCompilationConfig:
         """Generate the compilation config for dispersive measurement operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "port": port,
                 "clock": clock,

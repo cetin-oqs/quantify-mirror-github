@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable  # noqa: TC003
 from copy import deepcopy
+import inspect
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -75,6 +76,28 @@ class SimpleNodeConfig(DataStructure):
         return fun  # type: ignore
 
 
+def resolve_factory_callable(factory_func: Any) -> Any:
+    """
+    Return a stable callable for operation factories.
+
+    Function objects assigned on classes become bound methods when accessed via an
+    instance. ``OperationCompilationConfig`` must store the underlying callable
+    itself, so we unwrap bound methods. This is applied automatically to
+    :attr:`OperationCompilationConfig.factory_func`.
+    """
+    maybe_unbound = getattr(factory_func, "__func__", None)
+    if maybe_unbound is None:
+        return factory_func
+
+    # Keep true instance methods bound (they require ``self``/``cls``).
+    first_param = next(iter(inspect.signature(maybe_unbound).parameters.values()), None)
+    if first_param is not None and first_param.name in {"self", "cls"}:
+        return factory_func
+
+    # Unwrap plain functions attached to classes (legacy pattern).
+    return maybe_unbound
+
+
 class OperationCompilationConfig(DataStructure):
     """
     Information required to compile an individual operation to the quantum-device layer.
@@ -109,13 +132,13 @@ class OperationCompilationConfig(DataStructure):
 
     @field_validator("factory_func", mode="before")
     @classmethod
-    def _import_factory_func_if_str(
+    def _import_or_unwrap_factory_func(
         cls,
         fun: str | Callable[..., Operation],
     ) -> Callable[..., Operation]:
         if isinstance(fun, str):
             return deserialize_function(fun)
-        return fun  # type: ignore
+        return resolve_factory_callable(fun)
 
     @field_validator("factory_kwargs", mode="after")
     @classmethod
