@@ -1,5 +1,18 @@
 # Changelog
 
+## Release v26.50.0 (2026-12-10)
+
+### 🚀 Features
+
+- Add support if dataset v2 in single qubit timedomain analysis classes ([!295](https://gitlab.com/quantify-os/quantify/-/merge_requests/295))
+- Support dataset v2 in ResonatorSpectroscopyAnalysis and QubitSpectroscopyAnalysis ([!297](https://gitlab.com/quantify-os/quantify/-/merge_requests/297))
+
+### 🐛 Bug fixes
+
+- Don't warn when dropping a zero phase from square pulses ([!303](https://gitlab.com/quantify-os/quantify/-/merge_requests/303))
+- Log non-Qblox hardware description entries at debug level ([!304](https://gitlab.com/quantify-os/quantify/-/merge_requests/304))
+- Prevent double math delimiter when wrapping axis labels ([!306](https://gitlab.com/quantify-os/quantify/-/merge_requests/306))
+
 ## Release v26.49.0 (2026-12-04)
 
 ### 🚀 Features
