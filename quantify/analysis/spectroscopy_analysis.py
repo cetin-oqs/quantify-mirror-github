@@ -43,16 +43,27 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
     """  # noqa: E501
 
     def process_data(self) -> None:
-        """Process the data so that the analysis can make assumptions on the format."""
+        """Process the data so that the analysis can make assumptions on the format.
+
+        Populates :code:`.dataset_processed` with the magnitude and the phase (mod 360)
+        of :math:`S_{21}` on a grid of ``Frequency`` (``x0``) and ``Offset`` (``x1``).
+
+        - Legacy dataset: :math:`S_{21}` is built from ``y0`` and ``y1``.
+        - Dataset v2: :math:`S_{21}` is the complex values of the only channel.
+        """
         if not isinstance(self.dataset, xr.Dataset):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
             )
         ds = dh.to_gridded_dataset(self.dataset)
+        s21 = get_s21(ds)
         self.dataset_processed = xr.Dataset(
             {
-                "Magnitude": (("Frequency", "Offset"), ds.y0.data),
-                "Phase": (("Frequency", "Offset"), np.mod(ds.y1.data, 360.0)),
+                "Magnitude": (("Frequency", "Offset"), np.abs(s21.data)),
+                "Phase": (
+                    ("Frequency", "Offset"),
+                    np.mod(np.angle(s21.data, deg=True), 360.0),
+                ),
             },
             coords={
                 "Frequency": ds.x0.data,
@@ -61,11 +72,11 @@ class QubitFluxSpectroscopyAnalysis(ba.BaseAnalysis):
         )
 
         self.dataset_processed.Magnitude.attrs["name"] = "Magnitude"
-        self.dataset_processed.Magnitude.attrs["units"] = ds.y0.units
+        self.dataset_processed.Magnitude.attrs["units"] = s21.units
         self.dataset_processed.Magnitude.attrs["long_name"] = "Magnitude, $|S_{21}|$"
 
         self.dataset_processed.Phase.attrs["name"] = "Phase"
-        self.dataset_processed.Phase.attrs["units"] = ds.y1.units
+        self.dataset_processed.Phase.attrs["units"] = "deg"
         self.dataset_processed.Phase.attrs["long_name"] = (
             r"Phase, $\angle S_{21}$ mod 360°"
         )
@@ -542,16 +553,27 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
     # pylint: disable=attribute-defined-outside-init
 
     def process_data(self) -> None:
-        """Process the data so that the analysis can make assumptions on the format."""
+        """Process the data so that the analysis can make assumptions on the format.
+
+        Populates :code:`.dataset_processed` with the magnitude and the phase (mod 360)
+        of :math:`S_{21}` on a grid of ``Frequency`` (``x0``) and ``Offset`` (``x1``).
+
+        - Legacy dataset: :math:`S_{21}` is built from ``y0`` and ``y1``.
+        - Dataset v2: :math:`S_{21}` is the complex values of the only channel.
+        """
         if not isinstance(self.dataset, xr.Dataset):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
             )
         ds = dh.to_gridded_dataset(self.dataset)
+        s21 = get_s21(ds)
         self.dataset_processed = xr.Dataset(
             {
-                "Magnitude": (("Frequency", "Offset"), ds.y0.data),
-                "Phase": (("Frequency", "Offset"), np.mod(ds.y1.data, 360.0)),
+                "Magnitude": (("Frequency", "Offset"), np.abs(s21.data)),
+                "Phase": (
+                    ("Frequency", "Offset"),
+                    np.mod(np.angle(s21.data, deg=True), 360.0),
+                ),
             },
             coords={
                 "Frequency": ds.x0.data,
@@ -560,11 +582,11 @@ class ResonatorFluxSpectroscopyAnalysis(ba.BaseAnalysis):
         )
 
         self.dataset_processed.Magnitude.attrs["name"] = "Magnitude"
-        self.dataset_processed.Magnitude.attrs["units"] = ds.y0.units
+        self.dataset_processed.Magnitude.attrs["units"] = s21.units
         self.dataset_processed.Magnitude.attrs["long_name"] = "Magnitude, $|S_{21}|$"
 
         self.dataset_processed.Phase.attrs["name"] = "Phase"
-        self.dataset_processed.Phase.attrs["units"] = ds.y1.units
+        self.dataset_processed.Phase.attrs["units"] = "deg"
         self.dataset_processed.Phase.attrs["long_name"] = (
             r"Phase, $\angle S_{21}$ mod 360°"
         )

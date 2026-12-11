@@ -14,7 +14,6 @@ from tests.fixtures.data import *  # noqa: F403
 
 @pytest.fixture(
     scope="session",
-    autouse=True,
     params=[
         (
             "20230308-235659-059-cf471e",
@@ -90,3 +89,43 @@ def test_print_error_without_crash(analysis_and_ref, capsys):
     captured = capsys.readouterr()
 
     assert "Error during fit:" in captured.out
+
+
+@pytest.mark.parametrize(
+    "tuid, expected",
+    [
+        (
+            "20230308-235659-059-cf471e",
+            {
+                "amplitude": 9.463e5,
+                "frequency": 971.9e-3,
+                "shift": 1.8854,
+                "center": 7.831203e9,
+                "sweetspot_0": -0.0515,
+            },
+        ),
+        (
+            "20230309-235228-129-1a58f5",
+            {
+                "amplitude": 9.455e5,
+                "frequency": 972.1e-3,
+                "shift": 1.8844,
+                "center": 7.8312e9,
+                "sweetspot_0": -0.0513,
+            },
+        ),
+    ],
+)
+def test_resonator_flux_spectroscopy_analysis_on_dataset_v2(
+    tmp_test_data_v2_dir, tuid, expected
+):
+    analysis = ResonatorFluxSpectroscopyAnalysis(tuid=tuid).run()
+
+    assert dh.is_dataset_v2(analysis.dataset)
+    assert set(analysis.figs_mpl) == {"rfs"}
+    assert analysis.dataset_processed.Magnitude.dims == ("Frequency", "Offset")
+    assert analysis.quantities_of_interest["fit_success"] is True
+    # The fitted values are correct to within 5 standard deviations.
+    for name, value in expected.items():
+        fitted = analysis.quantities_of_interest[name]
+        assert abs(value - fitted.nominal_value) < 5 * fitted.std_dev, name

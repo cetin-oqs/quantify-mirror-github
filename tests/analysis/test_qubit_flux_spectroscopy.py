@@ -15,7 +15,6 @@ from tests.fixtures.data import *  # noqa: F403
 
 @pytest.fixture(
     scope="session",
-    autouse=True,
     params=[
         (
             "20230309-235354-353-9c94c5",
@@ -85,3 +84,25 @@ def test_quantities_of_interest(analysis_and_ref):
     # Tests that the fitted values are approximately correct.
     assert abs(frequency_0 - fitted_freq) < 5 * fitted_freq.std_dev
     assert abs(offset_0 - fitted_offs.nominal_value) < 5 * fitted_offs.std_dev
+
+
+@pytest.mark.parametrize(
+    "tuid, offset_0, frequency_0",
+    [
+        ("20230309-235354-353-9c94c5", -0.049842003104, 6355322856.14),
+        ("20230523-110858-666-7a7dbb", -0.033165989078738814, 5646531633.665411),
+    ],
+)
+def test_qubit_flux_spectroscopy_analysis_on_dataset_v2(
+    tmp_test_data_v2_dir, tuid, offset_0, frequency_0
+):
+    analysis = QubitFluxSpectroscopyAnalysis(tuid=tuid).run()
+
+    assert dh.is_dataset_v2(analysis.dataset)
+    assert set(analysis.figs_mpl) == {"qfs"}
+    assert analysis.dataset_processed.Magnitude.dims == ("Frequency", "Offset")
+    qoi = analysis.quantities_of_interest
+    assert qoi["fit_success"] is True
+    # The fitted values are correct to within 5 standard deviations.
+    assert abs(frequency_0 - qoi["sweetspot_freq"]) < 5 * qoi["sweetspot_freq"].std_dev
+    assert abs(offset_0 - qoi["sweetspot"].nominal_value) < 5 * qoi["sweetspot"].std_dev
