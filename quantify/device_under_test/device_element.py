@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import inspect
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from qcodes import validators
@@ -12,6 +11,11 @@ from qcodes.instrument import Instrument
 from qcodes.parameters import ManualParameter
 import ruamel.yaml as ry
 
+# The helper moved to graph_compilation. The same-name alias keeps it a public
+# export of this module for type checkers (quantify ships py.typed).
+from quantify.backends.graph_compilation import (  # pylint: disable=unused-import
+    resolve_factory_callable as resolve_factory_callable,  # noqa: PLC0414
+)
 from quantify.helpers.importers import export_python_object_to_path_string
 from quantify.json_utils import JSONSerializable
 from quantify.utilities.instrument_idn import QuantifyIDNMixin
@@ -33,27 +37,6 @@ class OperationSubmoduleProtocol(Protocol):
     def generate_operation_compilation_config(
         self, **kwargs: Any
     ) -> OperationCompilationConfig: ...
-
-
-def resolve_factory_callable(factory_func: Any) -> Any:
-    """
-    Return a stable callable for operation factories.
-
-    Function objects assigned on classes become bound methods when accessed via an
-    instance. ``OperationCompilationConfig`` must store the underlying callable
-    itself, so we unwrap bound methods.
-    """
-    maybe_unbound = getattr(factory_func, "__func__", None)
-    if maybe_unbound is None:
-        return factory_func
-
-    # Keep true instance methods bound (they require ``self``/``cls``).
-    first_param = next(iter(inspect.signature(maybe_unbound).parameters.values()), None)
-    if first_param is not None and first_param.name in {"self", "cls"}:
-        return factory_func
-
-    # Unwrap plain functions attached to classes (legacy pattern).
-    return maybe_unbound
 
 
 def _extract_serializable_root_parameters(snapshot: dict[str, Any]) -> dict[str, Any]:

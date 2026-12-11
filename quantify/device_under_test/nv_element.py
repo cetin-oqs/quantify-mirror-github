@@ -20,10 +20,7 @@ from quantify.backends.graph_compilation import (
     DeviceCompilationConfig,
     OperationCompilationConfig,
 )
-from quantify.device_under_test.device_element import (
-    DeviceElement,
-    resolve_factory_callable,
-)
+from quantify.device_under_test.device_element import DeviceElement
 from quantify.device_under_test.transmon_element import (
     PulseCompensationModule,
 )
@@ -225,7 +222,7 @@ class SpectroscopyOperationNV(InstrumentModule):
     def generate_operation_compilation_config(self) -> OperationCompilationConfig:
         """Generate the compilation config for spectroscopy operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "duration": self.duration(),
                 "amplitude": self.amplitude(),
@@ -279,7 +276,7 @@ class ResetSpinpump(InstrumentModule):
     ) -> OperationCompilationConfig:
         """Generate the compilation config for reset operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "duration": self.duration(),
                 "amp": self.amplitude(),
@@ -422,7 +419,7 @@ class Measure(InstrumentModule):
     ) -> OperationCompilationConfig:
         """Generate the compilation config for optical measurement operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "pulse_amplitudes": [self.pulse_amplitude()],
                 "pulse_durations": [self.pulse_duration()],
@@ -492,7 +489,7 @@ class ChargeReset(InstrumentModule):
     ) -> OperationCompilationConfig:
         """Generate the compilation config for charge reset operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "duration": self.duration(),
                 "amp": self.amplitude(),
@@ -606,7 +603,7 @@ class CRCount(InstrumentModule):
     ) -> OperationCompilationConfig:
         """Generate the compilation config for CR count operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "pulse_amplitudes": [
                     self.readout_pulse_amplitude(),
@@ -698,7 +695,7 @@ class RxyNV(InstrumentModule):
     def generate_operation_compilation_config(self) -> OperationCompilationConfig:
         """Generate the compilation config for Rxy operation."""
         return OperationCompilationConfig(
-            factory_func=resolve_factory_callable(self.factory_func),
+            factory_func=self.factory_func,
             factory_kwargs={
                 "amp180": self.amp180(),
                 "skewness": self.skewness(),

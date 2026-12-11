@@ -266,6 +266,50 @@ def test_transmon_legacy_function_factory_is_unbound() -> None:
     assert cfg.factory_func is measurement_factories.dispersive_measurement_transmon
 
 
+def _function_stored_on_class() -> None:
+    return None
+
+
+@pytest.mark.parametrize(
+    ("element_class", "submodule_name", "operation_name"),
+    [
+        (BasicTransmonElement, "reset", "reset"),
+        (BasicTransmonElement, "rxy", "Rxy"),
+        (BasicTransmonElement, "measure", "measure"),
+        (BasicSpinElement, "rxy", "Rxy"),
+        (BasicSpinElement, "measure", "measure"),
+        (BasicElectronicNVElement, "spectroscopy_operation", "spectroscopy_operation"),
+        (BasicElectronicNVElement, "reset", "reset"),
+        (BasicElectronicNVElement, "charge_reset", "charge_reset"),
+        (BasicElectronicNVElement, "measure", "measure"),
+        (BasicElectronicNVElement, "cr_count", "cr_count"),
+        (BasicElectronicNVElement, "rxy", "Rxy"),
+    ],
+)
+def test_element_config_unwraps_function_stored_on_class(
+    element_class: type, submodule_name: str, operation_name: str
+) -> None:
+    submodule_class = element_class.submodules_to_add[submodule_name]
+
+    class _SubmoduleWithStoredFunction(submodule_class):
+        factory_func = _function_stored_on_class
+
+    class _Element(element_class):
+        submodules_to_add = {
+            **element_class.submodules_to_add,
+            submodule_name: _SubmoduleWithStoredFunction,
+        }
+
+    element_name = f"fn{element_class.__name__}{submodule_name.replace('_', '')}"
+    element = _Element(element_name)
+    try:
+        cfg = element._generate_config()[element_name][operation_name]
+    finally:
+        element.close()
+
+    assert cfg.factory_func is _function_stored_on_class
+
+
 def test_transmon_default_selector_persists_through_json_roundtrip() -> None:
     qubit = _TransmonWithAltMeasure("q34")
     qubit.default_reset("reset_custom")
