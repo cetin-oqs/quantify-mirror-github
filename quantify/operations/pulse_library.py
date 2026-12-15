@@ -694,6 +694,8 @@ class ChirpPulse(Operation):
     """
     A linear chirp signal. A sinusoidal signal that ramps up in frequency.
 
+    .. seealso:: :func:`quantify.waveforms.chirp`
+
     Parameters
     ----------
     amp
@@ -712,6 +714,9 @@ class ChirpPulse(Operation):
     reference_magnitude
         Scaling value and unit for the unitless amplitude. Uses settings in
         hardware config if not provided.
+    wurst_n
+        Order of the WURST envelope. If None, a constant-amplitude envelope is applied.
+        Should be positive.
     t0
         Shift of the start time with respect to the start of the operation.
 
@@ -727,6 +732,8 @@ class ChirpPulse(Operation):
         end_freq: float,
         reference_magnitude: ReferenceMagnitude | None = None,
         t0: float = 0,
+        *,
+        wurst_n: int | None = None,
     ) -> None:
         super().__init__(name=self.__class__.__name__)
         self.data["pulse_info"] = [
@@ -737,6 +744,7 @@ class ChirpPulse(Operation):
                 "duration": duration,
                 "start_freq": start_freq,
                 "end_freq": end_freq,
+                "wurst_n": wurst_n,
                 "t0": t0,
                 "clock": clock,
                 "port": port,

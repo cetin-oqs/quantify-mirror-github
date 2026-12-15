@@ -125,6 +125,7 @@ def chirp(
     start_freq: float,
     end_freq: float,
     duration: float | None = None,
+    wurst_n: int | None = None,
 ) -> np.ndarray:
     r"""
     Produces a linear chirp signal.
@@ -132,12 +133,24 @@ def chirp(
     The frequency is determined according to the
     relation:
 
-    .. math:
+    .. math::
 
         f(t) = ct + f_0,
         c = \frac{f_1 - f_0}{T}
 
     The waveform is produced simply by multiplying with a complex exponential.
+
+    The envelope of the waveform can be smoothened using the WURST (Wideband Uniform
+    Rate, Smooth Truncation) envelope:
+
+    .. math::
+
+        A(t) = A_0 (1 - |\cos(\pi t/T)|^N)
+
+    Where :math:`N` is the WURST order, controlling the smoothness of the envelope.
+    :math:`N=20` gives a flat top for around 70% of the pulse duration, and a smooth
+    decay at the 15% edges. This envelope can be used to suppress sidelobes in the
+    spectrum of the pulse (see also :cite:t:`Kupce2000WURST`).
 
     Parameters
     ----------
@@ -151,6 +164,9 @@ def chirp(
         End frequency of the Chirp.
     duration
         Duration of the pulse in seconds.
+    wurst_n
+        Order of the WURST envelope. If None, a constant-amplitude envelope is applied.
+        Must be positive.
 
     Returns
     -------
@@ -174,7 +190,15 @@ def chirp(
         # as in most calls the actual duration was this + 1/sampling_rate
         duration = float(t[-1] - t[0])
     chirp_rate = (end_freq - start_freq) / duration
-    return amp * np.exp(1.0j * 2 * np.pi * (chirp_rate * t / 2 + start_freq) * t)
+
+    if wurst_n is not None and wurst_n <= 0:
+        raise ValueError(f"'wurst_n' must be positive, got {wurst_n}.")
+    if wurst_n is not None:
+        envelope = amp * (1.0 - np.abs(np.cos(np.pi * t / duration)) ** wurst_n)
+    else:
+        envelope = amp
+
+    return envelope * np.exp(1.0j * 2 * np.pi * (chirp_rate * t / 2 + start_freq) * t)
 
 
 def drag(

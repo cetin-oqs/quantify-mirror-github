@@ -144,6 +144,9 @@ PULSES: dict[str, Callable[[], Operation]] = {
     "ChirpPulse": lambda: pulse_library.ChirpPulse(
         amp=0.1, duration=100e-9, start_freq=-50e6, end_freq=50e6, **MW
     ),
+    "SmoothChirpPulse": lambda: pulse_library.ChirpPulse(
+        amp=0.1, duration=100e-9, start_freq=-50e6, end_freq=50e6, wurst_n=20, **MW
+    ),
     "StaircasePulse": lambda: pulse_library.StaircasePulse(
         start_amp=0, final_amp=0.1, num_steps=4, duration=200e-9, **MW
     ),
