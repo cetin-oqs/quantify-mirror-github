@@ -158,6 +158,7 @@ def test_operation_duration_composite_pulse() -> None:
                 amp=1.0,
                 start_freq=1e6,
                 end_freq=2e6,
+                wurst_n=20,
                 duration=duration,
                 port=port,
                 clock=clock,
