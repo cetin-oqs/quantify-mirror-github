@@ -213,6 +213,27 @@ def test_get_latest_tuid_correct_tuid(tmp_test_data_dir):
     assert tuid == exp_tuid
 
 
+def test_get_next_tuid(tmp_test_data_dir):
+    dh.set_datadir(tmp_test_data_dir)
+    tuid = dh.get_next_tuid("20200430-170837-001-315f36-Cosine test")
+    exp_tuid = "20200504-191556-002-4209ee"
+    assert tuid == exp_tuid
+
+    tuid = dh.get_next_tuid(
+        "20210227-172939-723-53d82c-Resonator_power_id6_4.612GHz", contains="AllXY"
+    )
+    exp_tuid = "20210331-133734-718-aa9c83"
+    assert tuid == exp_tuid
+
+    tuid = dh.get_next_tuid("20230308-235659-059-cf471e-ResonatorFluxSpectroscopy")
+    exp_tuid = "20230309-235228-129-1a58f5"
+    assert tuid == exp_tuid
+
+    with pytest.raises(FileNotFoundError) as excinfo:
+        tuid = dh.get_next_tuid(dh.get_latest_tuid())
+    assert "Current TUID is the most recent TUID" in str(excinfo.value)
+
+
 def test_get_tuids_containing(tmp_test_data_dir):
     dh.set_datadir(tmp_test_data_dir)
     tuids = dh.get_tuids_containing("Cosine test")
