@@ -2,22 +2,46 @@
 
 # pyright: strict, reportPrivateUsage=false
 from collections.abc import Iterator
+import os
 from pathlib import Path
 import random
 import string
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import numpy as np
 import pytest
 from qcodes.parameters import ManualParameter
 
 import quantify.data.handling as dh
+from quantify.data.types import TUID
 from quantify.juice.measurement_control.measurement_control import (
+    QUERY_LIMIT,
+    TEMPERATURE_DATASET_NAME,
+    TIME_LIMIT_MINUTES,
     ExperimentRun,
     MeasurementControl,
     PlotmonUI,
+    TemperatureReading,
 )
 from quantify.measurement.services.ui_tool import UITool
+
+DUMMY_BUCKET = "dummy_bucket"
+DUMMY_COMPONENT = "dummy_component"
+DUMMY_SENSOR = "dummy_sensor"
+DUMMY_TEMPERATURES = [
+    TemperatureReading(
+        time="2026-12-07T15:08:00Z",
+        temperature=300.0,
+        component_id=DUMMY_COMPONENT,
+        sensor_id=DUMMY_SENSOR,
+    ),
+    TemperatureReading(
+        time="2026-12-07T15:09:00Z",
+        temperature=302.0,
+        component_id=DUMMY_COMPONENT,
+        sensor_id=DUMMY_SENSOR,
+    ),
+]
 
 
 @pytest.fixture(autouse=True)
@@ -106,14 +130,28 @@ class _DummyGettable:
 
 
 def _run_minimal_measurement(
-    measurement_control: MeasurementControl, tmp_path: object
-) -> None:
+    measurement_control: MeasurementControl,
+    tmp_path: object,
+    save_temperature_data=False,
+) -> TUID:
     dh.set_datadir(str(tmp_path))
+    if save_temperature_data:
+        with patch(
+            "quantify.juice.measurement_control.measurement_control.influxdb2_query_api",
+            raising=False,
+        ):
+            measurement_control.attach_temperature_query(
+                database_bucket=DUMMY_BUCKET,
+                component_id=DUMMY_COMPONENT,
+                sensor_id=DUMMY_SENSOR,
+            )
+
     t = ManualParameter("t", initial_value=1, unit="s", label="Time")
     measurement_control.settables(t)  # pyright: ignore[reportUnknownMemberType]
     measurement_control.setpoints(np.array([0, 1, 2]))
     measurement_control.gettables(_DummyGettable())  # pyright: ignore[reportUnknownMemberType]
-    measurement_control.run("test_run")
+    dataset = measurement_control.run("test_run")
+    return dataset.tuid
 
 
 def test_init_links_tuid_to_run_id_when_available(
@@ -142,6 +180,73 @@ def test_init_does_not_raise_without_run_id(
         side_effect=ValueError("no run context"),
     ):
         _run_minimal_measurement(measurement_control, tmp_path)
+
+
+def test_save_temperature_data(
+    measurement_control: MeasurementControl, influx_client: MagicMock, tmp_path: object
+) -> None:
+    """Check that we save a temperature dataset when running the measurement control"""
+
+    with patch.object(
+        TemperatureReading, "query", return_value=DUMMY_TEMPERATURES
+    ) as mock_query:
+        tuid = _run_minimal_measurement(
+            measurement_control, tmp_path, save_temperature_data=True
+        )
+
+    path = dh.locate_experiment_container(tuid)
+    dataset = dh.load_dataset_from_path(os.path.join(path, TEMPERATURE_DATASET_NAME))
+
+    mock_query.assert_called_once_with(
+        measurement_control._temperature_query_settings.query_api,
+        bucket=DUMMY_BUCKET,
+        start=int(TUID.datetime(tuid).timestamp()),
+        filters={"component_id": DUMMY_COMPONENT, "sensor_id": DUMMY_SENSOR},
+        sort="asc",
+        limit=QUERY_LIMIT,
+    )
+    assert np.array_equal(
+        dataset[f"{DUMMY_COMPONENT}.{DUMMY_SENSOR}"].values, [300.0, 302.0]
+    )
+
+
+def test_no_temperature_readings(
+    measurement_control: MeasurementControl, influx_client: MagicMock, tmp_path: object
+) -> None:
+    """If we get no temperature readings, we check again for another recent reading."""
+
+    with patch.object(TemperatureReading, "query", return_value=[]) as mock_query:
+        tuid = _run_minimal_measurement(
+            measurement_control, tmp_path, save_temperature_data=True
+        )
+
+    path = dh.locate_experiment_container(tuid)
+
+    # Since no dataset was saved, we will not find the file
+    with pytest.raises(FileNotFoundError):
+        _ = dh.load_dataset_from_path(os.path.join(path, TEMPERATURE_DATASET_NAME))
+
+    # The query will be called twice, once checking for readings during the duration
+    # of the experiment, and once looking at the last few minutes.
+    calls = [
+        call(
+            measurement_control._temperature_query_settings.query_api,
+            bucket=DUMMY_BUCKET,
+            start=int(TUID.datetime(tuid).timestamp()),
+            filters={"component_id": DUMMY_COMPONENT, "sensor_id": DUMMY_SENSOR},
+            sort="asc",
+            limit=QUERY_LIMIT,
+        ),
+        call(
+            measurement_control._temperature_query_settings.query_api,
+            bucket=DUMMY_BUCKET,
+            start=f"-{TIME_LIMIT_MINUTES}m",
+            filters={"component_id": DUMMY_COMPONENT, "sensor_id": DUMMY_SENSOR},
+            sort="desc",
+            limit=1,
+        ),
+    ]
+    mock_query.assert_has_calls(calls)
 
 
 def test_init_does_not_raise_when_influxdb_unreachable(

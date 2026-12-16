@@ -74,6 +74,29 @@ InstrumentMonitorPublisher().start()
 
 After starting, open the Instrument Monitor dashboard page to view live instrument status updates.
 
+## Automatic Temperature Saving
+
+In many experiments, we may wish to track the fridge temperature over the course of the experiment - for example when measuring qubit properties as a function of mixing chamber temperature. Juice enables timestamped temperature data to be automatically queried from a database and stored in the Quantify data directory. This allows temperature data to be easily incorporated into Quantify analysis classes.
+
+In the following, we assume that temperature data is being obtained from one or more sensors within the fridge, and stored in the InfluxDB database via Juice. In order to make use of this data in Quantify, we need to query this data from the database and save it in the Quantify data directory, where it can be loaded for data analysis. Supposing that we wish to track temperature data over the duration of an experiment, we will query the temperature data within a time range between the start and end of the experiment.
+
+The measurement control enables this temperature data to be queried and saved automatically for any experiment. When the `MeasurementControl.save_temperatures` setting is enabled, the measurement control will automatically query temperature data from the database, between the start and end of the experiment. This data will be saved in the data directory for that experiment in an `xarray` dataset named `"temperature_data.hdf5"`.
+
+In order to enable this mode, we must first call the `attach_temperature_query` method, in order to set up an API to the database and configure the desired settings. This works as follows:
+
+```python
+from quantify.juice.measurement_control.measurement_control import MeasurementControl
+
+meas_ctrl = MeasurementControl("meas_ctrl")
+meas_ctrl.attach_temperature_query(
+    database_bucket="example_bucket",
+    component_id="example_component",
+    sensor_id="example_sensor",
+)
+```
+
+The measurement control will now automatically save temperature data for any experiment that is run. The arguments of `attach_temperature_query` allow us to configure the query that is sent to the database. `database_bucket` specifies the InfluxDB bucket in which the temperatures are stored. It may be that there are multiple components within our setup where temperatures are being measured, each possibly with multiple sensors. We can either track multiple components/sensors or just one. The `component_id` and `sensor_id` allow us to speficy the name of the component or sensor we wish to query, and if either of these arguments are `None`, we will save temperature data for all components/sensors.
+
 ## Experiment Browser
 
 The experiment browser is a convenience tool that allows the user to obtain the overview of all datasets.
