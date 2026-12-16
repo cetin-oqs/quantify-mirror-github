@@ -2876,6 +2876,39 @@ def get_latest_tuid(contains: str = "") -> TUID:
     return get_tuids_containing(contains, max_results=1, reverse=True)[0]
 
 
+def get_next_tuid(current_tuid: TUID, contains: str = "") -> TUID:
+    """Returns the first TUID that was generated after the TUID provided.
+    A TUID generated later in the same second as the provided one is skipped.
+
+    Parameters
+    ----------
+    current_TUID
+        TUID to find the subsequent TUID of.
+    contains
+        An optional string contained in the experiment name.
+
+    Returns
+    -------
+    :
+        The first TUID generated after current TUID.
+
+    Raises
+    ------
+    FileNotFoundError
+        No data found.
+
+    """
+
+    current_tuid_dt = TUID.datetime(current_tuid)
+    # get_tuids_containing sets the microseconds down to zero when searching
+    current_tuid_dt = current_tuid_dt + datetime.timedelta(seconds=1)
+
+    if current_tuid == get_latest_tuid():
+        raise FileNotFoundError("Current TUID is the most recent TUID")
+
+    return get_tuids_containing(contains, t_start=current_tuid_dt, max_results=1)[0]
+
+
 # pylint: disable=too-many-locals
 def get_tuids_containing(
     contains: str = "",
