@@ -99,9 +99,11 @@ class MeasurementClient:
         except Exception as e:
             _logger.error("Failed to send message: %s", e)
 
-    def _update(self, print_message: str | None = None) -> None:
+    def _update(
+        self, print_message: str | None = None, verbose: bool | None = None
+    ) -> None:
         """Call the parent class update method, send a message with recent data."""
-        self._mc_update(print_message)
+        self._mc_update(print_message, verbose=verbose)
         if self.mc._return_dataset_v2:
             # A later change can make the slice of new data from ``mc._last_write``,
             # the first point and the number of points of the latest write.

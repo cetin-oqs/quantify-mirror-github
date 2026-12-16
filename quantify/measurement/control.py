@@ -859,7 +859,8 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
             self._init(name)
 
             try:
-                print("Running adaptively...")
+                if self.verbose():
+                    print("Running adaptively...")
                 subroutine()
             except KeyboardInterrupt:
                 print("\nInterrupt signaled, exiting gracefully...")
@@ -945,7 +946,7 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
                 self._acquire_batch_v2(
                     setpoint_idx + gettable_index_offset, int(self._batch_size_last)
                 )
-                self._update()
+                self._update(verbose=verbose)
                 self._interrupt_manager.raise_if_interrupted()
                 continue
 
@@ -980,7 +981,7 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
                     y_off += 1
 
             self._nr_acquired_values += np.shape(new_data)[1]
-            self._update()
+            self._update(verbose=verbose)
             self._interrupt_manager.raise_if_interrupted()
 
     def _build_data(self, new_data, old_data):
@@ -1229,14 +1230,16 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
     # Methods used to control the measurements #
     ############################################
 
-    def _update(self, print_message: str | None = None) -> None:
+    def _update(  # pylint: disable=method-hidden
+        self, print_message: str | None = None, verbose: bool | None = None
+    ) -> None:
         """Do any updates to/from external systems, such as saving, plotting, etc."""
         update = (
             time.time() - self._last_upd > self.update_interval()
             or self._nr_acquired_values == self._get_max_setpoints()
         )
         if update:
-            self.print_progress(print_message)
+            self.print_progress(print_message, verbose=verbose)
 
             if self._save_data:
                 self._safe_write_dataset()
@@ -1326,7 +1329,9 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
         """Returns the fraction of the experiment that is completed."""
         return self._nr_acquired_values / self._get_max_setpoints()
 
-    def print_progress(self, progress_message: str = None) -> None:
+    def print_progress(
+        self, progress_message: str | None = None, verbose: bool | None = None
+    ) -> None:
         """
         Prints the provided `progress_messages` or displays tqdm progress bar; and calls
         the callback specified by `on_progress_callback`.
@@ -1340,9 +1345,11 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
         if self._get_max_setpoints() == 0:
             raise ValueError("No setpoints available, progress cannot be defined")
 
+        verbose = self.verbose() if verbose is None else verbose
+
         # by checking if `progress_message` is None we make sure we change print
         # behavior for adaptive run
-        if self.verbose() and not hasattr(self, "pbar") and progress_message is None:
+        if verbose and not hasattr(self, "pbar") and progress_message is None:
             # when you use `unit` instead of `postfix` it removes unintended comma
             # see https://github.com/tqdm/tqdm/issues/712
             custom_bar_format = "{l_bar}{bar} [ elapsed time: {elapsed} | time left: {remaining} ] {unit}"  # noqa: E501
@@ -1350,7 +1357,7 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
 
         progress_percent = self._get_fracdone() * 100
 
-        if self.verbose() and progress_message is None:
+        if verbose and progress_message is None:
             progress_diff = math.floor(progress_percent) - self.pbar.n
             if self._batch_size_last is not None:
                 self.pbar.unit = f" last batch size: {self._batch_size_last}"
@@ -1360,18 +1367,14 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
                 self.pbar.unit = ""
             self.pbar.update(progress_diff)
 
-        if (
-            self.verbose()
-            and hasattr(self, "pbar")
-            and math.floor(progress_percent) >= 100
-        ):
+        if verbose and hasattr(self, "pbar") and math.floor(progress_percent) >= 100:
             self.pbar.close()
             del self.pbar
 
         if self.on_progress_callback() is not None:
             self.on_progress_callback()(progress_percent)
 
-        if self.verbose() and progress_message is not None:
+        if verbose and progress_message is not None:
             print(progress_message, end="")
 
     def _safe_write_dataset(self) -> None:

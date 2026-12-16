@@ -8,6 +8,7 @@ from qcodes import ManualParameter, Parameter
 from scipy.optimize import minimize
 import xarray as xr
 
+from quantify.measurement import control as control_module
 from quantify.measurement.client import MeasurementClient
 from quantify.measurement.control import MeasurementControl
 from quantify.measurement.services.ui_tool import UITool
@@ -177,3 +178,53 @@ def test_run_adaptive_streams_every_point_to_1d_plots():
 
     assert sorted(streamed) == list(range(dset.sizes["dim_0"]))
     np.testing.assert_allclose([streamed[i] for i in sorted(streamed)], dset.x0.values)
+
+
+@pytest.mark.parametrize("verbose", [True, False])
+def test_update_forwards_verbose_to_measurement_control(client_fixture, verbose):
+    client_fixture.mc._dataset = make_test_dataset_1d()
+    client_fixture.mc._nr_acquired_values = 5
+    client_fixture._mc_update = mock.Mock()
+
+    with mock.patch.object(client_fixture, "_send_message"):
+        client_fixture._update("msg", verbose=verbose)
+
+    client_fixture._mc_update.assert_called_once_with("msg", verbose=verbose)
+
+
+@pytest.mark.parametrize("verbose_batched", [True, False])
+def test_run_adaptive_batched_with_plotmon_respects_verbose_batched(
+    monkeypatch, verbose_batched
+):
+    """With plotmon attached, ``_update`` is the client's: it must pass verbose on."""
+    tqdm_spy = mock.Mock(side_effect=control_module.tqdm)
+    monkeypatch.setattr(control_module, "tqdm", tqdm_spy)
+
+    class SilentUITool(UITool):
+        def callback(self, msg):
+            pass
+
+    def adaptive_batched(cost_func, max_iterations):
+        for _ in range(max_iterations):
+            cost_func([np.linspace(-1, 1, 5)])
+
+    mc = MeasurementControl("mc_adaptive_verbose_batched")
+    try:
+        mc.verbose(True)
+        mc.attach_plotmon(SilentUITool())
+        x = ManualParameter("x", initial_value=0.0, unit="V")
+        x.batched = True
+        y = Parameter("y", unit="V", get_cmd=lambda: x() ** 2)
+        y.batched = True
+        mc.settables(x)
+        mc.gettables(y)
+        max_iterations = 2
+        mc.run_adaptive(
+            "adaptive_verbose_batched",
+            {"adaptive_function": adaptive_batched, "max_iterations": max_iterations},
+            verbose_batched=verbose_batched,
+        )
+    finally:
+        mc.close()
+
+    assert tqdm_spy.call_count == (max_iterations if verbose_batched else 0)
