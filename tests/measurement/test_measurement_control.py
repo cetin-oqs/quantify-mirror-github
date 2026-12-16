@@ -29,6 +29,7 @@ from xarray import Dataset
 from quantify import __version__ as _quantify_version
 import quantify.data.handling as dh
 from quantify.data.types import TUID
+from quantify.measurement import control as control_module
 from quantify.measurement.control import (
     MeasurementControl,
     grid_setpoints,
@@ -1845,6 +1846,102 @@ def test_run_adaptive_batched_mode(
     assert set(dset.data_vars) == {"y0"}
     expected_size = npts[0] * npts[1] * max_iterations
     assert dset.sizes["dim_0"] == expected_size
+
+
+@pytest.fixture
+def tqdm_spy(monkeypatch):
+    """Record every progress bar the measurement control creates."""
+    spy = Mock(side_effect=control_module.tqdm)
+    monkeypatch.setattr(control_module, "tqdm", spy)
+    return spy
+
+
+@pytest.mark.parametrize("verbose_batched", [True, False])
+def test_run_adaptive_batched_verbose_batched_controls_progress_bar(
+    meas_ctrl, dummy_batched_parabola, tqdm_spy, capsys, verbose_batched: bool
+):
+    dummy_batched_parabola.x.batched = True
+    dummy_batched_parabola.y.batched = True
+    meas_ctrl.verbose(True)
+    meas_ctrl.settables([dummy_batched_parabola.x, dummy_batched_parabola.y])
+    meas_ctrl.gettables(dummy_batched_parabola.parabola)
+
+    max_iterations = 2
+    af_pars = {
+        "adaptive_function": custom_adaptive_batched,
+        "npts": (10, 20),
+        "max_iterations": max_iterations,
+    }
+    meas_ctrl.run_adaptive("adaptive_batched", af_pars, verbose_batched=verbose_batched)
+
+    # Every batched sub-run reaches 100 % and closes its bar, so the next sub-run
+    # makes a new one.
+    assert tqdm_spy.call_count == (max_iterations if verbose_batched else 0)
+
+    out = capsys.readouterr().out
+    if verbose_batched:
+        # Each batched sub-run prints its summary of the settables.
+        assert out.count("Batched settable(s):") == max_iterations
+    else:
+        # Only the adaptive progress is printed: one "." per sub-run.
+        assert out == "Running adaptively..." + "\n" + "." * max_iterations
+
+
+def test_run_adaptive_batched_silent_when_not_verbose(
+    meas_ctrl, dummy_batched_parabola, tqdm_spy, capsys
+):
+    dummy_batched_parabola.x.batched = True
+    dummy_batched_parabola.y.batched = True
+    meas_ctrl.verbose(False)
+    meas_ctrl.settables([dummy_batched_parabola.x, dummy_batched_parabola.y])
+    meas_ctrl.gettables(dummy_batched_parabola.parabola)
+
+    af_pars = {
+        "adaptive_function": custom_adaptive_batched,
+        "npts": (10, 20),
+        "max_iterations": 2,
+    }
+    meas_ctrl.run_adaptive("adaptive_batched", af_pars, verbose_batched=False)
+
+    tqdm_spy.assert_not_called()
+    assert capsys.readouterr().out == ""  # No output
+
+
+def test_run_adaptive_silent_when_not_verbose(meas_ctrl, capsys, tqdm_spy):
+    meas_ctrl.verbose(False)
+    x = ManualParameter("x", initial_value=1.0, unit="V")
+    y = ManualParameter("y", initial_value=1.0, unit="V")
+    meas_ctrl.settables([x, y])
+    meas_ctrl.gettables(Parameter("z", unit="V", get_cmd=lambda: x() ** 2 + y() ** 2))
+    af_pars = {
+        "adaptive_function": optimize.minimize,
+        "x0": [1.0, 1.0],
+        "method": "Nelder-Mead",
+        "options": {"maxfev": 10},
+    }
+    meas_ctrl.run_adaptive("adaptive_silent", af_pars)
+
+    tqdm_spy.assert_not_called()
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_progress_callback_without_verbose_shows_no_progress_bar(
+    meas_ctrl, parameters, capsys, tqdm_spy, batched: bool
+):
+    progress = []
+    meas_ctrl.verbose(False)
+    meas_ctrl.on_progress_callback(progress.append)
+
+    _setup_toggle_measurement(meas_ctrl, parameters, batched=batched)
+    meas_ctrl.run()
+
+    # The callback still reports progress, but no progress bar is shown.
+    assert progress, "on_progress_callback was never called"
+    assert progress[-1] == 100
+    tqdm_spy.assert_not_called()
+    assert not hasattr(meas_ctrl, "pbar")
+    assert capsys.readouterr().out == ""
 
 
 @pytest.mark.parametrize("return_all", [True, False])
