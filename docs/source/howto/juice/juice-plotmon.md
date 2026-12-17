@@ -10,7 +10,12 @@ This page describes the inner workings of the Plot Monitor integration in Juice,
 
 ## Overview
 
-The Plot Monitor in Juice extends the basic plot monitor implementation from `quantify` by adopting a new design philosophy: instead of running the frontend and backend in the same process, they now operate in separate processes. Communication between them is handled via a publisher-subscriber pattern, and both are initialized through a globally accessible state representation of recent experiments. This architecture enables seamless state synchronization between the backend and multiple frontends. As a result, the frontend is fully decoupled from the backend implementation. For more details, see [Custom Data Sources](custom-data-source.md).
+The Plot Monitor in Juice extends the basic plot monitor implementation from `quantify` by adopting a new design philosophy: instead of running the frontend and backend in the same process, they now operate in separate processes. Communication between them is handled via a publisher-subscriber pattern, and both are initialized through a globally accessible state representation of recent experiments. This architecture keeps the frontend in sync with the backend, and the frontend is fully decoupled from the backend implementation. For more details, see [Custom Data Sources](custom-data-source.md).
+
+```{admonition} Only one tab is live
+:class: note
+The Plot Monitor shows live data in one browser tab at a time. The live tab is the tab that you opened or reloaded last. The previous tab shows the message "This tab is no longer active. Please reload to view experiment data." Reload that tab to make it the live tab again.
+```
 
 
 The technical implementation is discussed in three parts: the backend, the frontend, and their communication.
@@ -52,3 +57,7 @@ Initially, the frontend has no data and remains in standby mode until it receive
 ### 4. Frontend Caching
 
 Full synchronization between backend and frontend can be resource-intensive, as it involves fetching, decoding, and updating the state with all past delta updates. To optimize this, the frontend implements its own caching mechanism. It creates a singleton cache that persists across page refreshes, storing the current state of the Plot Monitor app. As a result, users can load the dashboard almost instantly with the latest experiment state, and the app will continue to update itself in the background as new data arrives.
+
+The frontend adds new data to the plots point by point. If data arrives faster than the page can show it, the frontend discards the queued points. It then loads the plots again from its cache. The plots show all data, but they update in one step instead of point by point.
+
+The frontend shows the data source that sent the last {class}`~.PlotmonConfig` message.

@@ -19,7 +19,7 @@ The data table acts as the main navigation tool for users to switch between expe
 - The table supports selection via checkboxes.
 - Selecting a TUID in the table will highlight all graphs associated with that experiment across the dashboard.
 - Only one experiment can be actively selected at a time; selecting a new TUID will update the highlight across all plots.
-- When an experiment is finished, it is automatically set as selected in the table for all sessions.
+- When an experiment is finished, it is automatically set as selected in the table.
 
 ### 3. Synchronization with Plots
 

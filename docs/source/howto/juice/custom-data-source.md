@@ -143,4 +143,4 @@ stream_to_plotmon()
 
 Once again, see the full user guide of Plot Monitor on [Quantify](https://quantify-os.gitlab.io/quantify/dev/howto/plotmon/index.html).
 
-Add your new data source to the Plot Monitor dashboard to see your data live!
+The Plot Monitor dashboard shows the data source that sent the last {class}`~.PlotmonConfig` message. Send a {class}`~.PlotmonConfig` message from your data source to see your data live.

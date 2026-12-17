@@ -199,7 +199,7 @@ Mark an experiment as finished.
    - For `STOP`, the experiment is marked as finished.
 
 4. **UI Synchronization:**
-   All connected users see the updated state immediately.
+   The live Plot Monitor tab shows the new state immediately. Only one tab is live at a time: the tab that you opened or reloaded last.
 
 ---
 

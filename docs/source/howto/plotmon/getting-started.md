@@ -38,6 +38,11 @@ meas_ctrl.run("demo")
 
 After starting your experiment, the console will display the address where [Plotmon](intro) is serving the visualization. Open the provided link in your browser to view live data. Note that the port number may vary:
 
+```{admonition} Only one tab is live
+:class: note
+Plotmon shows live data in one browser tab at a time. The live tab is the tab that you opened or reloaded last. The previous tab shows the message "This tab is no longer active. Please reload to view experiment data." Reload that tab to make it the live tab again.
+```
+
 ---
 
 ## Next Steps
