@@ -22,6 +22,7 @@
 - Koushik Kumaran ([GitLab](https://gitlab.com/koushik52))
 - Kristian Gogora ([GitLab](https://gitlab.com/kikigogo9-OQS))
 - Luis Miguens Fernandez ([GitLab](https://gitlab.com/luis.miguens))
+- Luuk van der Goot ([GitLab](https://gitlab.com/LuukOQS))
 - Madeline Sebastian ([GitLab](https://gitlab.com/madelineelisesebastian))
 - Mahmut Çetin ([GitLab](https://gitlab.com/cetin-oqs))
 - Matteo Pompili ([GitLab](https://gitlab.com/matpompili))
