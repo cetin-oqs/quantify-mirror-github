@@ -43,12 +43,62 @@ class ReadoutCalibrationAnalysis(ba.BaseAnalysis):
     # pylint: disable=broad-exception-caught
 
     def process_data(self) -> None:
-        """Process the data so that the analysis can make assumptions on the format."""
+        """
+        Process the data so that the analysis can make assumptions on the format.
+
+        The processed dataset has the state as ``x0``, and the two quadratures of the
+        readout as ``y0`` (I) and ``y1`` (Q).
+
+        - Legacy dataset: the dataset on a grid, as it is.
+        - Dataset v2: the real and the imaginary part of the complex values of the
+          only channel. The state must be the only settable, and the channel must
+          have one value per point.
+
+        Raises
+        ------
+        ValueError
+            If the dataset v2 does not have exactly one channel, if the channel does
+            not hold complex values (a voltage), or if it has other dimensions than
+            the points of the sweep.
+        """
         if not isinstance(self.dataset, xr.Dataset):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
             )
-        self.dataset_processed = dh.to_gridded_dataset(self.dataset)
+        is_dataset_v2 = dh.is_dataset_v2(self.dataset)
+        gridded = dh.to_gridded_dataset(self.dataset)
+        if not is_dataset_v2:
+            self.dataset_processed = gridded
+            return
+
+        if len(gridded.data_vars) != 1:
+            raise ValueError(
+                "The readout calibration analysis needs a dataset v2 with exactly one "
+                f"channel, but it has the channels {list(gridded.data_vars)}."
+            )
+        # A dataset v2 made before the marker existed loses its only sign of being one
+        # when it is put on a grid, and get_s21 needs the sign.
+        gridded.attrs[dh.DATASET_V2_ATTR] = True
+        s21 = dh.get_s21(gridded)
+        if not np.iscomplexobj(s21) or s21.ndim != 1:
+            raise ValueError(
+                "The readout calibration analysis needs a channel with one complex "
+                f"value per point, but it has the dimensions {dict(s21.sizes)} and "
+                f"the type {s21.dtype}."
+            )
+        voltage_i, voltage_q = s21.real, s21.imag
+        units = s21.attrs["units"]
+        voltage_i.attrs = {"name": "I", "long_name": "Voltage I", "units": units}
+        voltage_q.attrs = {"name": "Q", "long_name": "Voltage Q", "units": units}
+        self.dataset_processed = xr.Dataset(
+            {"y0": voltage_i, "y1": voltage_q},
+            # The result is not a dataset v2 any more: it has no channels.
+            attrs={
+                key: value
+                for key, value in gridded.attrs.items()
+                if key != dh.DATASET_V2_ATTR
+            },
+        )
 
     def run_fitting(self) -> None:
         """Fit a state discriminator to the readout calibration data."""
