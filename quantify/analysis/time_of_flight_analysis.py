@@ -9,6 +9,7 @@ import numpy as np
 import xarray as xr
 
 from quantify.analysis import base_analysis as ba
+from quantify.data.handling import get_s21, is_dataset_v2
 from quantify.visualization import mpl_plotting as qpl
 from quantify.visualization.SI_utilities import format_value_string
 
@@ -47,24 +48,47 @@ class TimeOfFlightAnalysis(ba.BaseAnalysis):
         return super().run()
 
     def process_data(self) -> None:
-        """Populate the :code:`.dataset_processed`."""
+        """Populate the :code:`.dataset_processed` with the magnitude of the trace.
+
+        - Legacy dataset: the trace is ``y0``, one sample per point of the sweep.
+        - Dataset v2: the trace is the magnitude of the complex values of the only
+          channel. The samples are either the points of the sweep, or the trace
+          dimension of a single point. Dimensions of length one are left out.
+
+        Each sample is 1 ns. The time of a sample is its index plus the acquisition
+        delay.
+
+        Raises
+        ------
+        ValueError
+            If the dataset v2 does not have exactly one channel, if the channel does
+            not hold a voltage, or if it does not hold exactly one trace.
+        """
         if not isinstance(self.dataset, xr.Dataset):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
             )
+        if is_dataset_v2(self.dataset):
+            s21 = get_s21(self.dataset).squeeze(drop=True)
+            if s21.ndim != 1:
+                raise ValueError(
+                    "The time of flight analysis needs one trace, but the channel "
+                    f"has the dimensions {dict(s21.sizes)} (dimensions of length one "
+                    "left out)."
+                )
+            magnitude, units = np.abs(s21.data), s21.units
+        else:
+            magnitude, units = self.dataset.y0.data, self.dataset.y0.units
         self.dataset_processed = xr.Dataset(
             {
-                "Magnitude": (("Time",), self.dataset.y0.data),
+                "Magnitude": (("Time",), magnitude),
             },
-            coords={
-                "Time": np.arange(self.dataset.y0.data.shape[0])
-                + self.acquisition_delay_ns
-            },
+            coords={"Time": np.arange(magnitude.size) + self.acquisition_delay_ns},
         )
 
         self.dataset_processed.Magnitude.attrs["name"] = "Magnitude"
         self.dataset_processed.Magnitude.attrs["long_name"] = "Magnitude"
-        self.dataset_processed.Magnitude.attrs["units"] = self.dataset.y0.units
+        self.dataset_processed.Magnitude.attrs["units"] = units
 
         self.dataset_processed.Time.attrs["name"] = "Time"
         self.dataset_processed.Time.attrs["long_name"] = "Trace acquisition sample"
