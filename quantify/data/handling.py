@@ -880,6 +880,46 @@ def _s21_legacy(dataset: xr.Dataset, channel: Hashable | None) -> xr.DataArray:
     return s21
 
 
+def channels_of_device_element(
+    dataset: xr.Dataset, device_element: str
+) -> list[Hashable]:
+    """Give the channels of a dataset v2 that measure one device element.
+
+    The name must match completely, so ``"q1"`` does not find a channel of ``"q10"``.
+    A channel without the attribute ``device_elements`` is skipped.
+
+    Parameters
+    ----------
+    dataset
+        A dataset v2.
+    device_element
+        The name of the device element, for example ``"q0"``.
+
+    Returns
+    -------
+    :
+        The names of the channels, in the order of the dataset, so ``dataset[name]`` is
+        the channel. Empty if no channel measures the device element, which the caller
+        can treat as an error.
+
+    """
+    return [
+        name
+        for name, channel in dataset.data_vars.items()
+        if device_element in _device_elements_of(channel)
+    ]
+
+
+def _device_elements_of(channel: xr.DataArray) -> list[str]:
+    """The device elements of a channel as a list."""
+    device_elements = channel.attrs.get("device_elements", [])
+    # After a dataset is saved and loaded, a list with one device element comes back
+    # as the text itself, and an empty list as an empty array.
+    if isinstance(device_elements, str):
+        return [device_elements]
+    return list(device_elements)
+
+
 def split_complex(values: xr.DataArray, real_imag: bool = True) -> xr.Dataset:
     """Split complex values into two real variables, for example to plot them.
 
