@@ -1203,6 +1203,221 @@ def test_split_complex_keeps_real_values_as_they_are():
     xr.testing.assert_identical(split["0"], states)
 
 
+def _v2_dataset_with_channels(channels):
+    """A dataset v2 of three points, with the given channels (name -> DataArray)."""
+    return _v2_frame(n_points=3).assign(channels)
+
+
+_COMPLEX_VALUES = np.array([3 + 4j, 5 + 12j, 8 + 15j])
+
+
+def _complex_channel(**attrs):
+    attrs = {"units": "V", "long_name": "Voltage 0", **attrs}
+    return xr.DataArray(_COMPLEX_VALUES, dims="mc_point", attrs=attrs)
+
+
+def test_to_legacy_dataset_gives_a_legacy_dataset_as_it_is():
+    legacy = _legacy_s21_dataset()
+
+    assert dh._to_legacy_dataset(legacy) is legacy
+
+
+@pytest.mark.parametrize("marker", [True, False], ids=["marked", "unmarked"])
+def test_to_legacy_dataset_splits_a_complex_channel_into_i_and_q(marker):
+    dataset = _v2_dataset_with_channels({"0": _complex_channel(real_imag=True)})
+    if not marker:
+        del dataset.attrs[dh.DATASET_V2_ATTR]
+
+    real = dh._to_legacy_dataset(dataset)
+
+    assert list(real.data_vars) == ["y0", "y1"]
+    np.testing.assert_array_equal(real["y0"].values, _COMPLEX_VALUES.real)
+    np.testing.assert_array_equal(real["y1"].values, _COMPLEX_VALUES.imag)
+    assert real["y0"].attrs == {
+        "name": "Voltage 0 I",
+        "long_name": "Voltage 0 I",
+        "units": "V",
+    }
+    assert real["y1"].attrs["units"] == "V"
+    assert real["y0"].dims == ("mc_point",)
+    np.testing.assert_array_equal(real["x0"].values, [0.0, 1.0, 2.0])
+
+
+def test_to_legacy_dataset_splits_a_complex_channel_into_magnitude_and_phase():
+    dataset = _v2_dataset_with_channels({"0": _complex_channel(real_imag=False)})
+
+    real = dh._to_legacy_dataset(dataset)
+
+    np.testing.assert_allclose(real["y0"].values, [5.0, 13.0, 17.0])
+    np.testing.assert_allclose(real["y1"].values, np.angle(_COMPLEX_VALUES, deg=True))
+    assert real["y0"].attrs["name"] == "Voltage 0 Magnitude"
+    assert real["y1"].attrs["units"] == "deg"
+
+
+def test_to_legacy_dataset_uses_i_and_q_if_the_channel_does_not_say():
+    dataset = _v2_dataset_with_channels({"0": _complex_channel()})
+
+    real = dh._to_legacy_dataset(dataset)
+
+    np.testing.assert_array_equal(real["y0"].values, _COMPLEX_VALUES.real)
+
+
+@pytest.mark.parametrize("units", [("V", "V"), ("V", "deg")])
+def test_to_legacy_dataset_gives_the_same_variables_as_the_legacy_dataset(units):
+    # The first two variables are what a legacy dataset has as y0 and y1.
+    legacy = _legacy_s21_dataset(units=units)
+    channel = xr.DataArray(
+        dh.get_s21(legacy).values,
+        dims="mc_point",
+        attrs={"units": "V", "real_imag": units[1] == "V"},
+    )
+
+    real = dh._to_legacy_dataset(_v2_dataset_with_channels({"0": channel}))
+
+    np.testing.assert_allclose(real["y0"].values, legacy["y0"].values)
+    np.testing.assert_allclose(real["y1"].values, legacy["y1"].values)
+
+
+def test_to_legacy_dataset_keeps_a_real_channel():
+    channel = xr.DataArray(
+        [1.0, 2.0, 3.0],
+        dims="mc_point",
+        attrs={"units": "dBm", "long_name": "Power", "acq_channel": 0},
+    )
+
+    real = dh._to_legacy_dataset(_v2_dataset_with_channels({"0": channel}))
+
+    assert list(real.data_vars) == ["y0"]
+    np.testing.assert_array_equal(real["y0"].values, [1.0, 2.0, 3.0])
+    # The name falls back to the long name. The other attributes are left out.
+    assert real["y0"].attrs == {"name": "Power", "long_name": "Power", "units": "dBm"}
+
+
+def test_to_legacy_dataset_names_a_channel_without_attributes():
+    channel = xr.DataArray([1.0, 2.0, 3.0], dims="mc_point")
+
+    real = dh._to_legacy_dataset(_v2_dataset_with_channels({"q0": channel}))
+
+    assert real["y0"].attrs == {
+        "name": "Channel q0",
+        "long_name": "Channel q0",
+        "units": "",
+    }
+
+
+def test_to_legacy_dataset_keeps_the_name_of_a_real_channel():
+    channel = xr.DataArray(
+        [1.0, 2.0, 3.0], dims="mc_point", attrs={"name": "signal", "units": "V"}
+    )
+
+    real = dh._to_legacy_dataset(_v2_dataset_with_channels({"0": channel}))
+
+    assert real["y0"].attrs["name"] == "signal"
+
+
+def test_to_legacy_dataset_numbers_the_variables_over_all_channels():
+    dataset = _v2_dataset_with_channels(
+        {
+            "0": _complex_channel(real_imag=True),
+            "1": xr.DataArray([1.0, 2.0, 3.0], dims="mc_point", attrs={"units": "V"}),
+        }
+    )
+    original_names = list(dataset.data_vars)
+
+    real = dh._to_legacy_dataset(dataset)
+
+    assert list(real.data_vars) == ["y0", "y1", "y2"]
+    np.testing.assert_array_equal(real["y2"].values, [1.0, 2.0, 3.0])
+    assert real.attrs == dataset.attrs
+    assert list(real.coords) == list(dataset.coords)
+    # The given dataset is not changed.
+    assert list(dataset.data_vars) == original_names
+
+
+@pytest.mark.parametrize("saved", [False, True], ids=["in_memory", "saved_and_loaded"])
+def test_to_legacy_dataset_numbers_the_channels_like_the_legacy_dataset(
+    saved, tmp_path
+):
+    # MeasurementControl sorts the channels by their names before it makes y0, y1, ...
+    # of a legacy dataset. Here the channel 0 is the last one that was written.
+    dataset = _v2_s21_dataset(channels=(10, 2, 0))
+    if saved:
+        dh.write_dataset(tmp_path / "unsorted.nc", dataset)
+        dataset = dh.load_dataset_from_path(tmp_path / "unsorted.nc")
+    assert list(dataset.data_vars) == ["10", "2", "0"]
+
+    real = dh._to_legacy_dataset(dataset)
+
+    # The k-th channel that was written holds (k + 1) times _S21_VALUES.
+    np.testing.assert_allclose(real["y0"].values, 3 * _S21_VALUES.real)  # channel 0
+    np.testing.assert_allclose(real["y2"].values, 2 * _S21_VALUES.real)  # channel 2
+    np.testing.assert_allclose(real["y4"].values, 1 * _S21_VALUES.real)  # channel 10
+
+
+def test_to_legacy_dataset_sorts_channels_with_text_names_by_name():
+    dataset = _v2_s21_dataset(channels=("q1", "q0"))
+
+    real = dh._to_legacy_dataset(dataset)
+
+    np.testing.assert_allclose(real["y0"].values, 2 * _S21_VALUES.real)  # channel q0
+    np.testing.assert_allclose(real["y2"].values, 1 * _S21_VALUES.real)  # channel q1
+
+
+def test_to_legacy_dataset_puts_channels_with_an_integer_name_before_text_names():
+    # Two gettables can give a channel with an integer name and one with a text name.
+    # Sorting them together would raise a TypeError.
+    dataset = _v2_s21_dataset(channels=("q0", 3, 1))
+    assert dataset["3"].attrs["acq_channel"] == 3
+
+    real = dh._to_legacy_dataset(dataset)
+
+    # The k-th channel that was written holds (k + 1) times _S21_VALUES.
+    np.testing.assert_allclose(real["y0"].values, 3 * _S21_VALUES.real)  # channel 1
+    np.testing.assert_allclose(real["y2"].values, 2 * _S21_VALUES.real)  # channel 3
+    np.testing.assert_allclose(real["y4"].values, 1 * _S21_VALUES.real)  # channel q0
+
+
+@pytest.mark.parametrize(
+    "protocol", ["TriggerCount", "Timetag", "ThresholdedAcquisition"]
+)
+def test_to_legacy_dataset_gives_one_variable_for_a_real_protocol_as_the_legacy_dataset(
+    protocol,
+):
+    # The instrument gives complex numbers, of which only the real part counts.
+    states = xr.DataArray(
+        [1 + 0j, 0j, 1 + 0j], dims="mc_point", attrs={"acq_protocol": protocol}
+    )
+    dataset = _v2_dataset_with_channels({"0": states, "1": _complex_channel()})
+
+    real = dh._to_legacy_dataset(dataset)
+
+    assert list(real.data_vars) == ["y0", "y1", "y2"]
+    np.testing.assert_array_equal(real["y0"].values, [1.0, 0.0, 1.0])
+    assert not np.iscomplexobj(real["y0"])
+    np.testing.assert_array_equal(real["y1"].values, _COMPLEX_VALUES.real)
+
+
+@pytest.mark.parametrize(
+    ("first_channel", "name_of_trace"),
+    [(False, "0"), (True, "1")],
+    ids=["first", "second"],
+)
+def test_to_legacy_dataset_rejects_any_channel_with_other_dimensions(
+    first_channel, name_of_trace
+):
+    # The variables must keep the numbers they have in a legacy dataset, so a channel
+    # is not left out, also if it comes after a channel that can be converted.
+    trace = xr.DataArray(np.ones((3, 4), dtype=complex), dims=("mc_point", "trace"))
+    channels = {"0": trace}
+    if first_channel:
+        channels = {"0": xr.DataArray([1.0, 2.0, 3.0], dims="mc_point"), "1": trace}
+
+    with pytest.raises(
+        ValueError, match=f"Channel '{name_of_trace}' has the dimensions"
+    ):
+        dh._to_legacy_dataset(_v2_dataset_with_channels(channels))
+
+
 def test_add_channels_v2_single_channel():
     frame = _v2_frame(n_points=4)
     acquisition = xr.Dataset(
