@@ -1154,6 +1154,130 @@ def test_get_s21_gives_the_same_signal_for_both_formats():
     xr.testing.assert_allclose(legacy, v2)
 
 
+def _v2_dataset_with_device_elements(device_elements):
+    """A dataset v2 with the channels in ``device_elements``, in that order.
+
+    The values are the attributes ``device_elements`` of the channels, ``None`` leaves
+    the attribute out.
+    """
+    dataset = _v2_s21_dataset(channels=tuple(device_elements))
+    for channel, elements in device_elements.items():
+        if elements is not None:
+            dataset[channel].attrs["device_elements"] = elements
+    return dataset
+
+
+def test_channels_of_device_element_in_memory():
+    dataset = _v2_dataset_with_device_elements(
+        {"0": ["q0"], "1": ["q1"], "2": ["q0", "q1"]}
+    )
+
+    assert dh.channels_of_device_element(dataset, "q0") == ["0", "2"]
+    assert dh.channels_of_device_element(dataset, "q1") == ["1", "2"]
+
+
+@pytest.mark.parametrize(
+    "stored, device_element, expected",
+    [
+        ("q0", "q0", ["0"]),
+        ("q0", "q1", []),
+        (["q0", "q1"], "q1", ["0"]),
+        (("q0", "q1"), "q0", ["0"]),
+        (np.array([], dtype=float), "q0", []),
+        ([], "q0", []),
+    ],
+    ids=[
+        "text_match",
+        "text_no_match",
+        "list",
+        "tuple",
+        "empty_array",
+        "empty_list",
+    ],
+)
+def test_channels_of_device_element_reads_the_forms_of_the_attribute(
+    stored, device_element, expected
+):
+    dataset = _v2_dataset_with_device_elements({"0": stored})
+
+    assert dh.channels_of_device_element(dataset, device_element) == expected
+
+
+@pytest.mark.parametrize("stored", ["q10", ["q10"]], ids=["text", "list"])
+def test_channels_of_device_element_needs_the_whole_name_to_match(stored):
+    dataset = _v2_dataset_with_device_elements({"0": stored, "1": "q1"})
+
+    assert dh.channels_of_device_element(dataset, "q1") == ["1"]
+    assert dh.channels_of_device_element(dataset, "q10") == ["0"]
+    assert dh.channels_of_device_element(dataset, "Q1") == []
+
+
+def test_channels_of_device_element_skips_a_channel_without_the_attribute():
+    dataset = _v2_dataset_with_device_elements({"0": None, "1": ["q0"]})
+
+    assert dh.channels_of_device_element(dataset, "q0") == ["1"]
+
+
+def test_channels_of_device_element_keeps_the_order_of_the_dataset():
+    dataset = _v2_dataset_with_device_elements({"2": ["q0"], "0": ["q0"], "1": ["q0"]})
+
+    assert dh.channels_of_device_element(dataset, "q0") == ["2", "0", "1"]
+
+
+def test_channels_of_device_element_gives_the_names_as_they_are():
+    # Not only text: the acquisition of the instrument coordinator has integer names.
+    acquisition = xr.Dataset(
+        {
+            0: ("t", [1.0], {"device_elements": ["q0"]}),
+            1: ("t", [1.0], {"device_elements": ["q1"]}),
+        }
+    )
+
+    assert dh.channels_of_device_element(acquisition, "q1") == [1]
+
+
+def test_channels_of_device_element_after_saving_and_loading(tmp_path):
+    dataset = _v2_dataset_with_device_elements(
+        {"0": ["q0"], "1": ["q0", "q1"], "2": [], "3": None}
+    )
+    path = tmp_path / dh.DATASET_NAME
+    dh.write_dataset(path, dataset)
+
+    loaded = dh.load_dataset_from_path(path)
+
+    # The forms that the saved attribute takes. If they change, this test must still
+    # cover the one item text and the empty array.
+    assert loaded["0"].attrs["device_elements"] == "q0"
+    assert loaded["1"].attrs["device_elements"] == ["q0", "q1"]
+    assert len(loaded["2"].attrs["device_elements"]) == 0
+    assert "device_elements" not in loaded["3"].attrs
+    assert dh.channels_of_device_element(loaded, "q0") == ["0", "1"]
+    assert dh.channels_of_device_element(loaded, "q1") == ["1"]
+    assert dh.channels_of_device_element(loaded, "q2") == []
+
+
+def test_channels_of_device_element_finds_the_channels_written_from_acquisitions():
+    # An acquisition has integer channel names and the attribute on the channels, as
+    # the instrument coordinator gives it. The dataset v2 names the channels as text.
+    acquisition = xr.Dataset(
+        {
+            0: _binned_channel(_S21_VALUES, "acq_index_0").assign_attrs(
+                device_elements=["q0"]
+            ),
+            1: _binned_channel(_S21_VALUES, "acq_index_1").assign_attrs(
+                device_elements=["q0", "q1"]
+            ),
+        }
+    )
+
+    dataset = dh.write_acquisition_v2(
+        _v2_frame(), [acquisition], first_point=0, n_points=3, batched=True
+    )
+
+    assert dh.channels_of_device_element(dataset, "q0") == ["0", "1"]
+    assert dh.channels_of_device_element(dataset, "q1") == ["1"]
+
+
 def test_split_complex_into_i_and_q():
     split = dh.split_complex(dh.get_s21(_v2_s21_dataset()))
 
