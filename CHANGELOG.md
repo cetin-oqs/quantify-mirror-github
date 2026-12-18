@@ -1,5 +1,27 @@
 # Changelog
 
+## Release v26.51.0 (2026-12-18)
+
+### 🚀 Features
+
+- Support dataset v2 in FluxSpectroscopy analysis ([!298](https://gitlab.com/quantify-os/quantify/-/merge_requests/298))
+- Add optional smoothening to chirp waveform using WURST envelope ([!311](https://gitlab.com/quantify-os/quantify/-/merge_requests/311))
+- Save temperatures in a dataset ([!305](https://gitlab.com/quantify-os/quantify/-/merge_requests/305))
+- Add function to request the first TUID following another TUID ([!300](https://gitlab.com/quantify-os/quantify/-/merge_requests/300))
+
+### 🐛 Bug fixes
+
+- Unwrap bound plain functions in OperationCompilationConfig.factory_func ([!309](https://gitlab.com/quantify-os/quantify/-/merge_requests/309))
+- Hide progress bars in batched adaptive runs unless verbose_batched is set ([!307](https://gitlab.com/quantify-os/quantify/-/merge_requests/307))
+
+### 📚 Documentation
+
+- Update AUTHORS.md file ([!316](https://gitlab.com/quantify-os/quantify/-/merge_requests/316))
+
+### 🔧 Other
+
+- Remove SessionManager ([!308](https://gitlab.com/quantify-os/quantify/-/merge_requests/308))
+
 ## Release v26.50.0 (2026-12-10)
 
 ### 🚀 Features
