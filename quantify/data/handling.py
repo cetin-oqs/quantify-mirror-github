@@ -927,6 +927,110 @@ def split_complex(values: xr.DataArray, real_imag: bool = True) -> xr.Dataset:
     return split
 
 
+# Protocols of which a legacy dataset has one real variable, also if the instrument
+# gives complex numbers (see MeasurementControl._reshape_data).
+_REAL_VALUED_PROTOCOLS = ("TriggerCount", "Timetag", "ThresholdedAcquisition")
+
+
+def _to_legacy_dataset(dataset: xr.Dataset) -> xr.Dataset:
+    """Give the data as the real variables ``y0``, ``y1``, ... of a legacy dataset.
+
+    Analyses of a real signal, such as a fit of a cosine or the search for an
+    optimum, read the variable ``y0`` of a legacy dataset. This gives them the same
+    variables for a dataset v2 (see :func:`~is_dataset_v2`), so they can be written
+    once:
+
+    - **Legacy dataset**: the dataset itself, not changed.
+    - **Dataset v2**: the channels become the variables ``y0``, ``y1``, ... A channel
+      that had an integer as its name, which its attribute ``acq_channel`` keeps,
+      counts by that integer and comes before the channels with a text name, which
+      are sorted by name.
+      :class:`~quantify.measurement.MeasurementControl` sorts the channels of each
+      gettable by name for a legacy dataset, one gettable after the other, so the
+      order is the same if all channels come from one gettable. A complex channel
+      gives two, made with
+      :func:`~split_complex`: with the attribute ``real_imag`` of the channel
+      (``True`` if it has none) they are the real and the imaginary part (I and Q),
+      otherwise the magnitude and the phase in deg. So ``y0`` is the real part or the
+      magnitude, as in a legacy dataset. A real channel gives one variable, and so does
+      a channel of the protocol ``TriggerCount``, ``Timetag`` or
+      ``ThresholdedAcquisition`` (its real part), as in a legacy dataset.
+
+    Each variable of a dataset v2 gets the attributes ``name``, ``long_name`` and
+    ``units``, as the variables of a legacy dataset have. A real channel keeps its
+    ``long_name`` and ``units``, and its ``name`` if it has one. For a complex channel
+    the ``name`` and the ``long_name`` are the ``long_name`` of the channel (or
+    ``Channel <name>``) followed by I, Q, Magnitude or Phase, and the ``units`` are
+    those of the channel (deg for the phase). The other attributes of the channel are
+    left out. The coordinates (for example ``x0``) and the attributes of the dataset
+    are kept, and the dimension stays ``mc_point``. The result shares its coordinates
+    with the given dataset, so do not change it in place.
+
+    Only the variables are converted, not the dimension: it stays ``mc_point`` for a
+    dataset v2, where a legacy dataset has ``dim_0``. This function is a bridge for the
+    analyses that still read the legacy names. Remove it when they read a dataset v2
+    directly and the legacy dataset is no longer supported.
+
+    Parameters
+    ----------
+    dataset
+        A legacy dataset or a dataset v2.
+
+    Returns
+    -------
+    :
+        The dataset with real variables.
+
+    Raises
+    ------
+    ValueError
+        If any channel of a dataset v2 has other dimensions than ``mc_point``, for
+        example the samples of a trace, or if the dataset is on a grid (see
+        :func:`~to_gridded_dataset`). A legacy dataset has no such channels, and the
+        variables would not be the numbered ``y0``, ``y1``, ... if one were left out.
+
+    """
+    if not is_dataset_v2(dataset):
+        return dataset
+
+    # A dataset v2 keeps the order of the acquisition, but a legacy dataset numbers the
+    # channels of a gettable by name, so they are sorted here. Integers and text cannot
+    # be compared, and gettables can give both, so integers come first.
+    def sort_key(item):
+        name = item[1].attrs.get("acq_channel", item[0])
+        return (isinstance(name, str), name)
+
+    channels = sorted(dataset.data_vars.items(), key=sort_key)
+    variables = {}
+    for channel, values in channels:
+        if set(values.dims) != {MC_POINT_DIM}:
+            raise ValueError(
+                f"Channel {str(channel)!r} has the dimensions {values.dims}, but only "
+                f"{MC_POINT_DIM!r} can be turned into a real variable."
+            )
+        label = values.attrs.get("long_name", f"Channel {channel}")
+        protocol = values.attrs.get("acq_protocol")
+        if np.iscomplexobj(values) and protocol not in _REAL_VALUED_PROTOCOLS:
+            real_imag = bool(values.attrs.get("real_imag", True))
+            for part, part_values in split_complex(values, real_imag).data_vars.items():
+                attrs = {
+                    "name": f"{label} {part}",
+                    "long_name": f"{label} {part}",
+                    "units": part_values.attrs["units"],
+                }
+                variables[f"y{len(variables)}"] = part_values.assign_attrs(attrs)
+        else:
+            attrs = {
+                "name": values.attrs.get("name", label),
+                "long_name": label,
+                "units": values.attrs.get("units", ""),
+            }
+            variables[f"y{len(variables)}"] = xr.DataArray(
+                values.real.variable.copy(), coords=values.coords, attrs=attrs
+            )
+    return dataset.drop_vars(list(dataset.data_vars)).assign(variables)
+
+
 def initialize_dataset_v2(
     settable_pars: Iterable,
     setpoints: Iterable[np.ndarray],

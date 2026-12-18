@@ -12,6 +12,7 @@ import xarray as xr
 
 import quantify.analysis.base_analysis as ba
 from quantify.analysis.fitting_models import CosineModel
+from quantify.data.handling import _to_legacy_dataset
 from quantify.visualization import mpl_plotting as qpl
 from quantify.visualization.SI_utilities import (
     adjust_axeslabels_SI,
@@ -20,7 +21,23 @@ from quantify.visualization.SI_utilities import (
 
 
 class CosineAnalysis(ba.BaseAnalysis):
-    """Exemplary analysis subclass that fits a cosine to a dataset."""
+    """
+    Exemplary analysis subclass that fits a cosine to a dataset.
+
+    The cosine is fitted to ``y0`` against ``x0``. For a dataset v2 ``y0`` is the first
+    real variable of a legacy dataset that a dataset v2 is converted to: the real
+    part or the magnitude of the first channel if it is complex, otherwise the channel
+    itself.
+    """
+
+    @property
+    def _legacy_dataset(self) -> xr.Dataset:
+        """The dataset with the variables ``y0``, ``y1``, ... of a legacy dataset."""
+        if not isinstance(self.dataset, xr.Dataset):
+            raise TypeError(
+                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
+            )
+        return _to_legacy_dataset(self.dataset)
 
     def process_data(self) -> None:
         """
@@ -35,14 +52,9 @@ class CosineAnalysis(ba.BaseAnalysis):
         """Fits a :class:`~quantify.analysis.fitting_models.CosineModel` to the data."""
         # create a fitting model based on a cosine function
         model = CosineModel()
-        if not isinstance(self.dataset, xr.Dataset):
-            raise TypeError(
-                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
-            )
-        guess = model.guess(self.dataset.y0.values, x=self.dataset.x0.values)
-        result = model.fit(
-            self.dataset.y0.values, x=self.dataset.x0.values, params=guess
-        )
+        dataset = self._legacy_dataset
+        guess = model.guess(dataset.y0.values, x=dataset.x0.values)
+        result = model.fit(dataset.y0.values, x=dataset.x0.values, params=guess)
         self.fit_results.update({"cosine": result})
 
     def create_figures(self) -> None:
@@ -56,7 +68,7 @@ class CosineAnalysis(ba.BaseAnalysis):
             raise TypeError(
                 f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
             )
-        self.dataset.y0.plot(ax=ax, x="x0", marker="o", linestyle="")
+        self._legacy_dataset.y0.plot(ax=ax, x="x0", marker="o", linestyle="")
         qpl.plot_fit(ax, self.fit_results["cosine"])
         qpl.plot_textbox(ax, ba.wrap_text(self.quantities_of_interest["fit_msg"]))
 
@@ -68,16 +80,12 @@ class CosineAnalysis(ba.BaseAnalysis):
         """Checks fit success and populates :code:`quantities_of_interest`."""
         fit_result = self.fit_results["cosine"]
         fit_warning = ba.check_lmfit(fit_result)
-        if not isinstance(self.dataset, xr.Dataset):
-            raise TypeError(
-                f"self.dataset must be of type xr.Dataset but is {type(self.dataset)}"
-            )
 
         # If there is a problem with the fit, display an error message in the text box.
         # Otherwise, display the parameters as normal.
         if fit_warning is None:
             self.quantities_of_interest["fit_success"] = True
-            unit = self.dataset.y0.units
+            unit = self._legacy_dataset.y0.units
             text_msg = "Summary\n"
             text_msg += format_value_string(
                 r"$f$", fit_result.params["frequency"], end_char="\n", unit="Hz"
