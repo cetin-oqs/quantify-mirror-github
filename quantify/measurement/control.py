@@ -529,14 +529,22 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
             stacklevel=3,  # The caller of run() or run_adaptive()
         )
 
-    def _reset_post(self) -> None:
-        """Resets specific variables that can change before `.run()`."""
+    def _clear_plot_info(self) -> None:
+        """
+        Clears the plot info, which describes the setpoints.
+
+        New setpoints clear the plot info, because the plot info of the old setpoints
+        does not hold for the new setpoints. A run does not clear the plot info,
+        because the setpoints stay after a run.
+        """
         self._plot_info = {
             "grid_2d": False,
             "grid_2d_uniformly_spaced": False,
             "1d_2_settables_uniformly_spaced": False,
         }
 
+    def _reset_post(self) -> None:
+        """Cleans up after `.run()`."""
         # Make sure tqdm progress bar attribute is closed and removed if mc is
         # interrupted and shot down gracefully
         if self.verbose() and hasattr(self, "pbar"):
@@ -1433,6 +1441,7 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
             or (N, M) in the case of an MD loop.
 
         """
+        is_uniform = False
         if len(np.shape(setpoints)) == 1:
             setpoints = setpoints.reshape((len(setpoints), 1))
         elif len(np.shape(setpoints)) == 2:
@@ -1440,7 +1449,10 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
             is_uniform = all(
                 _is_uniformly_spaced_array(setpoints_i) for setpoints_i in setpoints.T
             )
-            self._plot_info["1d_2_settables_uniformly_spaced"] = is_uniform
+
+        # Only now, so that a call that fails leaves the plot info unchanged.
+        self._clear_plot_info()
+        self._plot_info["1d_2_settables_uniformly_spaced"] = is_uniform
 
         # UI is to provide an (N, M) array, but internally we store an (M, N) array
         self._setpoints = setpoints.T
@@ -1465,6 +1477,7 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
             order.
 
         """
+        self._clear_plot_info()
         self._setpoints = None  # assigned later in the `._init()`
         self._setpoints_input = setpoints
 

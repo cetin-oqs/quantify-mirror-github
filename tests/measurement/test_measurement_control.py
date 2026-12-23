@@ -733,6 +733,76 @@ def test_iterative_1d_with_two_settables_signals_plotmon_of_spacing(
     assert dset.attrs["1d_2_settables_uniformly_spaced"] == is_uniformly_spaced
 
 
+def test_plot_info_of_a_grid_is_kept_for_a_second_run(meas_ctrl_empty, parameters):
+    meas_ctrl_empty.settables([parameters.t, parameters.amp])
+    meas_ctrl_empty.gettables(parameters.sig)
+    meas_ctrl_empty.setpoints_grid([np.linspace(0, 1, 3), np.linspace(0, 1, 2)])
+
+    first = meas_ctrl_empty.run("grid_first")
+    second = meas_ctrl_empty.run("grid_second")
+
+    for dset in (first, second):
+        assert dset.attrs["grid_2d"]
+        assert dset.attrs["grid_2d_uniformly_spaced"]
+        assert (dset.attrs["xlen"], dset.attrs["ylen"]) == (3, 2)
+
+
+def test_plot_info_of_two_settables_is_kept_for_a_second_run(
+    meas_ctrl_empty, parameters
+):
+    setpoints = np.column_stack((np.linspace(0, 1, 6), np.linspace(10, 20, 6)))
+    meas_ctrl_empty.settables([parameters.freq, parameters.other_freq])
+    meas_ctrl_empty.gettables(parameters.sig)
+    meas_ctrl_empty.setpoints(setpoints)
+
+    first = meas_ctrl_empty.run("two_settables_first")
+    second = meas_ctrl_empty.run("two_settables_second")
+
+    assert first.attrs["1d_2_settables_uniformly_spaced"]
+    assert second.attrs["1d_2_settables_uniformly_spaced"]
+
+
+def test_plot_info_of_a_grid_is_dropped_by_new_setpoints(meas_ctrl_empty, parameters):
+    meas_ctrl_empty.settables([parameters.freq, parameters.other_freq])
+    meas_ctrl_empty.gettables(parameters.sig)
+    meas_ctrl_empty.setpoints_grid([np.linspace(0, 1, 3), np.linspace(0, 1, 2)])
+    meas_ctrl_empty.setpoints(np.column_stack((np.linspace(0, 1, 6), np.arange(6.0))))
+
+    dset = meas_ctrl_empty.run("no_longer_a_grid")
+
+    assert not dset.attrs["grid_2d"]
+    assert "xlen" not in dset.attrs
+    assert "ylen" not in dset.attrs
+    assert dset.attrs["1d_2_settables_uniformly_spaced"]
+
+
+def test_plot_info_of_a_2d_grid_is_dropped_by_a_3d_grid(meas_ctrl_empty, parameters):
+    meas_ctrl_empty.settables([parameters.t, parameters.amp])
+    meas_ctrl_empty.setpoints_grid([np.linspace(0, 1, 3), np.linspace(0, 1, 2)])
+    meas_ctrl_empty.settables([parameters.t, parameters.amp, parameters.freq])
+    meas_ctrl_empty.setpoints_grid([np.linspace(0, 1, 2)] * 3)
+    meas_ctrl_empty.gettables(parameters.sig)
+
+    dset = meas_ctrl_empty.run("no_longer_a_2d_grid")
+
+    assert not dset.attrs["grid_2d"]
+    assert "xlen" not in dset.attrs
+    assert "ylen" not in dset.attrs
+
+
+def test_plot_info_is_kept_if_setting_the_setpoints_fails(meas_ctrl_empty, parameters):
+    meas_ctrl_empty.settables([parameters.t, parameters.amp])
+    meas_ctrl_empty.gettables(parameters.sig)
+    meas_ctrl_empty.setpoints_grid([np.linspace(0, 1, 3), np.linspace(0, 1, 2)])
+
+    with pytest.raises(AttributeError):  # A list has no reshape.
+        meas_ctrl_empty.setpoints([1, 2, 3])
+    dset = meas_ctrl_empty.run("setpoints_failed")
+
+    assert dset.attrs["grid_2d"]
+    assert (dset.attrs["xlen"], dset.attrs["ylen"]) == (3, 2)
+
+
 def test_batched_2d_grid(meas_ctrl):
     times = np.linspace(10, 20, 3)
     amps = np.linspace(0, 10, 5)
@@ -2349,6 +2419,24 @@ def test_run_return_dataset_v2_grid_sweep_with_two_settables(meas_ctrl_empty):
     assert dataset["x1"].attrs["units"] == "V"
     # The plot information of the sweep is kept as attributes, like in the legacy one.
     assert dataset.attrs["grid_2d"]
+
+
+def test_run_return_dataset_v2_grid_sweep_is_the_same_for_a_second_run(
+    meas_ctrl_empty,
+):
+    t = _time_parameter(batched=False)
+    amp = ManualParameter("amp", initial_value=0, unit="V", label="Amplitude")
+    amp.batched = False
+    meas_ctrl_empty.settables([t, amp])
+    meas_ctrl_empty.gettables(_AcquisitionGettable(lambda: t() + 10 * amp()))
+    meas_ctrl_empty.setpoints_grid([np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0])])
+
+    first = meas_ctrl_empty.run("v2_grid_first", return_dataset_v2=True)
+    second = meas_ctrl_empty.run("v2_grid_second", return_dataset_v2=True)
+
+    for dataset in (first, second):
+        assert dataset.attrs["grid_2d"]
+        assert (dataset.attrs["xlen"], dataset.attrs["ylen"]) == (3, 2)
 
 
 @pytest.mark.parametrize(("batched", "size"), [(False, 1), (True, 2)])
