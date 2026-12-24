@@ -517,14 +517,13 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
         self._return_dataset_v2 = return_dataset_v2
 
     def _warn_if_live_plotting_is_unsupported(self) -> None:
-        """Warns that live plots get no data when the run returns dataset v2."""
-        if not self._return_dataset_v2:
-            return
-        if self._client is None and not self.instr_plotmon():
+        """Warns that the old plotmon instrument gets no data from a dataset v2 run."""
+        if not self._return_dataset_v2 or not self.instr_plotmon():
             return
         warnings.warn(
-            "Live plotting does not support dataset v2 yet, so no data is sent to "
-            "Plotmon during this run. The saved dataset is not affected.",
+            "Live plotting with instr_plotmon does not support dataset v2, so no data "
+            "is sent to it during this run. Use attach_plotmon for live plots of "
+            "dataset v2. The saved dataset is not affected.",
             UserWarning,
             stacklevel=3,  # The caller of run() or run_adaptive()
         )
@@ -636,9 +635,10 @@ class MeasurementControl(QuantifyIDNMixin, Instrument):  # pylint: disable=too-m
             to return its acquisition as an :class:`xarray.Dataset`, for example a
             :class:`~quantify.gettables.ScheduleGettable` that was made with
             ``return_xarray=True``. A text coordinate (a label such as ``quadrature``)
-            is stored once and can be selected with ``sel``. Live plotting does not
-            support this format yet, so no data is sent to Plotmon. The default
-            ``False`` returns the legacy dataset format.
+            is stored once and can be selected with ``sel``. The live plots of
+            :meth:`attach_plotmon` show this format, but the old ``instr_plotmon``
+            gets no data from it. The default ``False`` returns the legacy dataset
+            format.
 
         """
         self._set_return_dataset_v2(return_dataset_v2)

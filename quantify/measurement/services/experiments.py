@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
+from quantify.measurement.services.plot_view import plot_view
 from quantify.visualization.plotmon.utils.communication import (
     Data,
     StartExperimentMessage,
@@ -69,8 +70,13 @@ def _generate_update_messages(
     data_source_name: str,
     nr_acquired_values: int,
     batch_size_last: int,
+    first_sequence_id: int = 0,
 ) -> Generator[UpdateDataMessage, None, None]:
-    """Generate UpdateDataMessage for 1D plots."""
+    """Generate UpdateDataMessage for 1D plots.
+
+    The sequence ids of the points start at ``first_sequence_id`` plus their index in
+    the arrays.
+    """
     nr_val = nr_acquired_values
 
     if not nr_val:
@@ -89,7 +95,12 @@ def _generate_update_messages(
             gettable_values = gettable_array.values[nr_val - batch_size : nr_val]
 
             data = Data(
-                sequence_ids=list(range(nr_val - batch_size, nr_val)),
+                sequence_ids=list(
+                    range(
+                        first_sequence_id + nr_val - batch_size,
+                        first_sequence_id + nr_val,
+                    )
+                ),
                 tuid=[tuid] * batch_size,
                 **{
                     settable_key: settable_values.tolist(),
@@ -111,8 +122,12 @@ def _generate_heatmap_messages(
     gettables: list[tuple[str, Any]],
     tuid: str,
     data_source_name: str,
+    first_sequence_id: int = 0,
 ) -> Generator[UpdateDataMessage, None, None]:
-    """Generate UpdateDataMessage for heatmap plots (2D)."""
+    """Generate UpdateDataMessage for heatmap plots (2D).
+
+    The sequence ids of the points start at ``first_sequence_id``.
+    """
     (x_key, x_array), (y_key, y_array) = settables
     for gettable_key, gettable_array in gettables:
         plot_name = f"heatmap_{gettable_key}"
@@ -121,7 +136,9 @@ def _generate_heatmap_messages(
         z_values = gettable_array.values
 
         data = Data(
-            sequence_ids=list(range(len(z_values))),
+            sequence_ids=list(
+                range(first_sequence_id, first_sequence_id + len(z_values))
+            ),
             tuid=[tuid] * (len(z_values)),
             **{
                 x_key: x_values.tolist(),
@@ -179,4 +196,58 @@ def update_experiment(
             gettables,  # pyright: ignore
             tuid,
             data_source_name,
+        )
+
+
+def update_experiment_v2(
+    dataset: xr.Dataset,
+    data_source_name: str,
+    first_point: int,
+    n_points: int,
+) -> Generator[UpdateDataMessage, None, None]:
+    """
+    Yields UpdateDataMessage objects for the points of one write into a dataset v2.
+
+    The messages are those of :func:`update_experiment` for the legacy dataset that
+    has the same points, except for the heatmap, and the plots have the same names.
+    Their sequence ids are the indices of the points in the sweep.
+
+    A heatmap gets only the new points, because Plotmon collects the points of a
+    heatmap, but the first update of the run gives it all setpoints. For a grid with
+    evenly spaced setpoints, the image then has its final size from the start, as
+    with a legacy dataset, and the points that are not measured yet are NaN.
+
+    Args:
+        dataset: A dataset v2 (see :func:`~quantify.data.handling.is_dataset_v2`).
+        data_source_name: The name of the data source.
+        first_point: The first point of the write.
+        n_points: The number of points of the write.
+
+    Yields:
+        UpdateDataMessage for each plot that the write changes.
+
+    """
+    tuid = dataset.attrs["tuid"]
+    written = plot_view(dataset, first_point, n_points)
+    settables = list(written.coords.items())
+
+    yield from _generate_update_messages(
+        settables,  # pyright: ignore
+        list(written.data_vars.items()),  # pyright: ignore
+        tuid,
+        data_source_name,
+        n_points,
+        n_points,
+        first_sequence_id=first_point,
+    )
+
+    if len(settables) == 2:
+        is_first_update = first_point == 0
+        heatmap_points = plot_view(dataset) if is_first_update else written
+        yield from _generate_heatmap_messages(
+            list(heatmap_points.coords.items()),  # pyright: ignore
+            list(heatmap_points.data_vars.items()),  # pyright: ignore
+            tuid,
+            data_source_name,
+            first_sequence_id=first_point,
         )

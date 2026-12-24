@@ -8,6 +8,7 @@ from qcodes import ManualParameter, Parameter
 from scipy.optimize import minimize
 import xarray as xr
 
+from quantify.data import handling as dh
 from quantify.measurement import control as control_module
 from quantify.measurement.client import MeasurementClient
 from quantify.measurement.control import MeasurementControl
@@ -228,3 +229,473 @@ def test_run_adaptive_batched_with_plotmon_respects_verbose_batched(
         mc.close()
 
     assert tqdm_spy.call_count == (max_iterations if verbose_batched else 0)
+
+
+# Live plotting of a run that returns dataset v2 (return_dataset_v2=True). The same
+# measurement is run for the legacy dataset and for dataset v2, and the messages that
+# Plotmon gets are compared.
+
+
+class _RecordingUITool(UITool):
+    def __init__(self):
+        self.events = []
+
+    def callback(self, msg):
+        self.events.append(msg.event)
+
+
+class _Gettable:
+    """Acquires ``(1 + 2j) * read()`` on channel 0, like a schedule gettable does."""
+
+    def __init__(
+        self, read, *, batched=False, real_imag=True, trace=False, only_trace=False
+    ):
+        parts = ["I", "Q"] if real_imag else ["Magnitude", "Phase"]
+        self.name = [f"sig_{part}" for part in parts]
+        self.label = [f"Signal {part}" for part in parts]
+        self.unit = ["V", "V" if real_imag else "deg"]
+        self.batched = batched
+        self.real_imag = real_imag
+        self._read = read
+        self._trace = trace or only_trace
+        self._only_trace = only_trace
+
+    def get(self):
+        values = np.atleast_1d(self._read()) * (1 + 2j)
+        data = {
+            "0": xr.DataArray(
+                values,
+                dims=["acq_index_0"],
+                coords={"acq_index_0": np.arange(len(values))},
+                attrs={"acq_protocol": "SSBIntegrationComplex"},
+            )
+        }
+        if self._only_trace:
+            del data["0"]
+        if self._trace:
+            data["1"] = xr.DataArray(
+                np.ones((1, 4), dtype=complex),
+                dims=["acq_index_1", "trace_index_1"],
+                coords={"acq_index_1": [0], "trace_index_1": np.arange(4)},
+                attrs={"acq_protocol": "Trace"},
+            )
+        return xr.Dataset(data)
+
+
+@pytest.fixture
+def new_mc(tmp_path):
+    """Makes MeasurementControl instances that save their data in a temporary folder."""
+    previous = dh._datadir  # type: ignore
+    dh.set_datadir(str(tmp_path))
+    made = []
+
+    def make():
+        mc = MeasurementControl(f"mc_client_v2_{len(made)}")
+        mc.verbose(False)
+        made.append(mc)
+        return mc
+
+    yield make
+    for mc in made:
+        mc.close()
+    dh._datadir = previous  # type: ignore
+
+
+def _sweep(mc, ui_tool, *, dataset_v2, name="sweep", soft_avg=1, **options):
+    """Runs 1D sweep of 4 points, or a grid of 3 x 2 points, and gives the dataset."""
+    grid = options.pop("grid", False)
+    batched = options.pop("batched", False)
+    if mc._client is None:
+        mc.attach_plotmon(ui_tool)
+    x = ManualParameter("x", initial_value=0.0, unit="s", label="Time")
+    x.batched = batched
+    if grid:
+        y = ManualParameter("y", initial_value=0.0, unit="V", label="Amplitude")
+        y.batched = batched
+        mc.settables([x, y])
+        mc.setpoints_grid([np.array([0.0, 1.0, 2.0]), np.array([0.0, 10.0])])
+        read = lambda: x() + y()  # noqa: E731
+    else:
+        mc.settables(x)
+        mc.setpoints(np.linspace(0, 1, 4))
+        read = x
+    mc.gettables(_Gettable(read, batched=batched, **options))
+    return mc.run(name, soft_avg=soft_avg, return_dataset_v2=dataset_v2)
+
+
+def _kinds(events):
+    return [type(event).__name__ for event in events]
+
+
+def _plots_as_plotmon_collects_them(events):
+    """The points of each plot by sequence id, a later message replaces an earlier."""
+    plots = {}
+    for event in events:
+        if not isinstance(event, UpdateDataMessage):
+            continue
+        data = event.data.model_dump()
+        ids = data.pop("sequence_ids")
+        data.pop("tuid")
+        points = plots.setdefault(event.plot_name, {})
+        for index, seq_id in enumerate(ids):
+            points[seq_id] = {key: values[index] for key, values in data.items()}
+    return plots
+
+
+def _layout_without_labels(events):
+    config = next(event for event in events if type(event).__name__ == "PlotmonConfig")
+    return [
+        {
+            k: v
+            for k, v in graph.model_dump().items()
+            if "label" not in k and k != "title"
+        }
+        for row in config.graph_configs
+        for graph in row
+    ]
+
+
+def test_run_dataset_v2_sends_the_layout_then_the_data_then_the_stop(new_mc):
+    ui_tool = _RecordingUITool()
+
+    dataset = _sweep(new_mc(), ui_tool, dataset_v2=True)
+
+    kinds = _kinds(ui_tool.events)
+    assert kinds[:2] == ["PlotmonConfig", "StartExperimentMessage"]
+    assert kinds[-1] == "StopExperimentMessage"
+    assert kinds.count("UpdateDataMessage") == 2 * 4  # x0_y0 and x0_y1, 4 points
+    plots = _plots_as_plotmon_collects_them(ui_tool.events)
+    assert list(plots) == ["x0_y0", "x0_y1"]
+    np.testing.assert_allclose(
+        [plots["x0_y1"][i]["y1"] for i in range(4)], 2 * dataset["x0"].values
+    )
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {},
+        {"batched": True},
+        {"grid": True},
+        {"grid": True, "batched": True},
+        {"real_imag": False},
+    ],
+    ids=["1d", "1d_batched", "2d_grid", "2d_grid_batched", "magnitude_phase"],
+)
+def test_run_dataset_v2_gives_plotmon_the_same_plots_as_a_legacy_run(new_mc, options):
+    legacy, v2 = _RecordingUITool(), _RecordingUITool()
+    _sweep(new_mc(), legacy, dataset_v2=False, **options)
+    _sweep(new_mc(), v2, dataset_v2=True, **options)
+
+    assert _layout_without_labels(v2.events) == _layout_without_labels(legacy.events)
+    v2_plots = _plots_as_plotmon_collects_them(v2.events)
+    legacy_plots = _plots_as_plotmon_collects_them(legacy.events)
+    assert list(v2_plots) == list(legacy_plots)
+    for plot_name, points in legacy_plots.items():
+        assert list(v2_plots[plot_name]) == list(points)
+        for seq_id, values in points.items():
+            assert v2_plots[plot_name][seq_id] == pytest.approx(values), (
+                plot_name,
+                seq_id,
+            )
+
+
+def test_run_dataset_v2_with_soft_average_sends_the_first_loop_only(new_mc):
+    ui_tool = _RecordingUITool()
+
+    _sweep(new_mc(), ui_tool, dataset_v2=True, soft_avg=3)
+
+    updates = [e for e in ui_tool.events if isinstance(e, UpdateDataMessage)]
+    first_plot = [e.data.sequence_ids for e in updates if e.plot_name == "x0_y0"]
+    assert first_plot == [[0], [1], [2], [3]]
+    assert _kinds(ui_tool.events)[-1] == "StopExperimentMessage"
+
+
+def test_run_dataset_v2_does_not_send_the_layout_again_for_the_same_plots(new_mc):
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+
+    _sweep(mc, ui_tool, dataset_v2=True)
+    ui_tool.events.clear()
+    mc.settables(ManualParameter("x", initial_value=0.0, unit="s", label="Time"))
+    mc.setpoints(np.linspace(0, 1, 4))
+    mc.run("sweep", return_dataset_v2=True)
+
+    kinds = _kinds(ui_tool.events)
+    assert "PlotmonConfig" not in kinds
+    assert kinds[0] == "StartExperimentMessage"
+
+
+def test_run_dataset_v2_sends_the_layout_again_for_another_experiment(new_mc):
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+
+    _sweep(mc, ui_tool, dataset_v2=True)
+    ui_tool.events.clear()
+    mc.settables(ManualParameter("x", initial_value=0.0, unit="s", label="Time"))
+    mc.setpoints(np.linspace(0, 1, 4))
+    mc.run("other", return_dataset_v2=True)
+
+    assert _kinds(ui_tool.events)[0] == "PlotmonConfig"
+
+
+def test_run_dataset_v2_sends_the_layout_again_if_the_plots_changed(new_mc):
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+
+    _sweep(mc, ui_tool, dataset_v2=True)
+    ui_tool.events.clear()
+    _sweep(mc, ui_tool, dataset_v2=True, real_imag=False)
+
+    assert _kinds(ui_tool.events)[0] == "PlotmonConfig"
+
+
+def test_run_dataset_v2_leaves_out_a_channel_with_other_dimensions(new_mc, caplog):
+    ui_tool = _RecordingUITool()
+
+    with caplog.at_level("WARNING"):
+        dataset = _sweep(new_mc(), ui_tool, dataset_v2=True, trace=True)
+
+    assert dataset.sizes["mc_point"] == 4
+    assert list(_plots_as_plotmon_collects_them(ui_tool.events)) == ["x0_y0", "x0_y1"]
+    assert "['1']" in caplog.text
+    assert "other dimensions" in caplog.text
+
+
+def test_run_dataset_v2_goes_on_if_the_plot_messages_cannot_be_made(
+    new_mc, monkeypatch, caplog
+):
+    def broken(*args, **kwargs):
+        raise RuntimeError("broken plots")
+        yield  # pragma: no cover, makes this a generator like the real one
+
+    monkeypatch.setattr("quantify.measurement.client.update_experiment_v2", broken)
+    ui_tool = _RecordingUITool()
+
+    with caplog.at_level("ERROR"):
+        dataset = _sweep(new_mc(), ui_tool, dataset_v2=True)
+
+    assert dataset.sizes["mc_point"] == 4
+    assert not np.isnan(dataset["0"].values).any()
+    assert caplog.text.count("Failed to make live plot messages") == 1
+    assert "UpdateDataMessage" not in _kinds(ui_tool.events)
+
+
+def test_finish_of_a_run_without_a_write_sends_no_stop(client_fixture):
+    client_fixture.mc._return_dataset_v2 = True
+    client_fixture.mc._dataset = xr.Dataset(attrs={"tuid": "1234"})
+    client_fixture._init("test_experiment")
+
+    with mock.patch.object(client_fixture, "_send_message") as mock_send:
+        client_fixture._finish()
+
+    mock_send.assert_not_called()
+
+
+# The dataset of an adaptive run has room for 64 points, and grows if it is full.
+@pytest.mark.parametrize("max_points", [12, 70])
+def test_run_adaptive_dataset_v2_gives_plotmon_the_same_points_as_a_legacy_run(
+    new_mc, max_points
+):
+    def run(ui_tool, *, dataset_v2):
+        mc = new_mc()
+        mc.attach_plotmon(ui_tool)
+        x = ManualParameter("x", initial_value=1.0, unit="V")
+        y = ManualParameter("y", initial_value=1.0, unit="V")
+        mc.settables([x, y])
+        mc.gettables(_Gettable(lambda: x() ** 2 + y() ** 2))
+        af_pars = {
+            "adaptive_function": minimize,
+            "x0": [1.0, 1.0],
+            "method": "Nelder-Mead",
+            "options": {"maxfev": max_points, "xatol": 0, "fatol": 0},
+        }
+        mc.run_adaptive("adaptive", af_pars, return_dataset_v2=dataset_v2)
+
+    legacy, v2 = _RecordingUITool(), _RecordingUITool()
+    run(legacy, dataset_v2=False)
+    run(v2, dataset_v2=True)
+
+    assert _layout_without_labels(v2.events) == _layout_without_labels(legacy.events)
+    legacy_plots = _plots_as_plotmon_collects_them(legacy.events)
+    v2_plots = _plots_as_plotmon_collects_them(v2.events)
+    assert list(v2_plots) == list(legacy_plots)
+    for plot_name, points in legacy_plots.items():
+        # A heatmap has the not yet measured points as NaN, and only those.
+        measured = {
+            i: values
+            for i, values in points.items()
+            if not any(np.isnan(v) for v in values.values() if v is not None)
+        }
+        assert len(measured) >= max_points - 1
+        for seq_id, values in measured.items():
+            assert v2_plots[plot_name][seq_id] == pytest.approx(values), (
+                plot_name,
+                seq_id,
+            )
+
+
+def test_run_dataset_v2_does_not_send_the_layout_again_for_a_rerun_of_a_grid(new_mc):
+    # The setpoints of a grid are set once and the run is repeated, as when a cell of
+    # a notebook is run again.
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+
+    _sweep(mc, ui_tool, dataset_v2=True, grid=True)
+    ui_tool.events.clear()
+    mc.run("sweep", return_dataset_v2=True)
+
+    assert "PlotmonConfig" not in _kinds(ui_tool.events)
+    assert "UpdateDataMessage" in _kinds(ui_tool.events)
+
+
+def _two_settables(mc, ui_tool):
+    mc.attach_plotmon(ui_tool)
+    x = ManualParameter("x", initial_value=0.0, unit="s", label="Time")
+    y = ManualParameter("y", initial_value=0.0, unit="V", label="Amplitude")
+    mc.settables([x, y])
+    mc.gettables(_Gettable(lambda: x() + y()))
+
+
+def _heatmap_config(events):
+    """The heatmap of the last layout that was sent."""
+    config = [event for event in events if type(event).__name__ == "PlotmonConfig"][-1]
+    return next(
+        graph for row in config.graph_configs for graph in row if hasattr(graph, "xlen")
+    )
+
+
+def test_run_dataset_v2_sends_the_layout_again_for_a_grid_of_another_size(new_mc):
+    # Same name and plots, but the grid is set again with other sizes: the heatmap of
+    # Plotmon needs the new sizes.
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+    _two_settables(mc, ui_tool)
+    mc.setpoints_grid([np.linspace(0, 1, 3), np.linspace(0, 1, 2)])
+    mc.run("scan", return_dataset_v2=True)
+    ui_tool.events.clear()
+
+    mc.setpoints_grid([np.linspace(0, 1, 2), np.linspace(0, 1, 4)])
+    mc.run("scan", return_dataset_v2=True)
+
+    heatmap = _heatmap_config(ui_tool.events)
+    assert (heatmap.xlen, heatmap.ylen) == (2, 4)
+
+
+def test_run_dataset_v2_keeps_the_grid_when_the_layout_is_sent_again(new_mc):
+    # The setpoints of the grid are set once. The layout is sent again when the plots
+    # change, and when a legacy run follows a dataset v2 run.
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+    _two_settables(mc, ui_tool)
+    mc.setpoints_grid([np.linspace(0, 1, 3), np.linspace(0, 1, 2)])
+
+    for dataset_v2, real_imag in [(True, True), (True, False), (False, True)]:
+        mc.gettables(_Gettable(lambda: 1.0, real_imag=real_imag))
+        ui_tool.events.clear()
+        mc.run("scan", return_dataset_v2=dataset_v2)
+
+        heatmap = _heatmap_config(ui_tool.events)
+        assert (heatmap.xlen, heatmap.ylen) == (3, 2), (dataset_v2, real_imag)
+
+
+def test_run_dataset_v2_sends_the_layout_again_when_the_setpoints_become_a_grid(
+    new_mc,
+):
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+    _two_settables(mc, ui_tool)
+    mc.setpoints(np.column_stack([np.linspace(0, 1, 6), np.linspace(0, 1, 6) ** 2]))
+    mc.run("scan", return_dataset_v2=True)
+    ui_tool.events.clear()
+
+    mc.setpoints_grid([np.linspace(0, 1, 3), np.linspace(0, 1, 2)])
+    mc.run("scan", return_dataset_v2=True)
+
+    heatmap = _heatmap_config(ui_tool.events)
+    assert (heatmap.grid_2d, heatmap.xlen, heatmap.ylen) == (True, 3, 2)
+
+
+def test_run_dataset_v2_does_not_send_the_layout_again_for_a_rerun_of_2d_setpoints(
+    new_mc,
+):
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+    _two_settables(mc, ui_tool)
+    mc.setpoints(np.column_stack([np.linspace(0, 1, 6), np.linspace(0, 2, 6)]))
+    mc.run("scan", return_dataset_v2=True)
+    ui_tool.events.clear()
+
+    mc.run("scan", return_dataset_v2=True)
+
+    assert "PlotmonConfig" not in _kinds(ui_tool.events)
+    assert "UpdateDataMessage" in _kinds(ui_tool.events)
+
+
+@pytest.mark.parametrize(
+    ("first_is_v2", "second_is_v2"),
+    [(False, True), (True, False)],
+    ids=["to_v2", "to_legacy"],
+)
+def test_the_layout_follows_the_runs_if_the_formats_are_mixed(
+    new_mc, first_is_v2, second_is_v2
+):
+    # The same name with other plots, in the other format: Plotmon must get the layout.
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+
+    _sweep(mc, ui_tool, dataset_v2=first_is_v2, name="mixed")
+    _sweep(mc, ui_tool, dataset_v2=second_is_v2, name="mixed", grid=True)
+    ui_tool.events.clear()
+    _sweep(mc, ui_tool, dataset_v2=first_is_v2, name="mixed")
+
+    assert _kinds(ui_tool.events)[0] == "PlotmonConfig"
+
+
+def test_run_dataset_v2_labels_the_plots_with_the_labels_of_the_dataset(new_mc):
+    legacy, v2 = _RecordingUITool(), _RecordingUITool()
+    _sweep(new_mc(), legacy, dataset_v2=False)
+    dataset = _sweep(new_mc(), v2, dataset_v2=True)
+
+    def graphs(ui_tool):
+        config = next(e for e in ui_tool.events if type(e).__name__ == "PlotmonConfig")
+        return [graph for row in config.graph_configs for graph in row]
+
+    long_name = dataset["0"].attrs["long_name"]
+    assert [g.y_label for g in graphs(v2)] == [f"{long_name} I", f"{long_name} Q"]
+    # The label and the units of the settable are those of a legacy run.
+    for legacy_graph, v2_graph in zip(graphs(legacy), graphs(v2), strict=True):
+        assert (v2_graph.x_label, v2_graph.x_units) == ("Time", "s")
+        assert (v2_graph.x_label, v2_graph.x_units) == (
+            legacy_graph.x_label,
+            legacy_graph.x_units,
+        )
+
+
+def test_run_dataset_v2_sends_nothing_if_no_channel_can_be_plotted(new_mc, caplog):
+    ui_tool = _RecordingUITool()
+
+    with caplog.at_level("WARNING"):
+        dataset = _sweep(new_mc(), ui_tool, dataset_v2=True, only_trace=True)
+
+    assert dataset.sizes["mc_point"] == 4
+    assert not ui_tool.events
+    assert caplog.text.count("other dimensions") == 1
+
+
+def test_run_dataset_v2_sends_data_again_after_a_run_that_failed(new_mc, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("broken plots")
+        yield  # pragma: no cover, makes this a generator like the real one
+
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+    with monkeypatch.context() as patch:
+        patch.setattr("quantify.measurement.client.update_experiment_v2", broken)
+        _sweep(mc, ui_tool, dataset_v2=True)
+    ui_tool.events.clear()
+
+    _sweep(mc, ui_tool, dataset_v2=True, name="again")
+
+    assert _kinds(ui_tool.events).count("UpdateDataMessage") == 2 * 4
+    assert _kinds(ui_tool.events)[-1] == "StopExperimentMessage"
