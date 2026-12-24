@@ -55,6 +55,7 @@ stages:
   - Docs
   - Deploy
   - Release
+  - Changelog
 ```
 
 Roughly:
@@ -64,6 +65,7 @@ Roughly:
 - **Docs**: build docs for branches and merge requests.
 - **Deploy**: publish docs to GitLab Pages.
 - **Release**: upload wheels to TestPyPI and PyPI.
+- **Changelog**: open a merge request that updates `CHANGELOG.md` after a release.
 
 ---
 
@@ -97,6 +99,10 @@ graph LR
     RP[release-pypi]
   end
 
+  subgraph Changelog
+    CL[generate-changelog-mr]
+  end
+
   BI --> BP
   BP --> PC
   BP --> PY
@@ -105,16 +111,17 @@ graph LR
   BP --> PW
 
   BP --> PD
-  PD --> DD
+  BP --> DD
 
   BP --> RT
   DD --> RT
   RT --> RP
+  RP --> CL
 ```
 
 Summary of this pipeline flow:
 
-- We **build once**, then reuse the built wheel and CI image everywhere.
+- We **build once** and reuse the built wheel everywhere. The `pytest` jobs do not use the CI image.
 - We **test** on multiple Python versions and OSes.
 - We **build docs** for branches/MRs, and **deploy docs** only for main/tags.
 - We **release** only from tags, with a manual step to go from TestPyPI → PyPI.
@@ -141,6 +148,7 @@ Summary of this pipeline flow:
   - Creating a version tag like `vYY.WW.MICRO` (for example `v26.5.0`) triggers a *tag pipeline*.
   - Docs: `deploy-documentation` publishes versioned docs (for example under `/v26.5.0/`).
   - Release: `release-testpypi` runs automatically; `release-pypi` is available as a manual follow-up job.
+  - Changelog: `generate-changelog-mr` opens a merge request after `release-pypi`.
 
 Quick reference table:
 
@@ -149,7 +157,7 @@ Quick reference table:
 | Branch push (no MR yet) | Push to a non-default branch | Build, tests/linters, preview-documentation artifact |
 | Merge request | Open/update a merge request | Same jobs as branch pipeline (build, tests/linters, preview-documentation), runs as MR pipeline; branch pipeline skipped when MR exists. |
 | Default branch main | Push/merge to main | Build, tests/linters, deploy-documentation to GitLab Pages |
-| Tag vYY.WW.MICRO | Push a version tag like v26.5.0 | Versioned docs via deploy-documentation, release-testpypi (auto), release-pypi (manual) |
+| Tag vYY.WW.MICRO | Push a version tag like v26.5.0 | Versioned docs via deploy-documentation, release-testpypi (auto), release-pypi (manual), then generate-changelog-mr |
 
 ---
 
@@ -242,7 +250,7 @@ graph TD
 
 - Job: `pytest-macos`.
 - Runs tests on macOS for multiple Python versions.
-- Uses `uv` to install the built `quantify` wheel and run `pytest`. (`uv` is used to speed up the process)
+- Uses `uv` to set up Python and `pip` to install the built `quantify` wheel, then runs `pytest`.
 - `when: manual` and `allow_failure: true`, so it’s optional and non-blocking.
 
 ---
@@ -267,7 +275,7 @@ Two main jobs:
 
 - `deploy-documentation` (Deploy stage)
   - Runs on the default branch and on release tags.
-  - Builds docs into `public/` (or `public/<tag>` for tags).
+  - Builds the current code into `public/dev` and the two newest stable tags into `public/<tag>`.
   - `pages: true` tells GitLab this job publishes the **GitLab Pages** site.
   - Artifacts under `public/` are used by GitLab Pages.
 
@@ -289,6 +297,14 @@ Two jobs that handle releases:
   - `when: manual`, so it only runs when a person presses the `Run ▶` button in GitLab.
   - Depends on `release-testpypi`.
   - Uploads wheels to the real **PyPI**.
+
+---
+
+### `.gitlab/ci/changelog.yaml`
+
+- Job: `generate-changelog-mr`.
+- Runs on release tags, after `release-pypi`.
+- Adds the new section to `CHANGELOG.md` with git-cliff and opens a merge request. See `.gitlab/ci/README.md`.
 
 ---
 
@@ -328,7 +344,6 @@ In `pyproject.toml`, the `[project.optional-dependencies]` section has a `dev` e
 - `pre-commit`
 - `pyright`
 - `ruff`
-- `mypy`
 - other quality tools
 
 These are the tools that jobs like `pre-commit` and `pyright` install.

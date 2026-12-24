@@ -8,9 +8,6 @@ Contributions are welcome and greatly appreciated! Every little bit helps, and c
 In order to contribute to the documentation and/or code, see the
 {ref}`Setting up for local development <setting-up-for-local-development>` instructions.
 
-The [quantify](https://gitlab.com/quantify-os/quantify) repository uses the same contribution guidelines as the [quantify-core](https://gitlab.com/quantify-os/quantify-core) repository:
-please follow [these contribution guidelines](https://quantify-os.org/docs/quantify-core/dev/dev/guide.html) if you wish to contribute.
-
 You can join our public [Slack workspace through this link](https://join.slack.com/t/quantify-hq/shared_invite/zt-1nd78r4e9-rbWdna53cW4DO_YbtMhVuA)!
 Here you'll find the [software-for-users](https://quantify-hq.slack.com/archives/C01ETDK6P97) and the [software-for-developers](https://quantify-hq.slack.com/archives/C02DE4ZENNQ) channels.
 
@@ -48,8 +45,8 @@ Please describe parameter types via [type hints](https://docs.python.org/3/libra
 
 ## Code style
 
-We use tools to keep code style and typing consistent. The exact settings live
-in `pyproject.toml`.
+We use tools to keep code style and typing consistent. Ruff settings live in
+`pyproject.toml`, Pyright settings in `pyrightconfig.json`.
 
 - Linting and formatting: `uv run ruff check .` and `uv run ruff format .`.
 - Typing: `uv run pyright`.
@@ -58,7 +55,7 @@ in `pyproject.toml`.
 
 ## Working on issues
 
-We track work on the GitLab issue board. Maintainers use `State | <state>`
+We track work on the GitLab issue board. Maintainers use `State::<state>`
 labels to show whether an issue needs refinement, design, or implementation. If
 you want to work on an issue, leave a short comment and ask to be assigned so
 others can coordinate.
@@ -78,9 +75,10 @@ on a single issue. Before submitting, make sure:
 
 ### Merge request titles
 
-Merge requests are squashed when merged, so each one becomes **a single commit**
-on `main` and its **title becomes that commit message**. That same title becomes
-the entry in `CHANGELOG.md` at the next release. So the title must follow the
+Merge requests are squashed and then merged with a merge commit. The **title**
+becomes the message of the squashed commit and is also kept in the merge commit.
+That same title becomes the entry in `CHANGELOG.md` at the next release. So the
+title must follow the
 [Conventional Commits](https://www.conventionalcommits.org/) format:
 
 ```text
@@ -110,4 +108,4 @@ In the pattern, `(Draft: )?` lets draft titles pass, `(\([^)]+\))?` is the
 optional scope, and `(!)?` marks a breaking change.
 
 For how the changelog is generated from these titles, see
-[`.gitlab/ci/README.md`](.gitlab/ci/README.md).
+[`.gitlab/ci/README.md`](https://gitlab.com/quantify-os/quantify/-/blob/main/.gitlab/ci/README.md).
