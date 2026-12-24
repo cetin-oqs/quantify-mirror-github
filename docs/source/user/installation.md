@@ -189,8 +189,6 @@ Ready to contribute? Here's how to set up Quantify for local development.
 
 10. Review the {ref}`Merge Request Guidelines <merge-request-guidelines>` and submit a merge request through the GitLab website.
 
-11. Add a short entry in the `CHANGELOG.md` under `Unreleased`, commit and push.
-
 ## Troubleshooting
 
 If installation fails, try installing from source and running the test suite.
