@@ -2790,35 +2790,39 @@ def plotmon_spy():
     spy.close()
 
 
-def test_run_return_dataset_v2_with_plotmon_warns_and_sends_no_messages(
+def test_run_return_dataset_v2_with_plotmon_sends_messages_without_warning(
     meas_ctrl_empty,
 ):
     ui_tool = Mock(spec=UITool)
     meas_ctrl_empty.attach_plotmon(ui_tool)
     _setup_v2_measurement(meas_ctrl_empty, batched=False)
 
-    with pytest.warns(UserWarning, match="(?i)live plotting"):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
         dataset = meas_ctrl_empty.run("v2_plotmon", return_dataset_v2=True)
 
     assert dataset.sizes["mc_point"] == 5
-    ui_tool.callback.assert_not_called()
+    assert not [w for w in caught if "live plotting" in str(w.message).lower()]
+    ui_tool.callback.assert_called()
 
 
-def test_run_adaptive_return_dataset_v2_with_plotmon_warns_and_sends_no_messages(
+def test_run_adaptive_return_dataset_v2_with_plotmon_sends_messages_without_warning(
     meas_ctrl_empty,
 ):
     ui_tool = Mock(spec=UITool)
     meas_ctrl_empty.attach_plotmon(ui_tool)
     _setup_v2_measurement(meas_ctrl_empty, batched=False)
 
-    with pytest.warns(UserWarning, match="(?i)live plotting"):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
         meas_ctrl_empty.run_adaptive(
             "v2_plotmon_adaptive",
             {"adaptive_function": _measure_points([0.1, 0.2], [])},
             return_dataset_v2=True,
         )
 
-    ui_tool.callback.assert_not_called()
+    assert not [w for w in caught if "live plotting" in str(w.message).lower()]
+    ui_tool.callback.assert_called()
 
 
 def test_run_return_dataset_v2_does_not_tell_the_old_plotmon_about_the_dataset(
@@ -2827,10 +2831,12 @@ def test_run_return_dataset_v2_does_not_tell_the_old_plotmon_about_the_dataset(
     _setup_v2_measurement(meas_ctrl_empty, batched=False)
     meas_ctrl_empty.instr_plotmon(plotmon_spy.name)
 
-    with pytest.warns(UserWarning, match="(?i)live plotting"):
+    with pytest.warns(UserWarning, match="(?i)live plotting") as record:
         meas_ctrl_empty.run("v2_old_plotmon", return_dataset_v2=True)
 
     plotmon_spy.update.assert_not_called()
+    assert "attach_plotmon" in str(record[0].message)
+    assert record[0].filename == __file__  # points at the caller of run()
 
 
 def test_run_tells_the_old_plotmon_about_the_dataset(meas_ctrl_empty, plotmon_spy):

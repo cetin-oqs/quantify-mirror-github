@@ -43,6 +43,17 @@ After starting your experiment, the console will display the address where [Plot
 Plotmon shows live data in one browser tab at a time. The live tab is the tab that you opened or reloaded last. The previous tab shows the message "This tab is no longer active. Please reload to view experiment data." Reload that tab to make it the live tab again.
 ```
 
+## Dataset v2
+
+Plotmon also shows the live data of a run that returns dataset v2, with `meas_ctrl.run("demo", return_dataset_v2=True)`. A run in this format needs gettables that return their data as an `xarray.Dataset`, such as a schedule gettable that was made with `return_xarray=True`. The `Parameter` of the example above does not. The plots have the same names as for a legacy dataset, and they show the measured points:
+
+- A complex channel gives two plots, the real and the imaginary part (I and Q), or the magnitude and the phase, as set with `real_imag` of the gettable. A real channel gives one plot, and so does a channel of the protocol `TriggerCount`, `Timetag` or `ThresholdedAcquisition`, also if its numbers are complex.
+- The labels and the units of the plots come from the dataset, not from the gettable. So the label of a plot of a complex channel is the `long_name` of the channel, followed by I, Q, Magnitude or Phase, and the label of a plot of a real channel is its `long_name`.
+- A channel that has other dimensions than `mc_point`, such as the samples of a trace, is not plotted. The log tells which channels are left out. If no channel can be plotted, Plotmon shows nothing of the run.
+- With soft averaging, Plotmon shows the points of the first loop.
+
+The instrument `instr_plotmon` does not get data from a run that returns dataset v2. Use `attach_plotmon`.
+
 ---
 
 ## Next Steps
