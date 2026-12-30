@@ -50,7 +50,7 @@ Plotmon also shows the live data of a run that returns dataset v2, with `meas_ct
 - A complex channel gives two plots, the real and the imaginary part (I and Q), or the magnitude and the phase, as set with `real_imag` of the gettable. A real channel gives one plot, and so does a channel of the protocol `TriggerCount`, `Timetag` or `ThresholdedAcquisition`, also if its numbers are complex.
 - The labels and the units of the plots come from the dataset, not from the gettable. So the label of a plot of a complex channel is the `long_name` of the channel, followed by I, Q, Magnitude or Phase, and the label of a plot of a real channel is its `long_name`.
 - A channel that has other dimensions than `mc_point`, such as the samples of a trace, is not plotted. The log tells which channels are left out. If no channel can be plotted, Plotmon shows nothing of the run.
-- With soft averaging, Plotmon shows the points of the first loop.
+- With soft averaging, the line plots show the points of the first loop and the heatmaps show the average so far.
 
 The instrument `instr_plotmon` does not get data from a run that returns dataset v2. Use `attach_plotmon`.
 

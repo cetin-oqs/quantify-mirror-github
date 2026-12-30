@@ -1,3 +1,4 @@
+import itertools
 import random
 import string
 from unittest import mock
@@ -409,6 +410,112 @@ def test_run_dataset_v2_with_soft_average_sends_the_first_loop_only(new_mc):
     first_plot = [e.data.sequence_ids for e in updates if e.plot_name == "x0_y0"]
     assert first_plot == [[0], [1], [2], [3]]
     assert _kinds(ui_tool.events)[-1] == "StopExperimentMessage"
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_run_dataset_v2_with_soft_average_updates_the_heatmaps(new_mc, batched):
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+    mc.attach_plotmon(ui_tool)
+    x = ManualParameter("x", initial_value=0.0, unit="s", label="Time")
+    y = ManualParameter("y", initial_value=0.0, unit="V", label="Amplitude")
+    x.batched = y.batched = batched
+    mc.settables([x, y])
+    mc.setpoints_grid([np.array([0.0, 1.0, 2.0]), np.array([0.0, 10.0])])
+    # Another value in every loop, so the average differs from the first loop.
+    calls = itertools.count()
+    mc.gettables(
+        _Gettable(lambda: np.add(x(), y()) + 100 * next(calls), batched=batched)
+    )
+
+    dataset = mc.run("average", soft_avg=3, return_dataset_v2=True)
+
+    heatmap = _plots_as_plotmon_collects_them(ui_tool.events)["heatmap_y0"]
+    np.testing.assert_allclose(
+        [heatmap[i]["y0"] for i in range(6)], dataset["0"].values.real
+    )
+    line_ids = [
+        seq_id
+        for e in ui_tool.events
+        if isinstance(e, UpdateDataMessage) and e.plot_name == "x0_y0"
+        for seq_id in e.data.sequence_ids
+    ]
+    assert line_ids == list(range(6))
+
+
+@pytest.mark.parametrize(
+    "batch_size, expected", [(None, [[0, 1, 2, 3, 4]]), (2, [[0, 1], [2, 3], [4]])]
+)
+def test_run_adaptive_batched_dataset_v2_sends_each_point_once(
+    new_mc, batch_size, expected
+):
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+    mc.attach_plotmon(ui_tool)
+    x = ManualParameter("x", initial_value=0.0, unit="V")
+    x.batched = True
+    if batch_size:
+        x.batch_size = batch_size
+    mc.settables(x)
+    mc.gettables(_Gettable(x, batched=True))
+
+    def one_batch(measure):
+        measure([np.linspace(0, 1, 5)])
+
+    mc.run_adaptive(
+        "batched_adaptive", {"adaptive_function": one_batch}, return_dataset_v2=True
+    )
+
+    sent = [
+        e.data.sequence_ids
+        for e in ui_tool.events
+        if isinstance(e, UpdateDataMessage) and e.plot_name == "x0_y0"
+    ]
+    assert sent == expected
+
+
+def test_run_adaptive_batched_dataset_v2_sends_the_data_of_a_repeated_batch(new_mc):
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+    mc.attach_plotmon(ui_tool)
+    x = ManualParameter("x", initial_value=0.0, unit="V")
+    x.batched, x.batch_size = True, 3
+    mc.settables(x)
+    calls = itertools.count()
+
+    def fail_on_the_second_call():
+        if next(calls) == 1:
+            raise RuntimeError("instrument timeout")
+        return np.atleast_1d(x())
+
+    mc.gettables(_Gettable(fail_on_the_second_call, batched=True))
+
+    def retry(measure):
+        try:
+            measure([np.arange(1.0, 7.0)])
+        except RuntimeError:
+            measure([np.arange(7.0, 10.0)])  # written over the first three points
+
+    mc.run_adaptive("retry", {"adaptive_function": retry}, return_dataset_v2=True)
+
+    sent = [
+        e.data.model_dump()["x0"]
+        for e in ui_tool.events
+        if isinstance(e, UpdateDataMessage) and e.plot_name == "x0_y0"
+    ]
+    assert sent == [[1.0, 2.0, 3.0], [7.0, 8.0, 9.0]]
+
+
+def test_run_dataset_v2_sends_the_data_of_a_rerun_of_one_batch(new_mc):
+    # Both runs make the same single write.
+    ui_tool = _RecordingUITool()
+    mc = new_mc()
+
+    _sweep(mc, ui_tool, dataset_v2=True, batched=True)
+    ui_tool.events.clear()
+    _sweep(mc, ui_tool, dataset_v2=True, batched=True)
+
+    assert "UpdateDataMessage" in _kinds(ui_tool.events)
 
 
 def test_run_dataset_v2_does_not_send_the_layout_again_for_the_same_plots(new_mc):

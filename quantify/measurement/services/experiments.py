@@ -204,6 +204,8 @@ def update_experiment_v2(
     data_source_name: str,
     first_point: int,
     n_points: int,
+    *,
+    heatmaps_only: bool = False,
 ) -> Generator[UpdateDataMessage, None, None]:
     """
     Yields UpdateDataMessage objects for the points of one write into a dataset v2.
@@ -222,6 +224,7 @@ def update_experiment_v2(
         data_source_name: The name of the data source.
         first_point: The first point of the write.
         n_points: The number of points of the write.
+        heatmaps_only: Leave out the line plots.
 
     Yields:
         UpdateDataMessage for each plot that the write changes.
@@ -231,15 +234,16 @@ def update_experiment_v2(
     written = plot_view(dataset, first_point, n_points)
     settables = list(written.coords.items())
 
-    yield from _generate_update_messages(
-        settables,  # pyright: ignore
-        list(written.data_vars.items()),  # pyright: ignore
-        tuid,
-        data_source_name,
-        n_points,
-        n_points,
-        first_sequence_id=first_point,
-    )
+    if not heatmaps_only:
+        yield from _generate_update_messages(
+            settables,  # pyright: ignore
+            list(written.data_vars.items()),  # pyright: ignore
+            tuid,
+            data_source_name,
+            n_points,
+            n_points,
+            first_sequence_id=first_point,
+        )
 
     if len(settables) == 2:
         is_first_update = first_point == 0
