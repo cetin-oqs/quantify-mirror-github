@@ -9,6 +9,7 @@ calibration.
 from __future__ import annotations
 
 import numpy as np
+import numpy.typing as npt
 
 
 def rotate_to_calibrated_axis(
@@ -111,16 +112,20 @@ def has_calibration_points(
 
     avg_max: complex = s21_shifted[arg_max].mean()
     avg_min: complex = s21_shifted[arg_min].mean()
-    segment_len: np.ndarray = np.abs(avg_max - avg_min)
-    cal_dist: np.ndarray = np.abs(maybe_cal_pnts_0 - maybe_cal_pnts_1)
+    segment_len: float = np.abs(avg_max - avg_min)
+    cal_dist: float = np.abs(maybe_cal_pnts_0 - maybe_cal_pnts_1)
 
-    far_enough: np.ndarray = cal_dist > 0.5 * segment_len
+    far_enough: bool = bool(cal_dist > 0.5 * segment_len)
 
-    def _cross_prod_on_plane(num_a: complex, num_b: complex) -> complex:
+    def _cross_prod_on_plane(
+        num_a: complex, num_b: npt.NDArray[np.complexfloating]
+    ) -> np.ndarray:
         return num_a.real * num_b.imag - num_b.real * num_a.imag
 
     def _dist_to_line(
-        point_a: complex, point_b: complex, point_c: complex
+        point_a: complex,
+        point_b: complex,
+        point_c: npt.NDArray[np.complexfloating],
     ) -> np.ndarray:
         vec_a = point_b - point_a
         vec_b = point_c - point_a
@@ -131,7 +136,7 @@ def has_calibration_points(
     dist_to_line: np.ndarray = _dist_to_line(
         maybe_cal_pnts_0,  # type: ignore
         maybe_cal_pnts_1,  # type: ignore
-        s21_shifted,  # type: ignore
+        s21_shifted,
     )
     data_close_enough_to_line: bool = bool(dist_to_line.mean() < cal_dist / 4)
 

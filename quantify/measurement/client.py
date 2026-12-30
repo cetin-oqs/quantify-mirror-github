@@ -59,6 +59,7 @@ class MeasurementClient:
         self._last_config: PlotmonConfig | None = None
         self._run_started = False
         self._plotting_off = False
+        self._sent_write: tuple[int, int] | None = None
         self._ui_tool = ui_tool
         self._ui_tool.init(mc._short_name)
 
@@ -158,15 +159,22 @@ class MeasurementClient:
         dataset, write = self.mc._dataset, self.mc._last_write
         if dataset is None or write is None or self._plotting_off:
             return
-        if self.mc._loop_count > 0:
+        # run_adaptive updates a second time after a batched write. Every write sets
+        # a new tuple, also a write of the same points.
+        if write is self._sent_write:
             return
         try:
             if not self._run_started:
                 self._start_run_v2(dataset)
             if self._plotting_off:
                 return
-            for update in update_experiment_v2(dataset, self.mc.name, *write):
+            # A line plot would get the points again, a heatmap replaces them.
+            later_loop = self.mc._loop_count > 0
+            for update in update_experiment_v2(
+                dataset, self.mc.name, *write, heatmaps_only=later_loop
+            ):
                 self._send_event(update)
+            self._sent_write = write
         except Exception:  # pylint: disable=broad-exception-caught
             self._plotting_off = True
             _logger.exception("Failed to make live plot messages, so there are no more")

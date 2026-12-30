@@ -43,6 +43,8 @@ dependencies = [
     "h5netcdf >= 0.7.0",
     "ipython >= 8.35.0",
     "jsonschema >= 4.25.0",
+    # markdown-it-py (used by panel) does not work with linkify-it-py 3 yet.
+    "linkify-it-py < 3",
     "lmfit >= 1.3.0",
     "matplotlib >= 3.10.5",
     "methodtools >= 0.4.5",
