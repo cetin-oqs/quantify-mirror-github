@@ -1,5 +1,31 @@
 # Changelog
 
+## Release v26.53.0 (2026-12-30)
+
+### 🚀 Features
+
+- Support dataset v2 in CosineAnalysis ([!314](https://gitlab.com/quantify-os/quantify/-/merge_requests/314))
+- Support dataset v2 in TimeOfFlightAnalysis ([!312](https://gitlab.com/quantify-os/quantify/-/merge_requests/312))
+- Support dataset v2 in ReadoutCalibrationAnalysis ([!313](https://gitlab.com/quantify-os/quantify/-/merge_requests/313))
+- Add channels_of_device_element for dataset v2 ([!315](https://gitlab.com/quantify-os/quantify/-/merge_requests/315))
+- Support dataset v2 in OptimizationAnalysis ([!318](https://gitlab.com/quantify-os/quantify/-/merge_requests/318))
+- Support dataset v2 in InterpolationAnalysis2D ([!319](https://gitlab.com/quantify-os/quantify/-/merge_requests/319))
+- Show live data of dataset v2 in Plotmon ([!320](https://gitlab.com/quantify-os/quantify/-/merge_requests/320))
+
+### 🐛 Bug fixes
+
+- Keep the plot info for a rerun of the same setpoints ([!322](https://gitlab.com/quantify-os/quantify/-/merge_requests/322))
+- Update heatmaps in later loops and send each write once ([!325](https://gitlab.com/quantify-os/quantify/-/merge_requests/325))
+
+### 📚 Documentation
+
+- Fix wrong statements about CI, releases and contributing ([!323](https://gitlab.com/quantify-os/quantify/-/merge_requests/323))
+- Describe the dataset v2 format ([!321](https://gitlab.com/quantify-os/quantify/-/merge_requests/321))
+
+### 🔧 Other
+
+- Cap linkify-it-py below 3 and fix type hints for numpy 2.6 ([!324](https://gitlab.com/quantify-os/quantify/-/merge_requests/324))
+
 ## Release v26.51.0 (2026-12-18)
 
 ### 🚀 Features
